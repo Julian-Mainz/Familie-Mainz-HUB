@@ -533,7 +533,7 @@
         function timesheet() {
             const mo = modal(root, `<h3><i class="fa-solid fa-file-excel"></i>Stundenzettel aus Firmenvorlage</h3><div id="ts-body" class="zt-ts"><p class="oa-empty"><i class="fa-solid fa-spinner fa-spin"></i>Lädt …</p></div><div class="oa-acts"><button type="button" class="btn" data-close>Schließen</button></div>`, { w: 1100 });
             if (document.querySelectorAll('#ts-body').length > 1) { mo.close(); return toast(root, 'Der Stundenzettel ist schon in einem anderen Fenster offen.', true); }
-            Timesheet.open({ db, user: U, entries: () => entries, holiday: k => CAL.holidays(+k.slice(0, 4), region()).has(k), isWorkday: k => CAL.workBase(W(), pD(k).getDay()) > 0, log: m => log('Stundenzettel erstellt', { monat: m }) });
+            Timesheet.open({ db, user: U, entries: () => entries, holiday: k => CAL.holidays(+k.slice(0, 4), region()).has(k), isWorkday: k => CAL.workBase(W(), pD(k).getDay()) > 0, dayMin: k => dayMinOf(k), log: m => log('Stundenzettel erstellt', { monat: m }) });
         }
 
         // ---------- Bedienung ----------

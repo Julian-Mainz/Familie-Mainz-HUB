@@ -98,7 +98,7 @@ function applyConfig() {
 function openTimesheet() {
     if (!can(currentUser, 'zeit_zettel')) return uiAlert('Für Stundenzettel fehlt die Berechtigung.', { title: 'Kein Zugriff', icon: 'fa-lock' });
     openModal('modal-ts');
-    const go = () => Timesheet.open({ db, user: currentUser, entries: () => workEntries, holiday: k => holidays(+k.slice(0, 4)).has(k), isWorkday: k => CAL.workBase(W(), parse(k).getDay()) > 0,
+    const go = () => Timesheet.open({ db, user: currentUser, entries: () => workEntries, holiday: k => holidays(+k.slice(0, 4)).has(k), isWorkday: k => CAL.workBase(W(), parse(k).getDay()) > 0, dayMin: k => dayMinOf(k),
         log: ym => logSystemEvent('data', 'Stundenzettel erstellt', { monat: ym }) });
     if (window.Timesheet) return go();
     const s = document.createElement('script'); s.src = (window.assetUrl || (p => p))('/js/timesheet.js'); s.onload = go; s.onerror = () => { $('ts-body').textContent = 'Das Modul konnte nicht geladen werden.'; }; document.head.appendChild(s);

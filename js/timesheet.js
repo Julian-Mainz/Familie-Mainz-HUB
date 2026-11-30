@@ -125,6 +125,11 @@
         if (mode === 'time') return [min / 1440, 'n'];
         return [`${h}:${String(m).padStart(2, '0')}`, 's'];
     }
+    // Bemerkung bei Abwesenheiten: Vorlage mit {h} = Tagessoll („8h aus Zeitkonto“). Eigene Notiz am Eintrag hat Vorrang.
+    const DEF_LABEL = ['Urlaub', 'Krank', 'Überstundenabbau', 'Krankheit'];
+    const NOTE_DEF = { vacation: '', sick: '', flex: '{h} aus Zeitkonto' };
+    const hTxt = min => { if (!min) return ''; const h = Math.floor(min / 60), m = min % 60; return m === 0 ? `${h}h` : m % 15 === 0 ? `${String(min / 60).replace('.', ',')}h` : `${h}:${String(m).padStart(2, '0')}h`; };
+    const absNote = (t, min) => !t ? '' : t.includes('{h}') ? (min ? t.replace(/\{h\}/g, hTxt(min)) : t.replace(/\{h\}\s*/g, '')) : t;
     // Ein Monat: pro Tag Beginn (früheste Zeit), Ende (späteste), Pause (Pausen + Lücken zwischen Einträgen), Kürzel, Erfassungsdatum, Bemerkung
     function daysOf(ym, entries, opt) {
         const y = +ym.slice(0, 4), m = +ym.slice(5), last = new Date(y, m, 0).getDate(), out = [];
@@ -139,6 +144,7 @@
             }
             if (abs) row.code = opt.codes[abs.type] || ''; else if (hol && !work.length && opt.isWorkday(key)) row.code = opt.codes.holiday || '';
             if (abs && !work.length) row.net = +abs.netMinutes || 0;
+            if (abs) { const own = abs.note && !DEF_LABEL.includes(abs.note) ? abs.note : '', tplTxt = (opt.notes || {})[abs.type] || '', txt = own || absNote(tplTxt, opt.dayMin ? opt.dayMin(key) : 0); if (txt) row.note = [row.note, txt].filter(Boolean).join('; '); }
             const src = work[0] || abs; if (src && opt.recMode !== 'none') { const ts = src.createdAt && src.createdAt.toDate ? src.createdAt.toDate() : null; row.rec = opt.recMode === 'created' && ts ? ts : opt.recMode === 'day' || !ts ? new Date(y, m - 1, d) : ts; }
             out.push(row);
         }
@@ -152,7 +158,7 @@
         if (F.month) setCell(doc, F.month, serial(y, m, 1), 'n');
         if (F.persnr && map.persnrText) setCell(doc, F.persnr, map.persnrText, 's');
         if (F.company && map.companyText) setCell(doc, F.company, map.companyText, 's');
-        const rows = daysOf(ym, entries, { codes: map.codes || {}, recMode: map.recMode || 'created', holiday: opt.holiday, isWorkday: opt.isWorkday });
+        const rows = daysOf(ym, entries, { codes: map.codes || {}, recMode: map.recMode || 'created', holiday: opt.holiday, isWorkday: opt.isWorkday, dayMin: opt.dayMin, notes: { ...NOTE_DEF, ...(map.notes || {}) } });
         for (const r of rows) {
             const rr = map.row1 + r.d - 1, put = (k, v, kind) => { if (C[k]) setCell(doc, colS(C[k]) + rr, v, kind); };
             ['start', 'end', 'pause', 'dur', 'code', 'rec', 'note'].forEach(k => put(k, '', 's'));        // Zeile erst leeren
@@ -226,6 +232,7 @@
                 <label class="ux-f"><span>Name im Zettel</span><input id="ts-name" class="ux-in" maxlength="80" placeholder="${esc(ctx.user.name)}" value="${esc(map.nameText || '')}"></label>
                 <div class="ux-row2"><label class="ux-f"><span>Personalnummer</span><input id="ts-pn" class="ux-in" maxlength="40" value="${esc(map.persnrText || '')}"></label><label class="ux-f"><span>Firma</span><input id="ts-co" class="ux-in" maxlength="80" value="${esc(map.companyText || '')}" placeholder="leer = nicht ändern"></label></div>
                 <div class="ux-f"><span>Kürzel</span><div class="ts-codes">${[['sick', 'Krank'], ['vacation', 'Urlaub'], ['holiday', 'Feiertag'], ['flex', 'Überstundenabbau']].map(([k, n]) => `<label>${n}<input class="ux-in" maxlength="6" data-code="${k}" value="${esc(codes[k] ?? '')}"></label>`).join('')}</div></div>
+                <div class="ux-f"><span>Bemerkung bei Abwesenheit ({h} = Tagessoll, z. B. 8h)</span><div class="ts-codes ts-notes">${[['flex', 'Überstundenabbau'], ['vacation', 'Urlaub'], ['sick', 'Krank']].map(([k, n]) => `<label>${n}<input class="ux-in" maxlength="60" data-note="${k}" value="${esc((map.notes || NOTE_DEF)[k] ?? NOTE_DEF[k])}"></label>`).join('')}</div></div>
             </div><div class="ts-gwrap">${g}</div></div>
             <div class="ux-acts"><button type="button" class="ux-btn" data-act="back">${tpl.map && tpl.saved ? 'Zurück' : 'Andere Vorlage'}</button><div style="flex:1"></div><button type="button" class="ux-btn pri" data-act="savemap"><i class="fa-solid fa-check"></i>Zuordnung speichern</button></div>`;
         $('ts-tm').value = map.timeMode || 'hhmm'; $('ts-rec').value = map.recMode || 'created';
@@ -249,6 +256,7 @@
         if (!$('ts-tm')) return;
         map.timeMode = $('ts-tm').value; map.recMode = $('ts-rec').value; map.nameText = $('ts-name').value.trim(); map.persnrText = $('ts-pn').value.trim(); map.companyText = $('ts-co').value.trim();
         map.codes = {}; document.querySelectorAll('[data-code]').forEach(i => { map.codes[i.dataset.code] = i.value.trim(); });
+        map.notes = {}; document.querySelectorAll('[data-note]').forEach(i => { map.notes[i.dataset.note] = i.value.trim(); });
     }
     function keepAndRepaint() { readForm(); const sc = document.querySelector('.ts-gwrap'), t = sc ? sc.scrollTop : 0, l = sc ? sc.scrollLeft : 0; viewMap(); const s2 = document.querySelector('.ts-gwrap'); if (s2) { s2.scrollTop = t; s2.scrollLeft = l; } }
     // PDF: Rechenkern (OS/sheetcore.js) und PDF-Modul erst beim ersten Klick laden, mit Versionsnummer aus der Seite, falls vorhanden
@@ -261,8 +269,15 @@
         $('ts-body').innerHTML = `${fresh ? '<div class="ts-ok"><i class="fa-solid fa-circle-check"></i>Vorlage gespeichert. Ab jetzt reicht ein Klick pro Monat.</div>' : ''}
             <div class="ts-ready"><span class="ts-ic"><i class="fa-solid fa-file-excel"></i></span><span><b>${esc(tpl.name || 'Vorlage')}</b><small>Beginn ${where('start') || '–'} · Pause ${where('pause') || '–'} · Ende ${where('end') || '–'}${where('code') ? ' · Kürzel ' + where('code') : ''}</small></span></div>
             <label class="ux-f"><span>Monat</span><select id="ts-month" class="ux-in">${opts.join('')}</select></label>
+            <div class="ux-row2"><label class="ux-f"><span>„Aufgezeichnet am“</span><select id="ts-rec2" class="ux-in"><option value="day">Datum des Arbeitstags</option><option value="created">Tag, an dem ich es eingetragen habe</option><option value="none">leer lassen</option></select></label>
+                <label class="ux-f"><span>Bemerkung bei Überstundenabbau</span><input id="ts-flexnote" class="ux-in" maxlength="60" placeholder="z. B. {h} aus Zeitkonto" value="${esc((map.notes || NOTE_DEF).flex ?? NOTE_DEF.flex)}"></label></div>
+            <p class="ux-note" style="margin:-4px 0 10px">{h} wird durch das Tagessoll ersetzt (z. B. „8h aus Zeitkonto“). Eine eigene Notiz am Eintrag hat Vorrang. Änderungen werden gleich gespeichert.</p>
             <div class="ux-acts"><button type="button" class="ux-btn" data-act="remap"><i class="fa-solid fa-table-cells-large"></i>Felder ändern</button><button type="button" class="ux-btn" data-act="new"><i class="fa-solid fa-upload"></i>Neue Vorlage</button><button type="button" class="ux-btn" data-act="del" title="Vorlage löschen"><i class="fa-solid fa-trash-can"></i></button><div style="flex:1"></div>
                 <button type="button" class="ux-btn" data-act="make" title="Ausgefüllte Excel-Datei herunterladen"><i class="fa-solid fa-file-excel"></i>Excel</button><button type="button" class="ux-btn pri" data-act="pdf" title="Fertigen Stundenzettel als PDF herunterladen"><i class="fa-solid fa-file-pdf"></i>PDF herunterladen</button></div>`;
+        $('ts-rec2').value = map.recMode || 'created';
+        const saveQuick = async () => { map.recMode = $('ts-rec2').value; map.notes = { ...NOTE_DEF, ...(map.notes || {}), flex: $('ts-flexnote').value.trim() }; tpl.map = JSON.parse(JSON.stringify(map));
+            try { await docRef().set({ map: tpl.map, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }); } catch (x) { alert('Speichern fehlgeschlagen: ' + x.message); } };
+        $('ts-rec2').onchange = saveQuick; $('ts-flexnote').onchange = saveQuick;
         $('ts-body').onclick = async e => {
             const a = e.target.closest('[data-act]'); if (!a) return;
             if (a.dataset.act === 'remap') { await ensureBook(); viewMap(); }
@@ -271,7 +286,7 @@
             if (a.dataset.act === 'make' || a.dataset.act === 'pdf') {
                 const pdf = a.dataset.act === 'pdf', ym = $('ts-month').value, label = a.innerHTML; a.disabled = true; a.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>Wird erstellt …';
                 try {
-                    let blob = await fill(tpl.b64, tpl.map, ym, ctx.entries(), ctx.user, { holiday: ctx.holiday, isWorkday: ctx.isWorkday });
+                    let blob = await fill(tpl.b64, tpl.map, ym, ctx.entries(), ctx.user, { holiday: ctx.holiday, isWorkday: ctx.isWorkday, dayMin: ctx.dayMin });
                     const base = (tpl.name || 'Stundenzettel').replace(/\.xlsx$/i, '').replace(/[_\s-]*(blanko|leer|vorlage)[_\s-]*\d*$/i, '') || 'Stundenzettel';
                     if (pdf) { await pdfDeps(); blob = await TimesheetPDF.render(new Uint8Array(await blob.arrayBuffer()), { title: `${base} ${ym}` }); }
                     const url = URL.createObjectURL(blob), l = document.createElement('a'); l.href = url; l.download = `${base}_${ym}.${pdf ? 'pdf' : 'xlsx'}`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);

@@ -2,6 +2,15 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 30.11.2026 (6)
+
+### Stundenzettel: „Aufgezeichnet am“ und Bemerkung bei Überstundenabbau
+- Beim Erstellen des Stundenzettels lässt sich „Aufgezeichnet am“ jetzt direkt wählen: Datum des Arbeitstags, Tag des Eintragens oder leer. Vorher ging das nur versteckt über „Felder ändern“; nachträglich eingetragene Tage hatten dadurch alle das Eintragedatum (z. B. überall 11.11.).
+- Tage mit Überstundenabbau bekommen automatisch eine Bemerkung, Standard „8h aus Zeitkonto“ (das {h} wird durch das Tagessoll des Tages ersetzt). Text änderbar; eine eigene Notiz am Eintrag hat Vorrang. Unter „Felder ändern“ lassen sich auch Bemerkungen für Urlaub und Krank festlegen.
+- Gilt im Dashboard und in der Zeiterfassung im OS, für Excel und PDF.
+- Geänderte Dateien: js/timesheet.js, js/pages/zeiterfassung.js, OS/app-zeit.js, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 30.11.2026 (5)
 
 ### Neu: Rezepte, Essensplan und Fahrzeug im Haushalt, Gewohnheiten, Erinnerung aufs Handy, Einzelrechte für alle Bereiche, Suche im Haushalt
