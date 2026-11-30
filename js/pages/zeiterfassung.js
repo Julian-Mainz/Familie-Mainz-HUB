@@ -52,7 +52,7 @@ window.addEventListener('hashchange', () => showTab(location.hash.slice(1) || 'o
 // ---------- Einstellungen ----------
 const W = () => ({ pause: 60, after: 6, weekly: 40, vacation: 30, carry: 0, carryYear: 0, ...(currentUser.userPrefs?.work || {}) });
 // Sollzeit: pro Wochentag einstellbar (userPrefs.work.days), Feiertage nach Bundesland (Kalender-Einstellungen)
-const region = () => CAL.prefs(currentUser).region;
+const region = () => CAL.prefs(currentUser).region, regionName = () => (CAL.REGIONS.find(r => r[0] === region()) || [0, region()])[1];
 const dayMinOf = d => CAL.workDayMin(W(), typeof d === 'string' ? d : localDate(d), region());
 const dayMin = () => CAL.workAvg(W());
 // Arbeitstage: sieben Felder Mo … So (Stunden); gespeichert als days = [So, Mo, …, Sa]
@@ -90,7 +90,8 @@ function saveSettings(e) {
 function applyConfig() {
     const w = W();
     $('cfg-day').innerText = sollText(); $('cfg-pause').innerText = w.pause + ' Min';
-    $('pause-hint').innerText = w.after > 0 ? `Wird abgezogen, wenn du mindestens ${w.after} Std. arbeitest.` : 'Wird immer abgezogen.';
+    $('pause-hint').innerText = w.after > 0 ? `Wird abgezogen, wenn du mindestens ${String(w.after).replace('.', ',')} Std. arbeitest.` : 'Wird immer abgezogen.';
+    $('ab-region').textContent = regionName();
 }
 
 // ---------- Stundenzettel aus der Firmen-Vorlage (Modul js/timesheet.js wird erst bei Bedarf geladen) ----------
@@ -126,7 +127,7 @@ initAuthGuard(user => {
     db.collection('active_work').doc(currentUser.uid).onSnapshot(doc => {
         active = doc.exists ? doc.data() : null;
         if (active?.startTime) { startTimer(active.startTime.toDate()); $('live-pause').value = active.pauseMinutes ?? W().pause; } else stopTimer();
-        updateUI(!!active); renderSummary();
+        updateUI(!!active); renderSummary(); renderDays();
     });
     document.querySelector('.ot-sign').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) setOtSign(+b.dataset.s); });
     ['ot-h', 'ot-m', 'ot-month'].forEach(i => { $(i).addEventListener('input', otPreview); $(i).addEventListener('change', otPreview); });
@@ -326,7 +327,7 @@ async function saveAbsence(e) {
 }
 
 // ---------- Urlaubskonto ----------
-const nextWork = ds => { const d = parse(ds); do d.setDate(d.getDate() + 1); while (!isWork(d)); return localDate(d); };
+const nextWork = ds => { const d = parse(ds); let n = 0; do d.setDate(d.getDate() + 1); while (!isWork(d) && ++n < 366); return localDate(d); };      // Grenze: ohne Arbeitstage sonst Endlosschleife
 const gdShort = d => d.split('-').reverse().slice(0, 2).join('.') + '.';
 function vacStats(year) {
     const w = W(), today = localDate(), dates = [...new Set(workEntries.filter(e => typeOf(e) === 'vacation' && e.date?.startsWith(String(year))).map(e => e.date))].sort();
@@ -342,7 +343,7 @@ function renderVacation() {
     $('vac-year').innerText = vacYear;
     const cy = new Date().getFullYear(), cs = cy === vacYear ? st : vacStats(cy);          // Kachel "Urlaub übrig" immer fürs laufende Jahr
     $('vl-year').innerText = cy; UX.setNum($('vl-left'), String(Math.round(cs.left * 2) / 2).replace('.', ',') + ' Tage', cs.left < 0 ? 'neg' : cs.left <= 3 ? 'warn' : '');
-    $('vl-chip').innerText = cs.planned ? `${cs.planned} geplant · ${cs.taken} genommen` : `${cs.taken} von ${cs.total} genommen`; $('vl-chip').className = 'chip' + (cs.planned ? ' a' : '');
+    $('vl-chip').innerText = cs.planned ? `${cs.planned} geplant · ${fmtDays(cs.taken)} genommen` : `${fmtDays(cs.taken)} von ${fmtDays(cs.total)} genommen`; $('vl-chip').className = 'chip' + (cs.planned ? ' a' : '');
     UX.setNum($('vac-left'), String(Math.round(st.left * 2) / 2).replace('.', ','), st.left < 0 ? 'neg' : st.left <= 3 ? 'warn' : '');
     $('vac-sub').innerHTML = `<div><i style="background:rgba(148,163,184,.5)"></i>Anspruch<b>${st.total - st.carry}${st.carry ? ' + ' + st.carry + ' Rest' : ''}</b></div><div><i style="background:#06b6d4"></i>Genommen<b>${fmtDays(st.taken)}${st.pre ? ` <small class="mut" style="font-weight:500">(${fmtDays(st.pre)} vorher)</small>` : ''}</b></div><div><i style="background:#fde047"></i>Geplant<b>${st.planned}</b></div>`;
     const pct = n => st.total > 0 ? Math.min(1, n / st.total) : 0, pt = pct(st.taken);
@@ -491,7 +492,7 @@ function renderDays() {
         if (net) { total += net; n++; }
         const what = at ? TYPES[at][0] : work.length ? work.map(w => `${w.start || '--:--'} – ${w.end || '--:--'}`).join(', ') + (live ? ' · läuft' : '') : live ? 'Läuft gerade' : hn ? hn : fut ? 'geplant' : 'Keine Zeit erfasst';
         const sub = at ? (es.find(e => typeOf(e) === at)?.note && es.find(e => typeOf(e) === at).note !== TYPES[at][0] ? es.find(e => typeOf(e) === at).note : (at === 'flex' ? 'Soll bleibt' : 'ganzer Tag'))
-            : work.length ? `Pause ${work.reduce((s, w) => s + pauseOf(w), 0)} Min${work.some(w => w.note && w.note !== '-' && w.note !== 'Live erfasst') ? ' · ' + work.filter(w => w.note && w.note !== '-' && w.note !== 'Live erfasst').map(w => w.note).join(', ') : ''}` : hn ? 'Feiertag' : '';
+            : work.length ? `Pause ${work.reduce((s, w) => s + pauseOf(w), 0)} Min${work.some(w => w.note && w.note !== '-' && !/^Live erfasst/.test(w.note)) ? ' · ' + work.filter(w => w.note && w.note !== '-' && !/^Live erfasst/.test(w.note)).map(w => w.note).join(', ') : ''}` : hn ? 'Feiertag' : '';
         const rgb = at ? TYPES[at][3] : hn ? '59,130,246' : '52,211,153', diff = net - soll, showDiff = !fut && soll && (net || key < today);
         return `<button type="button" class="dr${miss ? ' miss' : ''}${fut ? ' fut' : ''}${key === today ? ' today' : ''}" data-day="${key}" style="--c:${rgb}" aria-label="${esc(WD[d.getDay()] + ' ' + gdShort(key) + ': ' + what)}">`
             + `<span class="dd"><b>${String(d.getDate()).padStart(2, '0')}</b><small>${WD[d.getDay()]}</small></span><span class="dw"><span class="ell">${esc(what)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</span>`
@@ -658,7 +659,7 @@ function printVacReq(w, from, to, days, f, k) {
     <table>${`<tr><th>Name</th><td>${esc(currentUser.name)}</td><th>Abteilung / Personal-Nr.</th><td>${esc(f.dept) || '&nbsp;'}</td></tr>`}${row('An', esc(f.boss))}</table>
     <h2>Beantragter Urlaub</h2>
     <table><tr><th>Von</th><td>${longDate(from)}</td><th>Bis (einschließlich)</th><td>${longDate(to)}</td></tr>
-    <tr><th>Arbeitstage</th><td><b>${days.length}</b><br><small>ohne Wochenenden und gesetzliche Feiertage (NRW)</small></td><th>Erster Arbeitstag danach</th><td>${longDate(nextWork(to))}</td></tr>
+    <tr><th>Arbeitstage</th><td><b>${days.length}</b><br><small>ohne Wochenenden und gesetzliche Feiertage (${esc(regionName())})</small></td><th>Erster Arbeitstag danach</th><td>${longDate(nextWork(to))}</td></tr>
     ${row('Vertretung', esc(f.sub))}${row('Erreichbar unter', esc(f.contact))}${row('Bemerkung', esc(f.note))}</table>
     <h2>Urlaubskonto ${k.year}</h2>
     <table><tr><th>Anspruch (inkl. Resturlaub Vorjahr)</th><td class="num">${k.total} Tage</td><th>Bereits genommen / eingeplant</th><td class="num">${k.used} Tage</td></tr>

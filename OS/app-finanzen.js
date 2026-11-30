@@ -85,7 +85,7 @@
         const dueTxt = v => { if (v.status === 'paid') return v.paidAt ? 'bezahlt ' + dShort(v.paidAt) : 'bezahlt'; if (!v.due) return 'Fälligkeit unbekannt'; const d = dayDiff(v.due); return d < -1 ? `seit ${-d} Tagen überfällig` : d === -1 ? 'seit gestern überfällig' : d === 0 ? 'heute fällig' : d === 1 ? 'morgen fällig' : `in ${d} Tagen (${dShort(v.due)})`; };
         function invView() {
             const L = invs.filter(v => invF === 'all' || (invF === 'paid' ? v.status === 'paid' : v.status !== 'paid')).sort((a, b) => (a.status === 'paid') - (b.status === 'paid') || (a.due || '9').localeCompare(b.due || '9')), open = invs.filter(v => v.status !== 'paid');
-            main.innerHTML = `<div class="fi-tools"><div class="oa-chips">${[['open', `Offen (${open.length})`], ['paid', 'Bezahlt'], ['all', 'Alle']].map(([k, t]) => `<button type="button" class="oa-chip${invF === k ? ' on' : ''}" data-invf="${k}">${t}</button>`).join('')}</div><span class="oa-sp"></span><span class="oa-note">offen: <b>${eur(open.reduce((a, v) => a + (+v.amount || 0), 0))}</b></span><button type="button" class="btn pri" data-k="addinv"><i class="fa-solid fa-plus"></i>Rechnung</button></div>
+            main.innerHTML = `<div class="fi-tools"><div class="oa-chips">${[['open', `Offen (${open.length})`], ['paid', 'Bezahlt'], ['all', 'Alle']].map(([k, t]) => `<button type="button" class="oa-chip${invF === k ? ' on' : ''}" data-invf="${k}">${t}</button>`).join('')}</div><span class="oa-sp"></span><span class="oa-note">offen: <b>${eur(open.reduce((a, v) => a + (+v.amount || 0), 0))}</b></span><label class="btn" title="Rechnungen aus einer CSV-Datei übernehmen (z. B. aus Excel oder einer Tabelle)"><i class="fa-solid fa-upload" style="color:#60a5fa"></i>Importieren<input type="file" class="fi-iimp" accept=".csv,text/csv" hidden></label><button type="button" class="btn pri" data-k="addinv"><i class="fa-solid fa-plus"></i>Rechnung</button></div>
                 <div class="oa-card">${L.map(v => { const st = invState(v); return `<div class="oa-row fi-inv" data-inv="${esc(v.id)}" style="--c:${INVC[st]}"><span class="fi-ci" style="--c:${INVC[st]}"><i class="fa-solid ${catM(normCat(v.category, -1))[1]}"></i></span><span><b>${esc(v.vendor)}</b><small>${esc(dueTxt(v))}${v.number ? ' · Nr. ' + esc(v.number) : ''}${v.fileName ? ' · <i class="fa-solid fa-paperclip"></i>' : ''}</small></span><b>${v.amount == null ? '<span style="color:#fbbf24">Betrag offen</span>' : eur(+v.amount)}</b>
                     ${st === 'paid' ? '<span class="oa-tag" style="--m:#4ade80;--mr:74,222,128">bezahlt</span>' : `<button type="button" class="btn" data-ipaid="${esc(v.id)}"><i class="fa-solid fa-check"></i>Bezahlt</button>`}<button type="button" class="mx-ib" data-ia="${esc(v.id)}" aria-label="Mehr"><i class="fa-solid fa-ellipsis"></i></button></div>`; }).join('') || '<p class="oa-empty">Keine Rechnungen.</p>'}</div>`;
         }
@@ -221,6 +221,70 @@
                 toast(root, `${items.length} Buchungen übernommen (vorhandene zusammengeführt)`); log('Sparkassen-CSV importiert', { anzahl: items.length });
             }); r.readAsArrayBuffer(file);
         }
+        // ---------- Rechnungen aus CSV übernehmen (wie im Dashboard): Spalten erkennen, prüfen, abwählen, übernehmen ----------
+        const II_FIELDS = [['vendor', 'Anbieter', /gläubiger|anbieter|absender|firma|händler|haendler|lieferant|empfänger|empfaenger|name/i], ['note', 'Beschreibung', /^was$|beschreibung|leistung|artikel|bezeichnung|betreff|gegenstand/i],
+            ['amount', 'Betrag', /betrag|summe|preis|amount/i], ['due', 'Fällig am', /fällig|faellig|zahlbar|frist|due/i], ['date', 'Rechnungsdatum', /rechnungsdatum|^datum$|ausgestellt/i],
+            ['number', 'Rechnungsnummer', /rechnungs-?n(umme)?r|^nr\.?$|belegnummer|auftrag/i], ['ref', 'Verwendungszweck / Hinweis', /verwendungszweck|^vz$|hinweis|referenz/i], ['status', 'Status', /status|zustand/i], ['iban', 'IBAN', /iban/i], ['category', 'Kategorie', /kategorie/i]];
+        function csvParse(text) {
+            text = text.replace(/^﻿/, ''); const first = text.split(/\r?\n/)[0] || '', sep = (first.match(/;/g) || []).length >= (first.match(/,/g) || []).length ? ';' : ',', rows = []; let row = [], cur = '', q = false;
+            for (let i = 0; i < text.length; i++) { const ch = text[i];
+                if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+                else if (ch === '"') q = true; else if (ch === sep) { row.push(cur); cur = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; } else cur += ch; }
+            if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+            return rows.filter(r => r.some(c => c.trim() !== ''));
+        }
+        const iiNum = v => { v = String(v || '').replace(/[€\s]/g, ''); if (!v) return null; if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, '').replace(',', '.'); else v = v.replace(/,/g, ''); const n = parseFloat(v); return isNaN(n) ? null : Math.round(Math.abs(n) * 100) / 100; };
+        const iiDate = v => { v = String(v || '').trim(); let m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/); if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; } m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0].slice(0, 10) : ''; };
+        const iiStatus = v => /bezahlt|erledigt|beglichen|paid/i.test(v || '') && !/un|nicht/i.test(v || '') ? 'paid' : 'open';
+        const iiCat = r => { const t = `${r.vendor} ${r.note}`.toLowerCase();
+            if (/versicherung|allianz|huk|adac|debeka|axa/.test(t)) return 'Versicherungen'; if (/tank|auto|kfz|werkstatt|reifen|roller|hawk|ersatzteil/.test(t)) return 'Auto';
+            if (/miete|strom|gas|stadtwerke|wasser|nebenkosten|möbel|stuhl|nachttisch|ikea|vodafone|telekom|o2|mobilfunk|internet/.test(t)) return 'Wohnen'; if (/netflix|spotify|abo|disney|dazn/.test(t)) return 'Abos';
+            if (/rewe|edeka|aldi|lidl|supermarkt|lebensmittel/.test(t)) return 'Lebensmittel'; if (/apotheke|arzt|praxis|zahn/.test(t)) return 'Gesundheit'; if (/kino|steam|amazon/.test(t)) return 'Freizeit'; return 'Sonstiges'; };
+        async function invImport(f) {
+            const buf = await f.arrayBuffer(); let txt; try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (x) { txt = new TextDecoder('windows-1252').decode(buf); }   // Excel speichert CSV oft in Windows-1252
+            const rows = csvParse(txt); if (rows.length < 2) return toast(root, 'In der Datei wurden keine Zeilen gefunden.', true);
+            const head = rows[0].map(h => h.trim()), map = {}, II = { name: f.name, head, rows: rows.slice(1), map, items: null };
+            II_FIELDS.forEach(([k, , re]) => { const i = head.findIndex((h, j) => re.test(h) && !Object.values(map).includes(j)); if (i >= 0) map[k] = i; });
+            const mo = modal(root, `<h3><i class="fa-solid fa-upload"></i>Rechnungen importieren</h3><p class="oa-note fi-iis"></p><details class="fi-iid"><summary class="fi-iisum"></summary><div class="fi-iimap"></div></details>
+                <div class="fi-iiw"><table class="oa-tbl fi-iit"><thead><tr><th><input type="checkbox" class="fi-iiall" checked aria-label="Alle auswählen"></th><th>Anbieter</th><th>Beschreibung</th><th class="r">Betrag</th><th>Fällig</th><th>Status</th><th>Kategorie</th><th>Hinweis</th></tr></thead><tbody class="fi-iir"></tbody></table></div>
+                <div class="oa-acts"><span class="oa-note fi-iic"></span><span class="oa-sp"></span><button type="button" class="btn" data-close>Abbrechen</button><button type="button" class="btn pri fi-iigo">Übernehmen</button></div>`, { w: 1080 });
+            const q = sel => mo.box.querySelector(sel), cell = (r, k) => map[k] == null ? '' : String(r[map[k]] ?? '').trim();
+            const count = () => { const n = II.items.filter(x => x.on).length; q('.fi-iic').textContent = `${n} von ${II.items.length} Rechnungen werden übernommen` + (II.items.some(x => x.on && x.status === 'paid') ? ' (bezahlte ohne neue Buchung)' : ''); q('.fi-iigo').disabled = !n; q('.fi-iiall').checked = II.items.every(x => x.on || !x.vendor); };
+            const build = fresh => {
+                q('.fi-iis').innerHTML = `<b>${esc(II.name)}</b> · ${II.rows.length} Zeilen. Prüfe die Zuordnung der Spalten und wähle ab, was du nicht übernehmen möchtest.`;
+                q('.fi-iisum').innerHTML = `Spalten automatisch erkannt: <b>${II_FIELDS.filter(([k]) => map[k] != null).map(([, l]) => l).join(', ') || 'keine'}</b> · antippen zum Ändern`;
+                q('.fi-iimap').innerHTML = II_FIELDS.map(([k, label]) => `<label class="oa-f">${label}<select class="oa-in" data-map="${k}"><option value="">– keine –</option>${head.map((h, i) => `<option value="${i}"${map[k] === i ? ' selected' : ''}>${esc(h)}</option>`).join('')}</select></label>`).join('');
+                II.items = II.rows.map((r, i) => {
+                    const prev = II.items && !fresh ? II.items[i] : null, ref0 = cell(r, 'ref');
+                    const it = { vendor: cell(r, 'vendor').slice(0, 80), note: cell(r, 'note'), amount: iiNum(cell(r, 'amount')), due: iiDate(cell(r, 'due')), date: iiDate(cell(r, 'date')), number: cell(r, 'number').slice(0, 60), iban: cell(r, 'iban').toUpperCase(), statusRaw: cell(r, 'status') };
+                    const m = ref0.match(/^VZ[:\s]+([^–—;]+?)(?:\s*[–—-]\s+(.*))?$/i); if (m) { it.ref = m[1].trim(); it.hint = (m[2] || '').trim(); } else { it.ref = ''; it.hint = ref0; }      // „VZ 1234 – Hinweis“ trennen
+                    it.status = iiStatus(it.statusRaw); it.category = prev ? normCat(prev.category, -1) : (CATS.includes(normCat(cell(r, 'category'), -1)) && cell(r, 'category') ? normCat(cell(r, 'category'), -1) : iiCat(it));
+                    it.dup = invs.some(v => v.vendor === it.vendor && (v.amount ?? null) === it.amount && (v.due || '') === it.due && (v.note || '').startsWith(it.note.slice(0, 30)));
+                    it.on = prev ? prev.on : !!it.vendor && !it.dup; return it; });
+                q('.fi-iir').innerHTML = II.items.map((it, i) => {
+                    const hints = [it.dup ? '<span class="fi-dup">schon vorhanden</span>' : '', !it.vendor ? '<span class="fi-dup">ohne Anbieter</span>' : '', it.amount == null ? 'Betrag fehlt' : '', !it.due && it.status !== 'paid' ? 'Fälligkeit fehlt' : '', /pause|prüf|pruef|mahn/i.test(it.statusRaw) ? esc(it.statusRaw) : ''].filter(Boolean).join(' · ');
+                    return `<tr class="${it.on ? '' : 'fi-off'}"><td><input type="checkbox" data-ii="${i}" ${it.on ? 'checked' : ''} ${it.vendor ? '' : 'disabled'} aria-label="Zeile übernehmen"></td><td><b>${esc(it.vendor)}</b></td><td>${esc(it.note)}${it.ref ? `<br><small class="oa-mut">VZ ${esc(it.ref)}</small>` : ''}</td><td class="r">${it.amount == null ? '–' : eur(it.amount)}</td><td>${it.due ? new Date(it.due + 'T00:00:00').toLocaleDateString('de-DE') : '–'}</td>`
+                        + `<td><span class="fi-st ${it.status}">${it.status === 'paid' ? 'bezahlt' : 'offen'}</span></td><td><select class="oa-in" data-iic="${i}">${CAT_OUT.map(c => `<option${c === it.category ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></td><td class="fi-hint">${hints}</td></tr>`; }).join('');
+                count();
+            };
+            build(true);
+            mo.box.addEventListener('change', e => { const t = e.target;
+                if (t.dataset.map) { if (t.value === '') delete map[t.dataset.map]; else map[t.dataset.map] = +t.value; build(false); }
+                else if (t.dataset.ii) { II.items[+t.dataset.ii].on = t.checked; t.closest('tr').classList.toggle('fi-off', !t.checked); count(); }
+                else if (t.dataset.iic) II.items[+t.dataset.iic].category = t.value;
+                else if (t.classList.contains('fi-iiall')) { II.items.forEach(x => { if (x.vendor) x.on = t.checked; }); build(false); } });
+            q('.fi-iigo').addEventListener('click', async () => {
+                const list = II.items.filter(x => x.on); if (!list.length) return; const btn = q('.fi-iigo'); btn.disabled = true; btn.textContent = 'Übernehme …';
+                try {
+                    for (let i = 0; i < list.length; i += 400) { const b = db.batch();
+                        list.slice(i, i + 400).forEach(it => { const note = [it.note, it.hint, /pause|prüf|pruef/i.test(it.statusRaw) ? it.statusRaw : ''].filter(Boolean).join(' · ').slice(0, 200);
+                            const d = { vendor: it.vendor, amount: it.amount, date: it.date || '', due: it.due || '', category: it.category, number: it.number || '', iban: it.iban || '', ref: it.ref || '', note, autoBook: it.status !== 'paid', status: it.status, owner: U.email, source: 'import', createdAt: TS(), updatedAt: TS() };
+                            if (it.status === 'paid') d.paidAt = it.due || iso(new Date()); b.set(db.collection('invoices').doc(), d); });
+                        await b.commit(); }
+                    mo.close(); toast(root, `${list.length} Rechnung${list.length === 1 ? '' : 'en'} importiert`); log('Rechnungen importiert', { anzahl: list.length }); invF = 'open'; render();
+                } catch (x) { toast(root, 'Fehler: ' + errMsg(x), true); btn.disabled = false; btn.textContent = 'Übernehmen'; }
+            });
+        }
         function exportCsv() { const cell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }, l = monthTx(ym).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
             const rows = [['Datum', 'Empfänger', 'Zweck', 'Kategorie', 'Betrag'], ...l.map(t => [t.date, t.partner || '', t.purpose || '', t.category, String(t.amount).replace('.', ',')])];
             const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })), download: `Finanzen_${ym}.csv` }); document.body.appendChild(a); a.click(); a.remove(); }
@@ -246,6 +310,7 @@
         });
         body.addEventListener('dblclick', e => { const f = e.target.closest('[data-fix]'); if (f) editFix(f.dataset.fix); const g = e.target.closest('[data-goal]'); if (g && !e.target.closest('button')) editGoal(g.dataset.goal); const v = e.target.closest('[data-inv]'); if (v && !e.target.closest('button')) editInv(v.dataset.inv); });
         $('.fi-csv').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importCsv(f); });
+        body.addEventListener('change', e => { if (!e.target.classList.contains('fi-iimp')) return; const f = e.target.files[0]; e.target.value = ''; if (f) invImport(f); });
         const mine = c => db.collection(c).where('owner', '==', U.email), list = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
         const offs = [mine('finance_transactions').onSnapshot(s => { tx = list(s).map(t => ({ ...t, category: normCat(t.category, t.amount) })); render(); }, x => toast(root, errMsg(x), true)),
             mine('finance_goals').onSnapshot(s => { goals = list(s).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de')); render(); }, () => {}),

@@ -2,6 +2,21 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 30.11.2026 (2)
+
+### OS und Dashboard angeglichen: Zeiterfassung, Spotify, Kalender, Admin, Finanzen
+- Zeiterfassung im OS: Die Stempeluhr zeigt jetzt wie im Dashboard Stunden, Minuten und Sekunden (läuft jede Sekunde mit), dazu „Eingestempelt seit …“, „Aktiv am Arbeiten“, „Tagessoll erreicht um … Uhr“ und die Pause für heute mit den Schnellwahlen 0/30/45/60.
+- Zeiterfassung im OS hat jetzt alles aus dem Dashboard: Diese Woche (Balken und Fortschritt), Tage im Monat mit Abweichung zum Soll, Monatskalender mit Kalenderwochen, Feiertagen und Tagesmenü, Ist und Soll mit Arbeitstagen und Durchschnitt, Stunden pro Tag, Aktionen & Export, Urlaubskonto mit Ring und Urlaubsantrag zum Drucken, Abwesenheiten mit Zeiträumen. Monat abschließen, Startstand und Einstellungen sind mit denselben Hinweisen, Vorschlägen und Vorschauen ausgestattet. CSV und „Stundenzettel drucken“ sind identisch zum Dashboard.
+- Spotify im OS: Herz für die Lieblingssongs und „Zur Playlist hinzufügen“ in der Leiste unten und bei jedem Titel (auch per Rechtsklick), dazu Warteschlange, Schlaf-Timer, Bibliothek (Playlists, Lieblingssongs, Alben, Künstler, Podcasts, Folgen, Hörbücher), Für dich, „Zufällig“ und „Dieser Browser“ zum Hören direkt im OS.
+- Behoben: Spotify im OS nutzte noch Schnittstellen, die Spotify im Februar 2026 abgeschaltet hat. Playlists öffnen, Künstlerseiten und „Zu Lieblingssongs“ gingen dadurch nicht.
+- Kalender im OS: Termine können Anhänge haben (Tickets, PDFs, Fotos, je bis 3 MB), genau wie im Dashboard.
+- Admin im OS: neuer Reiter „System“ mit Datenbank-Antwortzeit, Anzahl der Einträge, Kontingent, Aktivität heute und Geräten.
+- Finanzen im OS: Rechnungen lassen sich wie im Dashboard aus einer CSV-Datei importieren (Spalten werden erkannt, Doppelte markiert).
+- Behoben: In Tabellen der OS-Apps waren Beträge und Spaltenköpfe rot eingefärbt (z. B. „Betrag“ in Finanzen).
+- Behoben im Dashboard: „Tage im Monat“ zeigt eine laufende Stempelung sofort an, Urlaubsantrag und Abwesenheit nennen das eingestellte Bundesland statt immer „NRW“, halbe Urlaubstage werden mit Komma angezeigt, und ohne eingestellte Arbeitstage hängt die Seite nicht mehr.
+- Geänderte Dateien: OS/app-zeit.js, OS/app-spotify.js, OS/app-kalender.js, OS/app-admin.js, OS/app-finanzen.js, OS/os.css, js/pages/zeiterfassung.js, js/pages/admin.js, zeiterfassung.html, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 30.11.2026 (1)
 
 ### OS: vier neue Apps – Wetter, Verträge, Speicher & Sicherung, Zeichnen

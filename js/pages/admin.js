@@ -326,7 +326,7 @@ async function clearLogs(days) {
 // ---------- System ----------
 // Dritter Wert true = private Daten, die auch Admins laut Regeln nicht sehen dürfen
 const COLS = [['users', 'Benutzer'], ['worktime', 'Arbeitszeiten', true], ['active_work', 'Laufende Stempelungen', true], ['finance_transactions', 'Finanz-Buchungen', true], ['fixed_costs', 'Fixkosten', true],
-    ['payslips', 'Lohnabrechnungen', true], ['vault', 'Tresor-Einträge', true], ['documents', 'Dokumente', true], ['events', 'Termine'], ['notes', 'Notizen'], ['todos', 'Aufgaben'], ['system_logs', 'System-Logs'], ['contact_messages', 'Nachrichten']];
+    ['payslips', 'Lohnabrechnungen', true], ['vault', 'Tresor-Einträge', true], ['documents', 'Dokumente', true], ['contracts', 'Verträge', true], ['events', 'Termine'], ['notes', 'Notizen'], ['todos', 'Aufgaben'], ['system_logs', 'System-Logs'], ['contact_messages', 'Nachrichten']];
 async function countDocs(q) {
     try { const n = (await q.count().get()).data().count; reads += Math.max(1, Math.ceil(n / 1000)); return n; }
     catch (e) { try { const s = await q.get(); reads += Math.max(1, s.size); return s.size; } catch (e2) { return null; } }

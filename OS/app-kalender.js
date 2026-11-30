@@ -96,7 +96,8 @@
                 <label class="oa-f">Wer sieht ihn?<select class="oa-in" name="share"${ro}><option value="private"${sh === 'private' ? ' selected' : ''}>Nur ich</option><option value="public"${sh === 'public' ? ' selected' : ''}>Alle Mitglieder</option><option value="people"${sh === 'people' ? ' selected' : ''}>Bestimmte Personen einladen</option>${cals.length ? `<option value="calendar"${sh === 'calendar' ? ' selected' : ''}>Gemeinsamer Kalender</option>` : ''}</select></label>
                 <div class="oa-f w kc-ppl">Einladen<div class="oa-chips">${ppl.map(p => `<label class="oa-chip"><input type="checkbox" name="members" value="${esc(p.uid)}"${(f.members || []).includes(p.uid) ? ' checked' : ''}${ro} hidden>${esc(p.name)}${ev && sh === 'people' ? { yes: ' ✓', no: ' ✗' }[CAL.rsvpOf(ev, p.uid)] || '' : ''}</label>`).join('') || '<span class="oa-note">Niemand im Verzeichnis (Messenger-Berechtigung nötig).</span>'}</div></div>
                 <label class="oa-f w kc-calsel">Kalender<select class="oa-in" name="calendarId"${ro}>${cals.map(c => `<option value="${esc(c.id)}"${f.calendarId === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
-                <div class="oa-f w">Farbe<div class="oa-chips kc-cols"><label class="oa-chip"><input type="radio" name="color" value=""${!f.color ? ' checked' : ''}${ro} hidden>Automatisch</label>${CAL.COLORS.map(([c, n]) => `<label class="oa-chip kc-col" title="${n}" style="--c:${c}"><input type="radio" name="color" value="${c}"${f.color === c ? ' checked' : ''}${ro} hidden><i></i></label>`).join('')}</div></div></div>
+                <div class="oa-f w">Farbe<div class="oa-chips kc-cols"><label class="oa-chip"><input type="radio" name="color" value=""${!f.color ? ' checked' : ''}${ro} hidden>Automatisch</label>${CAL.COLORS.map(([c, n]) => `<label class="oa-chip kc-col" title="${n}" style="--c:${c}"><input type="radio" name="color" value="${c}"${f.color === c ? ' checked' : ''}${ro} hidden><i></i></label>`).join('')}</div></div>
+                <div class="oa-f w kc-files"><span>Anhänge (Tickets, PDFs, Fotos · je bis 3 MB)</span><div class="kc-fl"></div>${mine ? '<label class="btn kc-addf"><i class="fa-solid fa-paperclip"></i>Datei anhängen<input type="file" class="kc-file" multiple hidden accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.txt,.pkpass"></label>' : ''}</div></div>
                 <div class="oa-acts">${ev && mine ? '<button type="button" class="btn bad" data-del><i class="fa-solid fa-trash-can"></i>Löschen</button><span class="oa-sp"></span>' : ''}<button type="button" class="btn" data-close>${mine ? 'Abbrechen' : 'Schließen'}</button>${mine ? '<button type="submit" class="btn pri"><i class="fa-solid fa-check"></i>Speichern</button>' : ''}</div></form>`, { w: 620 });
             const fm = m.box.querySelector('form'); let scope = 'all';
             const sync = () => { const ad = fm.allday.checked, rep = fm.repeat.value, shv = fm.share.value; fm.querySelectorAll('.kc-t').forEach(x => { x.hidden = ad; });
@@ -104,6 +105,39 @@
                 fm.querySelector('.kc-rep').hidden = scope === 'one'; fm.querySelector('.kc-ppl').hidden = shv !== 'people'; fm.querySelector('.kc-calsel').hidden = shv !== 'calendar';
                 fm.querySelectorAll('.oa-chip').forEach(c => { const i = c.querySelector('input'); if (i) c.classList.toggle('on', i.checked); }); };
             fm.addEventListener('change', sync); sync();
+            // Anhänge wie im Dashboard: in Teilen unter events/{id}/files/{f}/chunks gespeichert, je Datei bis 3 MB
+            const pending = [], fl = m.box.querySelector('.kc-fl'), size = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
+            async function files() {
+                let saved = []; if (ev) { try { saved = (await db.collection('events').doc(id).collection('files').get()).docs.map(d => ({ id: d.id, ...d.data() })); } catch (x) { saved = []; } }
+                if (!fl.isConnected) return;
+                const row = (x, k) => `<div class="kc-f"><i class="fa-solid ${/pdf/.test(x.mime || '') ? 'fa-file-pdf' : /^image\//.test(x.mime || '') ? 'fa-file-image' : 'fa-file'}"></i><span>${esc(x.name)}<small>${size(x.size || 0)}${k != null ? ' · wird beim Speichern hochgeladen' : ''}</small></span>${k != null ? '' : `<button type="button" class="mx-ib" data-fdl="${esc(x.id)}" title="Herunterladen" aria-label="Herunterladen"><i class="fa-solid fa-download"></i></button>`}${mine ? `<button type="button" class="mx-ib" data-fdel="${k != null ? 'p' + k : esc(x.id)}" title="Entfernen" aria-label="Entfernen"><i class="fa-solid fa-trash-can"></i></button>` : ''}</div>`;
+                fl.innerHTML = saved.map(x => row(x)).join('') + pending.map((x, k) => row({ name: x.name, size: x.size, mime: x.type }, k)).join('');
+                m.box.querySelector('.kc-files').hidden = !mine && !saved.length;
+            }
+            files();
+            const fi = m.box.querySelector('.kc-file'); if (fi) fi.addEventListener('change', () => {
+                for (const x of [...fi.files]) { if (x.size > 3 * 1048576) { toast(root, `„${x.name}“ ist größer als 3 MB.`, true); continue; } if (/^(image\/svg|text\/html|application\/(xhtml|javascript)|text\/javascript)/i.test(x.type)) { toast(root, `„${x.name}“: dieser Dateityp geht nicht.`, true); continue; } pending.push(x); }
+                fi.value = ''; files();
+            });
+            fl.addEventListener('click', async e3 => {
+                const dl = e3.target.closest('[data-fdl]'), dx = e3.target.closest('[data-fdel]');
+                if (dl) { try { const ref = db.collection('events').doc(id).collection('files').doc(dl.dataset.fdl), meta = (await ref.get()).data() || {}, parts = (await ref.collection('chunks').get()).docs.map(d => d.data()).sort((a, b) => a.i - b.i);
+                    const bin = atob(parts.map(x => x.data).join('')), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+                    const url = URL.createObjectURL(new Blob([arr], { type: meta.mime || 'application/octet-stream' })), a = Object.assign(document.createElement('a'), { href: url, download: meta.name || 'Anhang' }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000);
+                } catch (x) { toast(root, errMsg(x), true); } }
+                if (dx) { const v = dx.dataset.fdel; if (v.startsWith('p')) { pending.splice(+v.slice(1), 1); return files(); }
+                    if (!(await uiConfirm('Anhang löschen?', { danger: true, ok: 'Löschen' }))) return;
+                    try { const ref = db.collection('events').doc(id).collection('files').doc(v), ch = await ref.collection('chunks').get(), b = db.batch(); ch.docs.forEach(d => b.delete(d.ref)); b.delete(ref); await b.commit(); files(); } catch (x) { toast(root, errMsg(x), true); } }
+            });
+            async function upload(evId) {
+                for (const x of pending) {
+                    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(x); });
+                    const ref = db.collection('events').doc(evId).collection('files').doc(), n = Math.max(1, Math.ceil(b64.length / 700000));
+                    await ref.set({ name: x.name.slice(0, 200), mime: (x.type || 'application/octet-stream').slice(0, 100), size: x.size, parts: n, by: U.uid, at: TS() });
+                    for (let i = 0; i < n; i++) await ref.collection('chunks').doc(String(i).padStart(3, '0')).set({ i, data: b64.slice(i * 700000, (i + 1) * 700000) });
+                }
+                pending.length = 0;
+            }
             m.box.addEventListener('click', async ev2 => {
                 const sc = ev2.target.closest('[data-scope]'); if (sc) { scope = sc.dataset.scope; m.box.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('on', b === sc)); fm.date.value = scope === 'one' ? occ : ev.date; sync(); return; }
                 const r = ev2.target.closest('[data-r]'); if (r) { try { await db.collection('events').doc(id).update({ ['rsvp.' + U.uid]: r.dataset.r }); m.close(); toast(root, r.dataset.r === 'yes' ? 'Zugesagt' : 'Abgesagt – der Termin wird ausgeblendet'); } catch (x) { toast(root, errMsg(x), true); } return; }
@@ -120,9 +154,9 @@
                 const err = CAL.validate(d); if (err) return toast(root, err, true);
                 d.rsvp = {}; if (d.share === 'people' && ev && ev.rsvp) d.members.forEach(u => { if (ev.rsvp[u]) d.rsvp[u] = ev.rsvp[u]; });
                 try {
-                    if (!ev) await db.collection('events').add({ ...d, owner: U.email, ownerName: U.name, createdAt: TS() });
-                    else if (rec && scope === 'one') { const b = db.batch(); b.update(db.collection('events').doc(id), { ...CAL.deleteOne(ev, occ).data, updatedAt: TS() }); b.set(db.collection('events').doc(), { ...d, repeat: 'none', interval: 1, until: '', owner: U.email, ownerName: U.name, createdAt: TS() }); await b.commit(); }
-                    else await db.collection('events').doc(id).update({ ...d, ownerName: U.name, updatedAt: TS() });
+                    if (!ev) { const ref = await db.collection('events').add({ ...d, owner: U.email, ownerName: U.name, createdAt: TS() }); await upload(ref.id); }
+                    else if (rec && scope === 'one') { const b = db.batch(), nr = db.collection('events').doc(); b.update(db.collection('events').doc(id), { ...CAL.deleteOne(ev, occ).data, updatedAt: TS() }); b.set(nr, { ...d, repeat: 'none', interval: 1, until: '', owner: U.email, ownerName: U.name, createdAt: TS() }); await b.commit(); await upload(nr.id); }
+                    else { await db.collection('events').doc(id).update({ ...d, ownerName: U.name, updatedAt: TS() }); await upload(id); }
                     m.close(); sel = d.date;
                 } catch (x) { toast(root, 'Speichern fehlgeschlagen: ' + errMsg(x), true); }
             });

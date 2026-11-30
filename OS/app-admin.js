@@ -19,7 +19,7 @@
         if (!(typeof isAdmin === 'function' && isAdmin(U))) { body.innerHTML = '<div class="oa"><p class="oa-empty"><i class="fa-solid fa-lock"></i>Nur für Admins.</p></div>'; return; }
         let users = [], invites = [], messages = [], logs = [], logCursor = null, maint = window.MAINT || { pages: {} }, tab = 'users', fText = '', fStatus = 'all', logCat = '', logQ = '', openU = null;
         body.innerHTML = `<div class="oa oa-adm" style="--m:#c084fc;--mr:192,132,252"><div class="oa-h"><span class="oa-ico"><i class="fa-solid fa-user-shield"></i></span><h2>Admin</h2>
-            <div class="oa-tabs">${[['users', 'Benutzer'], ['inv', 'Einladungen'], ['msg', 'Nachrichten'], ['maint', 'Wartung'], ['logs', 'Protokoll']].map(([k, t]) => `<button type="button" data-tab="${k}">${t}<em class="ad-bd" data-bd="${k}"></em></button>`).join('')}</div><span class="oa-sp"></span></div><div class="oa-b ad-b"></div></div>`;
+            <div class="oa-tabs">${[['users', 'Benutzer'], ['inv', 'Einladungen'], ['msg', 'Nachrichten'], ['maint', 'Wartung'], ['logs', 'Protokoll'], ['sys', 'System']].map(([k, t]) => `<button type="button" data-tab="${k}">${t}<em class="ad-bd" data-bd="${k}"></em></button>`).join('')}</div><span class="oa-sp"></span></div><div class="oa-b ad-b"></div></div>`;
         const $ = s => body.querySelector(s), root = $('.oa'), main = $('.ad-b');
         const log = (a, d) => { if (typeof logSystemEvent === 'function') logSystemEvent('admin', a, d || {}); };
         const activeAdmins = () => users.filter(u => isAdmin(u) && st(u) === 'active'), isSelf = u => u.id === U.uid;
@@ -31,7 +31,7 @@
         }
         function badges() { const pend = users.filter(u => st(u) === 'pending').length, unread = messages.filter(m => !m.read).length, mt = (typeof MAINT_PAGES !== 'undefined' ? MAINT_PAGES : []).filter(p => maintOn(p.key, maint)).length;
             const set = (k, n) => { const el = body.querySelector(`[data-bd="${k}"]`); if (el) { el.textContent = n || ''; el.hidden = !n; } }; set('users', pend); set('msg', unread); set('maint', mt); }
-        function render() { body.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); badges(); ({ users: usersView, inv: invView, msg: msgView, maint: maintView, logs: logView }[tab])(); }
+        function render() { body.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); badges(); ({ users: usersView, inv: invView, msg: msgView, maint: maintView, logs: logView, sys: sysView }[tab])(); }
         function usersView() {
             const pend = users.filter(u => st(u) === 'pending').length, act = users.filter(u => st(u) === 'active').length;
             const rows = users.filter(u => (fStatus === 'all' || st(u) === fStatus) && (!fText || `${u.displayName || ''} ${u.firstName || ''} ${u.lastName || ''} ${u.email}`.toLowerCase().includes(fText))).sort((a, b) => (st(b) === 'pending') - (st(a) === 'pending') || (a.displayName || a.email).localeCompare(b.displayName || b.email, 'de'));
@@ -72,9 +72,35 @@
             $('.ad-lc').addEventListener('change', e => { logCat = e.target.value; logView(); }); const q = $('.ad-lq'); q.addEventListener('input', () => { logQ = q.value.trim().toLowerCase(); const p = q.selectionStart; logView(); const n = $('.ad-lq'); n.focus(); n.setSelectionRange(p, p); });
         }
         async function loadLogs(reset) { try { let q = db.collection('system_logs').orderBy('timestamp', 'desc'); if (!reset && logCursor) q = q.startAfter(logCursor); const s = await q.limit(100).get(); const rows = s.docs.map(d => ({ id: d.id, ...d.data() })); logs = reset ? rows : logs.concat(rows); logCursor = s.size >= 100 ? s.docs[s.docs.length - 1] : null; if (tab === 'logs') logView(); } catch (x) { toast(root, 'Protokoll: ' + errMsg(x), true); } }
+        // ---------- System: Datenbank, Kontingent, Aktivität heute (wie im Dashboard) ----------
+        // Dritter Wert true = private Daten, die auch Admins laut Regeln nicht sehen dürfen
+        const COLS = [['users', 'Benutzer'], ['worktime', 'Arbeitszeiten', true], ['active_work', 'Laufende Stempelungen', true], ['finance_transactions', 'Finanz-Buchungen', true], ['fixed_costs', 'Fixkosten', true], ['payslips', 'Lohnabrechnungen', true], ['vault', 'Tresor-Einträge', true],
+            ['documents', 'Dokumente', true], ['contracts', 'Verträge', true], ['events', 'Termine'], ['notes', 'Notizen'], ['todos', 'Aufgaben'], ['system_logs', 'System-Logs'], ['contact_messages', 'Nachrichten']];
+        let sys = null, sysBusy = false, reads = 0;
+        async function countDocs(q) { try { const n = (await q.count().get()).data().count; reads += Math.max(1, Math.ceil(n / 1000)); return n; } catch (x) { try { const sn = await q.get(); reads += Math.max(1, sn.size); return sn.size; } catch (x2) { return null; } } }
+        async function loadSys() {
+            if (sysBusy) return; sysBusy = true; if (tab === 'sys') sysView();
+            const counts = await Promise.all(COLS.map(([n, , priv]) => priv ? null : countDocs(db.collection(n)))); let today = [], ms = -1;
+            try { const t0 = performance.now(), start = new Date(); start.setHours(0, 0, 0, 0); const sn = await db.collection('system_logs').where('timestamp', '>=', firebase.firestore.Timestamp.fromDate(start)).orderBy('timestamp', 'desc').limit(500).get(); ms = Math.round(performance.now() - t0); reads += sn.size; today = sn.docs.map(d => d.data()); } catch (x) { ms = -1; }
+            sys = { counts, today, ms, at: new Date() }; sysBusy = false; if (tab === 'sys') sysView();
+        }
+        function sysView() {
+            if (!sys) { main.innerHTML = '<p class="oa-empty"><i class="fa-solid fa-spinner fa-spin"></i>Lädt …</p>'; return; }
+            const T = sys.today, real = T.filter(l => l.userEmail && l.userEmail !== 'Gast / Anonym'), fails = T.filter(l => (l.action || '').includes('Fehlgeschlagen')).length, errs = T.filter(l => l.category === 'error').length, persons = new Set(real.map(l => l.userEmail)).size, by = {};
+            real.forEach(l => { const p = by[l.userEmail] = by[l.userEmail] || { name: l.userName || l.userEmail, n: 0, ua: new Set(), last: l.timestamp }; p.n++; p.ua.add(l.userAgent); });
+            const tm = t => t && t.toDate ? t.toDate().toLocaleTimeString('de-DE') : '–', fc = (l, v) => `<div class="ad-fc"><span>${l}</span><b>${v}</b></div>`;
+            main.innerHTML = `<div class="fi-tools"><span class="oa-note">Zuletzt aktualisiert: ${sys.at.toLocaleTimeString('de-DE')}</span><span class="oa-sp"></span><button type="button" class="btn" data-sys="1"${sysBusy ? ' disabled' : ''}><i class="fa-solid fa-arrows-rotate${sysBusy ? ' fa-spin' : ''}"></i>Aktualisieren</button></div>
+                <div class="oa-grid ad-sk"><div class="oa-kpi"><small>Datenbank-Antwort</small><b class="${sys.ms < 0 ? 'oa-neg' : sys.ms < 1500 ? 'oa-pos' : 'ad-warn'}">${sys.ms < 0 ? 'Fehler' : sys.ms + ' ms'}</b><em>Protokolle von heute laden</em></div><div class="oa-kpi"><small>Fehlgeschlagene Anmeldungen heute</small><b class="${fails ? 'oa-neg' : 'oa-pos'}">${fails}</b></div>
+                    <div class="oa-kpi"><small>Browser-Fehler heute</small><b class="${errs ? 'oa-neg' : 'oa-pos'}">${errs}</b></div><div class="oa-kpi"><small>Aktiv heute</small><b>${persons}</b><em>${persons === 1 ? 'Person' : 'Personen'}</em></div></div>
+                <div class="ad-sg"><div class="oa-card"><h3><i class="fa-solid fa-database"></i>Dokumente in der Datenbank</h3>${COLS.map(([, l, priv], i) => fc(l, priv ? '<span class="oa-mut">privat</span>' : sys.counts[i] === null ? '–' : sys.counts[i].toLocaleString('de-DE'))).join('')}</div>
+                    <div class="oa-card"><h3><i class="fa-solid fa-gauge-high"></i>Kontingent (Spark-Plan)</h3>${fc('Lesevorgänge pro Tag', '50.000 frei')}${fc('Schreibvorgänge pro Tag', '20.000 frei')}${fc('Speicher', '1 GiB frei')}${fc('Von diesem Fenster verbraucht (Schätzung)', '≈ ' + reads + ' Lesevorgänge')}<p class="oa-note">Den echten Tagesverbrauch zeigt nur Firebase selbst. <a href="https://console.firebase.google.com/project/familie-mainz-netzwerk/usage" target="_blank" rel="noopener">Verbrauch in der Konsole öffnen</a></p></div></div>
+                <div class="oa-card"><h3><i class="fa-solid fa-user-clock"></i>Aktivität heute pro Person</h3><div class="ad-tw"><table class="oa-tbl"><thead><tr><th>Person</th><th class="r">Ereignisse</th><th class="r">Geräte</th><th>Zuletzt aktiv</th></tr></thead><tbody>${Object.values(by).map(p => `<tr><td><b>${esc(p.name)}</b></td><td class="r">${p.n}</td><td class="r">${p.ua.size}</td><td class="oa-mut">${tm(p.last)}</td></tr>`).join('') || '<tr><td colspan="4" class="oa-mut">Heute noch keine Aktivität.</td></tr>'}</tbody></table></div></div>
+                <div class="oa-card"><h3><i class="fa-solid fa-laptop"></i>Letzte Aktivitäten mit Gerät</h3><div class="ad-tw"><table class="oa-tbl"><thead><tr><th>Zeit</th><th>Benutzer</th><th>Ereignis</th><th>Gerät</th><th>Browser</th></tr></thead><tbody>${T.slice(0, 25).map(l => `<tr><td class="oa-mut">${tm(l.timestamp)}</td><td><b>${esc(l.userName || l.userEmail || '')}</b></td><td>${esc(l.action || '-')}</td><td class="ad-dev">${esc(l.device || '-')}</td><td class="oa-mut ad-ua" title="${esc(l.userAgent || '')}">${esc((l.userAgent || '').slice(0, 60))}</td></tr>`).join('') || '<tr><td colspan="5" class="oa-mut">Heute noch keine Aktivität.</td></tr>'}</tbody></table></div></div>`;
+        }
         const copy = t => navigator.clipboard.writeText(t).then(() => toast(root, 'Kopiert')).catch(() => toast(root, 'Kopieren nicht möglich', true));
         body.addEventListener('click', async e => {
-            const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; if (tab === 'logs' && !logs.length) loadLogs(true); return render(); }
+            const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; if (tab === 'logs' && !logs.length) loadLogs(true); if (tab === 'sys' && !sys) loadSys(); return render(); }
+            if (e.target.closest('[data-sys]')) return loadSys();
             const fs = e.target.closest('[data-fs]'); if (fs) { fStatus = fs.dataset.fs; return usersView(); }
             const card = e.target.closest('[data-uid]'), u = card && users.find(x => x.id === card.dataset.uid);
             const ua = e.target.closest('[data-ua]'); if (ua && u) { const a = ua.dataset.ua;

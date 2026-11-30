@@ -20,7 +20,7 @@
     <script src="/js/space.js?v=6b19e834"></script>
     <link rel="stylesheet" href="/assets/ux.css?v=5dadaea8">
     <link rel="stylesheet" href="/assets/layout.css?v=af1abb40">
-    <script src="/js/theme.js?v=7a15cba4"></script>
+    <script src="/js/theme.js?v=822aef24"></script>
     <script src="/js/vendor/firebase-app-compat.js?v=c066068f" defer></script>
     <script src="/js/vendor/firebase-auth-compat.js?v=4d9f6e50" defer></script>
     <script src="/js/vendor/firebase-firestore-compat.js?v=53cdabb9" defer></script>
@@ -252,7 +252,7 @@
 <!-- Fenster: Abwesenheit -->
 <div id="modal-absence" class="ux-modal hidden"><div class="ux-box" style="--m:#38bdf8;--m2:#6366f1;--mr:56,189,248">
     <h3><i class="fa-solid fa-umbrella-beach"></i>Abwesenheit eintragen<button class="ux-ib" onclick="closeModal('modal-absence')" aria-label="Schließen"><i class="fa-solid fa-xmark"></i></button></h3>
-    <p class="sub">Für jeden Arbeitstag im Zeitraum wird ein Eintrag angelegt. Wochenenden und Feiertage (NRW) werden übersprungen.</p>
+    <p class="sub">Für jeden Arbeitstag im Zeitraum wird ein Eintrag angelegt. Wochenenden und Feiertage (<span id="ab-region">NRW</span>) werden übersprungen.</p>
     <form onsubmit="saveAbsence(event)">
         <label class="ux-f"><span>Art</span><select id="ab-type" class="ux-in"><option value="vacation">Urlaub (Tagessoll gutgeschrieben)</option><option value="sick">Krank (Tagessoll gutgeschrieben)</option><option value="flex">Überstundenabbau (0 Std, Soll bleibt)</option></select></label>
         <div class="ux-row2"><label class="ux-f"><span>Von</span><input type="date" id="ab-from" required class="ux-in"></label><label class="ux-f"><span>Bis</span><input type="date" id="ab-to" required class="ux-in"></label></div>
@@ -329,6 +329,6 @@
     </form></div></div>
 
 <script src="/js/calendar-core.js?v=205fb9b3" defer></script>
-<script src="/js/pages/zeiterfassung.js?v=dda8f1ef" defer></script>
+<script src="/js/pages/zeiterfassung.js?v=96a8ffd2" defer></script>
 </body>
 </html>
