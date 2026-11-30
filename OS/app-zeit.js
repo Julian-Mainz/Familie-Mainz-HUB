@@ -101,7 +101,7 @@
         }
 
         body.innerHTML = `<div class="oa oa-zt" style="--m:#34d399;--mr:52,211,153"><div class="oa-h"><span class="oa-ico"><i class="fa-solid fa-business-time"></i></span><div><h2>Zeiterfassung</h2><small class="zt-sub"></small></div>
-            <div class="oa-tabs">${[['ov', 'Übersicht'], ['zeiten', 'Zeiten'], ['abw', 'Abwesenheit']].map(([k, t]) => `<button type="button" data-tab="${k}">${t}</button>`).join('')}</div><span class="oa-sp"></span>
+            <div class="oa-tabs">${[['ov', 'Übersicht'], ['zeiten', 'Zeiten'], ['abw', 'Abwesenheit']].filter(([k]) => k !== 'abw' || can(U, 'zeit_urlaub')).map(([k, t]) => `<button type="button" data-tab="${k}">${t}</button>`).join('')}</div><span class="oa-sp"></span>
             <span class="zt-mnav"><button type="button" class="mx-ib" data-k="mprev" aria-label="Vorheriger Monat"><i class="fa-solid fa-chevron-left"></i></button><b class="zt-month"></b><button type="button" class="mx-ib" data-k="mnext" aria-label="Nächster Monat"><i class="fa-solid fa-chevron-right"></i></button></span>
             <button type="button" class="btn pri" data-k="add"><i class="fa-solid fa-plus"></i>Zeit</button><button type="button" class="btn" data-k="abs"><i class="fa-solid fa-umbrella-beach"></i>Abwesenheit</button><button type="button" class="mx-ib" data-k="more" aria-label="Mehr"><i class="fa-solid fa-ellipsis"></i></button></div>
             <div class="oa-b zt-b"></div><div class="zt-pop" role="dialog" aria-modal="false" hidden></div></div>`;
@@ -110,10 +110,13 @@
         const log = (a, d) => { if (typeof logSystemEvent === 'function') logSystemEvent('data', a, d || {}); };
         const headDate = () => { const d = new Date(); $('.zt-sub').textContent = d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) + ' · KW ' + kw(d); };
 
+        const ZNEED = { abs: 'zeit_urlaub', absv: 'zeit_urlaub', vreq: 'zeit_urlaub', setvac: 'zeit_urlaub', csv: 'zeit_zettel', print: 'zeit_zettel', ts: 'zeit_zettel' };
         function render() {
             body.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); $('.zt-month').textContent = monthLabel(ym); headDate();
             const same = shown === tab + ym, top = same ? main.scrollTop : 0, dl = main.querySelector('.zt-dl'), dlTop = same && dl ? dl.scrollTop : 0; shown = tab + ym;      // bei neuen Daten an der Stelle bleiben
+            if (tab === 'abw' && !can(U, 'zeit_urlaub')) tab = 'ov';
             if (tab === 'ov') ov(); else if (tab === 'zeiten') table(); else absView();
+            body.querySelectorAll('[data-k]').forEach(b => { const n = ZNEED[b.dataset.k]; if (n && !can(U, n)) b.hidden = true; }); body.querySelectorAll('[data-vreq],[data-delr]').forEach(b => { if (!can(U, 'zeit_urlaub')) b.hidden = true; });
             main.scrollTop = top; const dl2 = main.querySelector('.zt-dl'); if (dl2) dl2.scrollTop = dlTop;
         }
 
@@ -547,7 +550,7 @@
             const ed = ev.target.closest('[data-edit]'); if (ed) return editWork(ed.dataset.edit); const dl = ev.target.closest('[data-del]'); if (dl) return del(dl.dataset.del);
             const vq = ev.target.closest('[data-vreq]'); if (vq) { const [a, b] = vq.dataset.vreq.split('|'); return vacReq(a, b); }
             const dr = ev.target.closest('[data-delr]'); if (dr) { const [ty, a, b] = dr.dataset.delr.split('|'); return delRange(ty, a, b); }
-            const k = ev.target.closest('[data-k]'); if (!k) return;
+            const k = ev.target.closest('[data-k]'); if (!k) return; if (ZNEED[k.dataset.k] && !can(U, ZNEED[k.dataset.k])) return;
             const shift = n => { ym = addMon(ym, n); closePop(); render(); };
             ({ toggle, add: () => editWork(null), abs: () => absence(), absv: () => absence('vacation'), close: () => closeMonth(), ot: startStand, set: () => settings(), setvac: () => settings('vac'), vreq: () => vacReq(), csv, print: printSheet, ts: timesheet,
                 mprev: () => shift(-1), mnext: () => shift(1), yprev: () => { vacYear--; render(); }, ynext: () => { vacYear++; render(); },

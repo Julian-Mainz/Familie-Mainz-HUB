@@ -74,17 +74,18 @@ initAuthGuard(user => {
     Layout.load(currentUser.userPrefs?.layouts?.fin);
     showTab(want || Layout.firstTab() || 'ov');
     mine('finance_transactions').onSnapshot(s => { tx = list(s).map(t => ({ ...t, category: normCat(t.category, t.amount) })); renderAll(); });
-    mine('finance_goals').onSnapshot(s => { goals = list(s).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de')); renderAll(false); }, () => {});
-    mine('finance_debts').onSnapshot(s => { debts = list(s).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de')); renderAll(false); }, () => {});
-    mine('payslips').onSnapshot(s => { pays = list(s); renderAll(); });
-    mine('fixed_costs').onSnapshot(s => { fixes = list(s).map(f => ({ ...f, category: normCat(f.category, f.amount) })); renderAll(); }, () => {});
-    mine('invoices').onSnapshot(s => { invs = list(s); renderInv(); }, () => { invs = []; renderInv(); });
+    if (can(currentUser, 'fin_sparen')) mine('finance_goals').onSnapshot(s => { goals = list(s).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de')); renderAll(false); }, () => {});
+    if (can(currentUser, 'fin_sparen')) mine('finance_debts').onSnapshot(s => { debts = list(s).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de')); renderAll(false); }, () => {});
+    if (can(currentUser, 'fin_lohn')) mine('payslips').onSnapshot(s => { pays = list(s); renderAll(); }, () => {});
+    if (can(currentUser, 'fin_fix')) mine('fixed_costs').onSnapshot(s => { fixes = list(s).map(f => ({ ...f, category: normCat(f.category, f.amount) })); renderAll(); }, () => {});
+    if (can(currentUser, 'fin_rechnungen')) mine('invoices').onSnapshot(s => { invs = list(s); renderInv(); }, () => { invs = []; renderInv(); });
     db.collection('finance_settings').doc(currentUser.uid).onSnapshot(d => { const raw = d.exists ? (d.data().budgets || {}) : {}; budgets = {}; Object.entries(raw).forEach(([k, v]) => { const n = normCat(k, -1); budgets[n] = (budgets[n] || 0) + v; }); renderAll(); }, () => {});
 }, { perm: 'finanzen' });
 
 let curTab = 'ov';
 function showTab(t) {
-    if (!$('tab-' + t) || Layout.tabHidden(t)) t = Layout.firstTab() || 'ov';          // ausgeblendete Reiter öffnen nicht
+    const NEED = { fix: 'fin_fix', sav: 'fin_sparen', inv: 'fin_rechnungen', pay: 'fin_lohn' };
+    if (!$('tab-' + t) || Layout.tabHidden(t) || (NEED[t] && currentUser && !can(currentUser, NEED[t]))) t = Layout.firstTab() || 'ov';          // ausgeblendete Reiter öffnen nicht
     curTab = t;
     ['ov', 'tx', 'fix', 'sav', 'inv', 'pay'].forEach(k => $('tab-' + k).classList.toggle('hidden', k !== t));
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));

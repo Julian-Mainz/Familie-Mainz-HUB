@@ -34,8 +34,8 @@
         });
         const webOk = typeof can === 'function' && can(user, 'webapps');
         if (webOk) {
-            (typeof WEB_APPS !== 'undefined' ? WEB_APPS : []).forEach(w => add({ id: w.href === '/Spiele/' ? 'gamecenter' : slug(w.href), name: w.label, icon: w.icon, c: w.c, url: w.href }, WEBSET));
-            GAMES.forEach(g => add(g, WEBSET));
+            (typeof WEB_APPS !== 'undefined' ? WEB_APPS : []).filter(w => !w.perm || can(user, w.perm)).forEach(w => add({ id: w.href === '/Spiele/' ? 'gamecenter' : slug(w.href), name: w.label, icon: w.icon, c: w.c, url: w.href }, WEBSET));
+            GAMES.filter(g => can(user, 'app_' + g.id)).forEach(g => add(g, WEBSET));
             add({ ...FOLDER, items: FOLDER.items.filter(i => APPS[i]) });
         }
         NATIVE.forEach(n => add(n, n.hidden ? null : ORDER));

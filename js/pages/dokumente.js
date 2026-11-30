@@ -23,18 +23,18 @@ function bufToB64(buf) { const b = new Uint8Array(buf); let s = ''; for (let i =
 
 // ---------- Zustand ----------
 let uploads = [], pays = [], invs = [], chat = [], folders = [], view = 'all', selKey = null, mode = ls.get('dok_mode') === 'list' ? 'list' : 'grid', year = new Date().getFullYear();
-let started = false, canFin = false, canMsg = false, pvToken = 0, pvUrl = '', nameCtx = null, uploading = 0; const blobCache = new Map();
+let started = false, canFin = false, canInv = false, canPay = false, canMsg = false, pvToken = 0, pvUrl = '', nameCtx = null, uploading = 0; const blobCache = new Map();
 const BUILTIN = ['all', 'lohn', 'rech', 'chat', 'profil', 'root'];
 
 initAuthGuard(user => {
     if (!user || started) return; started = true;
-    renderDrawer(); canFin = can(currentUser, 'finanzen'); canMsg = can(currentUser, 'messenger');
+    renderDrawer(); canFin = can(currentUser, 'finanzen'); canInv = can(currentUser, 'fin_rechnungen'); canPay = can(currentUser, 'fin_lohn'); canMsg = can(currentUser, 'messenger');
     folders = Array.isArray(currentUser.userPrefs?.docFolders) ? currentUser.userPrefs.docFolders.filter(f => f && f.id && f.name) : [];
-    const h = location.hash.slice(1); if (BUILTIN.includes(h) && !((h === 'lohn' || h === 'rech') && !canFin) && !(h === 'chat' && !canMsg)) view = h;
+    const h = location.hash.slice(1); if (BUILTIN.includes(h) && !((h === 'lohn' && !canPay) || (h === 'rech' && !canInv)) && !(h === 'chat' && !canMsg)) view = h;
     $('modes').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
     db.collection('documents').where('owner', '==', currentUser.email).onSnapshot(s => { uploads = s.docs.map(d => ({ id: d.id, ...d.data() })); cleanStale(); renderAll(); }, err => { $('files').innerHTML = `<div class="ux-card ux-empty neg">Dokumente konnten nicht geladen werden: ${esc(err.message)}</div>`; });
-    if (canFin) db.collection('invoices').where('owner', '==', currentUser.email).onSnapshot(s => { invs = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(v => v.fileName && v.fileChunks); renderAll(); }, () => { invs = []; renderAll(); });
-    if (canFin) db.collection('payslips').where('owner', '==', currentUser.email).onSnapshot(s => { pays = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAll(); }, () => { pays = []; renderAll(); });
+    if (canInv) db.collection('invoices').where('owner', '==', currentUser.email).onSnapshot(s => { invs = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(v => v.fileName && v.fileChunks); renderAll(); }, () => { invs = []; renderAll(); });
+    if (canPay) db.collection('payslips').where('owner', '==', currentUser.email).onSnapshot(s => { pays = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAll(); }, () => { pays = []; renderAll(); });
     loadChatImages(); wire(); renderAll();
 }, { perm: 'dokumente' });
 
@@ -74,8 +74,8 @@ function renderTree() {
     const all = items(), cnt = f => all.filter(f).length;
     const row = (v, ic, label, n, extra = '') => `<button class="tr${view === v ? ' on' : ''}" data-view="${esc(v)}"><i class="fa-solid ${ic} ic"></i><span class="t">${esc(label)}</span>${extra}<em>${n}</em></button>`;
     let h = '<div class="tgrp">Übersicht</div>' + row('all', 'fa-layer-group', 'Alle Dateien', all.length);
-    if (canFin) h += row('lohn', 'fa-file-invoice-dollar', 'Lohnabrechnungen', cnt(i => i.src === 'lohn'));
-    if (canFin) h += row('rech', 'fa-file-invoice', 'Rechnungen', cnt(i => i.src === 'rech'));
+    if (canPay) h += row('lohn', 'fa-file-invoice-dollar', 'Lohnabrechnungen', cnt(i => i.src === 'lohn'));
+    if (canInv) h += row('rech', 'fa-file-invoice', 'Rechnungen', cnt(i => i.src === 'rech'));
     if (canMsg) h += row('chat', 'fa-image', 'Chat-Bilder', cnt(i => i.src === 'chat'));
     h += row('profil', 'fa-user', 'Profilbild', cnt(i => i.src === 'profil'));
     h += '<div class="tgrp">Meine Ordner</div>' + row('root', 'fa-inbox', 'Ohne Ordner', cnt(i => i.src === 'up' && !i.folder));
@@ -86,7 +86,7 @@ function renderTree() {
     $('tree').innerHTML = h;
 }
 function renderMatrix() {
-    const box = $('mx'); if (view !== 'lohn' || !canFin) return box.classList.add('hidden'); box.classList.remove('hidden');
+    const box = $('mx'); if (view !== 'lohn' || !canPay) return box.classList.add('hidden'); box.classList.remove('hidden');
     const first = pays.map(p => p.month || '').filter(Boolean).sort()[0] || '', now = new Date(), cur = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
     const mine = new Map(pays.filter(p => (p.month || '').startsWith(year + '-')).map(p => [+p.month.slice(5), p]));
     let ok = 0, miss = 0;

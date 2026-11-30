@@ -7,7 +7,7 @@
 <title>Game Center</title>
 <meta name="theme-color" content="#0a0d14">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%239b8cff'/%3E%3Cpath d='M18 26h28a8 8 0 0 1 8 8v8a6 6 0 0 1-10 4l-4-4H24l-4 4a6 6 0 0 1-10-4v-8a8 8 0 0 1 8-8z' fill='%2314102e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/assets/icons.css?v=172b4aef">
+<link rel="stylesheet" href="/assets/icons.css?v=62b32092">
 <link rel="stylesheet" href="/Spiele/icons-extra.css?v=dd3e042a">
 <style>
 :root { --bg: #0a0d14; --s1: #11161f; --s2: #171e2a; --ln: rgba(148,163,184,.14); --t: #e8edf5; --mu: #8a96a8; --ac: #9b8cff; }
@@ -87,7 +87,7 @@ h2.h { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color:
 </nav>
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="m-t"><div class="box"><h3 id="m-t"></h3><p id="m-p"></p><textarea id="m-ta" spellcheck="false" aria-label="Spielstand-Code"></textarea><div class="acts" id="m-a"></div></div></div>
 <noscript><p style="padding:30px">Bitte JavaScript aktivieren, damit das Game Center funktioniert.</p></noscript>
-<script src="/js/gamesave.js?v=b3e8bf75"></script>
+<script src="/js/gamesave.js?v=5e548b24"></script>
 <script>
 'use strict';
 // ================= Hilfen =================
@@ -164,7 +164,7 @@ const GBY = Object.fromEntries(GAMES.map(g => [g.id, g]));
 const SOON = [{ id: '2048', name: '2048', tag: 'Puzzle', d: 'Schiebe Zahlenkacheln zusammen. Kurz, knifflig und gut fürs Handy.' }, { id: 'wort', name: 'Wortraten', tag: 'Wörter', d: 'Jeden Tag ein neues deutsches Wort, sechs Versuche.' }, { id: 'vier', name: 'Vier gewinnt online', tag: 'Zu zweit', d: 'Gegen eine Person aus dem Portal, in Echtzeit.' }, { id: 'bloecke', name: 'Blöcke-Puzzle', tag: 'Puzzle', d: 'Fallende Steine, Level und eine Ablage für später.' }];
 const SBY = Object.fromEntries(SOON.map(x => [x.id, x]));
 // ================= Zustand =================
-const load = () => GAMES.map(g => ({ g, i: Object.assign({}, EMPTY, g.info(readJson(g.key)) || {}), has: store.get(g.key) != null }));
+const load = () => GAMES.filter(g => !window.GameSave || !GameSave.allowed || GameSave.allowed(g.id)).map(g => ({ g, i: Object.assign({}, EMPTY, g.info(readJson(g.key)) || {}), has: store.get(g.key) != null }));
 const sortLast = L => L.slice().sort((a, b) => (b.i.last - a.i.last) || (b.i.playMs - a.i.playMs) || GAMES.indexOf(a.g) - GAMES.indexOf(b.g));
 const gcMeta = () => { const m = readJson('gc-meta'); if (m && typeof m === 'object') return m; const old = { wish: readJson('gc-wish'), name: store.get('gc-name') }; return { wish: Array.isArray(old.wish) ? old.wish : [], name: old.name || '' }; };
 const setGcMeta = o => store.set('gc-meta', JSON.stringify(Object.assign(gcMeta(), o)));

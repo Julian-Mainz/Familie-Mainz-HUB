@@ -13,21 +13,21 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="J.Mainz">
-    <link rel="stylesheet" href="/assets/icons.css?v=172b4aef">
+    <link rel="stylesheet" href="/assets/icons.css?v=62b32092">
     <link rel="stylesheet" href="/assets/ui.css?v=e86af0ba">
     <link rel="stylesheet" href="/assets/light.css?v=3ab881b3">
     <link rel="stylesheet" href="/assets/space.css?v=6a03cf86">
     <script src="/js/space.js?v=6b19e834"></script>
     <link rel="stylesheet" href="/assets/ux.css?v=5dadaea8">
     <link rel="stylesheet" href="/assets/layout.css?v=af1abb40">
-    <script src="/js/theme.js?v=9e2a0bbb"></script>
+    <script src="/js/theme.js?v=2ccf38e2"></script>
     <script src="/js/vendor/firebase-app-compat.js?v=c066068f" defer></script>
     <script src="/js/vendor/firebase-auth-compat.js?v=4d9f6e50" defer></script>
     <script src="/js/vendor/firebase-firestore-compat.js?v=53cdabb9" defer></script>
-    <script src="/js/firebase-init.js?v=5243cd4a" defer></script>
+    <script src="/js/firebase-init.js?v=4c8c298b" defer></script>
     <script src="/js/ux.js?v=34deac13" defer></script>
     <script src="/js/layout.js?v=65577de7" defer></script>
-    <script src="/js/drawer.js?v=35b38d02" defer></script>
+    <script src="/js/drawer.js?v=dde829ab" defer></script>
     <style>
         .ux-seg button i { margin-right: 7px; } @media (max-width: 700px) { .ux-seg button i { display: none; } .ux-seg button { padding: 9px 12px; } }
         /* Monatskalender */
@@ -133,14 +133,14 @@
         <div class="ux-seg" role="tablist">
             <button class="tab" data-tab="ov" onclick="showTab('ov')"><i class="fa-solid fa-gauge-high"></i>Übersicht</button>
             <button class="tab" data-tab="zeiten" onclick="showTab('zeiten')"><i class="fa-solid fa-list-check"></i>Zeiten</button>
-            <button class="tab" data-tab="abw" onclick="showTab('abw')"><i class="fa-solid fa-umbrella-beach"></i>Abwesenheit</button>
+            <button class="tab" data-tab="abw" data-need="zeit_urlaub" onclick="showTab('abw')"><i class="fa-solid fa-umbrella-beach"></i>Abwesenheit</button>
         </div>
         <div class="ux-pill"><button type="button" onclick="monthShift(1)" aria-label="Älterer Monat"><i class="fa-solid fa-chevron-left"></i></button>
             <select id="work-filter-month" onchange="renderAll(false)" aria-label="Monat wählen"></select>
             <button type="button" onclick="monthShift(-1)" aria-label="Neuerer Monat"><i class="fa-solid fa-chevron-right"></i></button></div>
         <button class="ux-btn" id="lay-btn" onclick="Layout.toggle()" title="Karten und Reiter verschieben, Breite ändern, ausblenden"><i class="fa-solid fa-table-columns"></i>Anpassen</button>
-        <button class="ux-btn" onclick="openVacReq()"><i class="fa-solid fa-file-pdf"></i>Urlaubsantrag</button>
-        <button class="ux-btn" onclick="openTimesheet()"><i class="fa-solid fa-file-excel"></i>Stundenzettel</button>
+        <button class="ux-btn" data-need="zeit_urlaub" onclick="openVacReq()"><i class="fa-solid fa-file-pdf"></i>Urlaubsantrag</button>
+        <button class="ux-btn" data-need="zeit_zettel" onclick="openTimesheet()"><i class="fa-solid fa-file-excel"></i>Stundenzettel</button>
     </div>
 
     <!-- ===== Reiter: Übersicht ===== -->
@@ -177,7 +177,7 @@
         </section>
             <section class="ux-card ux-kpi" id="mod-konto"><div class="l"><i class="fa-solid fa-scale-balanced"></i>Überstundenkonto<button class="ux-ib ot-ed" onclick="openOt()" title="Startstand eintragen" aria-label="Startstand des Überstundenkontos eintragen"><i class="fa-solid fa-pen"></i></button></div><div class="v" id="acct">–</div><span class="chip" id="acct-since"></span><div class="ot-open" id="acct-open"></div></section>
             <section class="ux-card ux-kpi" id="mod-saldo"><div class="l"><i class="fa-solid fa-arrow-trend-down"></i>Saldo im Monat</div><div class="v" id="m-saldo">–</div><span class="chip" id="m-saldo-chip"></span></section>
-            <section class="ux-card ux-kpi" id="mod-vleft"><div class="l"><i class="fa-solid fa-umbrella-beach"></i>Urlaub übrig <span id="vl-year"></span></div><div class="v" id="vl-left">–</div><span class="chip" id="vl-chip"></span></section>
+            <section class="ux-card ux-kpi" id="mod-vleft" data-need="zeit_urlaub"><div class="l"><i class="fa-solid fa-umbrella-beach"></i>Urlaub übrig <span id="vl-year"></span></div><div class="v" id="vl-left">–</div><span class="chip" id="vl-chip"></span></section>
         <section class="ux-card" id="mod-week">
             <div class="ux-t"><i class="fa-solid fa-calendar-day"></i>Diese Woche<small id="week-txt"></small></div>
             <div id="week-chart" class="cols week"></div>
@@ -202,16 +202,16 @@
         <div class="c12"><section class="ux-card" id="mod-entries">
             <div class="ux-t"><i class="fa-solid fa-list-check"></i>Erfasste Zeiten<small><span id="work-table-count">0 Einträge</span></small></div>
             <div id="ent-filters" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-                <button class="chip on" data-f="all">Alle</button><button class="chip" data-f="work">Arbeit</button><button class="chip" data-f="vacation">Urlaub</button><button class="chip" data-f="sick">Krank</button><button class="chip" data-f="flex">Überstundenabbau</button></div>
+                <button class="chip on" data-f="all">Alle</button><button class="chip" data-f="work">Arbeit</button><button class="chip" data-f="vacation" data-need="zeit_urlaub">Urlaub</button><button class="chip" data-f="sick" data-need="zeit_urlaub">Krank</button><button class="chip" data-f="flex" data-need="zeit_urlaub">Überstundenabbau</button></div>
             <div id="worktime-table-body"></div>
         </section></div>
         <div class="c12"><section class="ux-card" id="mod-actions">
             <div class="ux-t"><i class="fa-solid fa-bolt"></i>Aktionen &amp; Export</div>
             <div class="acts-grid">
                 <button class="act" onclick="openWorkModal()"><span class="ic"><i class="fa-solid fa-plus"></i></span><span>Zeit manuell erfassen<small>Start, Ende und Pause nachtragen</small></span></button>
-                <button class="act" style="--c:#eab308;--cr:234,179,8" onclick="openAbsence()"><span class="ic"><i class="fa-solid fa-umbrella-beach"></i></span><span>Urlaub / Krank / Überstundenabbau<small>für einen Zeitraum eintragen</small></span></button>
-                <button class="act" style="--c:#4ade80;--cr:74,222,128" onclick="exportWorkCSV()"><span class="ic"><i class="fa-solid fa-file-csv"></i></span><span>Stundenzettel (CSV)<small>für Excel, ausgewählter Monat</small></span></button>
-                <button class="act" style="--c:#a78bfa;--cr:167,139,250" onclick="printWorkTimesheet()"><span class="ic"><i class="fa-solid fa-print"></i></span><span>Stundenzettel drucken<small>oder als PDF speichern</small></span></button>
+                <button class="act" style="--c:#eab308;--cr:234,179,8" data-need="zeit_urlaub" onclick="openAbsence()"><span class="ic"><i class="fa-solid fa-umbrella-beach"></i></span><span>Urlaub / Krank / Überstundenabbau<small>für einen Zeitraum eintragen</small></span></button>
+                <button class="act" style="--c:#4ade80;--cr:74,222,128" data-need="zeit_zettel" onclick="exportWorkCSV()"><span class="ic"><i class="fa-solid fa-file-csv"></i></span><span>Stundenzettel (CSV)<small>für Excel, ausgewählter Monat</small></span></button>
+                <button class="act" style="--c:#a78bfa;--cr:167,139,250" data-need="zeit_zettel" onclick="printWorkTimesheet()"><span class="ic"><i class="fa-solid fa-print"></i></span><span>Stundenzettel drucken<small>oder als PDF speichern</small></span></button>
             </div>
         </section></div>
     </div>
@@ -329,6 +329,6 @@
     </form></div></div>
 
 <script src="/js/calendar-core.js?v=205fb9b3" defer></script>
-<script src="/js/pages/zeiterfassung.js?v=96a8ffd2" defer></script>
+<script src="/js/pages/zeiterfassung.js?v=4bbe2459" defer></script>
 </body>
 </html>

@@ -16,6 +16,7 @@ initAuthGuard(user => {
     if (can(currentUser, 'aufgaben')) initTodos();
     initStamp(); initWeather();
     if (can(currentUser, 'haushalt')) initHaushalt();
+    if (can(currentUser, 'gewohnheiten')) { const gb = $('gw-mini'); if (gb && window.GW) GW.miniMount(gb, db, currentUser, () => { location.href = '/gewohnheiten.html'; }); }
     if (isAdmin(currentUser)) countPending();
     handleQuickHash();
 });
@@ -44,9 +45,9 @@ function togglePop(id, btn) {
 
 // ---------- Module anpassen (js/layout.js) ----------
 // Kennung: [Name, Breite in Zwölfteln, ausgeblendet]
-const WIDGETS = { hero: ['Uhr', 4], stamp: ['Zeiterfassung', 8], weather: ['Wetter', 4], calendar: ['Kalender', 8], todos: ['Aufgaben', 4], notes: ['Pinnwand', 8], upcoming: ['Nächste Termine', 4, true], haushalt: ['Haushalt', 4] };
+const WIDGETS = { hero: ['Uhr', 4], stamp: ['Zeiterfassung', 8], weather: ['Wetter', 4], calendar: ['Kalender', 8], todos: ['Aufgaben', 4], notes: ['Pinnwand', 8], upcoming: ['Nächste Termine', 4, true], haushalt: ['Haushalt', 4], gewohnheiten: ['Gewohnheiten', 4] };
 // Welches Recht ein Modul braucht (ohne Eintrag: für alle)
-const WIDGET_PERM = { haushalt: 'haushalt', stamp: 'zeit', notes: 'pinnwand', todos: 'aufgaben', upcoming: 'termine', calendar: 'termine' };
+const WIDGET_PERM = { haushalt: 'haushalt', gewohnheiten: 'gewohnheiten', stamp: 'zeit', notes: 'pinnwand', todos: 'aufgaben', upcoming: 'termine', calendar: 'termine' };
 const allowed = id => !WIDGET_PERM[id] || can(currentUser, WIDGET_PERM[id]);
 const HOME_PRESETS = {
     'Standard': {},
@@ -246,7 +247,7 @@ let calView = 'week', calRef = localDate(), calNarrow = false, calReady = false;
 function initCalendar() {
     // öffentliche, eigene und mit mir geteilte Termine (Einladungen, gemeinsame Kalender); abgelehnte Einladungen sind ausgeblendet
     CAL.subscribe(db, currentUser, (vis, all) => { calendarEvents = vis; allEvents = all; renderCal(); renderUpcoming(); renderInvites(); }, () => renderCal());
-    db.collection('calendars').where('members', 'array-contains', currentUser.uid).onSnapshot(s => { myCals = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de')); renderCalList(); }, () => {});
+    if (can(currentUser, 'kal_gemeinsam')) db.collection('calendars').where('members', 'array-contains', currentUser.uid).onSnapshot(s => { myCals = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de')); renderCalList(); }, () => {});
     db.collection('directory').get().then(s => { dirUsers = s.docs.map(d => ({ uid: d.id, name: d.data().name || 'Mitglied' })).filter(u => u.uid !== currentUser.uid).sort((a, b) => a.name.localeCompare(b.name, 'de')); }).catch(() => {});
     const cp = CAL.prefs(currentUser); if (cp.fer) CAL.loadFerien(cp.region).then(() => renderCal()).catch(() => {});
     const v = lsGet('home_calview'); calView = ['week', 'month', 'list'].includes(v) ? v : 'week';
@@ -357,7 +358,7 @@ function setQuick(k) {
     $('q-text').placeholder = QK[k][0]; $('q-event-opts').classList.toggle('hidden', k !== 'event');
 }
 // Welches Recht eine Art der Schnell-Erfassung braucht
-const KIND_PERM = { task: 'aufgaben', shop: 'aufgaben', note: 'pinnwand', event: 'termine' };
+const KIND_PERM = { task: 'aufgaben', shop: 'aufg_einkauf', note: 'pinnwand', event: 'termine' };
 const allowedKinds = () => Object.keys(KIND_PERM).filter(k => can(currentUser, KIND_PERM[k]));
 function setupQuickKinds() {
     document.querySelectorAll('#q-kinds [data-k]').forEach(b => b.classList.toggle('hidden', !can(currentUser, KIND_PERM[b.dataset.k])));
@@ -372,7 +373,7 @@ async function saveQuick(e) {
     try {
         if (quickKind === 'task' || quickKind === 'shop') await db.collection('todos').add({ text, kind: quickKind, done: false, author: currentUser.firstName, ...base });
         else if (quickKind === 'note') await db.collection('notes').add({ text, author: currentUser.firstName, ...base });
-        else await db.collection('events').add({ title: text, date: $('q-date').value, time: $('q-time').value || '', isPublic: $('q-public').checked, ...base });
+        else await db.collection('events').add({ title: text, date: $('q-date').value, time: $('q-time').value || '', isPublic: $('q-public').checked && can(currentUser, 'kal_oeffentlich'), ...base });
         logSystemEvent('data', quickKind === 'event' ? 'Termin erstellt' : 'Schnell-Erfassung: ' + QK[quickKind][1]);
         closeModal('modal-quick'); toast(QK[quickKind][1] + ' gespeichert ✓');
     } catch (err) { alert('Fehler: ' + err.message); }
@@ -435,7 +436,8 @@ function setEventForm(f, readOnly) {
     $('ev-repeat').value = CAL.isRecurring(f) ? f.repeat : 'none'; $('ev-interval').value = f.interval || 1; $('ev-until').value = f.until || ''; setEvColor(f.color);
     $('ev-remind').options[0].textContent = 'Standard (' + remindName(CAL.prefs(currentUser).remind) + ')';
     setEvDays(f.days, f.date); $('ev-loc').value = f.location || ''; $('ev-notes').value = f.notes || ''; $('ev-remind').value = f.remind === undefined || f.remind === null ? '' : String(f.remind);
-    const sh = CAL.shareOf(f); document.querySelector(`input[name="evshare"][value="${sh}"]`).checked = true;
+    let sh = CAL.shareOf(f); if (!readOnly && ((sh === 'public' && !can(currentUser, 'kal_oeffentlich')) || (sh === 'calendar' && !can(currentUser, 'kal_gemeinsam')))) sh = 'private';   // ohne Recht: nur ich
+    document.querySelector(`input[name="evshare"][value="${sh}"]`).checked = true;
     peoplePicker($('ev-people'), sh === 'people' ? (f.members || []) : [], 'evpeople');
     $('ev-cal').innerHTML = myCals.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(''); if (f.calendarId) $('ev-cal').value = f.calendarId;
     toggleAllDay(); toggleRepeat(); showShare(); $('ev-repeat-box').classList.remove('hidden'); $('ev-date-label').textContent = 'Datum';
@@ -551,7 +553,7 @@ let pendingFiles = [];
 const PART = 700000;
 const fmtSize = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
 async function paintFiles(id, canEdit) {
-    const box = $('ev-files'); box.dataset.id = id;
+    const box = $('ev-files'); box.dataset.id = id; if (!can(currentUser, 'kal_anhang')) { pendingFiles = []; box.innerHTML = ''; return; }
     const row = (f, local) => `<div class="evf"><i class="fa-solid ${/pdf/.test(f.mime) ? 'fa-file-pdf' : /^image\//.test(f.mime) ? 'fa-file-image' : 'fa-file'}"></i><span>${esc(f.name)}<small>${fmtSize(f.size)}${local ? ' · wird beim Speichern hochgeladen' : ''}</small></span>${local ? '' : `<button type="button" class="ux-ib" data-fdl="${esc(f.id)}" title="Herunterladen" aria-label="Herunterladen"><i class="fa-solid fa-download"></i></button>`}${canEdit ? `<button type="button" class="ux-ib" data-fdel="${local ? 'p' + f.i : esc(f.id)}" title="Entfernen" aria-label="Entfernen"><i class="fa-solid fa-xmark"></i></button>` : ''}</div>`;
     let saved = [];
     if (id) { try { saved = (await db.collection('events').doc(id).collection('files').get()).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { saved = []; } }
@@ -662,7 +664,8 @@ function saveNewNote(e) {
 // ---------- Aufgaben & Einkauf ----------
 const kindOf = t => t.kind || 'task';
 function initTodos() {
-    db.collection('todos').orderBy('createdAt', 'desc').onSnapshot(s => { familyTodos = s.docs.map(d => ({ id: d.id, ...d.data() })); renderTodos(); }, () => {});
+    const shopOk = can(currentUser, 'aufg_einkauf');   // ohne Recht „Einkaufsliste“ nur Aufgaben
+    db.collection('todos').orderBy('createdAt', 'desc').onSnapshot(s => { familyTodos = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => shopOk || t.kind !== 'shop'); renderTodos(); }, () => {});
     $('todos-list').addEventListener('change', e => { if (e.target.dataset.id) run(() => db.collection('todos').doc(e.target.dataset.id).update({ done: e.target.checked })); });
     $('todos-list').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) run(() => db.collection('todos').doc(d.dataset.del).delete()); });
     $('todo-filters').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) setFilter(b.dataset.f); });
@@ -686,7 +689,7 @@ function setKind(k) {
     $('kind-btn').innerHTML = `<i class="fa-solid ${k === 'shop' ? 'fa-cart-shopping' : 'fa-circle-check'}" style="color:${k === 'shop' ? '#facc15' : '#34d399'}"></i>`;
     $('new-todo-input').placeholder = k === 'shop' ? 'Einkauf, z. B. Milch …' : 'Neue Aufgabe …';
 }
-const toggleKind = () => setKind(todoKind === 'task' ? 'shop' : 'task');
+const toggleKind = () => setKind(todoKind === 'task' && can(currentUser, 'aufg_einkauf') ? 'shop' : 'task');
 function showTodoForm() { setKind(todoFilter === 'shop' ? 'shop' : 'task'); $('todo-add').classList.add('hidden'); $('todo-form').classList.remove('hidden'); $('new-todo-input').focus(); Layout.refresh(); }
 function hideTodoForm() { $('todo-form').classList.add('hidden'); $('todo-add').classList.remove('hidden'); $('new-todo-input').value = ''; Layout.refresh(); }
 function saveNewTodo(e) {

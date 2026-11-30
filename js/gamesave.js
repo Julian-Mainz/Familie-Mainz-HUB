@@ -13,6 +13,7 @@
     const meta = k => { try { return JSON.parse(LS.getItem('gs-meta:' + k) || '{}'); } catch (e) { return {}; } };
     const setMeta = (k, m) => { try { rawSet.call(LS, 'gs-meta:' + k, JSON.stringify(m)); } catch (e) {} };
     let frozen = false, autoReload = false;
+    let perms = null;   // Rechte aus dem Profil (für die Spieleliste im Game Center)
     let watched = [], ref = null, user = null, status = 'local', listeners = [], timer = null, cloud = {}, readyP = null, blockedUntil = 0;
     const setStatus = s => { status = s; listeners.forEach(f => { try { f(s, user); } catch (e) {} }); };
 
@@ -86,6 +87,7 @@
             const work = (async () => {
                 try {
                     user = await firebaseReady(); if (!user) { setStatus('local'); return []; }
+                    try { const u = (await firebase.firestore().collection('users').doc(user.uid).get()).data() || {}; perms = { admin: u.role === 'admin', p: u.permissions || {} }; } catch (e) { perms = null; }
                     ref = firebase.firestore().collection('gamesaves').doc(user.uid); setStatus('sync');
                     const ch = await pull(); setStatus('saved'); return ch;
                 } catch (e) { ref = null; setStatus(e && e.code === 'permission-denied' ? 'local' : 'offline'); return []; }
@@ -98,6 +100,8 @@
         flush: upload,
         async remove(k) { rawRemove.call(LS, k); setMeta(k, { dirty: false, ms: Date.now(), syncedMs: Date.now() }); if (ref) { try { await ref.set({ [field(k)]: firebase.firestore.FieldValue.delete() }, { merge: true }); } catch (e) {} } },
         onStatus(f) { listeners.push(f); f(status, user); },
+        // Darf das Konto dieses Spiel sehen? (Recht „Web-Apps“ und Einzelrecht app_<id>; ohne Anmeldung: ja)
+        allowed(id) { if (!perms || perms.admin) return true; return perms.p.webapps !== false && perms.p['app_' + id] !== false; },
         get user() { return user; }, get status() { return status; }
     };
     // Beim Verlassen oder Wechseln des Tabs sofort hochladen, beim Zurückkommen auf neuere Stände prüfen

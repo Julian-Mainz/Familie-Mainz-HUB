@@ -21,10 +21,31 @@ const db = firebase.firestore();
 let currentUser = null;
 
 // ---------- Rechte ----------
-// perm: 'termine' | 'pinnwand' | 'aufgaben' | 'zeit' | 'finanzen' | 'tresor' | 'wand' | 'spotify' | 'haushalt' (+ je Reiter 'hh_vorrat' | 'hh_einkauf' | 'hh_medis' | 'hh_plan' | 'hh_geraete' | 'hh_zaehler' | 'hh_notfall')  (nicht vergebene Rechte gelten als erlaubt, außer sie sind ausdrücklich false)
+// Rechte: Bereiche wie 'termine', 'zeit', 'finanzen', 'haushalt', 'gewohnheiten' … und Einzelrechte darin ('fin_lohn', 'hh_medis', 'kal_anhang' …), Liste: PERM_GROUPS_ALL weiter unten.
+// Nicht vergebene Rechte gelten als erlaubt, außer sie sind ausdrücklich false. Ein Einzelrecht gilt nur, wenn auch sein Bereich erlaubt ist.
 // Opt-in-Rechte gelten nur, wenn sie ausdrücklich true sind (auch für Admins). Alle anderen: erlaubt, außer ausdrücklich false.
 const OPT_IN_PERMS = { messenger: 1, gruppen: 1, dokumente: 1 };
-const can = (u, key) => !!u && (OPT_IN_PERMS[key] ? ((key === 'dokumente' && u.role === 'admin') || (u.permissions || {})[key] === true) : (u.role === 'admin' || (u.permissions || {})[key] !== false));   // Opt-in: nur ausdrücklich erteilt. Ausnahme: Admins haben "dokumente" automatisch
+const canOne = (u, key) => !!u && (OPT_IN_PERMS[key] ? ((key === 'dokumente' && u.role === 'admin') || (u.permissions || {})[key] === true) : (u.role === 'admin' || (u.permissions || {})[key] !== false));   // Opt-in: nur ausdrücklich erteilt. Ausnahme: Admins haben "dokumente" automatisch
+// Einzelrechte innerhalb eines Bereichs (z. B. 'fin_lohn') gelten nur, wenn auch der Bereich selbst erlaubt ist
+const PERM_PARENT = { hh: 'haushalt', fin: 'finanzen', zeit: 'zeit', kal: 'termine', aufg: 'aufgaben', app: 'webapps' };
+const can = (u, key) => { const p = String(key).includes('_') && PERM_PARENT[String(key).split('_')[0]]; return (!p || canOne(u, p)) && canOne(u, key); };
+// Alle einzeln vergebbaren Rechte für Admin (Dashboard und OS) und Profil: [Gruppe, { recht: Bezeichnung }, Oberrecht]. Neue Bereiche hier ergänzen.
+const PERM_GROUPS_ALL = [
+    ['Startseite', { termine: 'Kalender & Termine', pinnwand: 'Pinnwand', aufgaben: 'Aufgaben & Einkauf' }],
+    ['Kalender', { kal_oeffentlich: 'Termine für alle', kal_gemeinsam: 'Gemeinsame Kalender', kal_anhang: 'Anhänge' }, 'termine'],
+    ['Aufgaben', { aufg_einkauf: 'Einkaufsliste', aufg_board: 'Aufgaben-Board (OS)' }, 'aufgaben'],
+    ['Bereiche', { zeit: 'Zeiterfassung', finanzen: 'Finanzen', haushalt: 'Haushalt', gewohnheiten: 'Gewohnheiten', tresor: 'Passwort-Safe', wand: 'Wandkalender', spotify: 'Spotify', webapps: 'Web-Apps', dokumente: 'Dokumente' }],
+    ['Zeiterfassung', { zeit_urlaub: 'Urlaub & Abwesenheit', zeit_zettel: 'Stundenzettel' }, 'zeit'],
+    ['Finanzen', { fin_fix: 'Fixkosten', fin_sparen: 'Sparen & Schulden', fin_rechnungen: 'Rechnungen', fin_lohn: 'Lohnabrechnungen', fin_vertraege: 'Verträge' }, 'finanzen'],
+    ['Haushalt', { hh_vorrat: 'Vorrat', hh_einkauf: 'Einkaufsliste', hh_rezepte: 'Rezepte', hh_essen: 'Essensplan', hh_medis: 'Medikamente', hh_plan: 'Haushaltsplan', hh_geraete: 'Geräte', hh_fahrzeug: 'Fahrzeug', hh_zaehler: 'Zähler', hh_notfall: 'Notfallvorrat' }, 'haushalt'],
+    ['Web-Apps', { app_spiele: 'Game Center', app_uhr: 'Uhr', app_kolonie: 'Sternenkolonie', app_ballon: 'Ballon-Alarm', app_keks: 'Keks-Fabrik', app_buero: 'Büro-Imperium' }, 'webapps'],
+    ['Kommunikation', { messenger: 'Messenger', gruppen: 'Gruppen erstellen' }]
+];
+// Rollen als Vorlage: setzen alle Einzelrechte auf einmal
+const ROLE_PRESETS = (() => { const keys = [...PERM_GROUPS_ALL.flatMap(([, m]) => Object.keys(m)), 'admin'], mk = f => Object.fromEntries(keys.map(k => [k, f(k)]));
+    return { admin: { label: 'Admin', perms: mk(() => true) }, user: { label: 'Mitglied', perms: mk(k => !['messenger', 'gruppen', 'admin'].includes(k)) }, guest: { label: 'Gast', perms: mk(k => ['termine', 'pinnwand', 'aufgaben'].includes(k) || /^(kal|aufg)_/.test(k)) } }; })();
+// Elemente mit data-need="recht [recht …]" nur zeigen, wenn alle Rechte da sind (Dashboard-Seiten)
+function applyPermAttrs(root) { if (!currentUser) return; if (!document.getElementById('perm-off-css')) { const st = document.createElement('style'); st.id = 'perm-off-css'; st.textContent = '.perm-off { display: none !important; }'; document.head.appendChild(st); } (root || document).querySelectorAll('[data-need]').forEach(el => { const ok = el.dataset.need.split(/\s+/).filter(Boolean).every(k => can(currentUser, k)); el.classList.toggle('perm-off', !ok); if (!ok) el.setAttribute('aria-hidden', 'true'); }); }
 const isAdmin = u => !!u && (u.role === 'admin' || (u.permissions || {}).admin === true);
 
 // ---------- Hilfen ----------
@@ -113,6 +134,7 @@ const MAINT_PAGES = [
     { key: '/zeiterfassung',  label: 'Zeiterfassung',  icon: 'fa-business-time',     c: '#34d399' },
     { key: '/finanzen',       label: 'Finanzen',       icon: 'fa-coins',             c: '#facc15' },
     { key: '/haushalt',       label: 'Haushalt',       icon: 'fa-house-chimney',     c: '#a3e635' },
+    { key: '/gewohnheiten',   label: 'Gewohnheiten',   icon: 'fa-seedling',          c: '#fb923c' },
     { key: '/dokumente',      label: 'Dokumente',      icon: 'fa-folder-open',       c: '#38bdf8' },
     { key: '/passwort',       label: 'Passwort-Safe',  icon: 'fa-shield-halved',     c: '#fb923c' },
     { key: '/spotify',        label: 'Spotify',        icon: 'fa-headphones',        c: '#4ade80' },
@@ -333,6 +355,7 @@ function initAuthGuard(onReadyCallback, opts = {}) {
 
             const nameEl = document.getElementById('user-display-name');
             if (nameEl) nameEl.innerText = currentUser.firstName;
+            applyPermAttrs();
 
             // lastLogin und Seitenbesuch nur einmal pro Sitzung bzw. Seite schreiben
             if (!safeStore(() => sessionStorage.getItem('lastLoginSet'))) {

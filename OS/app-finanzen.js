@@ -29,8 +29,9 @@
     function ui(body, win) {
         if (!can(U, 'finanzen')) { body.innerHTML = '<div class="oa"><p class="oa-empty"><i class="fa-solid fa-lock"></i>Für die Finanzen fehlt die Berechtigung.</p></div>'; return; }
         let tx = [], fixes = [], goals = [], debts = [], invs = [], pays = [], budgets = {}, ym = iso(new Date()).slice(0, 7), tab = 'ov', fCat = '', fQ = '', invF = 'open';
+        const FNEED = { fix: 'fin_fix', sav: 'fin_sparen', inv: 'fin_rechnungen', pay: 'fin_lohn' }, okTab = t => !FNEED[t] || can(U, FNEED[t]), none = () => () => {};
         body.innerHTML = `<div class="oa oa-fin" style="--m:#facc15;--mr:250,204,21"><div class="oa-h"><span class="oa-ico"><i class="fa-solid fa-coins"></i></span><h2>Finanzen</h2>
-            <div class="oa-tabs">${[['ov', 'Übersicht'], ['tx', 'Buchungen'], ['fix', 'Fixkosten'], ['sav', 'Sparen & Schulden'], ['inv', 'Rechnungen'], ['pay', 'Lohn']].map(([k, t]) => `<button type="button" data-tab="${k}">${t}</button>`).join('')}</div><span class="oa-sp"></span>
+            <div class="oa-tabs">${[['ov', 'Übersicht'], ['tx', 'Buchungen'], ['fix', 'Fixkosten'], ['sav', 'Sparen & Schulden'], ['inv', 'Rechnungen'], ['pay', 'Lohn']].filter(([k]) => !FNEED[k] || can(U, FNEED[k])).map(([k, t]) => `<button type="button" data-tab="${k}">${t}</button>`).join('')}</div><span class="oa-sp"></span>
             <button type="button" class="mx-ib" data-k="mprev" aria-label="Vorheriger Monat"><i class="fa-solid fa-chevron-left"></i></button><b class="fi-month"></b><button type="button" class="mx-ib" data-k="mnext" aria-label="Nächster Monat"><i class="fa-solid fa-chevron-right"></i></button>
             <button type="button" class="btn pri" data-k="addtx"><i class="fa-solid fa-plus"></i>Buchung</button><button type="button" class="mx-ib" data-k="more" aria-label="Mehr"><i class="fa-solid fa-ellipsis"></i></button></div>
             <div class="oa-b fi-b"></div><input type="file" class="fi-csv" accept=".csv,text/csv" hidden></div>`;
@@ -291,7 +292,7 @@
 
         // ---------- Bedienung ----------
         body.addEventListener('click', e => {
-            const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; return render(); }
+            const tb = e.target.closest('[data-tab]'); if (tb) { tab = okTab(tb.dataset.tab) ? tb.dataset.tab : 'ov'; return render(); }
             const ymB = e.target.closest('[data-ym]'); if (ymB) { ym = ymB.dataset.ym; return render(); }
             const ct = e.target.closest('[data-cat]'); if (ct) { fCat = ct.dataset.cat; tab = 'tx'; return render(); }
             const et = e.target.closest('[data-etx]') || e.target.closest('tr[data-id]'); if (et) return editTx(et.dataset.etx || et.dataset.id);
@@ -313,15 +314,15 @@
         body.addEventListener('change', e => { if (!e.target.classList.contains('fi-iimp')) return; const f = e.target.files[0]; e.target.value = ''; if (f) invImport(f); });
         const mine = c => db.collection(c).where('owner', '==', U.email), list = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
         const offs = [mine('finance_transactions').onSnapshot(s => { tx = list(s).map(t => ({ ...t, category: normCat(t.category, t.amount) })); render(); }, x => toast(root, errMsg(x), true)),
-            mine('finance_goals').onSnapshot(s => { goals = list(s).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de')); render(); }, () => {}),
-            mine('finance_debts').onSnapshot(s => { debts = list(s).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de')); render(); }, () => {}),
-            mine('payslips').onSnapshot(s => { pays = list(s); if (tab === 'pay') render(); }, () => {}),
-            mine('fixed_costs').onSnapshot(s => { fixes = list(s).map(f => ({ ...f, category: normCat(f.category, f.amount) })); render(); }, () => {}),
-            mine('invoices').onSnapshot(s => { invs = list(s); render(); }, () => {}),
+            !can(U, 'fin_sparen') ? none() : mine('finance_goals').onSnapshot(s => { goals = list(s).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de')); render(); }, () => {}),
+            !can(U, 'fin_sparen') ? none() : mine('finance_debts').onSnapshot(s => { debts = list(s).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de')); render(); }, () => {}),
+            !can(U, 'fin_lohn') ? none() : mine('payslips').onSnapshot(s => { pays = list(s); if (tab === 'pay') render(); }, () => {}),
+            !can(U, 'fin_fix') ? none() : mine('fixed_costs').onSnapshot(s => { fixes = list(s).map(f => ({ ...f, category: normCat(f.category, f.amount) })); render(); }, () => {}),
+            !can(U, 'fin_rechnungen') ? none() : mine('invoices').onSnapshot(s => { invs = list(s); render(); }, () => {}),
             db.collection('finance_settings').doc(U.uid).onSnapshot(d => { const raw = d.exists ? (d.data().budgets || {}) : {}; budgets = {}; Object.entries(raw).forEach(([k, v]) => { const n = normCat(k, -1); budgets[n] = (budgets[n] || 0) + v; }); render(); }, () => {})];
         const tabFromUrl = u => { const h = String(u || '').split('#')[1] || ''; const map = { rech: 'inv', rechnungen: 'inv', lohn: 'pay', fix: 'fix', sparen: 'sav', buchungen: 'tx', tx: 'tx', inv: 'inv', pay: 'pay', sav: 'sav' }; return map[h] || null; };
-        const t0 = tabFromUrl(win.url); if (t0) tab = t0;
-        win.onUrl = u => { const t = tabFromUrl(u); if (t) { tab = t; render(); } };
+        const t0 = tabFromUrl(win.url); if (t0 && okTab(t0)) tab = t0;
+        win.onUrl = u => { const t = tabFromUrl(u); if (t && okTab(t)) { tab = t; render(); } };
         win.onClose = () => offs.forEach(f => f());
         render();
     }

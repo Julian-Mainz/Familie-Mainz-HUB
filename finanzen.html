@@ -13,21 +13,21 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="J.Mainz">
-    <link rel="stylesheet" href="/assets/icons.css?v=172b4aef">
+    <link rel="stylesheet" href="/assets/icons.css?v=62b32092">
     <link rel="stylesheet" href="/assets/ui.css?v=e86af0ba">
     <link rel="stylesheet" href="/assets/light.css?v=3ab881b3">
     <link rel="stylesheet" href="/assets/space.css?v=6a03cf86">
     <script src="/js/space.js?v=6b19e834"></script>
     <link rel="stylesheet" href="/assets/ux.css?v=5dadaea8">
     <link rel="stylesheet" href="/assets/layout.css?v=af1abb40">
-    <script src="/js/theme.js?v=9e2a0bbb"></script>
+    <script src="/js/theme.js?v=2ccf38e2"></script>
     <script src="/js/vendor/firebase-app-compat.js?v=c066068f" defer></script>
     <script src="/js/vendor/firebase-auth-compat.js?v=4d9f6e50" defer></script>
     <script src="/js/vendor/firebase-firestore-compat.js?v=53cdabb9" defer></script>
-    <script src="/js/firebase-init.js?v=5243cd4a" defer></script>
+    <script src="/js/firebase-init.js?v=4c8c298b" defer></script>
     <script src="/js/ux.js?v=34deac13" defer></script>
     <script src="/js/layout.js?v=65577de7" defer></script>
-    <script src="/js/drawer.js?v=35b38d02" defer></script>
+    <script src="/js/drawer.js?v=dde829ab" defer></script>
     <style>.fin .ux-btn.pri, .fin .ux-seg button.on, .fin .ux-ico, .fin button.chip.on, .fin .ux-modal .pri { color: #1c1400; } .ux-seg button i { margin-right: 7px; } @media (max-width: 700px) { .ux-seg button i { display: none; } .ux-seg button { padding: 9px 12px; } }
     /* Rechnungen */
     .rk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}@media(max-width:900px){.rk{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -87,10 +87,10 @@
         <div class="ux-seg" role="tablist">
             <button class="tab" data-tab="ov" onclick="showTab('ov')"><i class="fa-solid fa-chart-pie"></i>Übersicht</button>
             <button class="tab" data-tab="tx" onclick="showTab('tx')"><i class="fa-solid fa-list"></i>Buchungen</button>
-            <button class="tab" data-tab="fix" onclick="showTab('fix')"><i class="fa-solid fa-repeat"></i>Fixkosten</button>
-            <button class="tab" data-tab="sav" onclick="showTab('sav')"><i class="fa-solid fa-piggy-bank"></i>Sparen &amp; Schulden</button>
-            <button class="tab" data-tab="inv" onclick="showTab('inv')"><i class="fa-solid fa-file-invoice"></i>Rechnungen</button>
-            <button class="tab" data-tab="pay" onclick="showTab('pay')"><i class="fa-solid fa-folder-open"></i>Lohn</button>
+            <button class="tab" data-tab="fix" data-need="fin_fix" onclick="showTab('fix')"><i class="fa-solid fa-repeat"></i>Fixkosten</button>
+            <button class="tab" data-tab="sav" data-need="fin_sparen" onclick="showTab('sav')"><i class="fa-solid fa-piggy-bank"></i>Sparen &amp; Schulden</button>
+            <button class="tab" data-tab="inv" data-need="fin_rechnungen" onclick="showTab('inv')"><i class="fa-solid fa-file-invoice"></i>Rechnungen</button>
+            <button class="tab" data-tab="pay" data-need="fin_lohn" onclick="showTab('pay')"><i class="fa-solid fa-folder-open"></i>Lohn</button>
         </div>
         <div class="ux-pill"><button type="button" onclick="monthShift(1)" aria-label="Älterer Monat"><i class="fa-solid fa-chevron-left"></i></button>
             <select id="fm" onchange="renderAll(false)" aria-label="Monat wählen"></select>
@@ -113,7 +113,7 @@
         </div>
                 <section class="ux-card ux-kpi" id="mod-inc"><div class="l"><i class="fa-solid fa-arrow-down" style="color:#4ade80"></i>Einnahmen</div><div class="v pos" id="k-inc" style="font-size:26px">–</div><span class="chip g" id="k-inc-chip"></span></section>
                 <section class="ux-card ux-kpi" id="mod-exp"><div class="l"><i class="fa-solid fa-arrow-up" style="color:#fb7185"></i>Ausgaben</div><div class="v neg" id="k-exp" style="font-size:26px">–</div><span class="chip" id="k-exp-chip"></span></section>
-                <section class="ux-card ux-kpi" id="mod-fix"><div class="l"><i class="fa-solid fa-repeat" style="color:#22d3ee"></i>Fixkosten / Monat</div><div class="v" id="k-fix" style="font-size:26px">–</div><span class="chip" id="k-fix-chip"></span></section>
+                <section class="ux-card ux-kpi" id="mod-fix" data-need="fin_fix"><div class="l"><i class="fa-solid fa-repeat" style="color:#22d3ee"></i>Fixkosten / Monat</div><div class="v" id="k-fix" style="font-size:26px">–</div><span class="chip" id="k-fix-chip"></span></section>
             <section class="ux-card" id="mod-trend">
                 <div class="ux-t"><i class="fa-solid fa-chart-column"></i>Die letzten 6 Monate<small><span class="chip g">Einnahmen</span><span class="chip r">Ausgaben</span></small></div>
                 <div id="trend" class="cols pair"></div>
@@ -128,10 +128,10 @@
             <div class="ux-t"><i class="fa-solid fa-piggy-bank"></i>Budgets<small><button class="ux-btn" style="padding:7px 12px;font-size:12px" onclick="openBudgets()"><i class="fa-solid fa-sliders"></i>Festlegen</button></small></div>
             <div id="bud-list"></div>
         </section>
-        <section class="ux-card" id="mod-sav"><div class="ux-t"><i class="fa-solid fa-scale-balanced"></i>Sparen &amp; Schulden pro Monat<small><button class="ux-btn" style="padding:7px 12px;font-size:12px" onclick="showTab('sav')">Gläser</button></small></div><div id="sav-ov"></div></section>
+        <section class="ux-card" id="mod-sav" data-need="fin_sparen"><div class="ux-t"><i class="fa-solid fa-scale-balanced"></i>Sparen &amp; Schulden pro Monat<small><button class="ux-btn" style="padding:7px 12px;font-size:12px" onclick="showTab('sav')">Gläser</button></small></div><div id="sav-ov"></div></section>
         <section class="ux-card" id="mod-fc"><div class="ux-t"><i class="fa-solid fa-chart-line"></i>Prognose Monatsende</div><div id="forecast"></div></section>
         <section class="ux-card" id="mod-top"><div class="ux-t"><i class="fa-solid fa-ranking-star"></i>Größte Ausgaben</div><div id="top-exp"></div></section>
-        <section class="ux-card" id="mod-inv"><div class="ux-t"><i class="fa-solid fa-file-invoice"></i>Nächste Rechnungen <span class="chip" id="inv-ov-n">0 offen</span></div><div id="inv-ov"></div><button class="ux-btn" style="width:100%;justify-content:center;margin-top:6px" onclick="showTab('inv')">Alle Rechnungen</button></section>
+        <section class="ux-card" id="mod-inv" data-need="fin_rechnungen"><div class="ux-t"><i class="fa-solid fa-file-invoice"></i>Nächste Rechnungen <span class="chip" id="inv-ov-n">0 offen</span></div><div id="inv-ov"></div><button class="ux-btn" style="width:100%;justify-content:center;margin-top:6px" onclick="showTab('inv')">Alle Rechnungen</button></section>
     </section>
 
     <!-- Buchungen -->
@@ -290,6 +290,6 @@
         <div class="ux-acts"><button type="button" class="ux-btn" onclick="closeModal('m-pay')">Abbrechen</button><button id="pay-btn" class="ux-btn pri">In Cloud speichern</button></div>
     </form></div></div>
 
-<script src="/js/pages/finanzen.js?v=1379bc06" defer></script>
+<script src="/js/pages/finanzen.js?v=ecfac6fe" defer></script>
 </body>
 </html>

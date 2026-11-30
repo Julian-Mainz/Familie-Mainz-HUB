@@ -125,10 +125,11 @@
         const COLS = [['open', 'Offen', '#818cf8'], ['doing', 'In Arbeit', '#fbbf24'], ['done', 'Erledigt', '#34d399']];
         let all = [], filter = 'all';
         const stage = t => t.done ? 'done' : t.stage === 'doing' ? 'doing' : 'open';
-        body.innerHTML = `<div class="kb"><div class="kb-h"><div class="seg">${[['all', 'Alle'], ['task', 'Aufgaben'], ['shop', 'Einkauf']].map(([k, n]) => `<button type="button" data-f="${k}" class="${k === 'all' ? 'on' : ''}">${n}</button>`).join('')}</div><small>Karten zwischen den Spalten ziehen</small></div><div class="kb-c"></div></div>`;
+        const shopOk = can(U, 'aufg_einkauf');
+        body.innerHTML = `<div class="kb"><div class="kb-h"><div class="seg">${[['all', 'Alle'], ['task', 'Aufgaben'], ['shop', 'Einkauf']].filter(([k]) => shopOk || k !== 'shop').map(([k, n]) => `<button type="button" data-f="${k}" class="${k === 'all' ? 'on' : ''}">${n}</button>`).join('')}</div><small>Karten zwischen den Spalten ziehen</small></div><div class="kb-c"></div></div>`;
         const box = body.querySelector('.kb-c');
         const draw = () => {
-            const list = all.filter(t => filter === 'all' || (t.kind === 'shop' ? 'shop' : 'task') === filter);
+            const list = all.filter(t => (shopOk || t.kind !== 'shop') && (filter === 'all' || (t.kind === 'shop' ? 'shop' : 'task') === filter));
             box.innerHTML = COLS.map(([k, n, c]) => { const items = list.filter(t => stage(t) === k);
                 return `<section class="kb-col" data-col="${k}" style="--c:${c}"><header><i></i><b>${n}</b><em>${items.length}</em></header><div class="kb-l">${items.map(t => `<div class="kb-k${t.kind === 'shop' ? ' shop' : ''}" draggable="true" data-id="${e(t.id)}"><p>${e(t.text)}</p><small>${t.kind === 'shop' ? '<i class="fa-solid fa-cart-shopping"></i> Einkauf' : '<i class="fa-solid fa-circle-check"></i> Aufgabe'}${t.author ? ' · ' + e(t.author) : ''}</small></div>`).join('') || '<div class="kb-e">Leer</div>'}</div>
                 ${k === 'open' ? '<form class="kb-add"><input maxlength="200" placeholder="+ Neue Karte" aria-label="Neue Aufgabe"></form>' : ''}</section>`; }).join('');
@@ -189,7 +190,7 @@
     (window.JMOS_EXT = window.JMOS_EXT || []).push({
         apps: [
             { id: 'fotos', name: 'Fotos', icon: 'fa-images', c: '#38bdf8', native: 'fotos', perm: 'dokumente', w: 900, h: 620 },
-            { id: 'board', name: 'Aufgaben-Board', icon: 'fa-table-columns', c: '#34d399', native: 'board', perm: 'aufgaben', w: 980, h: 600 },
+            { id: 'board', name: 'Aufgaben-Board', icon: 'fa-table-columns', c: '#34d399', native: 'board', perm: 'aufg_board', w: 980, h: 600 },
             { id: 'stoppuhr', name: 'Stoppuhr & Timer', icon: 'fa-stopwatch', c: '#f472b6', native: 'clock', w: 420, h: 560, noMax: true },
         ],
         ui: { fotos, board, clock },

@@ -30,10 +30,10 @@
         fin(set) {
             let tx = [], inv = [];
             db.collection('finance_transactions').where('owner', '==', U.email).onSnapshot(s => { tx = docs(s); set({ tx, inv }); }, () => set({ tx, inv }));
-            db.collection('invoices').where('owner', '==', U.email).onSnapshot(s => { inv = docs(s); set({ tx, inv }); }, () => set({ tx, inv }));
+            if (can(U, 'fin_rechnungen')) db.collection('invoices').where('owner', '==', U.email).onSnapshot(s => { inv = docs(s); set({ tx, inv }); }, () => set({ tx, inv }));
         },
         docs(set) { db.collection('documents').where('owner', '==', U.email).onSnapshot(s => set(docs(s)), () => set([])); },
-        pays(set) { db.collection('payslips').where('owner', '==', U.email).onSnapshot(s => set(docs(s)), () => set([])); },
+        pays(set) { if (!can(U, 'fin_lohn')) return set([]); db.collection('payslips').where('owner', '==', U.email).onSnapshot(s => set(docs(s)), () => set([])); },
         wx(set) {
             const DEF = { name: 'Düren', lat: 50.8021, lon: 6.4836 }, l0 = (U.userPrefs?.home || {}).weather, l = l0 && isFinite(l0.lat) && isFinite(l0.lon) ? l0 : DEF;
             const load = async () => {
@@ -172,10 +172,17 @@
                 b.addEventListener('click', ev => { const t = ev.target.closest('[data-hh-open]'); API.openApp('haushalt', t ? { params: { tab: t.dataset.hhOpen } } : {}); });
                 draw(); const id = setInterval(draw, 5 * 60000); return () => clearInterval(id);
             } },
+        gewohnheiten: { name: 'Gewohnheiten', icon: 'fa-seedling', c: '#fb923c', perm: 'gewohnheiten', app: 'gewohnheiten', desc: 'Heutige Gewohnheiten abhaken, mit Fortschritt und Serien', sizes: { s: [270, 230], m: [300, 320], l: [330, 420] },
+            mount(b) {
+                let off = null; b.innerHTML = '<div class="wg-empty"><i class="fa-solid fa-spinner fa-spin"></i>Lädt …</div>';
+                (async () => { try { if (!window.GW) await (window.JMOS_LOAD ? JMOS_LOAD('/js/gewohnheiten.js') : Promise.reject(new Error('fehlt'))); off = GW.miniMount(b, db, U, () => API.openApp('gewohnheiten')); } catch (x) { b.innerHTML = '<div class="wg-empty"><i class="fa-solid fa-seedling"></i>Gewohnheiten gerade nicht erreichbar</div>'; } })();
+                return () => { if (off) off(); };
+            } },
         todos: { name: 'Aufgaben & Einkauf', icon: 'fa-list-check', c: '#34d399', perm: 'aufgaben', app: 'menu', desc: 'Aufgaben und Einkaufsliste abhaken und neue hinzufügen', sizes: { s: [280, 250], m: [300, 340], l: [330, 460] },
             mount(b, w) {
                 let f = w.f || 'all', all = [], kind = 'task';
-                b.innerHTML = `<div class="wg-td"><div class="chips">${[['all', 'Alle'], ['task', 'Aufgaben'], ['shop', 'Einkauf']].map(c => `<button type="button" data-f="${c[0]}">${c[1]}</button>`).join('')}<span class="cnt"></span></div><div class="lst"></div>
+                const shopOk = can(U, 'aufg_einkauf'); if (!shopOk && f === 'shop') f = 'all';
+                b.innerHTML = `<div class="wg-td"><div class="chips">${[['all', 'Alle'], ['task', 'Aufgaben'], ['shop', 'Einkauf']].filter(c => shopOk || c[0] !== 'shop').map(c => `<button type="button" data-f="${c[0]}">${c[1]}</button>`).join('')}<span class="cnt"></span></div><div class="lst"></div>
                     <form class="add"><button type="button" class="kd" title="Aufgabe oder Einkauf"><i class="fa-solid fa-circle-check"></i></button><input maxlength="200" placeholder="Neue Aufgabe …" aria-label="Neuer Eintrag"><button type="submit" class="ok" aria-label="Hinzufügen"><i class="fa-solid fa-plus"></i></button></form></div>`;
                 const kindOf = t => t.kind === 'shop' ? 'shop' : 'task';
                 const setKind = k => { kind = k; b.querySelector('.kd').innerHTML = `<i class="fa-solid ${k === 'shop' ? 'fa-cart-shopping' : 'fa-circle-check'}" style="color:${k === 'shop' ? '#facc15' : '#34d399'}"></i>`; b.querySelector('.add input').placeholder = k === 'shop' ? 'Einkauf, z. B. Milch …' : 'Neue Aufgabe …'; };
@@ -189,7 +196,7 @@
                 b.addEventListener('click', ev => {
                     const c = ev.target.closest('[data-f]'); if (c) { f = c.dataset.f; w.f = f; API.save(); if (f !== 'all') setKind(f); draw(); }
                     const d = ev.target.closest('[data-del]'); if (d) { ev.preventDefault(); db.collection('todos').doc(d.dataset.del).delete().catch(x => uiAlert('Löschen fehlgeschlagen: ' + x.message)); }
-                    if (ev.target.closest('.kd')) setKind(kind === 'task' ? 'shop' : 'task');
+                    if (ev.target.closest('.kd')) setKind(kind === 'task' && shopOk ? 'shop' : 'task');
                 });
                 b.addEventListener('change', ev => { const id = ev.target.dataset.id; if (id) db.collection('todos').doc(id).update({ done: ev.target.checked }).catch(() => {}); });
                 b.querySelector('.add').addEventListener('submit', ev => {

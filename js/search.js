@@ -9,14 +9,15 @@
         ['Start', '/menu.html', 'fa-border-all', 'startseite uebersicht dashboard home'],
         can(currentUser, 'wand') && ['Wandkalender', '/wand.html', 'fa-display', 'tablet kueche anzeige kiosk'],
         can(currentUser, 'messenger') && ['Messenger', '/messenger.html', 'fa-comments', 'chat nachricht schreiben kollegen gruppe unterhaltung'],
-        can(currentUser, 'webapps') && ['Game Center (Spiele)', '/Spiele/', 'fa-gamepad', 'game center spiele spielen games langeweile bibliothek erfolge wunschliste webapp web-app'],
-        can(currentUser, 'webapps') && ['Uhr (Web-App)', '/Uhr/', 'fa-clock', 'uhr uhrzeit timer feierabend webapp web-app'],
-        can(currentUser, 'webapps') && ['Ballon-Alarm (Spiel)', '/Ballon/', 'fa-bullseye', 'ballon alarm tower defense spiel game türme langeweile webapp web-app'],
-        can(currentUser, 'webapps') && ['Büro-Imperium (Spiel)', '/Buero/', 'fa-building', 'büro imperium spiel game idle clicker langeweile karriere webapp web-app'],
-        can(currentUser, 'webapps') && ['Keks-Fabrik (Spiel)', '/Keks/', 'fa-cookie-bite', 'keks spiel game cookie clicker idle langeweile webapp web-app'],
+        can(currentUser, 'app_spiele') && ['Game Center (Spiele)', '/Spiele/', 'fa-gamepad', 'game center spiele spielen games langeweile bibliothek erfolge wunschliste webapp web-app'],
+        can(currentUser, 'app_uhr') && ['Uhr (Web-App)', '/Uhr/', 'fa-clock', 'uhr uhrzeit timer feierabend webapp web-app'],
+        can(currentUser, 'app_ballon') && ['Ballon-Alarm (Spiel)', '/Ballon/', 'fa-bullseye', 'ballon alarm tower defense spiel game türme langeweile webapp web-app'],
+        can(currentUser, 'app_buero') && ['Büro-Imperium (Spiel)', '/Buero/', 'fa-building', 'büro imperium spiel game idle clicker langeweile karriere webapp web-app'],
+        can(currentUser, 'app_keks') && ['Keks-Fabrik (Spiel)', '/Keks/', 'fa-cookie-bite', 'keks spiel game cookie clicker idle langeweile webapp web-app'],
         can(currentUser, 'spotify') && ['Spotify', '/spotify.html', 'fa-headphones', 'musik fernbedienung player lied playlist handy'],
         can(currentUser, 'zeit') && ['Zeiterfassung', '/zeiterfassung.html', 'fa-business-time', 'stempeln stunden arbeitszeit urlaub ueberstunden stundenzettel'],
         can(currentUser, 'finanzen') && ['Finanzen', '/finanzen.html', 'fa-coins', 'buchungen geld fixkosten budget lohn sparkasse konto'],
+        can(currentUser, 'gewohnheiten') && ['Gewohnheiten', '/gewohnheiten.html', 'fa-seedling', 'gewohnheit habit serie routine abhaken ziele tracker wasser sport lesen'],
         can(currentUser, 'haushalt') && ['Haushalt', '/haushalt.html', 'fa-house-chimney', 'vorrat einkauf einkaufsliste medikamente tabletten haushaltsplan putzen geraete garantie zaehler strom notfallvorrat'],
         can(currentUser, 'dokumente') && ['Dokumente', '/dokumente.html', 'fa-folder-open', 'dateien dokumente ordner upload hochladen lohnabrechnung vertrag pdf'],
         can(currentUser, 'tresor') && ['Passwort-Safe', '/passwort.html', 'fa-shield-halved', 'tresor passwoerter zugangsdaten'],
@@ -28,7 +29,7 @@
 
     const ACTIONS = () => [
         ['Neue Aufgabe', '/menu.html#neu-task', 'fa-circle-check text-emerald-400', 'todo erledigen', undefined, 'aufgaben'],
-        ['Neuer Einkauf', '/menu.html#neu-shop', 'fa-cart-shopping text-yellow-400', 'einkaufsliste kaufen', undefined, 'aufgaben'],
+        ['Neuer Einkauf', '/menu.html#neu-shop', 'fa-cart-shopping text-yellow-400', 'einkaufsliste kaufen', undefined, 'aufg_einkauf'],
         ['Neue Notiz', '/menu.html#neu-note', 'fa-note-sticky text-amber-400', 'pinnwand', undefined, 'pinnwand'],
         ['Neuer Termin', '/menu.html#neu-event', 'fa-calendar-plus text-indigo-400', 'kalender', undefined, 'termine'],
         ['Design umschalten (Hell/Dunkel)', null, 'fa-circle-half-stroke text-slate-300', 'theme dunkel hell modus', () => toggleTheme()],
@@ -42,7 +43,7 @@
         <div id="search-box" class="gs-ov top hidden" role="dialog" aria-modal="true" aria-label="Suche">
             <div class="gs-box">
                 <div class="gs-head"><i class="fa-solid fa-magnifying-glass"></i>
-                    <input id="search-input" autocomplete="off" placeholder="Suchen: Seiten, Termine, Aufgaben, Buchungen, Notizen..." aria-label="Suchbegriff" role="combobox" aria-expanded="true" aria-controls="search-list">
+                    <input id="search-input" autocomplete="off" placeholder="Suchen: Seiten, Termine, Aufgaben, Vorrat, Rezepte, Buchungen …" aria-label="Suchbegriff" role="combobox" aria-expanded="true" aria-controls="search-list">
                     <kbd class="gs-kbd">Esc</kbd></div>
                 <div id="search-list" class="gs-list" role="listbox"></div>
                 <div class="gs-foot"><span>↑ ↓ wählen · Enter öffnen</span><span id="search-status"></span></div>
@@ -73,15 +74,27 @@
                 can(currentUser, 'finanzen') ? get(db.collection('finance_transactions').where('owner', '==', me).limit(1500)) : [],
                 can(currentUser, 'zeit') ? get(db.collection('worktime').where('owner', '==', me).limit(1500)) : [],
                 can(currentUser, 'termine') ? get(db.collection('events').where('members', 'array-contains', currentUser.uid)) : []]);
+            // Haushalt und Gewohnheiten (nur freigegebene Bereiche)
+            const hh = {}; await Promise.all([['hh_vorrat', 'hh_items'], ['hh_einkauf', 'hh_shop'], ['hh_medis', 'hh_meds'], ['hh_plan', 'hh_chores'], ['hh_geraete', 'hh_devices'], ['hh_rezepte', 'hh_recipes'], ['hh_fahrzeug', 'hh_vehicles'], ['gewohnheiten', 'habits']].map(async ([k, c]) => { hh[c] = can(currentUser, k) ? await get(db.collection(c).where('owner', '==', me)) : []; }));
+            if (can(currentUser, 'hh_rezepte')) hh.hh_recipes = [...hh.hh_recipes, ...(await get(db.collection('hh_recipes').where('shared', '==', true))).filter(r => r.owner !== me)];
+            const nm = v => (Math.round((+v || 0) * 100) / 100).toLocaleString('de-DE');
             const ev = new Map(); [...pub, ...mine, ...shared].filter(e => !window.CAL || !CAL.visible || CAL.visible(e, currentUser)).forEach(e => ev.set(e.id, e));
             cache = [
                 ...[...ev.values()].map(e => {
                     const C = window.CAL, rec = !!(C && C.isRecurring(e)), nx = C ? C.nextOccurrences([e], localDate(), 1, 400)[0] : null, d = nx ? nx.date : e.date;
                     return { kind: 'Termine', title: e.title, sub: gd(d) + (e.time ? ' · ' + e.time : '') + (rec ? ' · ' + C.repeatLabel(e) : '') + (e.isPublic ? '' : ' · privat'), icon: 'fa-calendar-day text-indigo-400', href: '/menu.html', hay: norm(e.title + ' ' + e.date + ' ' + gd(e.date) + ' ' + gd(d)), date: d };
                 }),
-                ...todos.map(t => ({ kind: 'Aufgaben & Einkauf', title: t.text, sub: (t.kind === 'shop' ? 'Einkauf' : 'Aufgabe') + (t.done ? ' · erledigt' : ''), icon: t.kind === 'shop' ? 'fa-cart-shopping text-yellow-400' : 'fa-circle-check text-emerald-400', href: '/menu.html', hay: norm(t.text) })),
+                ...todos.filter(t => t.kind !== 'shop' || can(currentUser, 'aufg_einkauf')).map(t => ({ kind: 'Aufgaben & Einkauf', title: t.text, sub: (t.kind === 'shop' ? 'Einkauf' : 'Aufgabe') + (t.done ? ' · erledigt' : ''), icon: t.kind === 'shop' ? 'fa-cart-shopping text-yellow-400' : 'fa-circle-check text-emerald-400', href: '/menu.html', hay: norm(t.text) })),
                 ...notes.map(n => ({ kind: 'Notizen', title: n.text, sub: n.author || 'Mitglied', icon: 'fa-note-sticky text-amber-400', href: '/menu.html', hay: norm(n.text + ' ' + (n.author || '')) })),
                 ...tx.map(t => ({ kind: 'Buchungen', title: t.partner, sub: `${gd(t.date)} · ${eur(t.amount)} · ${t.category || 'Sonstiges'}`, icon: 'fa-coins text-yellow-400', href: '/finanzen.html#tx', hay: norm(`${t.partner} ${t.purpose || ''} ${t.category || ''} ${t.date} ${gd(t.date)} ${String(t.amount).replace('.', ',')}`), date: t.date })),
+                ...hh.hh_items.map(i => ({ kind: 'Vorrat', title: i.name, sub: `${nm(i.qty)} ${i.unit || 'Stück'}${i.loc ? ' · ' + i.loc : ''}${i.best ? ' · MHD ' + gd(i.best) : ''}`, icon: 'fa-box-archive text-emerald-400', href: '/haushalt.html#vorrat', hay: norm(`${i.name} ${i.loc || ''} ${i.cat || ''} vorrat zuhause`) })),
+                ...hh.hh_shop.filter(x => !x.done).map(x => ({ kind: 'Einkaufsliste (Haushalt)', title: x.name, sub: `${nm(x.qty)} ${x.unit || ''}${x.shopName ? ' · ' + x.shopName : ''}`, icon: 'fa-cart-shopping text-yellow-400', href: '/haushalt.html#einkauf', hay: norm(`${x.name} ${x.shopName || ''} einkaufen`) })),
+                ...hh.hh_recipes.map(r => ({ kind: 'Rezepte', title: r.name, sub: [r.cat, r.time ? r.time + ' Min' : '', r.owner !== me ? 'von ' + (r.ownerName || 'jemand') : ''].filter(Boolean).join(' · '), icon: 'fa-book-open text-amber-400', href: '/haushalt.html#rezepte', hay: norm(`${r.name} ${r.cat || ''} ${(r.tags || []).join(' ')} ${(r.ingredients || []).map(g => g.n).join(' ')} rezept kochen`) })),
+                ...hh.hh_meds.map(m => ({ kind: 'Medikamente', title: m.name + (m.strength ? ' ' + m.strength : ''), sub: [m.person, `noch ${nm(m.stock)} ${m.unit || 'Stück'}`, m.kind === 'kit' ? 'Hausapotheke' : ''].filter(Boolean).join(' · '), icon: 'fa-pills text-rose-400', href: '/haushalt.html#medis', hay: norm(`${m.name} ${m.strength || ''} ${m.person || ''} medikament tablette`) })),
+                ...hh.hh_chores.map(c => ({ kind: 'Haushaltsplan', title: c.name, sub: [c.room, c.next ? 'nächstes Mal ' + gd(c.next) : ''].filter(Boolean).join(' · '), icon: 'fa-broom text-sky-400', href: '/haushalt.html#plan', hay: norm(`${c.name} ${c.room || ''} putzen haushalt`) })),
+                ...hh.hh_devices.map(g => ({ kind: 'Geräte', title: g.name, sub: [g.brand, g.model, g.warranty ? 'Garantie bis ' + gd(g.warranty) : ''].filter(Boolean).join(' · '), icon: 'fa-plug text-indigo-400', href: '/haushalt.html#geraete', hay: norm(`${g.name} ${g.brand || ''} ${g.model || ''} ${g.serial || ''} gerät garantie`) })),
+                ...hh.hh_vehicles.map(v => ({ kind: 'Fahrzeug', title: v.name, sub: [v.plate, [v.make, v.model].filter(Boolean).join(' ')].filter(Boolean).join(' · '), icon: 'fa-car text-amber-400', href: '/haushalt.html#fahrzeug', hay: norm(`${v.name} ${v.plate || ''} ${v.make || ''} ${v.model || ''} auto fahrzeug tüv`) })),
+                ...hh.habits.filter(h => !h.archived).map(h => ({ kind: 'Gewohnheiten', title: h.name, sub: h.freq === 'week' ? `${h.perWeek || 3}× pro Woche` : h.freq === 'days' ? 'an bestimmten Tagen' : 'täglich', icon: 'fa-seedling text-amber-400', href: '/gewohnheiten.html', hay: norm(`${h.name} gewohnheit`) })),
                 ...work.filter(w => (w.note || '') && w.note !== 'Live erfasst').map(w => ({ kind: 'Arbeitszeiten', title: w.note, sub: `${gd(w.date)} · ${Math.floor((w.netMinutes || 0) / 60)}:${String((w.netMinutes || 0) % 60).padStart(2, '0')} Std`, icon: 'fa-business-time text-emerald-400', href: '/zeiterfassung.html', hay: norm(w.note + ' ' + w.date + ' ' + gd(w.date)), date: w.date }))
             ];
             loadedAt = Date.now(); loading = null; return cache;
@@ -105,7 +118,7 @@
         results = pick(fixed).slice(0, 6).map(x => x.it); sel = 0; paint();
         if (!cache) { document.getElementById('search-status').innerText = 'Lade Daten...'; await load(); document.getElementById('search-status').innerText = ''; if (norm(input.value).trim() !== q) return; }
         const groups = {};
-        pick(cache).forEach(x => { (groups[x.it.kind] = groups[x.it.kind] || []).length < (x.it.kind === 'Buchungen' ? 8 : 5) && groups[x.it.kind].push(x.it); });
+        pick(cache).forEach(x => { (groups[x.it.kind] = groups[x.it.kind] || []).length < (x.it.kind === 'Buchungen' || x.it.kind === 'Vorrat' ? 8 : 5) && groups[x.it.kind].push(x.it); });
         results = [...results, ...Object.values(groups).flat()]; paint();
     }
 

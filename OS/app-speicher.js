@@ -17,7 +17,8 @@
         ['notizen', 'Pinnwand & Aufgaben', 'fa-note-sticky', '#f472b6', 'Eigene Notizen und Aufgaben'],
         ['tresor', 'Passwort-Safe', 'fa-shield-halved', '#fb7185', 'Verschlüsselt – nur mit deinem Master-Passwort lesbar'],
         ['vertraege', 'Verträge', 'fa-file-signature', '#e879f9', 'Verträge & Fristen'],
-        ['haushalt', 'Haushalt', 'fa-house-chimney', '#a3e635', 'Vorrat, Einkauf, Medikamente, Haushaltsplan, Geräte, Zähler'],
+        ['haushalt', 'Haushalt', 'fa-house-chimney', '#a3e635', 'Vorrat, Einkauf, Rezepte, Essensplan, Medikamente, Haushaltsplan, Geräte, Fahrzeug, Zähler'],
+        ['gewohnheiten', 'Gewohnheiten', 'fa-seedling', '#fb923c', 'Gewohnheiten mit allen Einträgen'],
         ['messenger', 'Messenger', 'fa-comments', '#60a5fa', 'Deine Nachrichten und Bilder in Chats (nur Sicherung, nicht wiederherstellbar)'],
         ['profil', 'Profil & Einstellungen', 'fa-user-gear', '#a78bfa', 'Profil, Einstellungen, OS-Hintergrundbild'],
         ['spiele', 'Spielstände', 'fa-gamepad', '#4ade80', 'Gespeicherte Spiele'],
@@ -66,9 +67,9 @@
         const single = async (col, id) => { try { const d = await db.collection(col).doc(id).get(); if (!d.exists) return []; const data = d.data(), path = `${col}/${id}`; return [{ path, id, col, data, bytes: dsize(path, data) }]; } catch (x) { return []; } };
         const run = async (id, fn) => { onStep && onStep(A[id].name); try { await fn(); } catch (x) { const a = out[id] || (out[id] = { docs: [], bytes: 0 }); a.err = /permission|insufficient/i.test(x.code || x.message || '') ? 'Kein Zugriff' : (x.message || 'Fehler'); } };
         await run('dateien', async () => take('dateien', fromSnap(await q('documents', 'owner', E), 'documents', d => chunkBytes(d.size, d.chunks))));
-        await run('rechnungen', async () => take('rechnungen', fromSnap(await q('invoices', 'owner', E), 'invoices', d => d.fileChunks ? chunkBytes(d.fileSize, d.fileChunks) : 0)));
-        await run('lohn', async () => take('lohn', fromSnap(await q('payslips', 'owner', E), 'payslips')));
-        await run('finanzen', async () => { for (const c of ['finance_transactions', 'finance_goals', 'finance_debts', 'fixed_costs']) take('finanzen', fromSnap(await q(c, 'owner', E), c)); take('finanzen', await single('finance_settings', me)); });
+        if (can(U, 'fin_rechnungen')) await run('rechnungen', async () => take('rechnungen', fromSnap(await q('invoices', 'owner', E), 'invoices', d => d.fileChunks ? chunkBytes(d.fileSize, d.fileChunks) : 0)));
+        if (can(U, 'fin_lohn')) await run('lohn', async () => take('lohn', fromSnap(await q('payslips', 'owner', E), 'payslips')));
+        await run('finanzen', async () => { for (const c of ['finance_transactions', 'finance_goals', 'finance_debts', 'fixed_costs'].filter(c => c === 'finance_transactions' || can(U, c === 'fixed_costs' ? 'fin_fix' : 'fin_sparen'))) take('finanzen', fromSnap(await q(c, 'owner', E), c)); take('finanzen', await single('finance_settings', me)); });
         await run('zeit', async () => { take('zeit', fromSnap(await q('worktime', 'owner', E), 'worktime')); take('zeit', await single('timesheet_tpl', me)); });
         await run('kalender', async () => {
             const evs = fromSnap(await q('events', 'owner', E), 'events'); take('kalender', evs);
@@ -78,9 +79,10 @@
         await run('kontakte', async () => take('kontakte', fromSnap(await q('contacts', 'owner', E), 'contacts')));
         await run('notizen', async () => { let ok = 0, err = null; for (const c of ['notes', 'todos']) { try { take('notizen', fromSnap(await q(c, 'owner', E), c)); ok++; } catch (x) { err = x; } } if (!ok && err) throw err; });
         await run('tresor', async () => take('tresor', fromSnap(await q('vault', 'owner', E), 'vault')));
-        await run('vertraege', async () => take('vertraege', fromSnap(await q('contracts', 'owner', E), 'contracts')));
+        if (can(U, 'fin_vertraege')) await run('vertraege', async () => take('vertraege', fromSnap(await q('contracts', 'owner', E), 'contracts')));
+        await run('gewohnheiten', async () => { if (typeof can !== 'function' || can(U, 'gewohnheiten')) take('gewohnheiten', fromSnap(await q('habits', 'owner', E), 'habits')); });
         await run('haushalt', async () => { const ok = k => typeof can !== 'function' || (can(U, 'haushalt') && can(U, k));   // nur Reiter, die freigegeben sind
-            for (const [c, k] of [['hh_items', 'hh_vorrat'], ['hh_shop', 'hh_einkauf'], ['hh_meds', 'hh_medis'], ['hh_chores', 'hh_plan'], ['hh_devices', 'hh_geraete'], ['hh_meters', 'hh_zaehler']]) if (ok(k)) take('haushalt', fromSnap(await q(c, 'owner', E), c)); });
+            for (const [c, k] of [['hh_items', 'hh_vorrat'], ['hh_shop', 'hh_einkauf'], ['hh_meds', 'hh_medis'], ['hh_chores', 'hh_plan'], ['hh_devices', 'hh_geraete'], ['hh_meters', 'hh_zaehler'], ['hh_recipes', 'hh_rezepte'], ['hh_meals', 'hh_essen'], ['hh_vehicles', 'hh_fahrzeug']]) if (ok(k)) take('haushalt', fromSnap(await q(c, 'owner', E), c)); });
         await run('messenger', async () => {
             const chats = await db.collection('chats').where('members', 'array-contains', me).get(); take('messenger', fromSnap(chats, 'chats').map(c => ({ ...c, bytes: 0 })));
             for (const c of chats.docs) { try { const s = await c.ref.collection('messages').where('from', '==', me).get(); take('messenger', s.docs.map(d => { const data = d.data(), path = `chats/${c.id}/messages/${d.id}`; return { path, id: d.id, col: 'chats/messages', parent: c.id, data, bytes: dsize(path, data), own: true }; })); } catch (x) {} }
@@ -256,7 +258,7 @@
                 restoreZip = { man, areas, buf, list, get, name: file.name }; restoreView();
             } catch (x) { toast(root, 'Die Datei lässt sich nicht lesen: ' + (x.message || x), true); }
         }
-        const RESTORABLE = ['dateien', 'rechnungen', 'lohn', 'finanzen', 'zeit', 'kalender', 'kontakte', 'notizen', 'tresor', 'vertraege', 'haushalt', 'spiele'];
+        const RESTORABLE = ['dateien', 'rechnungen', 'lohn', 'finanzen', 'zeit', 'kalender', 'kontakte', 'notizen', 'tresor', 'vertraege', 'haushalt', 'gewohnheiten', 'spiele'];
         // Anderes Konto: E-Mail und UID werden ersetzt, Dokument-IDs bekommen neue, aber feste Werte (so gibt es keine Überschneidung mit dem alten Konto
         // und ein zweites Wiederherstellen erkennt, was schon da ist). Verweise auf diese IDs (z. B. Versionen, Kalender) werden mit umgestellt.
         function mapper(man, areas) {

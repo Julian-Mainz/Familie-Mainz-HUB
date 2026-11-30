@@ -1,19 +1,9 @@
 // js/pages/admin.js - Seiten-Code von /admin.html (ausgelagert, damit der Browser ihn zwischenspeichern kann)
-const ROLES = {
-    admin: { label: 'Admin',   perms: { termine: true, pinnwand: true, aufgaben: true, zeit: true,  finanzen: true, haushalt: true, hh_vorrat: true, hh_einkauf: true, hh_medis: true, hh_plan: true, hh_geraete: true, hh_zaehler: true, hh_notfall: true,  tresor: true,  wand: true,  spotify: true,  webapps: true, dokumente: true,  messenger: true,  gruppen: true,  admin: true } },
-    user:  { label: 'Mitglied', perms: { termine: true, pinnwand: true, aufgaben: true, zeit: true,  finanzen: true,  haushalt: true, hh_vorrat: true, hh_einkauf: true, hh_medis: true, hh_plan: true, hh_geraete: true, hh_zaehler: true, hh_notfall: true,  tresor: true,  wand: true,  spotify: true,  webapps: true, dokumente: true,  messenger: false, gruppen: false, admin: false } },
-    guest: { label: 'Gast',    perms: { termine: true, pinnwand: true, aufgaben: true, zeit: false, finanzen: false, haushalt: false, hh_vorrat: false, hh_einkauf: false, hh_medis: false, hh_plan: false, hh_geraete: false, hh_zaehler: false, hh_notfall: false, tresor: false, wand: false, spotify: false, webapps: false, dokumente: false, messenger: false, gruppen: false, admin: false } }
-};
+const ROLES = ROLE_PRESETS;   // Rollen und Rechte stehen in js/firebase-init.js (für Dashboard, OS und Profil gleich)
 // Avatar-Helfer kommen aus drawer.js; fehlt die Datei, bleibt die Liste trotzdem bedienbar
 const avGrad = i => (typeof avatarGradient === 'function' ? avatarGradient(i) : '#4f46e5');
 const avInner = u => (typeof avatarInner === 'function' ? avatarInner(u) : '');
-// Alle einzeln vergebbaren Rechte. Neue Bereiche später hier ergänzen.
-const PERM_GROUPS = [
-    ['Startseite', { termine: 'Kalender & Termine', pinnwand: 'Pinnwand', aufgaben: 'Aufgaben & Einkauf' }],
-    ['Bereiche', { zeit: 'Zeiterfassung', finanzen: 'Finanzen', haushalt: 'Haushalt', tresor: 'Passwort-Safe', wand: 'Wandkalender', spotify: 'Spotify', webapps: 'Web-Apps', dokumente: 'Dokumente' }],
-    ['Haushalt', { hh_vorrat: 'Vorrat', hh_einkauf: 'Einkaufsliste', hh_medis: 'Medikamente', hh_plan: 'Haushaltsplan', hh_geraete: 'Geräte', hh_zaehler: 'Zähler', hh_notfall: 'Notfallvorrat' }],
-    ['Kommunikation', { messenger: 'Messenger', gruppen: 'Gruppen erstellen' }]
-];
+const PERM_GROUPS = PERM_GROUPS_ALL;
 // Opt-in: gelten nur, wenn ausdrücklich erteilt (auch für Admins, und Admins können sie sich selbst geben)
 const OPT_IN = ['messenger', 'gruppen', 'dokumente'];
 const PERM_KEYS = PERM_GROUPS.flatMap(([, m]) => Object.keys(m));
@@ -184,9 +174,9 @@ function renderUsers() {
                 <span class="chip ${bc}">${bl}</span>
                 <select data-role class="ux-in rsel" ${self ? 'disabled title="Eigene Rolle kann nicht geändert werden"' : ''}>${Object.entries(ROLES).map(([k, r]) => `<option value="${k}" ${(u.role || 'user') === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select></div>
             ${s === 'pending' ? '<div class="ux-note pnote">Neue Konten starten nur mit Kalender-Rechten. Wähle eine Rolle oder einzelne Rechte und gib das Konto dann frei.</div>' : ''}
-            <div class="pg">${PERM_GROUPS.map(([g, m]) => `<div class="pgrow"><span class="uppercase grp">${g}</span><div class="pgsw">${Object.entries(m).map(([k, l]) => {
-                const auto = admin && k === 'dokumente', dep = !admin && k.startsWith('hh_') && perms.haushalt === false, lock = auto || dep || ((admin || self) && !OPT_IN.includes(k)), on = !dep && (auto ? true : OPT_IN.includes(k) ? perms[k] === true : (admin || perms[k] !== false));   // Admins haben "Dokumente" automatisch; Haushalt-Bereiche nur, wenn "Haushalt" an ist
-                return `<label class="sw${lock ? ' lock' : ''}"${dep ? ' title="Erst „Haushalt“ unter Bereiche freigeben"' : ''}><input type="checkbox" class="swi" data-perm="${k}" ${on ? 'checked' : ''} ${lock ? 'disabled' : ''}>${l}</label>`; }).join('')}</div></div>`).join('')}</div>
+            <div class="pg">${PERM_GROUPS.map(([g, m, par]) => `<div class="pgrow"><span class="uppercase grp">${g}</span><div class="pgsw">${Object.entries(m).map(([k, l]) => {
+                const auto = admin && k === 'dokumente', dep = !admin && !!par && perms[par] === false, lock = auto || dep || ((admin || self) && !OPT_IN.includes(k)), on = !dep && (auto ? true : OPT_IN.includes(k) ? perms[k] === true : (admin || perms[k] !== false));   // Admins haben "Dokumente" automatisch; Haushalt-Bereiche nur, wenn "Haushalt" an ist
+                return `<label class="sw${lock ? ' lock' : ''}"${dep ? ' title="Erst „${PERM_LABEL[par]}“ freigeben"' : ''}><input type="checkbox" class="swi" data-perm="${k}" ${on ? 'checked' : ''} ${lock ? 'disabled' : ''}>${l}</label>`; }).join('')}</div></div>`).join('')}</div>
             <div class="ua">
                 ${!admin && !self ? '<span class="uset"><button data-act="allperms" class="ux-btn sm">Alle Rechte</button><button data-act="noperms" class="ux-btn sm">Keine</button></span>' : ''}
                 ${s !== 'active' ? '<button data-act="approve" class="ux-btn pri sm"><i class="fa-solid fa-user-check"></i>Freigeben</button>' : ''}
@@ -327,7 +317,7 @@ async function clearLogs(days) {
 // ---------- System ----------
 // Dritter Wert true = private Daten, die auch Admins laut Regeln nicht sehen dürfen
 const COLS = [['users', 'Benutzer'], ['worktime', 'Arbeitszeiten', true], ['active_work', 'Laufende Stempelungen', true], ['finance_transactions', 'Finanz-Buchungen', true], ['fixed_costs', 'Fixkosten', true],
-    ['payslips', 'Lohnabrechnungen', true], ['vault', 'Tresor-Einträge', true], ['documents', 'Dokumente', true], ['contracts', 'Verträge', true], ['hh_items', 'Haushalt', true], ['events', 'Termine'], ['notes', 'Notizen'], ['todos', 'Aufgaben'], ['system_logs', 'System-Logs'], ['contact_messages', 'Nachrichten']];
+    ['payslips', 'Lohnabrechnungen', true], ['vault', 'Tresor-Einträge', true], ['documents', 'Dokumente', true], ['contracts', 'Verträge', true], ['hh_items', 'Haushalt', true], ['habits', 'Gewohnheiten', true], ['events', 'Termine'], ['notes', 'Notizen'], ['todos', 'Aufgaben'], ['system_logs', 'System-Logs'], ['contact_messages', 'Nachrichten']];
 async function countDocs(q) {
     try { const n = (await q.count().get()).data().count; reads += Math.max(1, Math.ceil(n / 1000)); return n; }
     catch (e) { try { const s = await q.get(); reads += Math.max(1, s.size); return s.size; } catch (e2) { return null; } }

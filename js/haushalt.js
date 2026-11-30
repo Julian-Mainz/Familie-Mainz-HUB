@@ -27,12 +27,12 @@
     const UNITS = ['Stück', 'Packung', 'Flasche', 'Dose', 'Glas', 'Beutel', 'Rolle', 'Tube', 'g', 'kg', 'ml', 'l'];
     const STEP = { g: 50, ml: 100, kg: 0.5, l: 0.5 };
     const DEF = { persons: ['Ich'], locs: ['Kühlschrank', 'Tiefkühler', 'Vorratsschrank', 'Küche', 'Bad', 'Keller', 'Abstellraum'], shops: ['Supermarkt', 'Drogerie', 'Apotheke', 'Baumarkt', 'Online'],
-        warn: 3, medWarn: 7, autoShop: true, shopToStock: true, notfall: {}, notfallN: 0 };
+        warn: 3, medWarn: 7, autoShop: true, shopToStock: true, notfall: {}, notfallN: 0, basics: ['Wasser', 'Salz', 'Pfeffer', 'Öl', 'Zucker'], mealSlots: ['m', 'a'], remind: false };
     const prefs = U => { const p = (U.userPrefs && U.userPrefs.haushalt) || {}; return { ...DEF, ...p, persons: (p.persons && p.persons.length ? p.persons : DEF.persons), locs: p.locs && p.locs.length ? p.locs : DEF.locs, shops: p.shops && p.shops.length ? p.shops : DEF.shops }; };
-    const COLS = { items: 'hh_items', shop: 'hh_shop', meds: 'hh_meds', chores: 'hh_chores', devices: 'hh_devices', meters: 'hh_meters' };
+    const COLS = { items: 'hh_items', shop: 'hh_shop', meds: 'hh_meds', chores: 'hh_chores', devices: 'hh_devices', meters: 'hh_meters', recipes: 'hh_recipes', meals: 'hh_meals', vehicles: 'hh_vehicles' };
     // Rechte: "haushalt" schaltet den ganzen Bereich frei, dazu je Reiter ein eigenes Recht (im Admin einzeln vergeben)
-    const AREAS = [['vorrat', 'hh_vorrat', 'Vorrat'], ['einkauf', 'hh_einkauf', 'Einkaufsliste'], ['medis', 'hh_medis', 'Medikamente'], ['plan', 'hh_plan', 'Haushaltsplan'], ['geraete', 'hh_geraete', 'Geräte'], ['zaehler', 'hh_zaehler', 'Zähler'], ['notfall', 'hh_notfall', 'Notfallvorrat']];
-    const COL_AREA = { items: 'vorrat', shop: 'einkauf', meds: 'medis', chores: 'plan', devices: 'geraete', meters: 'zaehler' };
+    const AREAS = [['vorrat', 'hh_vorrat', 'Vorrat'], ['einkauf', 'hh_einkauf', 'Einkaufsliste'], ['rezepte', 'hh_rezepte', 'Rezepte'], ['essen', 'hh_essen', 'Essensplan'], ['medis', 'hh_medis', 'Medikamente'], ['plan', 'hh_plan', 'Haushaltsplan'], ['geraete', 'hh_geraete', 'Geräte'], ['fahrzeug', 'hh_fahrzeug', 'Fahrzeug'], ['zaehler', 'hh_zaehler', 'Zähler'], ['notfall', 'hh_notfall', 'Notfallvorrat']];
+    const COL_AREA = { items: 'vorrat', shop: 'einkauf', meds: 'medis', chores: 'plan', devices: 'geraete', meters: 'zaehler', recipes: 'rezepte', meals: 'essen', vehicles: 'fahrzeug' };
     const rights = U => { const ok = k => typeof can !== 'function' || can(U, k), base = ok('haushalt'), R = {}; AREAS.forEach(([a, k]) => { R[a] = base && ok(k); }); R.any = AREAS.some(([a]) => R[a]); return R; };
 
     // ---------- Rechnungen ----------
@@ -69,6 +69,26 @@
     const whoOf = c => (c.who && c.who.length ? c.who[(+c.turn || 0) % c.who.length] : '');
     const warrantyState = g => { const d = isDate(g.warranty) ? diff(today(), g.warranty) : null; return { days: d, ended: d !== null && d < 0, soon: d !== null && d >= 0 && d <= 60 }; };
 
+    // Essensplan: ein Dokument je Woche (hh_meals: week, start, days: { 'JJJJ-MM-TT': { f|m|a|s: { r, n, p, done } } })
+    const MSLOTS = [['f', 'Frühstück', 'fa-mug-hot'], ['m', 'Mittag', 'fa-bowl-food'], ['s', 'Snack', 'fa-cookie'], ['a', 'Abend', 'fa-utensils']];
+    const weekStart = s => { const d = pD(s), wd = (d.getDay() + 6) % 7; return addD(s, -wd); };
+    const weekKey = s => { const d = pD(weekStart(s)); d.setDate(d.getDate() + 3); const y = d.getFullYear(), j = new Date(y, 0, 4), w = 1 + Math.round(((d - j) / 864e5 - 3 + ((j.getDay() + 6) % 7)) / 7); return `${y}-W${p2(w)}`; };
+    const mealsOn = (D, day) => { const w = (D.meals || []).find(x => x.days && x.days[day]); const o = w ? w.days[day] : {}; return MSLOTS.filter(([k]) => o[k] && (o[k].n || o[k].r)).map(([k, l, i]) => ({ slot: k, label: l, icon: i, ...o[k] })); };
+    // Fahrzeug: Kilometerstand, km pro Tag, Fälligkeiten (HU, Inspektion, Öl, Versicherung, Steuer, Reifenwechsel)
+    const VDUE = [['hu', 'HU / TÜV', 'fa-clipboard-check'], ['service', 'Inspektion', 'fa-screwdriver-wrench'], ['oil', 'Ölwechsel', 'fa-oil-can'], ['ins', 'Versicherung', 'fa-shield-halved'], ['tax', 'Kfz-Steuer', 'fa-landmark']];
+    const vehReadings = v => [...(v.fuelLog || []), ...(v.costLog || []), ...(v.kmLog || [])].filter(x => +x.km > 0 && isDate(x.d)).sort((a, b) => a.d.localeCompare(b.d) || a.km - b.km);
+    const vehKm = v => Math.max(+v.startKm || 0, ...vehReadings(v).map(x => +x.km));
+    const vehKmDay = v => { const r = vehReadings(v), t = today(), from = addD(t, -400), xs = r.filter(x => x.d >= from); if (xs.length < 2) return null; const a = xs[0], b = xs[xs.length - 1], dd = diff(a.d, b.d); return dd >= 20 && b.km > a.km ? (b.km - a.km) / dd : null; };
+    function vehDues(v) {
+        const t = today(), out = [], kmNow = vehKm(v), kpd = vehKmDay(v);
+        VDUE.forEach(([k, l, i]) => { const d = (v.due || {})[k]; if (!d) return; let date = isDate(d.date) ? d.date : null, days = date ? diff(t, date) : null, kmLeft = null;
+            if (+d.km > 0) { kmLeft = +d.km - kmNow; if (kpd) { const kd = Math.round(kmLeft / kpd); if (days === null || kd < days) { days = kd; date = addD(t, kd); } } else if (days === null || kmLeft <= 0) { days = kmLeft <= 0 ? 0 : (days === null ? 999 : days); } }
+            if (days === null) return; out.push({ v, k, label: l, icon: i, date, days, kmLeft, km: +d.km || 0, byKm: +d.km > 0 && (!isDate(d.date) || date !== d.date) }); });
+        if (v.tires === 'Sommer' || v.tires === 'Winter') { const y = +t.slice(0, 4), win = v.tires === 'Sommer'; let date = win ? `${y}-10-15` : `${y}-04-01`; if (diff(t, date) < -60) date = win ? `${y + 1}-10-15` : `${y + 1}-04-01`;
+            out.push({ v, k: 'tires', label: `Reifenwechsel auf ${win ? 'Winter' : 'Sommer'}`, icon: 'fa-circle-dot', date, days: diff(t, date) }); }
+        return out.sort((a, b) => a.days - b.days);
+    }
+
     // Zusammenfassung für Übersicht, Widgets und Hinweise
     function summary(D, P) {
         const t = today(), its = D.items || [], meds = (D.meds || []).filter(m => !m.paused), out = {};
@@ -83,12 +103,15 @@
         out.choresSoon = (D.chores || []).filter(c => !c.paused && choreState(c).soon);
         out.warranty = (D.devices || []).filter(g => warrantyState(g).soon);
         out.shopOpen = (D.shop || []).filter(s => !s.done).length;
+        out.meals = mealsOn(D, t);
+        out.vehDue = (D.vehicles || []).flatMap(vehDues);
         // Zeitstrahl der nächsten 14 Tage
         const tl = [], end = addD(t, 14), add = (d, icon, c, text, tab) => { if (isDate(d) && d >= t && d <= end) tl.push({ d, icon, c, text, tab }); };
         its.forEach(i => add(i.best, 'fa-hourglass-half', '#fbbf24', `${i.name} läuft ab`, 'vorrat'));
         meds.forEach(m => { const s = medState(m, P); if (s.reach) add(s.reach.date, 'fa-pills', '#f87171', `${m.name}${m.person && P.persons.length > 1 ? ' (' + m.person + ')' : ''} ist aufgebraucht`, 'medis'); add(m.expires, 'fa-calendar-xmark', '#f87171', `${m.name}: Packung läuft ab`, 'medis'); });
         (D.chores || []).forEach(c => { if (!c.paused) add(c.next < t ? t : c.next, 'fa-broom', '#a3e635', c.name + (whoOf(c) ? ' · ' + whoOf(c) : ''), 'plan'); });
         (D.devices || []).forEach(g => add(g.warranty, 'fa-shield-halved', '#38bdf8', `Garantie endet: ${g.name}`, 'geraete'));
+        out.vehDue.forEach(x => add(x.date < t ? t : x.date, x.icon, '#f97316', `${x.label}: ${x.v.name}${x.byKm ? ' (geschätzt nach km)' : ''}`, 'fahrzeug'));
         out.timeline = tl.sort((a, b) => a.d.localeCompare(b.d));
         return out;
     }
@@ -101,6 +124,7 @@
         if (pend.length) r.push({ id: `hh:dose:${t}:${pend.map(x => x.m.id + x.slot).join(',')}`, icon: 'fa-clock', c: '#f472b6', prio: 3, title: 'Medikamente einnehmen', text: pend.slice(0, 3).map(x => `${x.m.name} (${x.label})`).join(', ') + (pend.length > 3 ? ` und ${pend.length - 3} weitere` : ''), tab: 'medis' });
         if (S.expiring.length) r.push({ id: `hh:mhd:${t}`, icon: 'fa-hourglass-half', c: '#fbbf24', prio: 2, title: `${S.expiring.length} ${S.expiring.length === 1 ? 'Artikel läuft' : 'Artikel laufen'} ab`, text: S.expiring.slice(0, 3).map(i => i.name).join(', '), tab: 'vorrat' });
         if (S.chores.length) r.push({ id: `hh:plan:${t}`, icon: 'fa-broom', c: '#a3e635', prio: 2, title: 'Heute im Haushalt', text: S.chores.slice(0, 3).map(c => c.name).join(', ') + (S.chores.length > 3 ? ' …' : ''), tab: 'plan' });
+        S.vehDue.filter(x => x.days <= (x.k === 'hu' ? 30 : 14)).forEach(x => r.push({ id: `hh:veh:${x.v.id}:${x.k}:${x.date}`, icon: x.icon, c: '#f97316', prio: x.days < 0 ? 3 : 2, title: `${x.label}: ${x.v.name}`, text: x.days < 0 ? `überfällig seit ${fD(x.date)}` : `am ${fD(x.date)} (${inDays(x.days)})${x.kmLeft != null ? ` · noch ${num(Math.max(0, x.kmLeft))} km` : ''}`, tab: 'fahrzeug' }));
         S.warranty.forEach(g => r.push({ id: `hh:gar:${g.id}`, icon: 'fa-shield-halved', c: '#38bdf8', prio: 2, title: `Garantie endet: ${g.name}`, text: `am ${fD(g.warranty)} (${inDays(warrantyState(g).days)})`, tab: 'geraete' }));
         return r;
     }
@@ -118,7 +142,7 @@
             ['vorrat', 'fa-hourglass-half', '#fbbf24', S.expiring.length, 'Läuft ab'], ['plan', 'fa-broom', '#38bdf8', S.chores.length, 'Heute fällig']].filter(t => R[t[0]]);
         if (!tiles.length) return `<div class="hh-mini"><p class="hh-mini-e"><i class="fa-solid fa-house-chimney"></i>Vorrat, Medikamente und Haushaltsplan sind für dich nicht freigegeben.</p></div>`;
         const list = [...S.doses.filter(x => !x.done).slice(0, 3).map(x => [x.time, 'fa-pills', '#f472b6', `${x.m.name} · ${x.dose}× ${x.label}`]), ...S.medsLow.slice(0, 2).map(m => ['', 'fa-triangle-exclamation', '#f87171', `${m.name} wird knapp`]),
-            ...S.expiring.slice(0, 2).map(i => [fS(i.best), 'fa-hourglass-half', '#fbbf24', i.name]), ...S.chores.slice(0, 2).map(c => ['', 'fa-broom', '#38bdf8', c.name])].slice(0, 5);
+            ...S.expiring.slice(0, 2).map(i => [fS(i.best), 'fa-hourglass-half', '#fbbf24', i.name]), ...S.chores.slice(0, 2).map(c => ['', 'fa-broom', '#38bdf8', c.name]), ...(R.essen ? S.meals.slice(0, 2).map(m => [m.label, 'fa-utensils', '#fb923c', m.n || 'Essen']) : [])].slice(0, 5);
         const empty = !(D.items || []).length && !(D.meds || []).length && !(D.chores || []).length, what = [R.vorrat && 'Vorrat', R.medis && 'Medikamente', R.plan && 'den Haushaltsplan'].filter(Boolean);
         return `<div class="hh-mini">${empty ? `<p class="hh-mini-e"><i class="fa-solid fa-house-chimney"></i>Noch nichts eingetragen. Leg ${what.length > 1 ? what.slice(0, -1).join(', ') + ' oder ' + what[what.length - 1] : what[0]} an.</p>`
             : `<div class="hh-mini-k">${tiles.map(([tab, i, c, v, l]) => `<button type="button" data-hh-open="${tab}" style="--c:${c}"><i class="fa-solid ${i}"></i><b>${v}</b><small>${l}</small></button>`).join('')}</div>`
@@ -126,15 +150,15 @@
     }
 
     // ---------- Oberfläche ----------
-    const TABS = [['uebersicht', 'Übersicht', 'fa-house'], ['vorrat', 'Vorrat', 'fa-box-archive'], ['einkauf', 'Einkauf', 'fa-cart-shopping'], ['medis', 'Medikamente', 'fa-pills'], ['plan', 'Haushaltsplan', 'fa-broom'], ['geraete', 'Geräte', 'fa-plug'], ['zaehler', 'Zähler', 'fa-gauge-high'], ['notfall', 'Notfallvorrat', 'fa-life-ring']];
+    const TABS = [['uebersicht', 'Übersicht', 'fa-house'], ['vorrat', 'Vorrat', 'fa-box-archive'], ['einkauf', 'Einkauf', 'fa-cart-shopping'], ['rezepte', 'Rezepte', 'fa-book-open'], ['essen', 'Essensplan', 'fa-utensils'], ['medis', 'Medikamente', 'fa-pills'], ['plan', 'Haushaltsplan', 'fa-broom'], ['geraete', 'Geräte', 'fa-plug'], ['fahrzeug', 'Fahrzeug', 'fa-car'], ['zaehler', 'Zähler', 'fa-gauge-high'], ['notfall', 'Notfallvorrat', 'fa-life-ring']];
     const views = {};
 
     function mount(root, ctx) {
         const { db, U } = ctx, R = rights(U), tabs = TABS.filter(t => t[0] === 'uebersicht' || R[t[0]]);
         if (!R.any) { root.innerHTML = `<div class="hh ${ctx.os ? 'hh-os' : 'hh-page'}"><p class="hh-empty"><i class="fa-solid fa-lock"></i>Für den Haushalt ist noch kein Bereich freigegeben. Das legt ein Admin unter Mitglieder fest.</p></div>`; return { destroy() {}, go() {}, A: null }; }
-        const A = { ctx, db, U, R, tabs, D: { items: [], shop: [], meds: [], chores: [], devices: [], meters: [] }, P: prefs(U), tab: (ctx.tab && tabs.some(t => t[0] === ctx.tab)) ? ctx.tab : (localStorage.getItem('hh_tab') || 'uebersicht'), st: {}, loaded: {} };
+        const A = { ctx, db, U, R, tabs, D: { items: [], shop: [], meds: [], chores: [], devices: [], meters: [], recipes: [], meals: [], vehicles: [], shared: [] }, P: prefs(U), tab: (ctx.tab && tabs.some(t => t[0] === ctx.tab)) ? ctx.tab : (localStorage.getItem('hh_tab') || 'uebersicht'), st: {}, loaded: {} };
         if (!tabs.some(t => t[0] === A.tab)) A.tab = 'uebersicht';
-        root.innerHTML = `<div class="hh ${ctx.os ? 'hh-os' : 'hh-page'}">${ctx.os ? '<div class="hh-h"><span class="hh-ico"><i class="fa-solid fa-house-chimney"></i></span><div><h2>Haushalt</h2><small>Vorrat, Einkauf, Medikamente und mehr</small></div></div>' : ''}
+        root.innerHTML = `<div class="hh ${ctx.os ? 'hh-os' : 'hh-page'}">${ctx.os ? '<div class="hh-h"><span class="hh-ico"><i class="fa-solid fa-house-chimney"></i></span><div><h2>Haushalt</h2><small>Vorrat, Einkauf, Rezepte, Medikamente, Fahrzeug und mehr</small></div></div>' : ''}
             <div class="hh-bar"><nav class="hh-tabs" role="tablist" aria-label="Bereiche">${tabs.map(([k, l, i]) => `<button type="button" role="tab" data-tab="${k}" title="${l}"><i class="fa-solid ${i}"></i><span>${l}</span><em class="hh-badge" data-badge="${k}"></em></button>`).join('')}</nav>
             <span class="hh-sp"></span><button type="button" class="hh-btn pri hh-new" data-a="new"><i class="fa-solid fa-plus"></i><span>Neu</span></button><button type="button" class="hh-ib" data-a="settings" title="Einstellungen" aria-label="Einstellungen"><i class="fa-solid fa-gear"></i></button></div>
             <div class="hh-main"></div></div>`;
@@ -166,13 +190,14 @@
             badges();
         }
         function badges() {
-            const S = summary(A.D, A.P), n = { vorrat: S.low.length + S.expiring.filter(i => !S.low.includes(i)).length, einkauf: S.shopOpen, medis: S.doses.filter(x => !x.done).length + S.medsLow.length, plan: S.chores.length, geraete: S.warranty.length };
+            const S = summary(A.D, A.P), n = { vorrat: S.low.length + S.expiring.filter(i => !S.low.includes(i)).length, einkauf: S.shopOpen, medis: S.doses.filter(x => !x.done).length + S.medsLow.length, plan: S.chores.length, geraete: S.warranty.length, fahrzeug: (S.vehDue || []).filter(x => x.days <= 14).length };
             box.querySelectorAll('[data-badge]').forEach(b => { const v = n[b.dataset.badge] || 0; b.textContent = v > 99 ? '99+' : v || ''; b.hidden = !v; });
         }
         A.summary = () => summary(A.D, A.P);
         // Live-Daten
         Object.keys(COLS).forEach(k => { if (!R[COL_AREA[k]]) A.loaded[k] = true; });
         const offs = Object.entries(COLS).filter(([k]) => R[COL_AREA[k]]).map(([k, c]) => db.collection(c).where('owner', '==', U.email).onSnapshot(s => { A.D[k] = s.docs.map(d => ({ id: d.id, ...d.data() })); A.loaded[k] = true; if (!A.modalOpen || !views[A.tab].calm) render(); }, x => { A.loaded[k] = true; if (x && x.code === 'permission-denied') A.denied = true; render(); }));
+        if (R.rezepte) offs.push(db.collection(COLS.recipes).where('shared', '==', true).onSnapshot(s => { A.D.shared = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.owner !== U.email); if (!A.modalOpen || !views[A.tab].calm) render(); }, () => { A.D.shared = []; }));
         // Bedienung
         box.addEventListener('click', ev => {
             const t = ev.target.closest('[data-tab]'); if (t && box.contains(t) && !t.closest('.hh-mod')) return A.go(t.dataset.tab);
@@ -195,7 +220,9 @@
     function modal(A, html, o) {
         const m = document.createElement('div'); m.className = 'hh-mod'; m.innerHTML = `<div class="hh-box${o.wide ? ' wide' : ''}" role="dialog" aria-modal="true">${html}</div>`;
         A.root.appendChild(m); A.modalOpen = (A.modalOpen || 0) + 1; const prev = document.activeElement;
-        const close = () => { if (!m.isConnected) return; m.remove(); A.modalOpen--; if (o.onClose) o.onClose(); try { prev && prev.focus && prev.focus({ preventScroll: true }); } catch (x) { /* egal */ } if (!A.modalOpen) A.render(); };
+        const onDoc = e => { if (e.key === 'Escape' && m.isConnected && [...A.root.querySelectorAll('.hh-mod')].pop() === m && !document.querySelector('.uidlg')) { e.preventDefault(); close(); } };
+        document.addEventListener('keydown', onDoc);
+        const close = () => { if (!m.isConnected) return; document.removeEventListener('keydown', onDoc); m.remove(); A.modalOpen--; if (o.onClose) o.onClose(); try { prev && prev.focus && prev.focus({ preventScroll: true }); } catch (x) { /* egal */ } if (!A.modalOpen) A.render(); };
         m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) close(); });
         m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
         setTimeout(() => { const f = m.querySelector('[autofocus], input:not([type=checkbox]):not([type=hidden]):not([readonly]), select, textarea'); if (f && matchMedia('(pointer: fine)').matches) f.focus(); }, 40);
@@ -209,9 +236,10 @@
     // ---------- Gemeinsame Aktionen ----------
     async function addToShop(A, it, qty) {
         if (!A.R.einkauf) return false;
-        const open = A.D.shop.find(s => !s.done && (s.item === it.id || (s.name || '').toLowerCase() === (it.name || '').toLowerCase()));
+        const open = A.D.shop.find(s => !s.done && ((it.id && s.item === it.id) || (s.name || '').toLowerCase() === (it.name || '').toLowerCase()));
         if (open) { A.toast(`„${it.name}“ steht schon auf der Einkaufsliste`); return false; }
-        const min = +it.min || 0, q = qty || Math.max(1, Math.max(min * 2, min + 1) - Math.max(0, +it.qty || 0));
+        const min = +it.min || 0, u = it.unit || 'Stück'; let q = qty || Math.max(1, Math.max(min * 2, min + 1) - Math.max(0, +it.qty || 0));
+        if (!qty && (u === 'g' || u === 'ml') && q < 100) q = 500; else if (!qty && (u === 'kg' || u === 'l') && q < 1) q = 1;   // sinnvolle Menge statt „1 g“
         await A.save('shop', null, { name: it.name, qty: Math.round(q * 100) / 100, unit: it.unit || 'Stück', cat: it.cat || 'Sonstiges', shopName: it.shopName || '', item: it.id || '', done: false });
         return true;
     }
@@ -270,6 +298,8 @@
             h += pair(R.medis && `<section class="hh-card"><h3><i class="fa-solid fa-pills"></i>Heute einnehmen<span class="hh-sp"></span><button type="button" class="hh-lnk" data-a="go" data-t="medis">Tagesplan</button></h3>${S.doses.length ? `<div class="hh-doses">${S.doses.map(dose).join('')}</div>` : '<p class="hh-note">Heute steht keine Einnahme an.</p>'}
                 ${S.medsLow.length ? `<div class="hh-alert"><i class="fa-solid fa-triangle-exclamation"></i><span>${S.medsLow.map(m => { const s = medState(m, P); return `<b>${esc(m.name)}</b> ${s.reach ? (s.reach.days <= 0 ? 'ist leer' : `reicht bis ${fS(s.reach.date)}`) : 'fast leer'}${m.rx ? ' (Rezept)' : ''}`; }).join(' · ')}</span></div>` : ''}</section>`,
                 R.plan && `<section class="hh-card"><h3><i class="fa-solid fa-broom"></i>Heute im Haushalt<span class="hh-sp"></span><button type="button" class="hh-lnk" data-a="go" data-t="plan">Haushaltsplan</button></h3>${S.chores.length ? S.chores.map(c => { const cs = choreState(c); return `<div class="hh-row"><span class="hh-ri" style="--c:#38bdf8"><i class="fa-solid fa-broom"></i></span><span class="hh-rt"><b>${esc(c.name)}</b><small>${cs.over ? `<span class="hh-bad">überfällig seit ${-cs.days} ${-cs.days === 1 ? 'Tag' : 'Tagen'}</span>` : 'heute'}${whoOf(c) ? ' · ' + esc(whoOf(c)) : ''}</small></span><button type="button" class="hh-btn sm" data-a="choreDone" data-id="${c.id}"><i class="fa-solid fa-check"></i>Erledigt</button></div>`; }).join('') : '<p class="hh-note">Heute ist nichts fällig.</p>'}</section>`);
+            h += pair(R.essen && `<section class="hh-card"><h3><i class="fa-solid fa-utensils"></i>Heute essen<span class="hh-sp"></span><button type="button" class="hh-lnk" data-a="go" data-t="essen">Essensplan</button></h3>${S.meals.length ? S.meals.map(m => { const r = m.r && [...A.D.recipes, ...A.D.shared].find(x => x.id === m.r); return `<div class="hh-row"><span class="hh-ri" style="--c:#fb923c"><i class="fa-solid ${m.icon}"></i></span><span class="hh-rt"><b>${esc(m.n || (r && r.name) || 'Essen')}</b><small>${m.label}${m.p ? ` · ${num(m.p)} ${+m.p === 1 ? 'Portion' : 'Portionen'}` : ''}${m.done ? ' · gekocht' : ''}</small></span>${r ? `<button type="button" class="hh-btn sm" data-a="recShow" data-id="${r.id}"><i class="fa-solid fa-book-open"></i>Rezept</button>` : ''}</div>`; }).join('') : '<p class="hh-note">Für heute ist noch nichts geplant.</p>'}</section>`,
+                R.fahrzeug && A.D.vehicles.length && `<section class="hh-card"><h3><i class="fa-solid fa-car"></i>Fahrzeug<span class="hh-sp"></span><button type="button" class="hh-lnk" data-a="go" data-t="fahrzeug">Alle Fälligkeiten</button></h3>${S.vehDue.slice(0, 4).map(x => `<div class="hh-row"><span class="hh-ri" style="--c:#f97316"><i class="fa-solid ${x.icon}"></i></span><span class="hh-rt"><b>${esc(x.label)}</b><small>${esc(x.v.name)} · ${x.days < 0 ? `<span class="hh-bad">überfällig</span>` : x.days <= 30 ? `<span class="hh-warn-t">${inDays(x.days)}</span>` : fD(x.date)}${x.byKm ? ' · nach km geschätzt' : ''}</small></span></div>`).join('') || '<p class="hh-note">Keine Termine eingetragen.</p>'}</section>`);
             if (R.vorrat) h += `<div class="hh-grid2"><section class="hh-card"><h3><i class="fa-solid fa-cart-arrow-down"></i>Nachkaufen<span class="hh-sp"></span>${S.low.length && R.einkauf ? '<button type="button" class="hh-lnk" data-a="allToShop">Alle auf die Einkaufsliste</button>' : ''}</h3>${S.low.length ? S.low.slice(0, 8).map(it => itemRow(A, it, true)).join('') + (S.low.length > 8 ? `<button type="button" class="hh-lnk hh-more" data-a="go" data-t="vorrat" data-f="low">Alle ${S.low.length} anzeigen</button>` : '') : '<p class="hh-note">Nichts ist knapp.</p>'}</section>
                 <section class="hh-card"><h3><i class="fa-solid fa-hourglass-half"></i>Läuft bald ab</h3>${S.expiring.length ? S.expiring.slice(0, 8).map(it => itemRow(A, it, true)).join('') : `<p class="hh-note">In den nächsten ${P.warn} Tagen läuft nichts ab.</p>`}</section></div>`;
             const byD = {}; S.timeline.forEach(e => (byD[e.d] = byD[e.d] || []).push(e));
@@ -435,18 +465,21 @@
             ${field('Lagerorte', `<input class="hh-in" name="locs" maxlength="500" value="${esc(list(P.locs))}">`, true)}
             ${field('Läden', `<input class="hh-in" name="shops" maxlength="300" value="${esc(list(P.shops))}">`, true)}
             ${field('Warnen, wenn das MHD in … Tagen erreicht ist', `<input class="hh-in" type="number" name="warn" min="0" max="60" value="${P.warn}">`)}${field('Medikamente: warnen … Tage bevor sie leer sind', `<input class="hh-in" type="number" name="medWarn" min="1" max="60" value="${P.medWarn}">`)}
+            ${field('Immer im Haus (für Rezepte, mit Komma getrennt)', `<input class="hh-in" name="basics" maxlength="400" value="${esc(list(P.basics || []))}">`, true)}
+            <div class="hh-f w" data-ms><span>Mahlzeiten im Essensplan</span><span class="hh-inr">${MSLOTS.map(([k, l]) => `<label class="hh-chk"><input type="checkbox" name="ms_${k}"${(P.mealSlots || []).includes(k) ? ' checked' : ''}><span>${l}</span></label>`).join('')}</span></div>
             <label class="hh-chk w"><input type="checkbox" name="autoShop"${P.autoShop ? ' checked' : ''}><span>Knappe Artikel automatisch auf die Einkaufsliste setzen</span></label>
             <label class="hh-chk w"><input type="checkbox" name="shopToStock"${P.shopToStock ? ' checked' : ''}><span>Abgehakte Einkäufe automatisch in den Vorrat übernehmen (bei verknüpften Artikeln)</span></label>
             <p class="hh-note w">Alle Einträge im Haushalt sind nur für dich sichtbar.</p></div>
             <div class="hh-acts"><span class="hh-sp"></span><button type="button" class="hh-btn" data-close>Abbrechen</button><button type="submit" class="hh-btn pri">Speichern</button></div></form>`);
         const fm = m.box.querySelector('form'), split = v => [...new Set(v.split(',').map(x => x.trim()).filter(Boolean))].slice(0, 30), R = A.R;
         // nur zeigen, was zu den freigegebenen Bereichen passt
-        [['persons', R.medis || R.plan], ['locs', R.vorrat], ['shops', R.vorrat || R.einkauf], ['warn', R.vorrat], ['medWarn', R.medis], ['autoShop', R.vorrat && R.einkauf], ['shopToStock', R.vorrat && R.einkauf]].forEach(([n, on]) => { fm[n].closest('label').hidden = !on; });
+        [['persons', R.medis || R.plan], ['locs', R.vorrat], ['shops', R.vorrat || R.einkauf], ['warn', R.vorrat], ['medWarn', R.medis], ['autoShop', R.vorrat && R.einkauf], ['shopToStock', R.vorrat && R.einkauf], ['basics', R.rezepte || R.essen]].forEach(([n, on]) => { fm[n].closest('label').hidden = !on; }); m.box.querySelector('[data-ms]').hidden = !R.essen;
         fm.addEventListener('submit', async e => { e.preventDefault();
-            const p = { persons: split(fm.persons.value).slice(0, 12), locs: split(fm.locs.value), shops: split(fm.shops.value), warn: Math.max(0, Math.min(60, +fm.warn.value || 0)), medWarn: Math.max(1, Math.min(60, +fm.medWarn.value || 7)), autoShop: fm.autoShop.checked, shopToStock: fm.shopToStock.checked };
+            const p = { persons: split(fm.persons.value).slice(0, 12), locs: split(fm.locs.value), shops: split(fm.shops.value), warn: Math.max(0, Math.min(60, +fm.warn.value || 0)), medWarn: Math.max(1, Math.min(60, +fm.medWarn.value || 7)), autoShop: fm.autoShop.checked, shopToStock: fm.shopToStock.checked, basics: split(fm.basics.value), mealSlots: MSLOTS.map(x => x[0]).filter(k => fm['ms_' + k].checked) };
+            if (!p.mealSlots.length) p.mealSlots = ['a'];
             if (!p.persons.length) p.persons = ['Ich']; try { await A.savePrefs(p); m.close(); A.toast('Gespeichert'); A.log('Haushalt: Einstellungen geändert'); } catch (x) { A.err(x); } });
     }
 
     window.HH = { esc, iso, pD, isDate, today, addD, addM, diff, fD, fS, fW, num, eur, inDays, uid, CATS, CAT, UNITS, SLOTS, UNIT_L, prefs, itemState, medActive, medDoses, medPerDay, medState, nextOf, everyTxt, choreState, whoOf, warrantyState,
-        summary, reminders, load, miniHtml, views, mount, rights, AREAS, sel, field, catIcon, addToShop, takeDose, choreDone, toCalendar, guessCat, COLS };
+        summary, reminders, load, miniHtml, views, mount, rights, AREAS, G, modalFn: modal, MSLOTS, weekStart, weekKey, mealsOn, VDUE, vehKm, vehKmDay, vehDues, vehReadings, STEP, sel, field, catIcon, addToShop, takeDose, choreDone, toCalendar, guessCat, COLS };
 })();

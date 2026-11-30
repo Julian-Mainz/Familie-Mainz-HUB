@@ -18,7 +18,7 @@
             const st = A.st.medis || (A.st.medis = { p: '', d: today() }), P = A.P, t = today(), d = st.d || t;
             const meds = A.D.meds.filter(m => !st.p || (m.person || P.persons[0]) === st.p), plan = meds.filter(m => m.kind !== 'kit' && !m.asNeeded), need = meds.filter(m => m.kind !== 'kit' && m.asNeeded), kit = meds.filter(m => m.kind === 'kit');
             let h = `<div class="hh-tools">${P.persons.length > 1 ? `<div class="hh-chips"><button type="button" class="hh-chip${!st.p ? ' on' : ''}" data-a="mp" data-p="">Alle</button>${P.persons.map(p => `<button type="button" class="hh-chip${st.p === p ? ' on' : ''}" data-a="mp" data-p="${esc(p)}"><i class="fa-solid fa-user"></i>${esc(p)}</button>`).join('')}</div>` : '<span></span>'}<span class="hh-sp"></span>
-                <button type="button" class="hh-btn" data-a="kitNew"><i class="fa-solid fa-kit-medical"></i>Hausapotheke</button>${plan.length || need.length ? '<button type="button" class="hh-btn" data-a="printPlan"><i class="fa-solid fa-print"></i>Medikamentenplan</button>' : ''}</div>`;
+                <button type="button" class="hh-btn" data-a="kitNew"><i class="fa-solid fa-kit-medical"></i>Hausapotheke</button>${plan.length || need.length ? '<button type="button" class="hh-btn" data-a="printPlan"><i class="fa-solid fa-print"></i>Medikamentenplan</button>' : ''}${plan.length ? `<button type="button" class="hh-btn" data-a="medRemind"><i class="fa-solid fa-${window.JMR && JMR.isOn() ? 'bell' : 'mobile-screen'}"></i>Erinnerung aufs Handy</button>` : ''}</div>`;
             if (!A.D.meds.length) return h + `<div class="hh-card hh-start"><h3><i class="fa-solid fa-pills"></i>Noch keine Medikamente</h3><p>Trag ein, was du (oder jemand anderes) regelmäßig nimmst: wie viel, wann und wie viel noch da ist. Der Haushalt zeigt den Tagesplan zum Abhaken, rechnet aus, <b>bis wann der Vorrat reicht</b>, und erinnert rechtzeitig ans Nachkaufen oder ans Rezept.</p>
                 <div class="hh-acts start"><button type="button" class="hh-btn pri" data-a="medNew"><i class="fa-solid fa-plus"></i>Medikament eintragen</button><button type="button" class="hh-btn" data-a="kitNew"><i class="fa-solid fa-kit-medical"></i>Hausapotheke anlegen</button></div></div>`;
             // Tagesplan
@@ -63,7 +63,8 @@
                 H.toCalendar(A, `${m.rx ? 'Rezept holen' : 'Nachkaufen'}: ${m.name}${m.person && A.P.persons.length > 1 ? ' (' + m.person + ')' : ''}`, d < today() ? today() : d, `Reicht laut Haushalt bis ${fD(s.reach.date)}.${m.doctor ? ' Arzt: ' + m.doctor : ''}`); },
             kitQ: async (A, el) => { const k = A.D.meds.find(x => x.id === el.dataset.id); if (k) try { await A.save('meds', k.id, { stock: Math.max(0, (+k.stock || 0) + (+el.dataset.d)) }); } catch (x) { A.err(x); } },
             kitQuick: async (A, el) => { try { await A.save('meds', null, { kind: 'kit', name: el.dataset.n, unit: el.dataset.u, stock: 1, min: 0, expires: '', note: '', person: '' }); } catch (x) { A.err(x); } },
-            printPlan: A => printPlan(A)
+            printPlan: A => printPlan(A),
+            medRemind: async A => { try { if (!window.JMR) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = (window.assetUrl || (x => x))('/js/erinnerung.js'); s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); JMR.start(A.U); JMR.dialog({ host: A.root, toast: A.toast, meds: A.D.meds, persons: A.P.persons }); } catch (x) { A.err(x); } }
         }
     };
 

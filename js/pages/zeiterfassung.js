@@ -40,7 +40,7 @@ Layout.init({ key: 'zeit', root: $('tab-ov'), modules: LAY.map(([id, title, w]) 
 
 // ---------- Reiter ----------
 function showTab(t) {
-    if (!$('tab-' + t) || Layout.tabHidden(t)) t = Layout.firstTab() || 'ov';          // ausgeblendete Reiter öffnen nicht
+    if (!$('tab-' + t) || Layout.tabHidden(t) || (t === 'abw' && currentUser && !can(currentUser, 'zeit_urlaub'))) t = Layout.firstTab() || 'ov';          // ausgeblendete Reiter öffnen nicht
     curTab = t; closeCalPop();
     TABS.forEach(([k]) => $('tab-' + k).classList.toggle('hidden', k !== t));
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
@@ -96,6 +96,7 @@ function applyConfig() {
 
 // ---------- Stundenzettel aus der Firmen-Vorlage (Modul js/timesheet.js wird erst bei Bedarf geladen) ----------
 function openTimesheet() {
+    if (!can(currentUser, 'zeit_zettel')) return uiAlert('Für Stundenzettel fehlt die Berechtigung.', { title: 'Kein Zugriff', icon: 'fa-lock' });
     openModal('modal-ts');
     const go = () => Timesheet.open({ db, user: currentUser, entries: () => workEntries, holiday: k => holidays(+k.slice(0, 4)).has(k), isWorkday: k => CAL.workBase(W(), parse(k).getDay()) > 0,
         log: ym => logSystemEvent('data', 'Stundenzettel erstellt', { monat: ym }) });
@@ -306,7 +307,8 @@ async function deleteEntry(id) {
     if (!(await uiConfirm('Diesen Eintrag wirklich löschen?', { danger: true, ok: 'Löschen' }))) return;
     run(async () => { await db.collection('worktime').doc(id).delete(); logSystemEvent('data', 'Arbeitszeit gelöscht', { id }); });
 }
-function openAbsence(type) { $('ab-type').value = type || 'vacation'; $('ab-from').value = $('ab-to').value = localDate(); $('ab-note').value = ''; openModal('modal-absence'); }
+function openAbsence(type) {
+    if (!can(currentUser, 'zeit_urlaub')) return uiAlert('Für Urlaub und Abwesenheit fehlt die Berechtigung.', { title: 'Kein Zugriff', icon: 'fa-lock' }); $('ab-type').value = type || 'vacation'; $('ab-from').value = $('ab-to').value = localDate(); $('ab-note').value = ''; openModal('modal-absence'); }
 async function saveAbsence(e) {
     e.preventDefault();
     const type = $('ab-type').value, from = $('ab-from').value, to = $('ab-to').value, note = $('ab-note').value.trim();

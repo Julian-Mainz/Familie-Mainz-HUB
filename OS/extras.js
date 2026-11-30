@@ -130,7 +130,7 @@
         if (typeof CAL !== 'undefined') CAL.nextOccurrences(CACHE.events, localDate(), 40, 365).filter(o => hit(o.title)).slice(0, 8).forEach(o =>
             out.push({ kind: 'Termin', title: o.title, sub: `${pDate(o.date).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}${o.time ? ' · ' + CAL.timeLabel(o) : ' · ganztägig'}`, icon: 'fa-calendar-day', c: '#818cf8', run: () => API.openApp('menu'), s: 2 }));
         // Aufgaben, Pinnwand
-        CACHE.todos.filter(t => hit(t.text)).slice(0, 6).forEach(t => out.push({ kind: t.kind === 'shop' ? 'Einkauf' : 'Aufgabe', title: t.text, sub: t.done ? 'erledigt' : 'offen', icon: t.kind === 'shop' ? 'fa-cart-shopping' : 'fa-circle-check', c: t.kind === 'shop' ? '#facc15' : '#34d399', run: () => API.openApp('menu'), s: t.done ? 0 : 1 }));
+        CACHE.todos.filter(t => (t.kind !== 'shop' || can(U, 'aufg_einkauf')) && hit(t.text)).slice(0, 6).forEach(t => out.push({ kind: t.kind === 'shop' ? 'Einkauf' : 'Aufgabe', title: t.text, sub: t.done ? 'erledigt' : 'offen', icon: t.kind === 'shop' ? 'fa-cart-shopping' : 'fa-circle-check', c: t.kind === 'shop' ? '#facc15' : '#34d399', run: () => API.openApp('menu'), s: t.done ? 0 : 1 }));
         CACHE.notes.filter(n => hit(n.text, n.author)).slice(0, 5).forEach(n => out.push({ kind: 'Pinnwand', title: n.text.slice(0, 80), sub: n.author ? 'von ' + n.author : 'Notiz', icon: 'fa-thumbtack', c: '#f59e0b', run: () => API.openApp('menu'), s: 1 }));
         // Dateien
         const X = (window.JMOS_EXT || []).find(x => x.items);

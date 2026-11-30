@@ -8,6 +8,7 @@ const DRAWER_LINKS = [
     { href: '/zeiterfassung.html',  label: 'Zeiterfassung',  icon: 'fa-business-time', c: '#34d399', group: 'Bereiche',  perm: 'zeit' },
     { href: '/finanzen.html',       label: 'Finanzen',       icon: 'fa-coins',         c: '#facc15', group: 'Bereiche',  perm: 'finanzen' },
     { href: '/haushalt.html',       label: 'Haushalt',       icon: 'fa-house-chimney', c: '#a3e635', group: 'Bereiche',  perm: 'haushalt' },
+    { href: '/gewohnheiten.html',   label: 'Gewohnheiten',   icon: 'fa-seedling',      c: '#fb923c', group: 'Bereiche',  perm: 'gewohnheiten' },
     { href: '/dokumente.html',      label: 'Dokumente',      icon: 'fa-folder-open',   c: '#38bdf8', group: 'Bereiche',  perm: 'dokumente' },
     { href: '/passwort.html',       label: 'Passwort-Safe',  icon: 'fa-shield-halved', c: '#fb923c', group: 'Bereiche',  perm: 'tresor' },
     { href: '/spotify.html',        label: 'Spotify',        icon: 'fa-headphones',    c: '#4ade80', group: 'Bereiche',  perm: 'spotify' },
@@ -18,8 +19,8 @@ const DRAWER_LINKS = [
 
 // Web-Apps: eigenständige Seiten, die in einem neuen Tab geöffnet werden. Weitere einfach hier ergänzen.
 const WEB_APPS = [
-    { href: '/Uhr/', label: 'Uhr', desc: 'Große Uhr mit Feierabend-Timer', icon: 'fa-clock', c: '#38bdf8' },
-    { href: '/Spiele/', label: 'Game Center', desc: 'Alle Spiele an einem Ort', icon: 'fa-gamepad', c: '#a78bfa' },
+    { href: '/Uhr/', label: 'Uhr', desc: 'Große Uhr mit Feierabend-Timer', icon: 'fa-clock', c: '#38bdf8', perm: 'app_uhr' },
+    { href: '/Spiele/', label: 'Game Center', desc: 'Alle Spiele an einem Ort', icon: 'fa-gamepad', c: '#a78bfa', perm: 'app_spiele' },
 ];
 
 // Avatar: Profilbild (nur geprüfte Bild-Daten) oder Initialen auf farbigem Verlauf. Wird auch von Profil- und Admin-Seite genutzt.
@@ -49,10 +50,10 @@ function renderDrawer() {
 
     // Seitenleiste: Einträge nach Gruppen. Der Punkt "Web-Apps" (mit Untermenü) steht am Ende der Gruppe "Bereiche".
     let idx = 0, lastGroup = '', webDone = false;
-    const webOk = WEB_APPS.length > 0 && typeof can === 'function' && can(user, 'webapps');
+    const webList = WEB_APPS.filter(a => typeof can !== 'function' || !a.perm || can(user, a.perm)), webOk = webList.length > 0 && typeof can === 'function' && can(user, 'webapps');
     const webGroup = () => {
         webDone = true;
-        const subs = WEB_APPS.map(a => `<a class="sb-subitem" href="${a.href}" target="_blank" rel="noopener" style="--c:${a.c}"><span class="sb-subico"><i class="fa-solid ${a.icon}"></i></span>
+        const subs = webList.map(a => `<a class="sb-subitem" href="${a.href}" target="_blank" rel="noopener" style="--c:${a.c}"><span class="sb-subico"><i class="fa-solid ${a.icon}"></i></span>
             <span class="sb-subtxt"><b>${a.label}</b><small>${a.desc || ''}</small></span><i class="fa-solid fa-arrow-up-right-from-square sb-ext"></i></a>`).join('');
         return `<div class="sb-group" id="sb-webapps">
             <button type="button" class="sb-item sb-toggle" style="--c:#38bdf8;--i:${idx++}" data-tip="Web-Apps" aria-expanded="false" aria-controls="sb-sub-web">
@@ -71,7 +72,7 @@ function renderDrawer() {
     const items = parts.join('');
 
     // Tab-Leiste am Handy: Start + die zwei wichtigsten freigegebenen Bereiche + Suche + Menü
-    const prio = ['/messenger.html', '/zeiterfassung.html', '/finanzen.html', '/haushalt.html', '/dokumente.html', '/spotify.html', '/passwort.html', '/wand.html', '/admin.html'];
+    const prio = ['/messenger.html', '/zeiterfassung.html', '/finanzen.html', '/haushalt.html', '/gewohnheiten.html', '/dokumente.html', '/spotify.html', '/passwort.html', '/wand.html', '/admin.html'];
     const picks = [allowed.find(l => l.href === '/menu.html'), ...prio.map(h => allowed.find(l => l.href === h)).filter(Boolean).slice(0, 2)].filter(Boolean);
     const tab = l => `<a class="tb-item${normPath(l.href) === here ? ' on' : ''}" href="${l.href}" style="--c:${l.c}"><span class="tb-ico"><i class="fa-solid ${l.icon}"></i>${l.badgeId ? '<em class="tb-badge" id="tb-msg-badge"></em>' : ''}</span><span>${l.label.replace('Passwort-Safe', 'Safe').replace('Zeiterfassung', 'Zeit')}</span></a>`;
     const tabbar = `<nav id="tabbar" aria-label="Schnellzugriff">${picks.map(tab).join('')}
@@ -141,6 +142,11 @@ function renderDrawer() {
     document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleSideMenu(false); });
     if (typeof isAdmin === 'function' && isAdmin(user)) loadAdminBadge();
     if (typeof can === 'function' && can(user, 'messenger')) loadMessengerCore();
+    // Erinnerungen am Gerät (Medikamente, Gewohnheiten), nur wenn auf diesem Gerät eingeschaltet
+    if (typeof can === 'function' && (can(user, 'hh_medis') || can(user, 'gewohnheiten')) && !document.getElementById('jmr-js')) {
+        const r = document.createElement('script'); r.id = 'jmr-js'; r.src = (window.assetUrl || (p => p))('/js/erinnerung.js');
+        r.onload = () => window.JMR && JMR.start(user); document.head.appendChild(r);
+    }
 }
 
 // Messenger im Hintergrund: Ungelesen-Zähler im Menü, Ton, Tab-Titel und Hinweise (nur für freigegebene Konten)

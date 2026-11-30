@@ -82,5 +82,20 @@ self.addEventListener('notificationclick', event => {
     );
 });
 
+// Erinnerungen für Medikamente und Gewohnheiten (js/erinnerung.js): Die Seite legt den Tagesplan im Zwischenspeicher ab.
+// Installierte App (Android/Chrome): Bei der regelmäßigen Hintergrund-Synchronisation zeigt der Service Worker fällige Erinnerungen an.
+self.addEventListener('periodicsync', event => { if (event.tag === 'jm-erinnerung') event.waitUntil(remindFromCache()); });
+async function remindFromCache() {
+    const c = await caches.open('erinnerung-jm'), r = await c.match('/__erinnerungen.json'); if (!r) return;
+    const data = await r.json(), sr = await c.match('/__erinnerungen-gesehen.json'), seen = sr ? await sr.json() : {}, now = Date.now();
+    for (const x of data.items || []) {
+        if (x.when > now || x.when < now - 3 * 3600000 || seen[x.id]) continue;
+        seen[x.id] = now;
+        await self.registration.showNotification(x.title, { body: x.body + ' · bitte im Dashboard abhaken', tag: x.id, icon: '/icons/icon-192.png', data: { url: x.url || '/menu.html' } });
+    }
+    Object.keys(seen).forEach(k => { if (seen[k] < now - 3 * 864e5) delete seen[k]; });
+    await c.put('/__erinnerungen-gesehen.json', new Response(JSON.stringify(seen), { headers: { 'Content-Type': 'application/json' } }));
+}
+
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => event.waitUntil(clients.claim()));

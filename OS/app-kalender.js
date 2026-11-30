@@ -68,7 +68,7 @@
                 <div class="oa-card"><h3><i class="fa-solid fa-layer-group"></i>Kalender</h3>
                     <label class="kc-cl"><input type="checkbox" data-hide="_pub"${S.calHide.includes('_pub') ? '' : ' checked'}><i class="kc-dot" style="background:#94a3b8"></i><span>Öffentliche Termine</span></label>
                     ${cals.map(c => `<label class="kc-cl"><input type="checkbox" data-hide="${esc(c.id)}"${S.calHide.includes(c.id) ? '' : ' checked'}><i class="kc-dot" style="background:${esc(CAL.colorOf({ color: c.color }) || '#22d3ee')}"></i><span>${esc(c.name)}</span><button type="button" class="mx-ib" data-cal="${esc(c.id)}" aria-label="Kalender bearbeiten"><i class="fa-solid fa-ellipsis"></i></button></label>`).join('')}
-                    <button type="button" class="btn kc-newcal" data-k="newcal"><i class="fa-solid fa-plus"></i>Gemeinsamer Kalender</button></div>`;
+                    <button type="button" class="btn kc-newcal" data-k="newcal"${can(U, 'kal_gemeinsam') ? '' : ' hidden'}><i class="fa-solid fa-plus"></i>Gemeinsamer Kalender</button></div>`;
         }
 
         // ---------- Termin anlegen / bearbeiten ----------
@@ -93,11 +93,11 @@
                 <label class="oa-f w">Ort<input class="oa-in" name="location" maxlength="200" value="${esc(f.location || '')}"${ro}></label>
                 <label class="oa-f w">Notizen<textarea class="oa-in" name="notes" rows="2" maxlength="2000"${ro}>${esc(f.notes || '')}</textarea></label>
                 <label class="oa-f">Erinnerung<select class="oa-in" name="remind"${ro}>${CAL.REMINDS.map(([v, t]) => `<option value="${v === null ? '' : v}"${(f.remind === undefined ? null : f.remind) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-                <label class="oa-f">Wer sieht ihn?<select class="oa-in" name="share"${ro}><option value="private"${sh === 'private' ? ' selected' : ''}>Nur ich</option><option value="public"${sh === 'public' ? ' selected' : ''}>Alle Mitglieder</option><option value="people"${sh === 'people' ? ' selected' : ''}>Bestimmte Personen einladen</option>${cals.length ? `<option value="calendar"${sh === 'calendar' ? ' selected' : ''}>Gemeinsamer Kalender</option>` : ''}</select></label>
+                <label class="oa-f">Wer sieht ihn?<select class="oa-in" name="share"${ro}><option value="private"${sh === 'private' ? ' selected' : ''}>Nur ich</option>${can(U, 'kal_oeffentlich') || sh === 'public' ? `<option value="public"${sh === 'public' ? ' selected' : ''}>Alle Mitglieder</option>` : ''}<option value="people"${sh === 'people' ? ' selected' : ''}>Bestimmte Personen einladen</option>${cals.length && can(U, 'kal_gemeinsam') ? `<option value="calendar"${sh === 'calendar' ? ' selected' : ''}>Gemeinsamer Kalender</option>` : ''}</select></label>
                 <div class="oa-f w kc-ppl">Einladen<div class="oa-chips">${ppl.map(p => `<label class="oa-chip"><input type="checkbox" name="members" value="${esc(p.uid)}"${(f.members || []).includes(p.uid) ? ' checked' : ''}${ro} hidden>${esc(p.name)}${ev && sh === 'people' ? { yes: ' ✓', no: ' ✗' }[CAL.rsvpOf(ev, p.uid)] || '' : ''}</label>`).join('') || '<span class="oa-note">Niemand im Verzeichnis (Messenger-Berechtigung nötig).</span>'}</div></div>
                 <label class="oa-f w kc-calsel">Kalender<select class="oa-in" name="calendarId"${ro}>${cals.map(c => `<option value="${esc(c.id)}"${f.calendarId === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
                 <div class="oa-f w">Farbe<div class="oa-chips kc-cols"><label class="oa-chip"><input type="radio" name="color" value=""${!f.color ? ' checked' : ''}${ro} hidden>Automatisch</label>${CAL.COLORS.map(([c, n]) => `<label class="oa-chip kc-col" title="${n}" style="--c:${c}"><input type="radio" name="color" value="${c}"${f.color === c ? ' checked' : ''}${ro} hidden><i></i></label>`).join('')}</div></div>
-                <div class="oa-f w kc-files"><span>Anhänge (Tickets, PDFs, Fotos · je bis 3 MB)</span><div class="kc-fl"></div>${mine ? '<label class="btn kc-addf"><i class="fa-solid fa-paperclip"></i>Datei anhängen<input type="file" class="kc-file" multiple hidden accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.txt,.pkpass"></label>' : ''}</div></div>
+                <div class="oa-f w kc-files"${can(U, 'kal_anhang') ? '' : ' hidden data-off'}><span>Anhänge (Tickets, PDFs, Fotos · je bis 3 MB)</span><div class="kc-fl"></div>${mine ? '<label class="btn kc-addf"><i class="fa-solid fa-paperclip"></i>Datei anhängen<input type="file" class="kc-file" multiple hidden accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.txt,.pkpass"></label>' : ''}</div></div>
                 <div class="oa-acts">${ev && mine ? '<button type="button" class="btn bad" data-del><i class="fa-solid fa-trash-can"></i>Löschen</button><span class="oa-sp"></span>' : ''}<button type="button" class="btn" data-close>${mine ? 'Abbrechen' : 'Schließen'}</button>${mine ? '<button type="submit" class="btn pri"><i class="fa-solid fa-check"></i>Speichern</button>' : ''}</div></form>`, { w: 620 });
             const fm = m.box.querySelector('form'); let scope = 'all';
             const sync = () => { const ad = fm.allday.checked, rep = fm.repeat.value, shv = fm.share.value; fm.querySelectorAll('.kc-t').forEach(x => { x.hidden = ad; });
@@ -108,6 +108,7 @@
             // Anhänge wie im Dashboard: in Teilen unter events/{id}/files/{f}/chunks gespeichert, je Datei bis 3 MB
             const pending = [], fl = m.box.querySelector('.kc-fl'), size = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
             async function files() {
+                if (!can(U, 'kal_anhang')) { pending.length = 0; return; }
                 let saved = []; if (ev) { try { saved = (await db.collection('events').doc(id).collection('files').get()).docs.map(d => ({ id: d.id, ...d.data() })); } catch (x) { saved = []; } }
                 if (!fl.isConnected) return;
                 const row = (x, k) => `<div class="kc-f"><i class="fa-solid ${/pdf/.test(x.mime || '') ? 'fa-file-pdf' : /^image\//.test(x.mime || '') ? 'fa-file-image' : 'fa-file'}"></i><span>${esc(x.name)}<small>${size(x.size || 0)}${k != null ? ' · wird beim Speichern hochgeladen' : ''}</small></span>${k != null ? '' : `<button type="button" class="mx-ib" data-fdl="${esc(x.id)}" title="Herunterladen" aria-label="Herunterladen"><i class="fa-solid fa-download"></i></button>`}${mine ? `<button type="button" class="mx-ib" data-fdel="${k != null ? 'p' + k : esc(x.id)}" title="Entfernen" aria-label="Entfernen"><i class="fa-solid fa-trash-can"></i></button>` : ''}</div>`;
@@ -211,7 +212,7 @@
             if (ev.key === 'ArrowLeft') step(-1); else if (ev.key === 'ArrowRight') step(1); else if (ev.key.toLowerCase() === 't') { cur = new Date(); sel = iso(cur); render(); } else if (ev.key.toLowerCase() === 'n') editor(null, null, sel); });
         body.tabIndex = -1;
         const off = CAL.subscribe(db, U, (vis, all) => { events = vis; allEv = all; render(); }, x => toast(root, 'Termine: ' + errMsg(x), true));
-        const offCal = db.collection('calendars').where('members', 'array-contains', U.uid).onSnapshot(s => { cals = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de')); render(); }, () => {});
+        const offCal = !can(U, 'kal_gemeinsam') ? () => {} : db.collection('calendars').where('members', 'array-contains', U.uid).onSnapshot(s => { cals = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de')); render(); }, () => {});
         if (prefs.fer) CAL.loadFerien(prefs.region).then(render).catch(() => {});
         people().then(render);
         const tickIv = setInterval(() => { if (!win.el.isConnected) return clearInterval(tickIv); render(); }, 5 * 60000);

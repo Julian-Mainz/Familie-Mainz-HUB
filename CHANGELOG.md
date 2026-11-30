@@ -2,6 +2,25 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 30.11.2026 (5)
+
+### Neu: Rezepte, Essensplan und Fahrzeug im Haushalt, Gewohnheiten, Erinnerung aufs Handy, Einzelrechte für alle Bereiche, Suche im Haushalt
+- Rezepte: mit Zutaten, Zubereitung, Foto, Portionen (rechnet die Mengen um), Kategorien und Schlagwörtern. Zeigt bei jeder Zutat, ob sie im Vorrat ist, filtert „Kann ich kochen“, setzt Fehlendes auf die Einkaufsliste und zieht beim „Gekocht“ alles vom Vorrat ab. Rezepte sind privat, einzelne lassen sich für alle freigeben; geteilte Rezepte anderer stehen unter „Von anderen“ und lassen sich in die eigenen kopieren. Drei Beispielrezepte für den Start.
+- Essensplan: Woche mit Frühstück, Mittag, Snack und Abend (einstellbar), Rezept wählen oder frei eintragen, „Vorschläge“ für leere Plätze (bevorzugt, was bald abläuft oder schon da ist), „Woche einkaufen“ rechnet alle Zutaten zusammen und zieht den Vorrat ab, Vorwoche übernehmen, Drucken. Die Übersicht zeigt „Heute essen“.
+- Fahrzeug: Auto, Motorrad, E-Auto oder E-Bike mit Tankbuch bzw. Ladevorgängen, Verbrauch (von voll zu voll), Kosten pro Monat und pro 100 km, Fahrleistung, Kostenbalken der letzten 12 Monate und weitere Kosten. Fälligkeiten für HU/TÜV, Inspektion und Ölwechsel (auch nach Kilometern geschätzt), Reifenwechsel (O bis O), Versicherung und Steuer mit „Erledigt“, Kalendereintrag und Hinweisen im OS.
+- Einstellungen: „Immer im Haus“ (Salz, Pfeffer …) und welche Mahlzeiten im Essensplan stehen.
+- Gewohnheiten (neu, im Dashboard und als OS-App): zum Abhaken, Zählen (z. B. 8 Gläser Wasser) oder Vermeiden (z. B. kein Alkohol), täglich, an Wochentagen oder x-mal pro Woche, mit Symbol, Farbe und Erinnerungszeit. 14 Vorlagen.
+- Gewohnheiten: Heute mit Fortschrittsring, Wochenansicht zum Nachtragen, Statistik mit Serien, Bestwert, Erfüllung der letzten 30 Tage und einer Übersicht der letzten 6 Monate. Pausieren und Reihenfolge ändern.
+- Gewohnheiten: Startseiten-Modul und OS-Widget zum direkten Abhaken, Hinweise im OS-Mitteilungsbereich. Neues Recht „Gewohnheiten“.
+- „Erinnerung aufs Handy“ in Medikamente und Gewohnheiten: Mitteilungen auf diesem Gerät zur Einnahmezeit, nur wenn noch nicht abgehakt; verpasste Zeiten (bis 3 Stunden) kommen beim Öffnen nach. Läuft, solange das Dashboard oder das OS offen ist (auch im Hintergrund, am besten als installierte App); auf Android prüft die installierte App zusätzlich ab und zu im Hintergrund.
+- Erinnerung aufs Handy, zuverlässig auch bei geschlossenem Dashboard: Kalenderdatei (.ics) mit Weckern für die Handy-Kalender-App, auf Wunsch je Person.
+- Einzelrechte im Admin (Dashboard und OS): neue Gruppen – Kalender (Termine für alle, Gemeinsame Kalender, Anhänge), Aufgaben (Einkaufsliste, Aufgaben-Board), Zeiterfassung (Urlaub & Abwesenheit, Stundenzettel), Finanzen (Fixkosten, Sparen & Schulden, Rechnungen, Lohnabrechnungen, Verträge), Haushalt (jetzt mit Rezepte, Essensplan, Fahrzeug) und Web-Apps (Game Center, Uhr und jedes Spiel einzeln). Ist ein Bereich aus, sind seine Einzelrechte gesperrt. Rollen setzen alle Einzelrechte mit.
+- Einzelrechte überall umgesetzt: Reiter, Knöpfe, Widgets, Suche, Explorer, Speicher & Sicherung und Game Center zeigen nur, was freigegeben ist. Verträge brauchen jetzt das Recht „Finanzen → Verträge“.
+- Die Rechte stehen an einer Stelle (js/firebase-init.js) und gelten für Admin, OS-Admin und Profil gleich.
+- Suche: Strg+K im Dashboard und die Suche im OS-Startmenü finden jetzt auch Vorrat (mit Lagerort, z. B. „Butter → Kühlschrank“), Einkaufsliste, Rezepte (auch nach Zutaten), Medikamente, Haushaltsplan, Geräte, Fahrzeuge und Gewohnheiten.
+- Geänderte Dateien: js/haushalt-kueche.js, js/haushalt-auto.js, js/gewohnheiten.js, js/pages/gewohnheiten.js, js/erinnerung.js, gewohnheiten.html, OS/app-gewohnheiten.js (alle neu), js/haushalt.js, js/haushalt-med.js, assets/haushalt.css, assets/icons.css, haushalt.html, menu.html, js/pages/menu.js, js/firebase-init.js, js/drawer.js, js/search.js, js/gamesave.js, js/pages/admin.js, js/pages/profil.js, js/pages/login.js, js/pages/finanzen.js, js/pages/zeiterfassung.js, js/pages/dokumente.js, finanzen.html, zeiterfassung.html, datenschutz.html, firebase-messaging-sw.js, Spiele/index.html, OS/office.js, OS/index.html, OS/widgets.js, OS/os.js, OS/apps.js, OS/extras.js, OS/explorer.js, OS/app-admin.js, OS/app-finanzen.js, OS/app-zeit.js, OS/app-kalender.js, OS/app-speicher.js, CHANGELOG.md (dazu Versionsstempel in den Seiten)
+- Firestore-Regeln: ändern sich – neue Sammlungen hh_recipes (geteilte Rezepte lesbar), hh_meals, hh_vehicles und habits, Einzelrechte in Zeiterfassung (Abwesenheiten, Stundenzettel-Vorlage), Finanzen (Fixkosten, Sparziele/Schulden, Lohn, Rechnungen, Verträge), Terminen (für alle, gemeinsame Kalender, Anhänge), Aufgaben (Einkaufsliste) und Ballon-Alarm, Startrechte neuer Konten mit „gewohnheiten: false“ – komplette firestore-regeln.txt (empfohlen) bzw. Übersicht in rechte-regeln.txt
+
 ## 30.11.2026 (4)
 
 ### Haushalt: Rechte für jeden Bereich einzeln
