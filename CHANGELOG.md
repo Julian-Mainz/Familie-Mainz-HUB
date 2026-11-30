@@ -2,6 +2,23 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 30.11.2026 (3)
+
+### Neu: Haushalt – im Dashboard und als OS-App
+- Neuer Bereich „Haushalt“ in der Navigation und im OS, beide mit derselben Oberfläche und denselben Daten. Alles ist privat, nur du siehst deine Einträge.
+- Übersicht: Medikamente heute, was nachgekauft werden muss, was bald abläuft, was im Haushalt fällig ist, welche Garantie endet, dazu ein Zeitstrahl der nächsten 14 Tage.
+- Vorrat: Artikel mit Menge, Einheit, Lagerort, Kategorie, Mindestbestand und Haltbarkeitsdatum. Mit + und − schnell ändern. Wird etwas knapp, landet es automatisch auf der Einkaufsliste. Strichcode scannen (Kamera am Handy oder Nummer eintippen), Name und Bild kommen aus Open Food Facts.
+- Einkauf: eigene, private Einkaufsliste nach Kategorien und Läden. Abgehakte Artikel kommen automatisch zurück in den Vorrat. Liste kopieren oder drucken.
+- Medikamente: für mehrere Personen, mit Einnahmeplan (morgens, mittags, abends, zur Nacht; täglich, an Wochentagen oder alle paar Tage) oder „bei Bedarf“. Tagesplan zum Abhaken, der Bestand sinkt dabei von selbst. Der Haushalt rechnet aus, bis wann der Vorrat reicht, und erinnert ans Nachkaufen oder ans Rezept (auch als Termin im Kalender). Hausapotheke mit Ablaufdaten und Grundausstattung, Medikamentenplan zum Drucken.
+- Haushaltsplan: wiederkehrende Aufgaben mit Vorlagen (vom Staubsaugen bis zum Rauchmelder-Test), wer ist dran (wechselt automatisch), überfällig, heute, nächste Tage.
+- Geräte & Garantie: Kaufdatum, Preis, Garantie bis (aus den Monaten berechnet), Kaufbeleg und Anleitung als Anhang, Wartung landet im Haushaltsplan, Garantie-Ende in den Kalender.
+- Zählerstände: Strom, Wasser, Gas ablesen, Verbrauch pro Monat als Balken, Hochrechnung aufs Jahr und mit Preis und Abschlag eine Schätzung von Nachzahlung oder Guthaben.
+- Notfallvorrat: Checkliste nach Empfehlung des BBK für 10 Tage, Mengen passend zur Zahl der Personen.
+- Startseite: neues Modul „Haushalt“. OS: Widget „Haushalt“ und Hinweise im Mitteilungsbereich (Medikamente knapp oder fällig, Ablaufdatum, Haushaltsplan, Garantie).
+- Admin: neues Recht „Haushalt“ (Gäste haben es nicht). Speicher & Sicherung sichert den Haushalt mit.
+- Geänderte Dateien: haushalt.html, js/haushalt.js, js/haushalt-med.js, js/haushalt-more.js, js/pages/haushalt.js, assets/haushalt.css, OS/app-haushalt.js (alle neu), OS/office.js, OS/index.html, OS/widgets.js, OS/app-admin.js, OS/app-speicher.js, js/drawer.js, js/firebase-init.js, js/pages/admin.js, js/pages/menu.js, menu.html, datenschutz.html, assets/icons.css, CHANGELOG.md
+- Firestore-Regeln: neue Regeln für den Haushalt (hh_items, hh_shop, hh_meds, hh_chores, hh_meters, hh_devices mit Belegen) – haushalt-regeln.txt bzw. komplette firestore-regeln.txt
+
 ## 30.11.2026 (2)
 
 ### OS und Dashboard angeglichen: Zeiterfassung, Spotify, Kalender, Admin, Finanzen

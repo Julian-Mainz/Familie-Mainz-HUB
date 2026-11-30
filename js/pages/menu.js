@@ -15,9 +15,18 @@ initAuthGuard(user => {
     if (can(currentUser, 'pinnwand')) initNotes();
     if (can(currentUser, 'aufgaben')) initTodos();
     initStamp(); initWeather();
+    if (can(currentUser, 'haushalt')) initHaushalt();
     if (isAdmin(currentUser)) countPending();
     handleQuickHash();
 });
+
+// ---------- Haushalt: Medikamente heute, was knapp wird oder abläuft, was fällig ist (js/haushalt.js) ----------
+function initHaushalt() {
+    const box = $('hh-mini'); if (!box || !window.HH) return;
+    const draw = async () => { try { box.innerHTML = HH.miniHtml(await HH.load(db, currentUser), HH.prefs(currentUser)); Layout.refresh && Layout.refresh(); } catch (x) { box.innerHTML = '<div class="hh-mini"><p class="hh-mini-e">Haushalt gerade nicht erreichbar.</p></div>'; } };
+    box.addEventListener('click', e => { const b = e.target.closest('[data-hh-open]'); if (b) location.href = '/haushalt.html#' + b.dataset.hhOpen; });
+    draw(); setInterval(() => { if (!document.hidden) draw(); }, 5 * 60000);
+}
 
 // ---------- Eigene Einstellungen der Startseite (userPrefs.home.*) ----------
 const HP = () => (currentUser.userPrefs && currentUser.userPrefs.home) || {};
@@ -35,9 +44,9 @@ function togglePop(id, btn) {
 
 // ---------- Module anpassen (js/layout.js) ----------
 // Kennung: [Name, Breite in Zwölfteln, ausgeblendet]
-const WIDGETS = { hero: ['Uhr', 4], stamp: ['Zeiterfassung', 8], weather: ['Wetter', 4], calendar: ['Kalender', 8], todos: ['Aufgaben', 4], notes: ['Pinnwand', 8], upcoming: ['Nächste Termine', 4, true] };
+const WIDGETS = { hero: ['Uhr', 4], stamp: ['Zeiterfassung', 8], weather: ['Wetter', 4], calendar: ['Kalender', 8], todos: ['Aufgaben', 4], notes: ['Pinnwand', 8], upcoming: ['Nächste Termine', 4, true], haushalt: ['Haushalt', 4] };
 // Welches Recht ein Modul braucht (ohne Eintrag: für alle)
-const WIDGET_PERM = { stamp: 'zeit', notes: 'pinnwand', todos: 'aufgaben', upcoming: 'termine', calendar: 'termine' };
+const WIDGET_PERM = { haushalt: 'haushalt', stamp: 'zeit', notes: 'pinnwand', todos: 'aufgaben', upcoming: 'termine', calendar: 'termine' };
 const allowed = id => !WIDGET_PERM[id] || can(currentUser, WIDGET_PERM[id]);
 const HOME_PRESETS = {
     'Standard': {},

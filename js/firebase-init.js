@@ -21,7 +21,7 @@ const db = firebase.firestore();
 let currentUser = null;
 
 // ---------- Rechte ----------
-// perm: 'termine' | 'pinnwand' | 'aufgaben' | 'zeit' | 'finanzen' | 'tresor' | 'wand' | 'spotify'  (nicht vergebene Rechte gelten als erlaubt, außer sie sind ausdrücklich false)
+// perm: 'termine' | 'pinnwand' | 'aufgaben' | 'zeit' | 'finanzen' | 'tresor' | 'wand' | 'spotify' | 'haushalt'  (nicht vergebene Rechte gelten als erlaubt, außer sie sind ausdrücklich false)
 // Opt-in-Rechte gelten nur, wenn sie ausdrücklich true sind (auch für Admins). Alle anderen: erlaubt, außer ausdrücklich false.
 const OPT_IN_PERMS = { messenger: 1, gruppen: 1, dokumente: 1 };
 const can = (u, key) => !!u && (OPT_IN_PERMS[key] ? ((key === 'dokumente' && u.role === 'admin') || (u.permissions || {})[key] === true) : (u.role === 'admin' || (u.permissions || {})[key] !== false));   // Opt-in: nur ausdrücklich erteilt. Ausnahme: Admins haben "dokumente" automatisch
@@ -112,6 +112,7 @@ const MAINT_PAGES = [
     { key: '/wand',           label: 'Wandkalender',   icon: 'fa-display',           c: '#22d3ee' },
     { key: '/zeiterfassung',  label: 'Zeiterfassung',  icon: 'fa-business-time',     c: '#34d399' },
     { key: '/finanzen',       label: 'Finanzen',       icon: 'fa-coins',             c: '#facc15' },
+    { key: '/haushalt',       label: 'Haushalt',       icon: 'fa-house-chimney',     c: '#a3e635' },
     { key: '/dokumente',      label: 'Dokumente',      icon: 'fa-folder-open',       c: '#38bdf8' },
     { key: '/passwort',       label: 'Passwort-Safe',  icon: 'fa-shield-halved',     c: '#fb923c' },
     { key: '/spotify',        label: 'Spotify',        icon: 'fa-headphones',        c: '#4ade80' },

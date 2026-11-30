@@ -13,22 +13,23 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="J.Mainz">
-    <link rel="stylesheet" href="/assets/icons.css?v=3ba4077b">
+    <link rel="stylesheet" href="/assets/icons.css?v=172b4aef">
     <link rel="stylesheet" href="/assets/ui.css?v=e86af0ba">
     <link rel="stylesheet" href="/assets/light.css?v=3ab881b3">
     <link rel="stylesheet" href="/assets/space.css?v=6a03cf86">
     <script src="/js/space.js?v=6b19e834"></script>
+    <link rel="stylesheet" href="/assets/haushalt.css?v=e5242fda">
     <link rel="stylesheet" href="/assets/ux.css?v=5dadaea8">
     <link rel="stylesheet" href="/assets/layout.css?v=af1abb40">
-    <script src="/js/theme.js?v=822aef24"></script>
+    <script src="/js/theme.js?v=c9fbd60f"></script>
     <script src="/js/vendor/firebase-app-compat.js?v=c066068f" defer></script>
     <script src="/js/vendor/firebase-auth-compat.js?v=4d9f6e50" defer></script>
     <script src="/js/vendor/firebase-firestore-compat.js?v=53cdabb9" defer></script>
-    <script src="/js/firebase-init.js?v=e5e469f1" defer></script>
+    <script src="/js/firebase-init.js?v=1e4780e1" defer></script>
     <script src="/js/calendar-core.js?v=205fb9b3" defer></script>
     <script src="/js/ux.js?v=34deac13" defer></script>
     <script src="/js/layout.js?v=65577de7" defer></script>
-    <script src="/js/drawer.js?v=f6f08069" defer></script>
+    <script src="/js/drawer.js?v=35b38d02" defer></script>
     <style>
         .home .ux-h1 #user-display-name { color: var(--m); }
         .ux-btn kbd { font: inherit; font-size: 10px; color: #64748b; border: 1px solid #334155; border-radius: 6px; padding: 1px 5px; margin-left: 2px; }
@@ -286,6 +287,10 @@
             <div class="mh"><span class="ic"><i class="fa-regular fa-calendar-check"></i></span><h2>Nächste Termine</h2></div>
             <div id="up-list" class="fill"></div>
         </section>
+        <section data-w="haushalt" class="ux-card cq lay-flex" style="--m:#a3e635;--m2:#22c55e;--mr:163,230,53">
+            <div class="mh"><span class="ic"><i class="fa-solid fa-house-chimney"></i></span><h2>Haushalt</h2><a class="ux-ib" href="/haushalt.html" title="Haushalt öffnen" aria-label="Haushalt öffnen" style="margin-left:auto"><i class="fa-solid fa-arrow-right"></i></a></div>
+            <div id="hh-mini" class="fill"><div class="hh-mini"><p class="hh-mini-e"><i class="fa-solid fa-spinner fa-spin"></i>Lädt …</p></div></div>
+        </section>
     </div>
 </main>
 
@@ -395,6 +400,7 @@
     <button onclick="closeModal('modal-evdel')" class="ux-btn" style="width:100%;margin-top:4px">Abbrechen</button>
 </div></div>
 
-<script src="/js/pages/menu.js?v=686c02f4" defer></script>
+<script src="/js/haushalt.js?v=1a2698a6" defer></script>
+<script src="/js/pages/menu.js?v=9b60e5b2" defer></script>
 </body>
 </html>

@@ -13,6 +13,7 @@
     const NATIVE2 = [
         [{ id: 'wand', name: 'Kalender', icon: 'fa-calendar-days', c: '#22d3ee', perm: 'termine', path: '/wand.html', w: 1180, h: 780 }, ['/js/calendar-core.js', 'app-kalender.js']],
         [{ id: 'zeiterfassung', name: 'Zeiterfassung', icon: 'fa-business-time', c: '#34d399', perm: 'zeit', path: '/zeiterfassung.html', w: 1120, h: 760 }, ['/js/timesheet.js', 'app-zeit.js']],
+        [{ id: 'haushalt', name: 'Haushalt', icon: 'fa-house-chimney', c: '#a3e635', perm: 'haushalt', path: '/haushalt.html', w: 1200, h: 800 }, ['/js/haushalt.js', '/js/haushalt-med.js', '/js/haushalt-more.js', 'app-haushalt.js']],
         [{ id: 'finanzen', name: 'Finanzen', icon: 'fa-coins', c: '#facc15', perm: 'finanzen', path: '/finanzen.html', w: 1160, h: 780 }, ['app-finanzen.js']],
         [{ id: 'passwort', name: 'Passwort-Safe', icon: 'fa-shield-halved', c: '#fb923c', perm: 'tresor', path: '/passwort.html', w: 980, h: 680 }, ['app-tresor.js']],
         [{ id: 'spotify', name: 'Spotify', icon: 'fa-headphones', c: '#4ade80', perm: 'spotify', path: '/spotify.html', w: 1080, h: 720 }, ['app-spotify.js']],
@@ -65,8 +66,21 @@
             } catch (x) { /* Regel noch nicht eingetragen oder offline: dann ohne Erinnerung */ }
         }, 6000);
     }
+    // Haushalt: Medikamente knapp oder fällig, MHD, Haushaltsplan, Garantie – beim Start und dann stündlich
+    window.JMOS_LOAD = f => script(f);
+    function haushaltReminders(user) {
+        if (!user || !user.email || (typeof can === 'function' && !can(user, 'haushalt'))) return;
+        const run = async () => {
+            if (!window.JMOS_NOTIFY || typeof db === 'undefined') return;
+            try { await script('/js/haushalt.js'); const D = await HH.load(db, user); if (!Object.values(D).some(a => a.length)) return;
+                const items = HH.reminders(D, HH.prefs(user)).map(r => ({ ...r, time: Date.now(), appName: 'Haushalt', run: () => API.openApp('haushalt', { params: { tab: r.tab } }) }));
+                if (items.length) JMOS_NOTIFY('haushalt', items);
+            } catch (x) { /* Regeln noch nicht eingetragen oder offline */ }
+        };
+        setTimeout(run, 8000); setInterval(run, 3600000);
+    }
     (window.JMOS_EXT = window.JMOS_EXT || []).push({
         apps: APPS, ui: Object.fromEntries(APPS.map(a => [a.id, stub(a.id)])),
-        init(api, user) { API = api; U = user; if (window.JMOFFICE) JMOFFICE.init(api, user); Object.values(mods).forEach(m => m.init && m.init(api, user)); contractReminders(user); },
+        init(api, user) { API = api; U = user; if (window.JMOFFICE) JMOFFICE.init(api, user); Object.values(mods).forEach(m => m.init && m.init(api, user)); contractReminders(user); haushaltReminders(user); },
     });
 })();

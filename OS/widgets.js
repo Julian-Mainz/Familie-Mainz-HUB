@@ -165,6 +165,13 @@
                 const off = use('events', draw), id = setInterval(() => { if (SRC.events?.data) draw(SRC.events.data); }, 5 * 60000);
                 return () => { off(); clearInterval(id); };
             } },
+        haushalt: { name: 'Haushalt', icon: 'fa-house-chimney', c: '#a3e635', perm: 'haushalt', app: 'haushalt', desc: 'Medikamente heute, was knapp wird oder abläuft und was im Haushalt fällig ist', sizes: { s: [290, 230], m: [320, 300], l: [360, 380] },
+            mount(b) {
+                let D = null; b.innerHTML = '<div class="wg-empty"><i class="fa-solid fa-spinner fa-spin"></i>Lädt …</div>';
+                const draw = async () => { try { if (!window.HH) await (window.JMOS_LOAD ? JMOS_LOAD('/js/haushalt.js') : Promise.reject(new Error('fehlt'))); D = await HH.load(db, U); b.innerHTML = HH.miniHtml(D, HH.prefs(U)); } catch (x) { b.innerHTML = '<div class="wg-empty"><i class="fa-solid fa-house-chimney"></i>Haushalt gerade nicht erreichbar</div>'; } };
+                b.addEventListener('click', ev => { const t = ev.target.closest('[data-hh-open]'); API.openApp('haushalt', t ? { params: { tab: t.dataset.hhOpen } } : {}); });
+                draw(); const id = setInterval(draw, 5 * 60000); return () => clearInterval(id);
+            } },
         todos: { name: 'Aufgaben & Einkauf', icon: 'fa-list-check', c: '#34d399', perm: 'aufgaben', app: 'menu', desc: 'Aufgaben und Einkaufsliste abhaken und neue hinzufügen', sizes: { s: [280, 250], m: [300, 340], l: [330, 460] },
             mount(b, w) {
                 let f = w.f || 'all', all = [], kind = 'task';
