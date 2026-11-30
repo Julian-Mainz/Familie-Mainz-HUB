@@ -633,6 +633,7 @@
         setZoom(win.el.offsetWidth < 900 ? 80 : 100);
         if (doc.key) loadFile();
         else if (P.hand && HAND[P.hand]) { const h = HAND[P.hand]; delete HAND[P.hand]; loadDoc(h.html, h.st); doc.name = h.name; doc.saved = ''; title(); }
+        else if (P.html) { loadDoc(String(P.html), P.st || {}); doc.name = String(P.name || 'Dokument1.docx').slice(0, 120); doc.saved = ''; title(); }          // fertiger Text aus einer anderen App (z. B. Kündigungsschreiben)
         else if (P.utpl) { const t = window.JMOS_FILES && JMOS_FILES.templates('docx').find(x => x.id === P.utpl); loadDoc('<p><br></p>', {}); doc.saved = sig(); title(); fromTemplate(P.utpl, t && t.name).catch(x => uiAlert('Vorlage nicht lesbar: ' + x.message)); }
         else {
             const tp = TPL[P.tpl] || TPL.leer; loadDoc(tp.html(), tp.st || {});

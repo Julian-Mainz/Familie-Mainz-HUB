@@ -31,7 +31,7 @@
 
     function ui(body, win) {
         let st = null, at = 0, devices = [], tab = 'home', seeking = false, lastVol = 0, poll = null, q = '', detail = null;
-        body.innerHTML = `<div class="oa oa-sp" style="--m:#1ed760;--mr:30,215,96"><div class="sp-wrap"></div></div>`;
+        body.innerHTML = `<div class="oa oa-spot" style="--m:#1ed760;--mr:30,215,96"><div class="sp-wrap"></div></div>`;
         const root = body.querySelector('.oa'), wrap = body.querySelector('.sp-wrap'), $ = s => body.querySelector(s);
         function connectView() {
             clearInterval(poll); poll = null;

@@ -41,7 +41,7 @@
         const go = () => { try { SOUNDS[name](c); } catch (x) {} };
         if (c.state === 'suspended') c.resume().then(go).catch(() => {}); else go();
     }
-    window.JMOS_SOUND = { play };
+    const api = name => play(name); api.play = play; window.JMOS_SOUND = api;          // JMOS_SOUND('x') und JMOS_SOUND.play('x') gehen beide
 
     function settings(body) {
         const box = body.querySelector('.app-set'); if (!box || box.querySelector('.snd-on')) return;

@@ -98,7 +98,7 @@
         const name = stamp(), toBlob = (t, q) => new Promise(r => c.toBlob(r, t, q));
         const el = document.createElement('div'); el.className = 'shot-res'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Bildschirmfoto');
         el.innerHTML = `<img src="${c.toDataURL('image/png')}" alt="Bildschirmfoto"><div class="shot-info"><b>Bildschirmfoto</b><small>${c.width} × ${c.height} Pixel</small></div>
-            <div class="shot-act">${can(U, 'dokumente') ? '<button type="button" data-a="save"><i class="fa-solid fa-floppy-disk"></i>In Dokumente</button>' : ''}<button type="button" data-a="copy"><i class="fa-solid fa-copy"></i>Kopieren</button>${window.JMOS_CHAT ? '<button type="button" data-a="chat"><i class="fa-solid fa-paper-plane"></i>Per Chat</button>' : ''}<button type="button" data-a="dl"><i class="fa-solid fa-download"></i>Herunterladen</button><button type="button" data-a="x" class="x" aria-label="Verwerfen"><i class="fa-solid fa-xmark"></i></button></div>`;
+            <div class="shot-act">${can(U, 'dokumente') ? '<button type="button" data-a="save"><i class="fa-solid fa-floppy-disk"></i>In Dokumente</button>' : ''}${window.JMOS_DRAW ? '<button type="button" data-a="edit"><i class="fa-solid fa-paintbrush"></i>Bearbeiten</button>' : ''}<button type="button" data-a="copy"><i class="fa-solid fa-copy"></i>Kopieren</button>${window.JMOS_CHAT ? '<button type="button" data-a="chat"><i class="fa-solid fa-paper-plane"></i>Per Chat</button>' : ''}<button type="button" data-a="dl"><i class="fa-solid fa-download"></i>Herunterladen</button><button type="button" data-a="x" class="x" aria-label="Verwerfen"><i class="fa-solid fa-xmark"></i></button></div>`;
         document.body.appendChild(el);
         const done = () => { el.classList.add('out'); setTimeout(() => el.remove(), 250); };
         el.addEventListener('click', async ev => {
@@ -106,6 +106,7 @@
             if (a === 'x') return done();
             b.disabled = true;
             try {
+                if (a === 'edit') { JMOS_DRAW.image(await toBlob('image/png'), name + '.png'); done(); return; }
                 if (a === 'copy') { const blob = await toBlob('image/png'); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('fa-copy', '#a5b4fc', 'Kopiert', 'Das Bildschirmfoto liegt in der Zwischenablage.'); }
                 else if (a === 'dl') { const u = URL.createObjectURL(await toBlob('image/png')), l = document.createElement('a'); l.href = u; l.download = name + '.png'; l.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
                 else if (a === 'save') {

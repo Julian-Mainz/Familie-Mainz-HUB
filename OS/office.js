@@ -18,6 +18,11 @@
         [{ id: 'spotify', name: 'Spotify', icon: 'fa-headphones', c: '#4ade80', perm: 'spotify', path: '/spotify.html', w: 1080, h: 720 }, ['app-spotify.js']],
         [{ id: 'changelog', name: 'Changelog', icon: 'fa-clock-rotate-left', c: '#a78bfa', path: '/changelog.html', w: 1000, h: 720 }, ['app-changelog.js']],
         [{ id: 'admin', name: 'Admin', icon: 'fa-user-shield', c: '#c084fc', admin: true, path: '/admin.html', w: 1180, h: 780 }, ['app-admin.js']],
+        // Nur im OS: Wetter, Verträge & Fristen, Speicher & Sicherung, Zeichnen
+        [{ id: 'wetter', name: 'Wetter', icon: 'fa-cloud-sun', c: '#38bdf8', w: 1140, h: 780 }, ['app-wetter.js']],
+        [{ id: 'vertraege', name: 'Verträge', icon: 'fa-file-signature', c: '#f472b6', w: 1140, h: 760 }, ['app-vertraege.js']],
+        [{ id: 'speicher', name: 'Speicher & Sicherung', icon: 'fa-hard-drive', c: '#34d399', w: 1080, h: 760 }, ['app-speicher.js']],
+        [{ id: 'zeichnen', name: 'Zeichnen', icon: 'fa-paintbrush', c: '#fb7185', w: 1200, h: 800 }, ['app-zeichnen.js']],
     ];
     NATIVE2.forEach(([a, files]) => { a.native = a.id; APPS.push(a); GROUPS[a.id] = ['app-kit.js', ...files]; });
     let API = null, U = null; const mods = {}, loading = {};
@@ -35,12 +40,33 @@
     };
     const opener = id => ({ open: key => API.openApp(id, { key: id.slice(0, 2) + ':' + key, params: { open: key } }), create: (folder, tpl) => API.openApp(id, { key: id.slice(0, 2) + ':neu' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), params: { folder: folder || '', tpl: tpl || 'leer' } }) });
     window.JMOS_WRITER = opener('writer'); window.JMOS_CALC = opener('tabellen'); window.JMOS_SLIDES = opener('praesentation');
+    // Zeichnen: Bild aus dem Explorer öffnen oder ein Bild (z. B. Bildschirmfoto) übergeben
+    window.JMOS_HAND = window.JMOS_HAND || {};
+    window.JMOS_DRAW = {
+        open: key => API.openApp('zeichnen', { key: 'zn:' + key, params: { open: key } }),
+        image: (blob, name) => { const id = 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); JMOS_HAND[id] = { blob, name }; return API.openApp('zeichnen', { key: 'zn:' + id, params: { hand: id } }); },
+    };
     // gleiche Fenster-Schlüssel wie in den Apps selbst
     window.JMOS_WRITER.open = key => API.openApp('writer', { key: 'wr:' + key, params: { open: key } });
     window.JMOS_CALC.open = key => API.openApp('tabellen', { key: 'tb:' + key, params: { open: key } });
     window.JMOS_SLIDES.open = key => API.openApp('praesentation', { key: 'px:' + key, params: { open: key } });
+    // Verträge: beim Start an anstehende Kündigungsfristen erinnern (Mitteilung). Die App speichert dafür je Vertrag die nächste Frist (naechsteFrist).
+    function contractReminders(user) {
+        setTimeout(async () => {
+            if (!window.JMOS_NOTIFY || !user || !user.email || typeof db === 'undefined') return;
+            try {
+                const s = await db.collection('contracts').where('owner', '==', user.email).get(), t = new Date(); t.setHours(0, 0, 0, 0); const items = [];
+                s.docs.forEach(d => { const c = d.data(); if (c.kind === 'absender' || c.gekuendigt || !/^\d{4}-\d{2}-\d{2}$/.test(c.naechsteFrist || '')) return;
+                    const f = new Date(+c.naechsteFrist.slice(0, 4), +c.naechsteFrist.slice(5, 7) - 1, +c.naechsteFrist.slice(8, 10)), n = Math.round((f - t) / 864e5);
+                    if (n < 0 || n > (c.erinnerung ?? 30)) return;
+                    items.push({ id: `vt:${d.id}:${c.naechsteFrist}`, icon: 'fa-file-signature', c: '#f472b6', prio: n <= 7 ? 4 : 2, time: Date.now(), title: `Kündigungsfrist: ${c.name || 'Vertrag'}`,
+                        text: n === 0 ? 'Heute ist der letzte Tag zum Kündigen.' : `Noch ${n} ${n === 1 ? 'Tag' : 'Tage'} – kündigen bis ${f.toLocaleDateString('de-DE')}.`, appName: 'Verträge', run: () => API.openApp('vertraege', { params: { id: d.id } }) }); });
+                if (items.length) JMOS_NOTIFY('vertraege', items);
+            } catch (x) { /* Regel noch nicht eingetragen oder offline: dann ohne Erinnerung */ }
+        }, 6000);
+    }
     (window.JMOS_EXT = window.JMOS_EXT || []).push({
         apps: APPS, ui: Object.fromEntries(APPS.map(a => [a.id, stub(a.id)])),
-        init(api, user) { API = api; U = user; if (window.JMOFFICE) JMOFFICE.init(api, user); Object.values(mods).forEach(m => m.init && m.init(api, user)); },
+        init(api, user) { API = api; U = user; if (window.JMOFFICE) JMOFFICE.init(api, user); Object.values(mods).forEach(m => m.init && m.init(api, user)); contractReminders(user); },
     });
 })();

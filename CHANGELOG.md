@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 30.11.2026 (1)
+
+### OS: vier neue Apps – Wetter, Verträge, Speicher & Sicherung, Zeichnen
+- Wetter: aktuelles Wetter, Regen in den nächsten 2 Stunden, Verlauf über 48 Stunden und 10 Tage, Luftqualität und Pollen, amtliche Unwetterwarnungen des DWD. Mehrere Orte, Standort per Knopfdruck; der Stern macht einen Ort zum Startort für Startseite und Wetter-Widget.
+- Verträge & Fristen: Handy, Strom, Versicherungen, Abos mit Laufzeit, Kündigungsfrist und Verlängerung. Die App rechnet aus, bis wann man spätestens kündigen muss, zeigt die Fristen der nächsten 12 Monate, erinnert beim Start des OS rechtzeitig und trägt die Frist auf Wunsch in den Kalender ein. Das Kündigungsschreiben öffnet fertig im Writer, als Text oder per E-Mail.
+- Speicher & Sicherung: zeigt, wie viel Platz die eigenen Daten belegen (nach Bereichen, Dateien im Explorer von 100 MB). Papierkorb, alte Versionen und große Dateien lassen sich aufräumen. Alle Daten als ZIP sichern (Dateien im Original, Chats als Text) und fehlende Einträge daraus wiederherstellen – auch in ein neues Konto.
+- Zeichnen: Malprogramm mit Pinsel, Stift, Textmarker, Radierer, Linie, Pfeil, Rechteck, Ellipse, Text, Füllen und Farbe aufnehmen, Auswahl zum Verschieben, Kopieren und Zuschneiden, Drehen, Spiegeln und Größe ändern. Bilder öffnen aus dem Explorer, vom PC, per Ziehen oder Einfügen; speichern als PNG, JPG oder WebP im Explorer.
+- Bildschirmfotos haben jetzt „Bearbeiten“ (öffnet in Zeichnen), im Explorer gibt es bei Bildern „In Zeichnen bearbeiten“.
+- Behoben: Seit dem 27.11. funktionierten im OS „In den Papierkorb“ im Explorer, das Fenster nach einem Bildschirmfoto und die Mitteilungs-Hinweise nicht, weil die Systemklänge überschrieben wurden.
+- Behoben: Lade-Symbole drehen sich wieder, und in den Kopfzeilen der OS-Apps lag ein Hintergrund der Spotify-App.
+- Geänderte Dateien: OS/app-wetter.js, OS/app-vertraege.js, OS/app-speicher.js, OS/app-zeichnen.js (alle neu), OS/office.js, OS/index.html, OS/os.css, OS/os-icons.css, OS/explorer.js, OS/tools.js, OS/writer.js, OS/plus.js, OS/sound.js, OS/app-spotify.js, assets/icons.css, CHANGELOG.md
+- Firestore-Regeln: neue Regel „contracts“ für die Verträge (vertraege-regel.txt bzw. komplette firestore-regeln.txt)
+
 ## 27.11.2026 (6)
 
 ### Zeiterfassung: Stundenzettel direkt als PDF

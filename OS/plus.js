@@ -198,7 +198,7 @@
     (window.JMOS_EXT = window.JMOS_EXT || []).push({
         init(api, user) {
             API = api; U = user; e = api.esc; S = api.state();
-            window.JMOS_SOUND = sound; window.JMOS_DESKBAR = deskBar; window.JMOS_REMIND = addReminder;
+            if (!window.JMOS_SOUND || typeof JMOS_SOUND.play !== 'function') window.JMOS_SOUND = sound; window.JMOS_DESKBAR = deskBar;          // Systemklänge (sound.js) nicht überschreiben window.JMOS_REMIND = addReminder;
             (window.JMOS_SEARCH_EXTRA = window.JMOS_SEARCH_EXTRA || []).push(searchExtra);
             wireQs(); wireClip(); wireDesks(); paintChip();
             API.keys.push(keys);
