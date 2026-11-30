@@ -1,6 +1,6 @@
 // js/pages/profil.js - Seiten-Code von /profil.html (ausgelagert, damit der Browser ihn zwischenspeichern kann)
 const e2 = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const PERM_GROUPS = [['Startseite', { termine: 'Kalender & Termine', pinnwand: 'Pinnwand', aufgaben: 'Aufgaben & Einkauf' }], ['Bereiche', { zeit: 'Zeiterfassung', finanzen: 'Finanzen', tresor: 'Passwort-Safe', wand: 'Wandkalender', spotify: 'Spotify', webapps: 'Web-Apps', dokumente: 'Dokumente' }], ['Kommunikation', { messenger: 'Messenger', gruppen: 'Gruppen erstellen' }]];
+const PERM_GROUPS = [['Startseite', { termine: 'Kalender & Termine', pinnwand: 'Pinnwand', aufgaben: 'Aufgaben & Einkauf' }], ['Bereiche', { zeit: 'Zeiterfassung', finanzen: 'Finanzen', haushalt: 'Haushalt', tresor: 'Passwort-Safe', wand: 'Wandkalender', spotify: 'Spotify', webapps: 'Web-Apps', dokumente: 'Dokumente' }], ['Haushalt', { hh_vorrat: 'Vorrat', hh_einkauf: 'Einkaufsliste', hh_medis: 'Medikamente', hh_plan: 'Haushaltsplan', hh_geraete: 'Geräte', hh_zaehler: 'Zähler', hh_notfall: 'Notfallvorrat' }], ['Kommunikation', { messenger: 'Messenger', gruppen: 'Gruppen erstellen' }]];
 const userRef = () => db.collection('users').doc(currentUser.uid);
 const fmtD = t => t && t.toDate ? t.toDate().toLocaleDateString('de-DE', { day: '2-digit', month: 'long', year: 'numeric' }) : '–';
 const fmtDT = t => t && t.toDate ? t.toDate().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '–';
@@ -22,7 +22,7 @@ function renderAll() {
     $('f-first').value = u.firstName === (u.email || '').split('@')[0] && !u.lastName ? '' : u.firstName; $('f-last').value = u.lastName || ''; $('f-mail').value = u.email;
     $('swatches').innerHTML = AVATAR_COLORS.map((_, i) => `<button type="button" class="pf-sw${(+u.avatarColor || 0) % AVATAR_COLORS.length === i ? ' on' : ''}" data-i="${i}" style="background:${avatarGradient(i)}" aria-label="Farbe ${i + 1}"></button>`).join('');
     $('swatches').onclick = e => { const b = e.target.closest('[data-i]'); if (b) setColor(+b.dataset.i); };
-    $('perms').innerHTML = PERM_GROUPS.map(([g, m]) => `<div class="pf-grouplbl">${g}</div><div class="pf-perms">${Object.entries(m).map(([k, l]) => `<span class="pf-perm ${can(u, k) ? 'yes' : 'no'}"><i class="fa-solid ${can(u, k) ? 'fa-check' : 'fa-xmark'}"></i>${l}</span>`).join('')}</div>`).join('')
+    $('perms').innerHTML = PERM_GROUPS.map(([g, m]) => `<div class="pf-grouplbl">${g}</div><div class="pf-perms">${Object.entries(m).map(([k, l]) => { const ok = can(u, k) && (!k.startsWith('hh_') || can(u, 'haushalt')); return `<span class="pf-perm ${ok ? 'yes' : 'no'}"><i class="fa-solid ${ok ? 'fa-check' : 'fa-xmark'}"></i>${l}</span>`; }).join('')}</div>`).join('')
         + (isAdmin(u) ? '<div class="pf-grouplbl">Verwaltung</div><div class="pf-perms"><span class="pf-perm yes"><i class="fa-solid fa-check"></i>Administration</span></div>' : '');
     refreshSidebarUser();
 }

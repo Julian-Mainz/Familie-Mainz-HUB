@@ -30,6 +30,10 @@
         warn: 3, medWarn: 7, autoShop: true, shopToStock: true, notfall: {}, notfallN: 0 };
     const prefs = U => { const p = (U.userPrefs && U.userPrefs.haushalt) || {}; return { ...DEF, ...p, persons: (p.persons && p.persons.length ? p.persons : DEF.persons), locs: p.locs && p.locs.length ? p.locs : DEF.locs, shops: p.shops && p.shops.length ? p.shops : DEF.shops }; };
     const COLS = { items: 'hh_items', shop: 'hh_shop', meds: 'hh_meds', chores: 'hh_chores', devices: 'hh_devices', meters: 'hh_meters' };
+    // Rechte: "haushalt" schaltet den ganzen Bereich frei, dazu je Reiter ein eigenes Recht (im Admin einzeln vergeben)
+    const AREAS = [['vorrat', 'hh_vorrat', 'Vorrat'], ['einkauf', 'hh_einkauf', 'Einkaufsliste'], ['medis', 'hh_medis', 'Medikamente'], ['plan', 'hh_plan', 'Haushaltsplan'], ['geraete', 'hh_geraete', 'Geräte'], ['zaehler', 'hh_zaehler', 'Zähler'], ['notfall', 'hh_notfall', 'Notfallvorrat']];
+    const COL_AREA = { items: 'vorrat', shop: 'einkauf', meds: 'medis', chores: 'plan', devices: 'geraete', meters: 'zaehler' };
+    const rights = U => { const ok = k => typeof can !== 'function' || can(U, k), base = ok('haushalt'), R = {}; AREAS.forEach(([a, k]) => { R[a] = base && ok(k); }); R.any = AREAS.some(([a]) => R[a]); return R; };
 
     // ---------- Rechnungen ----------
     // Vorrat: leer, knapp (am oder unter Mindestbestand), abgelaufen, läuft bald ab
@@ -102,17 +106,21 @@
     }
     // Einmal alles laden (Widgets, Startseite, Hinweise)
     async function load(db, U) {
-        const D = {}; await Promise.all(Object.entries(COLS).map(async ([k, c]) => { try { D[k] = (await db.collection(c).where('owner', '==', U.email).get()).docs.map(d => ({ id: d.id, ...d.data() })); } catch (x) { D[k] = []; } }));
+        const D = {}, R = rights(U); Object.defineProperty(D, 'R', { value: R });
+        await Promise.all(Object.entries(COLS).map(async ([k, c]) => { if (!R[COL_AREA[k]]) { D[k] = []; return; } try { D[k] = (await db.collection(c).where('owner', '==', U.email).get()).docs.map(d => ({ id: d.id, ...d.data() })); } catch (x) { D[k] = []; } }));
         return D;
     }
     // Kleine Zusammenfassung (Startseite und OS-Widget)
-    function miniHtml(D, P) {
+    function miniHtml(D, P, R) {
+        R = R || D.R || { vorrat: true, medis: true, plan: true, any: true };
+        if (!R.any) return '<div class="hh-mini"><p class="hh-mini-e"><i class="fa-solid fa-lock"></i>Für den Haushalt fehlt die Berechtigung.</p></div>';
         const S = summary(D, P), tiles = [['medis', 'fa-pills', '#f472b6', S.doses.length ? `${S.dosesDone}/${S.doses.length}` : '–', 'Medikamente heute'], ['vorrat', 'fa-cart-shopping', '#a3e635', S.low.length, 'Nachkaufen'],
-            ['vorrat', 'fa-hourglass-half', '#fbbf24', S.expiring.length, 'Läuft ab'], ['plan', 'fa-broom', '#38bdf8', S.chores.length, 'Heute fällig']];
+            ['vorrat', 'fa-hourglass-half', '#fbbf24', S.expiring.length, 'Läuft ab'], ['plan', 'fa-broom', '#38bdf8', S.chores.length, 'Heute fällig']].filter(t => R[t[0]]);
+        if (!tiles.length) return `<div class="hh-mini"><p class="hh-mini-e"><i class="fa-solid fa-house-chimney"></i>Vorrat, Medikamente und Haushaltsplan sind für dich nicht freigegeben.</p></div>`;
         const list = [...S.doses.filter(x => !x.done).slice(0, 3).map(x => [x.time, 'fa-pills', '#f472b6', `${x.m.name} · ${x.dose}× ${x.label}`]), ...S.medsLow.slice(0, 2).map(m => ['', 'fa-triangle-exclamation', '#f87171', `${m.name} wird knapp`]),
             ...S.expiring.slice(0, 2).map(i => [fS(i.best), 'fa-hourglass-half', '#fbbf24', i.name]), ...S.chores.slice(0, 2).map(c => ['', 'fa-broom', '#38bdf8', c.name])].slice(0, 5);
-        const empty = !(D.items || []).length && !(D.meds || []).length && !(D.chores || []).length;
-        return `<div class="hh-mini">${empty ? '<p class="hh-mini-e"><i class="fa-solid fa-house-chimney"></i>Noch nichts eingetragen. Leg Vorrat, Medikamente oder den Haushaltsplan an.</p>'
+        const empty = !(D.items || []).length && !(D.meds || []).length && !(D.chores || []).length, what = [R.vorrat && 'Vorrat', R.medis && 'Medikamente', R.plan && 'den Haushaltsplan'].filter(Boolean);
+        return `<div class="hh-mini">${empty ? `<p class="hh-mini-e"><i class="fa-solid fa-house-chimney"></i>Noch nichts eingetragen. Leg ${what.length > 1 ? what.slice(0, -1).join(', ') + ' oder ' + what[what.length - 1] : what[0]} an.</p>`
             : `<div class="hh-mini-k">${tiles.map(([tab, i, c, v, l]) => `<button type="button" data-hh-open="${tab}" style="--c:${c}"><i class="fa-solid ${i}"></i><b>${v}</b><small>${l}</small></button>`).join('')}</div>`
             + (list.length ? `<div class="hh-mini-l">${list.map(([w, i, c, t]) => `<div><i class="fa-solid ${i}" style="color:${c}"></i><span>${esc(t)}</span>${w ? `<small>${esc(w)}</small>` : ''}</div>`).join('')}</div>` : '<p class="hh-mini-ok"><i class="fa-solid fa-circle-check"></i>Alles erledigt, nichts wird knapp.</p>')}</div>`;
     }
@@ -122,10 +130,12 @@
     const views = {};
 
     function mount(root, ctx) {
-        const { db, U } = ctx, A = { ctx, db, U, D: { items: [], shop: [], meds: [], chores: [], devices: [], meters: [] }, P: prefs(U), tab: (ctx.tab && TABS.some(t => t[0] === ctx.tab)) ? ctx.tab : (localStorage.getItem('hh_tab') || 'uebersicht'), st: {}, loaded: {} };
-        if (!TABS.some(t => t[0] === A.tab)) A.tab = 'uebersicht';
+        const { db, U } = ctx, R = rights(U), tabs = TABS.filter(t => t[0] === 'uebersicht' || R[t[0]]);
+        if (!R.any) { root.innerHTML = `<div class="hh ${ctx.os ? 'hh-os' : 'hh-page'}"><p class="hh-empty"><i class="fa-solid fa-lock"></i>Für den Haushalt ist noch kein Bereich freigegeben. Das legt ein Admin unter Mitglieder fest.</p></div>`; return { destroy() {}, go() {}, A: null }; }
+        const A = { ctx, db, U, R, tabs, D: { items: [], shop: [], meds: [], chores: [], devices: [], meters: [] }, P: prefs(U), tab: (ctx.tab && tabs.some(t => t[0] === ctx.tab)) ? ctx.tab : (localStorage.getItem('hh_tab') || 'uebersicht'), st: {}, loaded: {} };
+        if (!tabs.some(t => t[0] === A.tab)) A.tab = 'uebersicht';
         root.innerHTML = `<div class="hh ${ctx.os ? 'hh-os' : 'hh-page'}">${ctx.os ? '<div class="hh-h"><span class="hh-ico"><i class="fa-solid fa-house-chimney"></i></span><div><h2>Haushalt</h2><small>Vorrat, Einkauf, Medikamente und mehr</small></div></div>' : ''}
-            <div class="hh-bar"><nav class="hh-tabs" role="tablist" aria-label="Bereiche">${TABS.map(([k, l, i]) => `<button type="button" role="tab" data-tab="${k}" title="${l}"><i class="fa-solid ${i}"></i><span>${l}</span><em class="hh-badge" data-badge="${k}"></em></button>`).join('')}</nav>
+            <div class="hh-bar"><nav class="hh-tabs" role="tablist" aria-label="Bereiche">${tabs.map(([k, l, i]) => `<button type="button" role="tab" data-tab="${k}" title="${l}"><i class="fa-solid ${i}"></i><span>${l}</span><em class="hh-badge" data-badge="${k}"></em></button>`).join('')}</nav>
             <span class="hh-sp"></span><button type="button" class="hh-btn pri hh-new" data-a="new"><i class="fa-solid fa-plus"></i><span>Neu</span></button><button type="button" class="hh-ib" data-a="settings" title="Einstellungen" aria-label="Einstellungen"><i class="fa-solid fa-gear"></i></button></div>
             <div class="hh-main"></div></div>`;
         const box = root.querySelector('.hh'), main = root.querySelector('.hh-main');
@@ -139,7 +149,7 @@
         A.del = (k, id) => A.col(k).doc(id).delete();
         A.savePrefs = async patch => { A.P = { ...A.P, ...patch }; const { ...p } = A.P; U.userPrefs = { ...(U.userPrefs || {}), haushalt: p }; await db.collection('users').doc(U.uid).update({ 'userPrefs.haushalt': p }); };
         A.render = () => render();
-        A.go = (t, st) => { A.tab = t; if (st) A.st[t] = { ...(A.st[t] || {}), ...st }; try { localStorage.setItem('hh_tab', t); } catch (x) { /* egal */ } main.scrollTop = 0; render(); };
+        A.go = (t, st) => { if (!tabs.some(x => x[0] === t)) t = 'uebersicht'; A.tab = t; if (st) A.st[t] = { ...(A.st[t] || {}), ...st }; try { localStorage.setItem('hh_tab', t); } catch (x) { /* egal */ } main.scrollTop = 0; render(); };
         A.modal = (html, o = {}) => modal(A, html, o);
         A.confirm = (t, o) => (typeof uiConfirm === 'function' ? uiConfirm(t, o) : Promise.resolve(confirm(t)));
         A.persons = () => A.P.persons;
@@ -161,7 +171,8 @@
         }
         A.summary = () => summary(A.D, A.P);
         // Live-Daten
-        const offs = Object.entries(COLS).map(([k, c]) => db.collection(c).where('owner', '==', U.email).onSnapshot(s => { A.D[k] = s.docs.map(d => ({ id: d.id, ...d.data() })); A.loaded[k] = true; if (!A.modalOpen || !views[A.tab].calm) render(); }, x => { A.loaded[k] = true; if (x && x.code === 'permission-denied') A.denied = true; render(); }));
+        Object.keys(COLS).forEach(k => { if (!R[COL_AREA[k]]) A.loaded[k] = true; });
+        const offs = Object.entries(COLS).filter(([k]) => R[COL_AREA[k]]).map(([k, c]) => db.collection(c).where('owner', '==', U.email).onSnapshot(s => { A.D[k] = s.docs.map(d => ({ id: d.id, ...d.data() })); A.loaded[k] = true; if (!A.modalOpen || !views[A.tab].calm) render(); }, x => { A.loaded[k] = true; if (x && x.code === 'permission-denied') A.denied = true; render(); }));
         // Bedienung
         box.addEventListener('click', ev => {
             const t = ev.target.closest('[data-tab]'); if (t && box.contains(t) && !t.closest('.hh-mod')) return A.go(t.dataset.tab);
@@ -197,6 +208,7 @@
 
     // ---------- Gemeinsame Aktionen ----------
     async function addToShop(A, it, qty) {
+        if (!A.R.einkauf) return false;
         const open = A.D.shop.find(s => !s.done && (s.item === it.id || (s.name || '').toLowerCase() === (it.name || '').toLowerCase()));
         if (open) { A.toast(`„${it.name}“ steht schon auf der Einkaufsliste`); return false; }
         const min = +it.min || 0, q = qty || Math.max(1, Math.max(min * 2, min + 1) - Math.max(0, +it.qty || 0));
@@ -241,21 +253,24 @@
     // ---------- Übersicht ----------
     views.uebersicht = {
         render(A) {
-            const S = A.summary(), t = today(), P = A.P, emptyAll = !A.D.items.length && !A.D.meds.length && !A.D.chores.length && !A.D.devices.length;
+            const S = A.summary(), t = today(), P = A.P, R = A.R, emptyAll = !A.D.items.length && !A.D.meds.length && !A.D.chores.length && !A.D.devices.length && !A.D.meters.length;
+            const pair = (a, b) => a && b ? `<div class="hh-grid2">${a}${b}</div>` : (a || b || '');
             const tile = (tab, f, i, c, v, l, sub) => `<button type="button" class="hh-kpi" data-a="go" data-t="${tab}"${f ? ` data-f="${f}"` : ''} style="--c:${c}"><i class="fa-solid ${i}"></i><b>${v}</b><span>${l}</span><small>${sub}</small></button>`;
             let h = A.denied ? '<div class="hh-warn"><i class="fa-solid fa-lock"></i><span>Die Daten können nicht geladen werden. Wahrscheinlich fehlen die Firestore-Regeln für den Haushalt noch.</span></div>' : '';
-            h += `<div class="hh-kpis">${tile('medis', '', 'fa-pills', '#f472b6', S.doses.length ? `${S.dosesDone}/${S.doses.length}` : '–', 'Medikamente heute', S.medsLow.length ? `${S.medsLow.length} ${S.medsLow.length === 1 ? 'wird' : 'werden'} knapp` : 'alles ausreichend')}
-                ${tile('vorrat', 'low', 'fa-cart-arrow-down', '#a3e635', S.low.length, 'Nachkaufen', S.shopOpen ? `${S.shopOpen} auf der Einkaufsliste` : 'Einkaufsliste leer')}
-                ${tile('vorrat', 'exp', 'fa-hourglass-half', '#fbbf24', S.expiring.length, 'Läuft bald ab', `in den nächsten ${P.warn} Tagen`)}
-                ${tile('plan', '', 'fa-broom', '#38bdf8', S.chores.length, 'Heute im Haushalt', S.choresSoon.length ? `${S.choresSoon.length} in den nächsten Tagen` : 'sonst nichts fällig')}
-                ${tile('geraete', '', 'fa-shield-halved', '#818cf8', S.warranty.length, 'Garantie endet', 'in den nächsten 60 Tagen')}</div>`;
+            const kp = [R.medis && tile('medis', '', 'fa-pills', '#f472b6', S.doses.length ? `${S.dosesDone}/${S.doses.length}` : '–', 'Medikamente heute', S.medsLow.length ? `${S.medsLow.length} ${S.medsLow.length === 1 ? 'wird' : 'werden'} knapp` : 'alles ausreichend'),
+                R.vorrat && tile('vorrat', 'low', 'fa-cart-arrow-down', '#a3e635', S.low.length, 'Nachkaufen', !R.einkauf ? 'unter dem Mindestbestand' : S.shopOpen ? `${S.shopOpen} auf der Einkaufsliste` : 'Einkaufsliste leer'),
+                R.vorrat && tile('vorrat', 'exp', 'fa-hourglass-half', '#fbbf24', S.expiring.length, 'Läuft bald ab', `in den nächsten ${P.warn} Tagen`),
+                R.plan && tile('plan', '', 'fa-broom', '#38bdf8', S.chores.length, 'Heute im Haushalt', S.choresSoon.length ? `${S.choresSoon.length} in den nächsten Tagen` : 'sonst nichts fällig'),
+                R.geraete && tile('geraete', '', 'fa-shield-halved', '#818cf8', S.warranty.length, 'Garantie endet', 'in den nächsten 60 Tagen'),
+                R.einkauf && !R.vorrat && tile('einkauf', '', 'fa-cart-shopping', '#a3e635', S.shopOpen, 'Einkaufsliste', 'offene Einträge')].filter(Boolean);
+            if (kp.length) h += `<div class="hh-kpis">${kp.join('')}</div>`;
             if (emptyAll && !A.denied) return h + `<div class="hh-card hh-start"><h3><i class="fa-solid fa-house-chimney"></i>Los geht’s</h3><p>Trag ein, was du zuhause hast, welche Medikamente du nimmst und was regelmäßig erledigt werden muss. Der Haushalt rechnet aus, was knapp wird, und erinnert dich.</p>
-                <div class="hh-starts">${[['vorrat', 'fa-box-archive', 'Vorrat anlegen', 'Lebensmittel, Drogerie, Putzmittel'], ['medis', 'fa-pills', 'Medikamente eintragen', 'mit Einnahmeplan und Bestand'], ['plan', 'fa-broom', 'Haushaltsplan', 'Vorlagen mit einem Klick'], ['notfall', 'fa-life-ring', 'Notfallvorrat prüfen', 'Checkliste für 10 Tage']].map(([t2, i, l, s]) => `<button type="button" class="hh-act" data-a="go" data-t="${t2}"><span class="ic"><i class="fa-solid ${i}"></i></span><span>${l}<small>${s}</small></span></button>`).join('')}</div></div>`;
+                <div class="hh-starts">${[['vorrat', 'fa-box-archive', 'Vorrat anlegen', 'Lebensmittel, Drogerie, Putzmittel'], ['einkauf', 'fa-cart-shopping', 'Einkaufsliste', 'was du besorgen musst'], ['medis', 'fa-pills', 'Medikamente eintragen', 'mit Einnahmeplan und Bestand'], ['plan', 'fa-broom', 'Haushaltsplan', 'Vorlagen mit einem Klick'], ['geraete', 'fa-plug', 'Geräte', 'Garantie und Belege'], ['zaehler', 'fa-gauge-high', 'Zähler', 'Strom, Gas, Wasser'], ['notfall', 'fa-life-ring', 'Notfallvorrat prüfen', 'Checkliste für 10 Tage']].filter(x => R[x[0]]).slice(0, 4).map(([t2, i, l, s]) => `<button type="button" class="hh-act" data-a="go" data-t="${t2}"><span class="ic"><i class="fa-solid ${i}"></i></span><span>${l}<small>${s}</small></span></button>`).join('')}</div></div>`;
             const dose = x => `<button type="button" class="hh-dose${x.done ? ' on' : ''}" data-a="dose" data-id="${x.m.id}" data-s="${x.slot}" data-n="${x.dose}" data-d="${t}" aria-pressed="${x.done}"><i class="fa-${x.done ? 'solid fa-circle-check' : 'regular fa-circle'}"></i><span><b>${esc(x.m.name)}</b><small>${x.dose}× ${x.label} · ${x.time}${x.m.person && P.persons.length > 1 ? ' · ' + esc(x.m.person) : ''}</small></span></button>`;
-            h += `<div class="hh-grid2"><section class="hh-card"><h3><i class="fa-solid fa-pills"></i>Heute einnehmen<span class="hh-sp"></span><button type="button" class="hh-lnk" data-a="go" data-t="medis">Tagesplan</button></h3>${S.doses.length ? `<div class="hh-doses">${S.doses.map(dose).join('')}</div>` : '<p class="hh-note">Heute steht keine Einnahme an.</p>'}
-                ${S.medsLow.length ? `<div class="hh-alert"><i class="fa-solid fa-triangle-exclamation"></i><span>${S.medsLow.map(m => { const s = medState(m, P); return `<b>${esc(m.name)}</b> ${s.reach ? (s.reach.days <= 0 ? 'ist leer' : `reicht bis ${fS(s.reach.date)}`) : 'fast leer'}${m.rx ? ' (Rezept)' : ''}`; }).join(' · ')}</span></div>` : ''}</section>
-                <section class="hh-card"><h3><i class="fa-solid fa-broom"></i>Heute im Haushalt<span class="hh-sp"></span><button type="button" class="hh-lnk" data-a="go" data-t="plan">Haushaltsplan</button></h3>${S.chores.length ? S.chores.map(c => { const cs = choreState(c); return `<div class="hh-row"><span class="hh-ri" style="--c:#38bdf8"><i class="fa-solid fa-broom"></i></span><span class="hh-rt"><b>${esc(c.name)}</b><small>${cs.over ? `<span class="hh-bad">überfällig seit ${-cs.days} ${-cs.days === 1 ? 'Tag' : 'Tagen'}</span>` : 'heute'}${whoOf(c) ? ' · ' + esc(whoOf(c)) : ''}</small></span><button type="button" class="hh-btn sm" data-a="choreDone" data-id="${c.id}"><i class="fa-solid fa-check"></i>Erledigt</button></div>`; }).join('') : '<p class="hh-note">Heute ist nichts fällig.</p>'}</section></div>`;
-            h += `<div class="hh-grid2"><section class="hh-card"><h3><i class="fa-solid fa-cart-arrow-down"></i>Nachkaufen<span class="hh-sp"></span>${S.low.length ? '<button type="button" class="hh-lnk" data-a="allToShop">Alle auf die Einkaufsliste</button>' : ''}</h3>${S.low.length ? S.low.slice(0, 8).map(it => itemRow(A, it, true)).join('') + (S.low.length > 8 ? `<button type="button" class="hh-lnk hh-more" data-a="go" data-t="vorrat" data-f="low">Alle ${S.low.length} anzeigen</button>` : '') : '<p class="hh-note">Nichts ist knapp.</p>'}</section>
+            h += pair(R.medis && `<section class="hh-card"><h3><i class="fa-solid fa-pills"></i>Heute einnehmen<span class="hh-sp"></span><button type="button" class="hh-lnk" data-a="go" data-t="medis">Tagesplan</button></h3>${S.doses.length ? `<div class="hh-doses">${S.doses.map(dose).join('')}</div>` : '<p class="hh-note">Heute steht keine Einnahme an.</p>'}
+                ${S.medsLow.length ? `<div class="hh-alert"><i class="fa-solid fa-triangle-exclamation"></i><span>${S.medsLow.map(m => { const s = medState(m, P); return `<b>${esc(m.name)}</b> ${s.reach ? (s.reach.days <= 0 ? 'ist leer' : `reicht bis ${fS(s.reach.date)}`) : 'fast leer'}${m.rx ? ' (Rezept)' : ''}`; }).join(' · ')}</span></div>` : ''}</section>`,
+                R.plan && `<section class="hh-card"><h3><i class="fa-solid fa-broom"></i>Heute im Haushalt<span class="hh-sp"></span><button type="button" class="hh-lnk" data-a="go" data-t="plan">Haushaltsplan</button></h3>${S.chores.length ? S.chores.map(c => { const cs = choreState(c); return `<div class="hh-row"><span class="hh-ri" style="--c:#38bdf8"><i class="fa-solid fa-broom"></i></span><span class="hh-rt"><b>${esc(c.name)}</b><small>${cs.over ? `<span class="hh-bad">überfällig seit ${-cs.days} ${-cs.days === 1 ? 'Tag' : 'Tagen'}</span>` : 'heute'}${whoOf(c) ? ' · ' + esc(whoOf(c)) : ''}</small></span><button type="button" class="hh-btn sm" data-a="choreDone" data-id="${c.id}"><i class="fa-solid fa-check"></i>Erledigt</button></div>`; }).join('') : '<p class="hh-note">Heute ist nichts fällig.</p>'}</section>`);
+            if (R.vorrat) h += `<div class="hh-grid2"><section class="hh-card"><h3><i class="fa-solid fa-cart-arrow-down"></i>Nachkaufen<span class="hh-sp"></span>${S.low.length && R.einkauf ? '<button type="button" class="hh-lnk" data-a="allToShop">Alle auf die Einkaufsliste</button>' : ''}</h3>${S.low.length ? S.low.slice(0, 8).map(it => itemRow(A, it, true)).join('') + (S.low.length > 8 ? `<button type="button" class="hh-lnk hh-more" data-a="go" data-t="vorrat" data-f="low">Alle ${S.low.length} anzeigen</button>` : '') : '<p class="hh-note">Nichts ist knapp.</p>'}</section>
                 <section class="hh-card"><h3><i class="fa-solid fa-hourglass-half"></i>Läuft bald ab</h3>${S.expiring.length ? S.expiring.slice(0, 8).map(it => itemRow(A, it, true)).join('') : `<p class="hh-note">In den nächsten ${P.warn} Tagen läuft nichts ab.</p>`}</section></div>`;
             const byD = {}; S.timeline.forEach(e => (byD[e.d] = byD[e.d] || []).push(e));
             h += `<section class="hh-card"><h3><i class="fa-solid fa-timeline"></i>Die nächsten 14 Tage</h3>${S.timeline.length ? `<div class="hh-tl">${Object.entries(byD).map(([d, es]) => `<div class="hh-tld"><div class="hh-tlh"><b>${d === t ? 'Heute' : d === addD(t, 1) ? 'Morgen' : fW(d)}</b><small>${fD(d)}</small></div><div>${es.map(e => `<button type="button" class="hh-tle" data-a="go" data-t="${e.tab}"><i class="fa-solid ${e.icon}" style="color:${e.c}"></i>${esc(e.text)}</button>`).join('')}</div></div>`).join('')}</div>` : '<p class="hh-note">In den nächsten zwei Wochen steht nichts an.</p>'}</section>`;
@@ -270,7 +285,7 @@
         const sub = [compact ? '' : it.loc, it.best && !s.expired && !s.soon ? 'MHD ' + fS(it.best) : '', +it.min > 0 ? `mind. ${num(it.min)}` : '', compact ? it.loc : ''].filter(Boolean).join(' · ');
         return `<div class="hh-row hh-item${s.empty ? ' empty' : ''}">${it.img ? `<img class="hh-rimg" src="${esc(it.img)}" alt="" loading="lazy">` : `<span class="hh-ri" style="--c:${c[2]}"><i class="fa-solid ${c[1]}"></i></span>`}
             <button type="button" class="hh-rt" data-a="itemEdit" data-id="${it.id}"><b>${esc(it.name)}</b><small>${tags}${esc(sub)}</small></button>
-            ${s.low && !onList ? `<button type="button" class="hh-ib sm" data-a="toShop" data-id="${it.id}" title="Auf die Einkaufsliste" aria-label="${esc(it.name)} auf die Einkaufsliste"><i class="fa-solid fa-cart-plus"></i></button>` : onList ? '<span class="hh-ib sm on" title="Steht auf der Einkaufsliste"><i class="fa-solid fa-cart-shopping"></i></span>' : ''}
+            ${!A.R.einkauf ? '' : s.low && !onList ? `<button type="button" class="hh-ib sm" data-a="toShop" data-id="${it.id}" title="Auf die Einkaufsliste" aria-label="${esc(it.name)} auf die Einkaufsliste"><i class="fa-solid fa-cart-plus"></i></button>` : onList ? '<span class="hh-ib sm on" title="Steht auf der Einkaufsliste"><i class="fa-solid fa-cart-shopping"></i></span>' : ''}
             <span class="hh-qty"><button type="button" data-a="itemMinus" data-id="${it.id}" aria-label="Weniger ${esc(it.name)}"><i class="fa-solid fa-minus"></i></button><b>${num(it.qty)}<small>${esc(it.unit || 'Stück')}</small></b><button type="button" data-a="itemPlus" data-id="${it.id}" aria-label="Mehr ${esc(it.name)}"><i class="fa-solid fa-plus"></i></button></span></div>`;
     }
     const QUICK = [['Milch', 'Kühlware', 'Kühlschrank', 'l', 1], ['Eier', 'Kühlware', 'Kühlschrank', 'Stück', 6], ['Butter', 'Kühlware', 'Kühlschrank', 'Stück', 1], ['Brot', 'Lebensmittel', 'Küche', 'Stück', 1], ['Nudeln', 'Lebensmittel', 'Vorratsschrank', 'Packung', 2], ['Reis', 'Lebensmittel', 'Vorratsschrank', 'Packung', 1],
@@ -311,7 +326,7 @@
             ${field('Lagerort', `<input class="hh-in" name="loc" list="hh-locs" maxlength="40" value="${esc(v.loc)}"><datalist id="hh-locs">${P.locs.map(l => `<option value="${esc(l)}">`).join('')}</datalist>`)}${field('Kategorie', sel('cat', CATS.map(c => c[0]), v.cat))}
             ${field('Laden (optional)', `<input class="hh-in" name="shopName" list="hh-shops" maxlength="40" value="${esc(v.shopName)}"><datalist id="hh-shops">${P.shops.map(l => `<option value="${esc(l)}">`).join('')}</datalist>`)}${field('Strichcode', `<input class="hh-in" name="code" maxlength="20" value="${esc(v.code)}" inputmode="numeric">`)}
             ${field('Notiz', `<input class="hh-in" name="note" maxlength="200" value="${esc(v.note)}">`, true)}
-            <p class="hh-note w">Ist die Menge am oder unter dem Mindestbestand, gilt der Artikel als knapp${P.autoShop ? ' und kommt automatisch auf die Einkaufsliste' : ''}. 0 = nur, wenn er leer ist.</p></div>
+            <p class="hh-note w">Ist die Menge am oder unter dem Mindestbestand, gilt der Artikel als knapp${P.autoShop && A.R.einkauf ? ' und kommt automatisch auf die Einkaufsliste' : ''}. 0 = nur, wenn er leer ist.</p></div>
             <div class="hh-acts">${it ? '<button type="button" class="hh-btn bad" data-del><i class="fa-solid fa-trash-can"></i>Löschen</button>' : ''}<span class="hh-sp"></span><button type="button" class="hh-btn" data-close>Abbrechen</button><button type="submit" class="hh-btn pri"><i class="fa-solid fa-check"></i>Speichern</button></div></form>`);
         const fm = m.box.querySelector('form');
         m.box.querySelector('[data-scan]').addEventListener('click', async () => { const r = await scan(A); if (!r) return; fm.code.value = r.code; if (r.name) fm.name.value = r.name; if (r.cat) fm.cat.value = r.cat; v.img = r.img || v.img; });
@@ -424,12 +439,14 @@
             <label class="hh-chk w"><input type="checkbox" name="shopToStock"${P.shopToStock ? ' checked' : ''}><span>Abgehakte Einkäufe automatisch in den Vorrat übernehmen (bei verknüpften Artikeln)</span></label>
             <p class="hh-note w">Alle Einträge im Haushalt sind nur für dich sichtbar.</p></div>
             <div class="hh-acts"><span class="hh-sp"></span><button type="button" class="hh-btn" data-close>Abbrechen</button><button type="submit" class="hh-btn pri">Speichern</button></div></form>`);
-        const fm = m.box.querySelector('form'), split = v => [...new Set(v.split(',').map(x => x.trim()).filter(Boolean))].slice(0, 30);
+        const fm = m.box.querySelector('form'), split = v => [...new Set(v.split(',').map(x => x.trim()).filter(Boolean))].slice(0, 30), R = A.R;
+        // nur zeigen, was zu den freigegebenen Bereichen passt
+        [['persons', R.medis || R.plan], ['locs', R.vorrat], ['shops', R.vorrat || R.einkauf], ['warn', R.vorrat], ['medWarn', R.medis], ['autoShop', R.vorrat && R.einkauf], ['shopToStock', R.vorrat && R.einkauf]].forEach(([n, on]) => { fm[n].closest('label').hidden = !on; });
         fm.addEventListener('submit', async e => { e.preventDefault();
             const p = { persons: split(fm.persons.value).slice(0, 12), locs: split(fm.locs.value), shops: split(fm.shops.value), warn: Math.max(0, Math.min(60, +fm.warn.value || 0)), medWarn: Math.max(1, Math.min(60, +fm.medWarn.value || 7)), autoShop: fm.autoShop.checked, shopToStock: fm.shopToStock.checked };
             if (!p.persons.length) p.persons = ['Ich']; try { await A.savePrefs(p); m.close(); A.toast('Gespeichert'); A.log('Haushalt: Einstellungen geändert'); } catch (x) { A.err(x); } });
     }
 
     window.HH = { esc, iso, pD, isDate, today, addD, addM, diff, fD, fS, fW, num, eur, inDays, uid, CATS, CAT, UNITS, SLOTS, UNIT_L, prefs, itemState, medActive, medDoses, medPerDay, medState, nextOf, everyTxt, choreState, whoOf, warrantyState,
-        summary, reminders, load, miniHtml, views, mount, sel, field, catIcon, addToShop, takeDose, choreDone, toCalendar, guessCat, COLS };
+        summary, reminders, load, miniHtml, views, mount, rights, AREAS, sel, field, catIcon, addToShop, takeDose, choreDone, toCalendar, guessCat, COLS };
 })();

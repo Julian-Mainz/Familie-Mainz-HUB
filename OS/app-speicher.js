@@ -79,7 +79,8 @@
         await run('notizen', async () => { let ok = 0, err = null; for (const c of ['notes', 'todos']) { try { take('notizen', fromSnap(await q(c, 'owner', E), c)); ok++; } catch (x) { err = x; } } if (!ok && err) throw err; });
         await run('tresor', async () => take('tresor', fromSnap(await q('vault', 'owner', E), 'vault')));
         await run('vertraege', async () => take('vertraege', fromSnap(await q('contracts', 'owner', E), 'contracts')));
-        await run('haushalt', async () => { for (const c of ['hh_items', 'hh_shop', 'hh_meds', 'hh_chores', 'hh_devices', 'hh_meters']) take('haushalt', fromSnap(await q(c, 'owner', E), c)); });
+        await run('haushalt', async () => { const ok = k => typeof can !== 'function' || (can(U, 'haushalt') && can(U, k));   // nur Reiter, die freigegeben sind
+            for (const [c, k] of [['hh_items', 'hh_vorrat'], ['hh_shop', 'hh_einkauf'], ['hh_meds', 'hh_medis'], ['hh_chores', 'hh_plan'], ['hh_devices', 'hh_geraete'], ['hh_meters', 'hh_zaehler']]) if (ok(k)) take('haushalt', fromSnap(await q(c, 'owner', E), c)); });
         await run('messenger', async () => {
             const chats = await db.collection('chats').where('members', 'array-contains', me).get(); take('messenger', fromSnap(chats, 'chats').map(c => ({ ...c, bytes: 0 })));
             for (const c of chats.docs) { try { const s = await c.ref.collection('messages').where('from', '==', me).get(); take('messenger', s.docs.map(d => { const data = d.data(), path = `chats/${c.id}/messages/${d.id}`; return { path, id: d.id, col: 'chats/messages', parent: c.id, data, bytes: dsize(path, data), own: true }; })); } catch (x) {} }

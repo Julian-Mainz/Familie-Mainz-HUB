@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 30.11.2026 (4)
+
+### Haushalt: Rechte für jeden Bereich einzeln
+- Admin: unter jedem Mitglied gibt es jetzt die Gruppe „Haushalt“ mit eigenen Schaltern für Vorrat, Einkaufsliste, Medikamente, Haushaltsplan, Geräte, Zähler und Notfallvorrat. „Haushalt“ unter Bereiche schaltet den ganzen Bereich an oder aus. Ist es aus, sind die einzelnen Schalter gesperrt. Gilt im Dashboard und in der Admin-App im OS.
+- Rollen: Admin und Mitglied haben alle Haushalt-Bereiche, Gäste keinen. „Alle Rechte“ und „Keine“ schalten die Haushalt-Bereiche mit.
+- Haushalt zeigt nur die freigegebenen Reiter. Übersicht, Startseiten-Modul, OS-Widget, Hinweise und Einstellungen blenden alles aus, was nicht freigegeben ist. Ohne Einkaufsliste kommt nichts automatisch auf die Liste, ohne Haushaltsplan gibt es keine Wartung bei Geräten.
+- Neue Konten starten ohne Haushalt (wie die anderen Bereiche). Das Recht vergibt der Admin.
+- Profil zeigt die Haushalt-Rechte mit an. Die Suche (Strg+K) findet jetzt auch die Seite „Haushalt“.
+- Speicher & Sicherung sichert nur die Haushalt-Bereiche, die freigegeben sind.
+- Geänderte Dateien: js/haushalt.js, js/haushalt-med.js, js/haushalt-more.js, js/pages/admin.js, OS/app-admin.js, js/pages/profil.js, js/pages/login.js, js/search.js, js/firebase-init.js, OS/app-speicher.js, CHANGELOG.md
+- Firestore-Regeln: ändern sich – Haushalt-Block prüft jetzt zusätzlich das Recht des Reiters (hh_vorrat, hh_einkauf, hh_medis, hh_plan, hh_geraete, hh_zaehler), und bei neuen Konten sind die Startrechte mit „haushalt: false“ erlaubt – haushalt-regeln.txt bzw. komplette firestore-regeln.txt
+
 ## 30.11.2026 (3)
 
 ### Neu: Haushalt – im Dashboard und als OS-App

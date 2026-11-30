@@ -120,7 +120,7 @@ async function handleSignUp(e) {
         batch.set(db.collection('users').doc(cred.user.uid), {
             firstName, lastName, displayName: `${firstName} ${lastName}`, email, inviteCode: code,
             role: 'user', status: 'pending',
-            permissions: { termine: true, pinnwand: true, aufgaben: true, zeit: false, finanzen: false, tresor: false, wand: false, spotify: false, webapps: false, messenger: false, gruppen: false, admin: false },   // Standard für neue Konten: nur Startseite; mehr vergibt der Admin
+            permissions: { termine: true, pinnwand: true, aufgaben: true, zeit: false, finanzen: false, haushalt: false, tresor: false, wand: false, spotify: false, webapps: false, messenger: false, gruppen: false, admin: false },   // Standard für neue Konten: nur Startseite; mehr vergibt der Admin
             userPrefs: { notifyWork: true, notifyEvents: true },
             createdAt: TS()
         });
