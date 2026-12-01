@@ -4,6 +4,7 @@ name: Windows-Programm bauen
 # bei einem Tag „desktop-v1.2.3“ zusätzlich als Veröffentlichung mit JMainz-OS-Setup.exe (fester Download-Link auf der Website).
 on:
   push:
+    branches: ['**']
     paths:
       - 'desktop/**'
       - '.github/workflows/desktop.yml'
