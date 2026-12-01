@@ -57,12 +57,6 @@ jobs:
           if (Test-Path "$shot.txt") { Get-Content "$shot.txt" } else { Write-Host 'Kein Testergebnis'; exit 1 }
           if (-not (Select-String -Path "$shot.txt" -Pattern '^OK' -Quiet)) { exit 1 }
 
-      - name: Bildschirmfoto ins Protokoll (nur zum Prüfen)
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        shell: pwsh
-        run: |
-          if (Test-Path smoke.png) { Write-Host "SMOKE64-BEGIN"; $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD/smoke.png")); for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Host ("SMOKE64:" + $b.Substring($i, [Math]::Min(4000, $b.Length - $i))) }; Write-Host "SMOKE64-END" }
-
       - name: Ergebnis hochladen
         if: always()
         uses: actions/upload-artifact@v4

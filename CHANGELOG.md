@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 01.12.2026 (1)
+
+### Neu: J.Mainz OS als Windows-Programm (.exe)
+- Eigenes Programm für Windows wie Steam oder die Claude-App: J.Mainz OS (oder auf Wunsch das Dashboard) in einem eigenen Fenster ohne Browser, mit Symbol im Startmenü, auf dem Desktop und in der Taskleiste. Inhalte kommen weiter von julian-mainz.de, Updates sind also sofort da.
+- Symbol neben der Uhr: Startseite OS oder Dashboard, mit Windows starten, beim Schließen im Hintergrund weiterlaufen (Erinnerungen für Medikamente und Gewohnheiten kommen dann auch bei geschlossenem Fenster), Vollbild.
+- Fremde Links öffnen im Standardbrowser, Spotify- und Google-Anmeldung, Druckansichten und Downloads funktionieren im Programm. Ohne Internet erscheint eine Seite mit „Erneut versuchen“. F11 Vollbild, F5 neu laden, Strg + / − zoomen.
+- Download in den Einstellungen (Dashboard und OS → Info → Windows-Programm). Das Programm wird automatisch auf GitHub gebaut und getestet (desktop/, .github/workflows/desktop.yml).
+- Hinweis: Windows warnt beim ersten Start, weil das Programm nicht kostenpflichtig signiert ist („Weitere Informationen“ → „Trotzdem ausführen“). Spotify kann im Programm nicht selbst abspielen (fehlender Kopierschutz-Baustein), steuert aber die Spotify-App auf PC oder Handy.
+- Geänderte Dateien: desktop/ (neu: main.js, preload.js, offline.html, package.json, README.md, build/), .github/workflows/desktop.yml (neu), js/settings.js, js/erinnerung.js, OS/live.js, OS/setwin.js, .gitignore, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 30.11.2026 (6)
 
 ### Stundenzettel: „Aufgezeichnet am“ und Bemerkung bei Überstundenabbau
