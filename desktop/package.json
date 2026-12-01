@@ -1,0 +1,36 @@
+{
+  "name": "jmainz-os",
+  "productName": "J.Mainz OS",
+  "version": "1.0.0",
+  "description": "J.Mainz OS als Programm für Windows",
+  "main": "main.js",
+  "author": "Julian Mainz",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "de.julian-mainz.os",
+    "productName": "J.Mainz OS",
+    "copyright": "Julian Mainz",
+    "artifactName": "JMainz-OS-Setup.${ext}",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "offline.html", "build/icon.png", "build/tray.png", "build/tray@2x.png"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico",
+      "executableName": "JMainzOS"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "J.Mainz OS",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

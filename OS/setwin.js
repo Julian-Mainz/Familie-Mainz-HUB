@@ -13,7 +13,7 @@
         { id: 'astro', name: 'Astro', icon: 'fa-user-astronaut', c: '#a78bfa', hero: 'astro', groups: [['Astro', ['Astro, der kleine Astronaut', 'Outfit für Astro', 'Astro sagt Bescheid']], ['Spielen', ['Minispiel „Sterne sammeln“']]] },
         { id: 'konto', name: 'Konto', icon: 'fa-user', c: '#34d399', hero: 'konto', groups: [['Anmeldeoptionen', ['PIN zum Entsperren', 'Automatisch sperren', 'Jetzt sperren']], ['Konto', ['Profil bearbeiten', 'Abmelden']]] },
         { id: 'privacy', name: 'Datenschutz & Sicherheit', icon: 'fa-shield-halved', c: '#fbbf24', groups: [['Zwischenablage', ['Zwischenablage-Verlauf', 'Zwischenablage leeren']], ['Verlauf', ['Zuletzt geöffnet leeren']], ['Erinnerungen', ['Geplante Erinnerungen']]] },
-        { id: 'info', name: 'Info', icon: 'fa-circle-info', c: '#94a3b8', hero: 'info', groups: [['Hilfe', ['Tastenkürzel anzeigen', 'Was ist neu?']], ['App', ['Als App installieren', 'Normales Dashboard', 'Neu laden']]] },
+        { id: 'info', name: 'Info', icon: 'fa-circle-info', c: '#94a3b8', hero: 'info', groups: [['Hilfe', ['Tastenkürzel anzeigen', 'Was ist neu?']], ['App', ['Windows-Programm', 'Als App installieren', 'Normales Dashboard', 'Neu laden']]] },
     ];
     const HIDE = ['Tastenkürzel'];          // alte Textzeile, ersetzt durch „Tastenkürzel anzeigen“
     const ICONS = {
@@ -23,7 +23,7 @@
         'Astro sagt Bescheid': ['fa-comment', '#a78bfa'], 'Minispiel „Sterne sammeln“': ['fa-star', '#facc15'], 'Nach der Anmeldung': ['fa-desktop', '#38bdf8'], 'Widgets': ['fa-table-cells-large', '#34d399'],
         'Chat-Blasen': ['fa-comments', '#f472b6'], 'Musik in der Taskleiste': ['fa-music', '#4ade80'], 'Automatisch sperren': ['fa-clock', '#94a3b8'], 'PIN zum Entsperren': ['fa-lock', '#fbbf24'],
         'Jetzt sperren': ['fa-lock', '#94a3b8'], 'Links als neues Fenster öffnen': ['fa-window-restore', '#60a5fa'], 'Symbole neu anordnen': ['fa-table-cells-large', '#94a3b8'], 'Ausgeblendete Desktop-Symbole': ['fa-eye-slash', '#94a3b8'], 'Alle Fenster schließen': ['fa-xmark', '#f87171'],
-        'Normales Dashboard': ['fa-border-all', '#818cf8'], 'Profil bearbeiten': ['fa-user-pen', '#34d399'], 'Abmelden': ['fa-arrow-right-from-bracket', '#f87171'], 'Zwischenablage-Verlauf': ['fa-clipboard', '#fbbf24'],
+        'Normales Dashboard': ['fa-border-all', '#818cf8'], 'Windows-Programm': ['fa-desktop', '#38bdf8'], 'Profil bearbeiten': ['fa-user-pen', '#34d399'], 'Abmelden': ['fa-arrow-right-from-bracket', '#f87171'], 'Zwischenablage-Verlauf': ['fa-clipboard', '#fbbf24'],
         'Zwischenablage leeren': ['fa-broom', '#fbbf24'], 'Zuletzt geöffnet leeren': ['fa-clock-rotate-left', '#94a3b8'], 'Geplante Erinnerungen': ['fa-bell', '#f472b6'], 'Tastenkürzel anzeigen': ['fa-keyboard', '#a5b4fc'],
         'Was ist neu?': ['fa-wand-magic-sparkles', '#f472b6'], 'Neu laden': ['fa-arrows-rotate', '#94a3b8'],
     };

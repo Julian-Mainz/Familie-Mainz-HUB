@@ -243,7 +243,8 @@
     }
     function paintInstall(row) {
         const b = row.querySelector('button'), s = row.querySelector('small');
-        if (standalone()) { b.disabled = true; b.textContent = 'Installiert'; s.textContent = 'Das OS läuft gerade als eigene App.'; }
+        if (window.JMDesktop) { b.disabled = true; b.textContent = 'Nicht nötig'; s.textContent = 'Das OS läuft schon als Windows-Programm.'; }
+        else if (standalone()) { b.disabled = true; b.textContent = 'Installiert'; s.textContent = 'Das OS läuft gerade als eigene App.'; }
         else if (installEv) { b.disabled = false; b.textContent = 'Installieren'; s.textContent = 'Öffnet das OS als eigenes Fenster ohne Browserleiste, mit eigenem Symbol in der Taskleiste von Windows bzw. im Dock.'; }
         else { b.disabled = true; b.textContent = 'Installieren'; s.textContent = 'In Chrome oder Edge möglich: Symbol „App installieren“ rechts in der Adressleiste. In Safari: Teilen → „Zum Dock hinzufügen“.'; }
     }
@@ -260,7 +261,8 @@
             <label class="set-row"><div><b>Astro, der kleine Astronaut</b><small>Schwebt über den Desktop. Anklicken, ziehen oder per Rechtsklick ausblenden.</small></div><input type="checkbox" class="tgl" data-pet ${S.pet !== false ? 'checked' : ''}></label>
             <div class="set-row"><div><b>Bildschirmschoner</b><small>Flug durch die Sterne mit Uhr, nach so vielen Minuten ohne Maus und Tastatur.</small></div><div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn lv-prev">Vorschau</button><select class="sh-sel lv-saver">${[[0, 'Nie'], [3, '3 Min.'], [5, '5 Min.'], [10, '10 Min.'], [15, '15 Min.'], [30, '30 Min.']].map(([v, n]) => `<option value="${v}" ${saverMin() === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
             <div class="set-row"><div><b>Leistungsmodus</b><small>Ohne Glas-Unschärfe und mit ruhigerem Sternenhimmel, damit alles flüssig läuft. „Automatisch“ schaltet ihn in Firefox ein. Gilt nur für dieses Gerät.</small></div><select class="sh-sel lv-perf">${[['auto', 'Automatisch'], ['on', 'An'], ['off', 'Aus']].map(([v, n]) => `<option value="${v}" ${pv === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-            <div class="set-row lv-inst"><div><b>Als App installieren</b><small></small></div><button type="button" class="btn">Installieren</button></div>`;
+            <div class="set-row lv-inst"><div><b>Als App installieren</b><small></small></div><button type="button" class="btn">Installieren</button></div>
+            <div class="set-row lv-exe"><div><b>Windows-Programm</b><small>${window.JMDesktop ? 'Das OS läuft gerade als Windows-Programm. Startseite, Start mit Windows, Hintergrund und Vollbild stellst du über das Symbol neben der Uhr ein.' : 'Wie Steam oder die Claude-App: J.Mainz OS als eigenes Programm für Windows, ohne Browser. Mit Start mit Windows, Vollbild und Erinnerungen im Hintergrund. Windows warnt beim ersten Start (nicht kostenpflichtig signiert): „Weitere Informationen“ → „Trotzdem ausführen“.'}</small></div>${window.JMDesktop ? '<button type="button" class="btn" disabled>Installiert</button>' : '<a class="btn" href="https://github.com/Julian-Mainz/Familie-Mainz-HUB/releases/latest/download/JMainz-OS-Setup.exe" rel="noopener">Herunterladen</a>'}</div>`;
         box.insertBefore(sec, box.children[2] || null); paintInstall(sec.querySelector('.lv-inst'));
         box.addEventListener('change', ev => {          // an .app-set, damit die Zeilen in den Einstellungen frei verschoben werden können
             const t = ev.target;

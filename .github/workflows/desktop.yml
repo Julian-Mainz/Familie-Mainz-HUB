@@ -1,0 +1,77 @@
+name: Windows-Programm bauen
+
+# Baut J.Mainz OS als Windows-Programm (desktop/). Bei jedem Push mit Änderungen in desktop/ zum Testen (Download unter „Artifacts“),
+# bei einem Tag „desktop-v1.2.3“ zusätzlich als Veröffentlichung mit JMainz-OS-Setup.exe (fester Download-Link auf der Website).
+on:
+  push:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+    tags:
+      - 'desktop-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Version aus dem Tag übernehmen
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".Substring(9)
+          npm version $v --no-git-tag-version --allow-same-version
+
+      - name: Electron installieren
+        run: npm install --no-audit --no-fund --save-dev electron@latest electron-builder@latest
+
+      - name: Programm bauen
+        run: npx electron-builder --win --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Kurztest (Programm starten, Seite laden, Bildschirmfoto)
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dist/win-unpacked -Filter *.exe | Select-Object -First 1
+          $shot = Join-Path $PWD 'smoke.png'
+          $p = Start-Process $exe.FullName -ArgumentList "--smoke-test=$shot" -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); Write-Host 'Zeitüberschreitung' }
+          if (Test-Path "$shot.txt") { Get-Content "$shot.txt" } else { Write-Host 'Kein Testergebnis'; exit 1 }
+          if (-not (Select-String -Path "$shot.txt" -Pattern '^OK' -Quiet)) { exit 1 }
+
+      - name: Ergebnis hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: JMainz-OS-Windows
+          path: |
+            desktop/dist/JMainz-OS-Setup.exe
+            desktop/smoke.png
+            desktop/smoke.png.txt
+          if-no-files-found: warn
+
+      - name: Veröffentlichen
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "J.Mainz OS als Windows-Programm. Herunterladen, starten, fertig. Windows warnt beim ersten Start, weil das Programm nicht kostenpflichtig signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“."
+          gh release create "${{ github.ref_name }}" dist/JMainz-OS-Setup.exe --title "J.Mainz OS für Windows ${{ github.ref_name }}" --notes "$notes" --latest

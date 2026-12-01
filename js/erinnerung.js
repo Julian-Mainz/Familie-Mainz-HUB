@@ -39,6 +39,7 @@
     }
     async function show(x) {
         if (!on() || seen()[x.id]) return; if (!(await stillOpen(x))) return; markSeen(x.id);
+        if (window.JMDesktop) { try { const n = new Notification(x.title, { body: x.body, tag: x.id, icon: '/icons/icon-192.png', requireInteraction: x.id.startsWith('med:') }); n.onclick = () => { JMDesktop.show(); if (x.url && location.pathname + location.hash !== x.url) location.href = x.url; }; } catch (e) { /* egal */ } return; }   // Windows-Programm
         try { const reg = await navigator.serviceWorker.ready; await reg.showNotification(x.title, { body: x.body, tag: x.id, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: x.url }, requireInteraction: x.id.startsWith('med:'), renotify: false }); }
         catch (e) { try { new Notification(x.title, { body: x.body, tag: x.id, icon: '/icons/icon-192.png' }); } catch (e2) { /* egal */ } }
     }
@@ -60,7 +61,7 @@
         await refresh(); return { ok: true };
     }
     function disable() { ls.set(KEY, '0'); timers.forEach(clearTimeout); timers = []; navigator.serviceWorker && navigator.serviceWorker.ready.then(r => r.periodicSync && r.periodicSync.unregister('jm-erinnerung')).catch(() => {}); }
-    async function test() { const r = on() ? { ok: true } : await enable(); if (!r.ok) return r; try { const reg = await navigator.serviceWorker.ready; await reg.showNotification('So sehen Erinnerungen aus', { body: 'Klappt! Zur Einnahmezeit kommt eine Mitteilung wie diese.', tag: 'jm-test', icon: '/icons/icon-192.png', data: { url: location.pathname } }); } catch (e) { new Notification('So sehen Erinnerungen aus', { body: 'Klappt!' }); } return { ok: true }; }
+    async function test() { const r = on() ? { ok: true } : await enable(); if (!r.ok) return r; if (window.JMDesktop) { new Notification('So sehen Erinnerungen aus', { body: 'Klappt! Zur Einnahmezeit kommt eine Mitteilung wie diese.', icon: '/icons/icon-192.png' }); return { ok: true }; } try { const reg = await navigator.serviceWorker.ready; await reg.showNotification('So sehen Erinnerungen aus', { body: 'Klappt! Zur Einnahmezeit kommt eine Mitteilung wie diese.', tag: 'jm-test', icon: '/icons/icon-192.png', data: { url: location.pathname } }); } catch (e) { new Notification('So sehen Erinnerungen aus', { body: 'Klappt!' }); } return { ok: true }; }
 
     // ---------- Kalenderdatei (.ics) mit Weckern ----------
     const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
@@ -95,10 +96,10 @@
     // ---------- Dialog „Erinnerung aufs Handy“ (Haushalt → Medikamente, Gewohnheiten) ----------
     // o: { host (Element für den Dialog), toast(msg, bad), meds: [], habits: [], persons: [] }
     function dialog(o) {
-        const st = on(), installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        const st = on(), installed = !!window.JMDesktop || matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
         const m = document.createElement('div'); m.className = 'hh-mod'; m.innerHTML = `<div class="hh-box jmr" role="dialog" aria-modal="true"><h3><i class="fa-solid fa-mobile-screen"></i>Erinnerung aufs Handy</h3>
             <section class="jmr-o"><div class="jmr-h"><span class="jmr-n">1</span><div><b>Mitteilungen auf diesem Gerät</b><small>${st ? '<span class="hh-tag" style="background:rgba(74,222,128,.18);color:#86efac">eingeschaltet</span>' : 'aus'}</small></div></div>
-                <p class="hh-note">Zur Einnahmezeit erscheint eine Mitteilung – nur, wenn du noch nicht abgehakt hast. Klappt, solange das Dashboard${installed ? '' : ' (am besten als App installiert)'} offen ist, auch im Hintergrund. Ganz geschlossen kann der Browser ohne eigenen Server nicht zuverlässig wecken.${ios && !installed ? ' Auf dem iPhone geht das nur, wenn das Dashboard über „Teilen → Zum Home-Bildschirm“ installiert ist.' : ''}</p>
+                <p class="hh-note">Zur Einnahmezeit erscheint eine Mitteilung – nur, wenn du noch nicht abgehakt hast. ${window.JMDesktop ? 'Im Windows-Programm klappt das auch bei geschlossenem Fenster, solange es im Hintergrund läuft (Symbol neben der Uhr).</p><p class="hh-note" hidden>' : ''}Klappt, solange das Dashboard${installed ? '' : ' (am besten als App installiert)'} offen ist, auch im Hintergrund. Ganz geschlossen kann der Browser ohne eigenen Server nicht zuverlässig wecken.${ios && !installed ? ' Auf dem iPhone geht das nur, wenn das Dashboard über „Teilen → Zum Home-Bildschirm“ installiert ist.' : ''}</p>
                 <div class="hh-acts start">${st ? '<button type="button" class="hh-btn" data-k="off"><i class="fa-solid fa-bell-slash"></i>Ausschalten</button><button type="button" class="hh-btn" data-k="test"><i class="fa-solid fa-paper-plane"></i>Test-Mitteilung</button>' : '<button type="button" class="hh-btn pri" data-k="on"><i class="fa-solid fa-bell"></i>Auf diesem Gerät einschalten</button>'}</div></section>
             <section class="jmr-o"><div class="jmr-h"><span class="jmr-n">2</span><div><b>In den Handy-Kalender</b><small>zuverlässig, auch wenn das Dashboard zu ist</small></div></div>
                 <p class="hh-note">Lädt eine Kalenderdatei mit allen Einnahmezeiten als Termine mit Wecker. Auf dem Handy öffnen und in den Kalender übernehmen. Ändert sich der Plan, die alte Erinnerung im Kalender löschen und neu laden.</p>
