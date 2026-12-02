@@ -2,6 +2,15 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 02.12.2026 (6)
+
+### Spargläser und neues Logo
+- Sparziele zeigen jetzt echte Spargläser statt der gezeichneten Planeten: 8 Motive (blau, pink, gold, grün, lila, orange, türkis, Mond) im Dashboard und im OS. Bestehende Sparziele behalten ihre Farbe, weil die Gläser in derselben Reihenfolge wie die alten Planeten liegen. Auswahl beim Anlegen/Bearbeiten wie bisher, eigenes Bild geht weiter.
+- Neues Logo (Planet mit Ring und Mond) überall: Browser-Tab, Handy- und iPhone-Symbol, Anmeldeseite, Seitenleiste, Auswahlseite, im OS Startknopf, Startbildschirm und Info. Für kleine Größen (Tab, Taskleiste) ist der Planet etwas näher herangeholt, damit er erkennbar bleibt.
+- Windows-Programm 1.2.1 mit neuem Symbol (kommt per Update von selbst).
+- Geänderte Dateien: assets/img/glas/ (neu, 8 Bilder), js/pages/finanzen.js, finanzen.html, OS/app-finanzen.js, OS/os.css, icons/ (alle Logos und Symbole), desktop/build/ (icon.ico, icon.png, tray.png, tray@2x.png), desktop/package.json (Version 1.2.1), CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 02.12.2026 (5)
 
 ### Hinweis für alte Windows-Programme

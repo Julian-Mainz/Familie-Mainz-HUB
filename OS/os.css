@@ -1609,6 +1609,7 @@ textarea.oa-in { height: auto; padding: 8px 11px; resize: vertical; } select.oa-
 .fi-fx b, .fi-inv > b { font-variant-numeric: tabular-nums; } .fi-inv { border-left: 3px solid var(--c); }
 .fi-goal { display: flex; align-items: center; gap: 12px; } .fi-goal > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; } .fi-goal small { font-size: 12px; color: var(--mut); }
 .fi-planet { width: 40px; height: 40px; flex: none; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0, var(--c) 22%, color-mix(in srgb, var(--c) 40%, #000) 100%); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent); } .fi-planet.sm { width: 18px; height: 18px; display: inline-block; box-shadow: none; }
+.fi-jar { width: 54px; height: 54px; margin: -4px 0; flex: none; object-fit: contain; } .fi-jar.sm { width: 34px; height: 34px; } .fi-pl .oa-chip.fi-jarb { padding: 3px 6px; }
 .fi-gimg { width: 40px; height: 40px; flex: none; border-radius: 50%; object-fit: cover; } .fi-pl .oa-chip { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .fi-file { display: flex; align-items: center; gap: 8px; } .fi-fn { flex: 1; color: var(--txt); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fi-chk span { display: flex; gap: 8px; align-items: center; color: var(--txt); font-size: 13px; }
 .oa-row .r { text-align: right; flex: none; } .oa-row .r small { display: block; }

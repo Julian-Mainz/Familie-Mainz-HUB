@@ -330,17 +330,9 @@ function linkUI(p, val) {
 }
 const linkOf = p => { const cat = $(p + '-category').value, v = $(p + '-link').value; return cat === SAVE && v ? { goalId: v } : cat === DEBT && v ? { debtId: v } : {}; };
 
-// Planeten als Platzhalter-Bilder (bis eigene Bilder da sind)
-const PLANETS = [['#60a5fa', '#1e3a8a', 0], ['#f472b6', '#831843', 1], ['#fbbf24', '#92400e', 1], ['#34d399', '#065f46', 0], ['#a78bfa', '#4c1d95', 1], ['#fb923c', '#7c2d12', 0], ['#22d3ee', '#164e63', 1], ['#f87171', '#7f1d1d', 0]];
-function planet(i) {
-    const [a, b, ring] = PLANETS[((+i || 0) % PLANETS.length + PLANETS.length) % PLANETS.length], id = 'pl' + i + Math.random().toString(36).slice(2, 7);
-    const rg = `<g transform="rotate(-16 60 62)"><ellipse cx="60" cy="62" rx="54" ry="13" fill="none" stroke="${a}" stroke-opacity=".75" stroke-width="5"/></g>`;
-    return `<svg viewBox="0 0 120 120" class="planet" aria-hidden="true"><defs><radialGradient id="${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".18" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>
-        <clipPath id="${id}c"><g transform="rotate(-16 60 62)"><rect x="0" y="62" width="120" height="60"/></g></clipPath></defs>
-        <circle cx="20" cy="22" r="1.4" fill="#fff" opacity=".7"/><circle cx="100" cy="30" r="1" fill="#fff" opacity=".6"/><circle cx="92" cy="98" r="1.6" fill="#fff" opacity=".5"/><circle cx="14" cy="90" r="1" fill="#fff" opacity=".6"/>
-        ${ring ? rg : ''}<circle cx="60" cy="60" r="34" fill="url(#${id})"/><path d="M30 52 q15 -6 30 0 t30 0" stroke="#fff" stroke-opacity=".18" stroke-width="5" fill="none"/><path d="M32 70 q14 5 28 0 t28 0" stroke="#000" stroke-opacity=".12" stroke-width="6" fill="none"/>
-        ${ring ? `<g clip-path="url(#${id}c)">${rg}</g>` : ''}</svg>`;
-}
+// Spargläser (8 Motive, assets/img/glas). Das Feld heißt aus alten Zeiten weiter „planet“ (Nummer 0–7).
+const PLANETS = ['blau', 'pink', 'gold', 'grün', 'lila', 'orange', 'türkis', 'mond'];
+const planet = i => `<img src="/assets/img/glas/glas-${((+i || 0) % 8 + 8) % 8 + 1}.webp" class="planet" alt="" loading="lazy" decoding="async">`;
 const goalPic = g => (g.image ? `<img src="${esc(g.image)}" alt="" class="gl-img">` : planet(g.planet));
 
 function renderSav(m) {
@@ -377,7 +369,7 @@ function payInto(kind, id) {
 }
 let glImg = '', glPlanet = 0;
 function goalPicsWire() {
-    $('gl-pics').innerHTML = PLANETS.map((_, i) => `<button type="button" data-pl="${i}" aria-label="Planet ${i + 1}">${planet(i)}</button>`).join('');
+    $('gl-pics').innerHTML = PLANETS.map((_, i) => `<button type="button" data-pl="${i}" aria-label="Sparglas ${PLANETS[i]}" title="Sparglas ${PLANETS[i]}">${planet(i)}</button>`).join('');
     $('gl-pics').addEventListener('click', e => { const b = e.target.closest('[data-pl]'); if (b) { glPlanet = +b.dataset.pl; glImg = ''; paintGoalPics(); } });
     $('gl-noimg').onclick = () => { glImg = ''; paintGoalPics(); };
     $('gl-file').onchange = async e => {

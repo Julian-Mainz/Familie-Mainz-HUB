@@ -22,7 +22,9 @@
     const addMon = (ym, n) => { const d = new Date(+ym.slice(0, 4), +ym.slice(5) - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
     const dShort = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : '';
     const dayDiff = d => Math.round((Date.parse(d + 'T00:00:00') - Date.parse(iso(new Date()) + 'T00:00:00')) / 864e5);
-    const PLANETS = ['#60a5fa', '#f472b6', '#fbbf24', '#34d399', '#a78bfa', '#fb923c', '#22d3ee', '#f87171'];
+    // Spargläser (8 Motive, /assets/img/glas). Feld „planet“ = Nummer 0–7.
+    const PLANETS = ['blau', 'pink', 'gold', 'grün', 'lila', 'orange', 'türkis', 'mond'];
+    const jar = (i, sm) => `<img src="/assets/img/glas/glas-${((+i || 0) % 8 + 8) % 8 + 1}.webp" class="fi-jar${sm ? ' sm' : ''}" alt="" loading="lazy" decoding="async">`;
     const INV_CH = 700000, INV_OK = /^(application\/pdf|image\/(png|jpeg|webp))$/;
     let U = null, API = null;
 
@@ -45,7 +47,7 @@
         const fixId = (f, m) => `fix_${f.id}_${m}`, isBooked = (f, m) => tx.some(t => t.id === fixId(f, m));
         const goalSaved = g => (+g.start || 0) + tx.reduce((a, t) => a + (t.goalId === g.id && t.amount < 0 ? -t.amount : 0), 0);
         const debtLeft = d => Math.max(0, (+d.total || 0) - tx.reduce((a, t) => a + (t.debtId === d.id && t.amount < 0 ? -t.amount : 0), 0));
-        const pic = g => g.image && /^data:image\//.test(g.image) ? `<img src="${esc(g.image)}" alt="" class="fi-gimg">` : `<span class="fi-planet" style="--c:${PLANETS[(+g.planet || 0) % PLANETS.length]}"></span>`;
+        const pic = g => g.image && /^data:image\//.test(g.image) ? `<img src="${esc(g.image)}" alt="" class="fi-gimg">` : jar(g.planet);
         const catIcon = c => `<span class="fi-ci" style="--c:${catM(c)[0]}"><i class="fa-solid ${catM(c)[1]}"></i></span>`;
 
         function render() {
@@ -137,7 +139,7 @@
             const g = id ? goals.find(x => x.id === id) : null; let img = g ? g.image || '' : '', planet = g ? +g.planet || 0 : Math.floor(Math.random() * PLANETS.length);
             const m = modal(root, `<form><h3><i class="fa-solid fa-piggy-bank"></i>${g ? 'Sparziel bearbeiten' : 'Neues Sparziel'}</h3><div class="oa-form"><label class="oa-f w">Name<input class="oa-in" name="name" maxlength="40" required value="${esc(g ? g.name : '')}" placeholder="z. B. Urlaub"></label>
                 <label class="oa-f">Ziel (€)<input class="oa-in" type="number" min="0" step="1" name="target" value="${g ? g.target : ''}"></label><label class="oa-f">Schon gespart (€)<input class="oa-in" type="number" min="0" step="0.01" name="start" value="${g ? g.start || 0 : 0}"></label>
-                <div class="oa-f w">Bild<div class="oa-chips fi-pl">${PLANETS.map((c, i) => `<button type="button" class="oa-chip${!img && planet === i ? ' on' : ''}" data-pl="${i}"><span class="fi-planet sm" style="--c:${c}"></span></button>`).join('')}<label class="oa-chip"><i class="fa-solid fa-image"></i> Eigenes Bild<input type="file" accept="image/*" hidden class="fi-gfile"></label></div></div></div>
+                <div class="oa-f w">Bild<div class="oa-chips fi-pl">${PLANETS.map((c, i) => `<button type="button" class="oa-chip fi-jarb${!img && planet === i ? ' on' : ''}" data-pl="${i}" title="Sparglas ${c}" aria-label="Sparglas ${c}">${jar(i, true)}</button>`).join('')}<label class="oa-chip"><i class="fa-solid fa-image"></i> Eigenes Bild<input type="file" accept="image/*" hidden class="fi-gfile"></label></div></div></div>
                 <div class="oa-acts"><button type="button" class="btn" data-close>Abbrechen</button><button type="submit" class="btn pri">Speichern</button></div></form>`);
             const fm = m.box.querySelector('form');
             m.box.addEventListener('click', e => { const p = e.target.closest('[data-pl]'); if (p) { planet = +p.dataset.pl; img = ''; m.box.querySelectorAll('[data-pl]').forEach(x => x.classList.toggle('on', x === p)); } });
