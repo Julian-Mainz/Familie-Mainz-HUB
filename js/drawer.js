@@ -85,7 +85,7 @@ function renderDrawer() {
     <div id="sb-backdrop" onclick="toggleSideMenu(false)"></div>
     <aside id="sb" aria-label="Navigation">
         <div class="sb-brand">
-            <img class="sb-logo" src="/icons/icon-192.png" alt="">
+            <img class="sb-logo" src="/icons/logo.svg" alt="">
             <div class="sb-brandtxt"><b>J.Mainz</b><small>Dashboard</small></div>
             <button class="sb-collapse" onclick="toggleSidebarWidth()" title="Seitenleiste ein-/ausklappen" aria-label="Seitenleiste ein-/ausklappen"><i class="fa-solid fa-angles-left"></i></button>
             <button class="sb-close" onclick="toggleSideMenu(false)" aria-label="Menü schließen"><i class="fa-solid fa-xmark"></i></button>

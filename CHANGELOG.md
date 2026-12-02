@@ -2,6 +2,15 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 02.12.2026 (2)
+
+### Neues Logo: Ringplanet
+- Das blaue Schild mit Haken ist ersetzt durch einen violetten Ringplanet auf dunklem Grund, passend zum Sternenhimmel. Die großen App-Symbole (Handy-Startbildschirm, iPhone, Windows-Programm, Benachrichtigungen) zeigen darunter den Namen „J.Mainz“, die kleinen (Browser-Tab, Taskleiste, Infobereich) nur den Planeten mit dickerem Ring, damit er auch winzig erkennbar bleibt.
+- Neu überall: Anmeldeseite, Seitenleiste im Dashboard, Auswahlseite, im OS Startknopf, Startbildschirm, Abmelden und Info (statt der vier Kacheln). Browser-Tabs nutzen jetzt ein scharfes SVG-Symbol.
+- Hinweis: Auf dem Handy und im installierten Windows-Programm erscheint das neue Symbol teils erst nach einer Neuinstallation bzw. dem nächsten Programm-Update, weil das System alte Symbole zwischenspeichert. Das Windows-Programm steht als Version 1.0.1 mit neuem Symbol zum Download bereit (einfach drüber installieren).
+- Geänderte Dateien: icons/ (alle PNGs neu, neu: logo.svg, logo-mark.svg, favicon.svg), desktop/build/ (icon.ico, icon.png, tray.png, tray@2x.png), desktop/package.json (Version 1.0.1), alle Seiten mit Favicon-Link, index.html, start.html, js/drawer.js, assets/ui.css, assets/login.css, OS/index.html, OS/os.css, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 02.12.2026 (1)
 
 ### Neue Anmeldeseite im Stil vom J.Mainz OS

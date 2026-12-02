@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-206 -206 412 412"><defs><clipPath id="pla"><circle r="112"/></clipPath>
+<clipPath id="topa"><rect x="-400" y="-400" width="800" height="400" transform="rotate(-18)"/></clipPath>
+<clipPath id="bota"><rect x="-400" y="0" width="800" height="400" transform="rotate(-18)"/></clipPath>
+<g id="bodya"><g clip-path="url(#pla)"><circle r="112" fill="#6d28d9"/><circle cx="-24" cy="-22" r="112" fill="#8b5cf6"/></g></g></defs>
+<use href="#bodya"/><g clip-path="url(#bota)"><g clip-path="url(#pla)"><ellipse rx="190" ry="50" transform="rotate(-18)" fill="none" stroke="none"/></g></g>
+<ellipse rx="190" ry="50" transform="rotate(-18)" fill="none" stroke="#ede9fe" stroke-width="28"/>
+<use href="#bodya" clip-path="url(#topa)"/></svg>

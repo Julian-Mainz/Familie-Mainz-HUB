@@ -46,7 +46,7 @@ body.sb-lock { overflow: hidden !important; }
 #sb::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(240px 160px at 0 0, rgba(99, 102, 241, .20), transparent 70%), radial-gradient(220px 200px at 100% 100%, rgba(56, 189, 248, .10), transparent 70%); }
 #sb > * { position: relative; }
 .sb-brand { display: flex; align-items: center; gap: 11px; padding: 4px 4px 14px; margin-bottom: 8px; border-bottom: 1px solid rgba(148, 163, 184, .12); min-height: 62px; }
-.sb-logo { width: 40px; height: 40px; border-radius: 13px; flex: none; box-shadow: 0 6px 18px rgba(79, 70, 229, .45); transition: transform .4s var(--ui-ease); }
+.sb-logo { width: 40px; height: 40px; border-radius: 13px; flex: none; box-shadow: 0 6px 18px -4px rgba(14, 20, 38, .55); transition: transform .4s var(--ui-ease); }
 .sb-brand:hover .sb-logo { transform: rotate(-6deg) scale(1.06); }
 .sb-brandtxt { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; flex: 1; white-space: nowrap; }
 .sb-brandtxt b { font-size: 15px; letter-spacing: .01em; } .sb-brandtxt small { font-size: 10.5px; color: #94a3b8; letter-spacing: .08em; text-transform: uppercase; }
