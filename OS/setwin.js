@@ -13,6 +13,7 @@
         { id: 'astro', name: 'Astro', icon: 'fa-user-astronaut', c: '#a78bfa', hero: 'astro', groups: [['Astro', ['Astro, der kleine Astronaut', 'Outfit für Astro', 'Astro sagt Bescheid']], ['Spielen', ['Minispiel „Sterne sammeln“']]] },
         { id: 'konto', name: 'Konto', icon: 'fa-user', c: '#34d399', hero: 'konto', groups: [['Anmeldeoptionen', ['PIN zum Entsperren', 'Automatisch sperren', 'Jetzt sperren']], ['Konto', ['Profil bearbeiten', 'Abmelden']]] },
         { id: 'privacy', name: 'Datenschutz & Sicherheit', icon: 'fa-shield-halved', c: '#fbbf24', groups: [['Zwischenablage', ['Zwischenablage-Verlauf', 'Zwischenablage leeren']], ['Verlauf', ['Zuletzt geöffnet leeren']], ['Erinnerungen', ['Geplante Erinnerungen']]] },
+        { id: 'pc', name: 'Windows-PC', icon: 'fa-computer', c: '#a78bfa', hero: 'pc', groups: [] },
         { id: 'update', name: 'Update', icon: 'fa-arrows-rotate', c: '#38bdf8', hero: 'update', groups: [['Programm', ['Windows-Programm', 'Neu laden']]] },
         { id: 'info', name: 'Info', icon: 'fa-circle-info', c: '#94a3b8', hero: 'info', groups: [['Hilfe', ['Tastenkürzel anzeigen', 'Was ist neu?']], ['App', ['Als App installieren', 'Normales Dashboard']]] },
     ];
@@ -93,6 +94,65 @@
         });
     }
 
+    // ---------- Windows-PC: Funktionen, die nur das Windows-Programm kann (desktop/pc.js, js/desktop-pc.js) ----------
+    const PCD = () => window.JMDesktop && window.JMDesktop.pc;
+    let PCC = null;
+    const DAYS = n => n === 1 ? 'jeden Tag' : `alle ${n} Tage`;
+    function pcFolder(kind, title, desc, extra) {
+        const d = PCC[kind];
+        return `<div class="set-row ws-pcr"><div><b>${title}</b><small>${desc}</small>${d ? `<small class="ws-pcp"><i class="fa-solid fa-folder-open"></i>${e(d)}</small>` : ''}${extra || ''}</div>
+            <div class="ws-pca">${d ? `<button type="button" class="btn" data-pc="open" data-k="${kind}" title="Im Explorer öffnen" aria-label="Ordner im Explorer öffnen"><i class="fa-solid fa-up-right-from-square"></i></button><button type="button" class="btn" data-pc="clear" data-k="${kind}">Aus</button>` : ''}<button type="button" class="btn${d ? '' : ' pri'}" data-pc="pick" data-k="${kind}">${d ? 'Ändern' : 'Ordner wählen'}</button></div></div>`;
+    }
+    function pcHtml() {
+        if (!PCD()) return `<div class="ws-hero"><span class="ws-upi"><i class="fa-solid fa-computer"></i></span><div class="ws-hero-t"><b>Nur im Windows-Programm</b><small>Widgets auf dem echten Windows-Desktop, Zeiterfassung beim Sperren des PCs, Scanner-Ordner, feste Ablage für Stundenzettel, automatische Sicherung und Medientasten für Spotify gibt es nur im Windows-Programm.</small></div><div class="ws-upact"><a class="btn pri" style="color:#fff;text-decoration:none" href="https://github.com/Julian-Mainz/Familie-Mainz-HUB/releases/latest/download/JMainz-OS-Setup.exe" rel="noopener"><i class="fa-solid fa-download"></i>Herunterladen</a></div></div>`;
+        if (!PCC) return '<p class="ws-upnote"><i class="fa-solid fa-circle-info"></i>Diese Version des Windows-Programms kennt die PC-Funktionen noch nicht. Unter „Update“ nach Updates suchen.</p>';
+        const T = (window.JMOS_WIDGETS && JMOS_WIDGETS.TYPES) || {}, ok = ((window.JMOS_WIDGETS && JMOS_WIDGETS.DESK_OK) || []).filter(t => T[t] && (!T[t].perm || typeof can !== 'function' || can(U, T[t].perm)));
+        const SZ = { s: 'Klein', m: 'Mittel', l: 'Groß' };
+        const wl = PCC.widgets.map(w => { const t = T[w.type] || { name: w.type, icon: 'fa-square', c: '#94a3b8' };
+            return `<div class="ws-pcw"><span class="ws-ni" style="--c:${t.c}"><i class="fa-solid ${t.icon}"></i></span><span><b>${e(t.name)}</b><small>${SZ[w.size] || ''}${w.top ? ' · immer im Vordergrund' : ''}</small></span>
+                <label class="ws-pct" title="Immer im Vordergrund"><input type="checkbox" class="tgl" data-pc="top" data-id="${e(w.id)}" ${w.top ? 'checked' : ''} aria-label="Immer im Vordergrund"></label>
+                <button type="button" class="mx-ib bad" data-pc="wdel" data-id="${e(w.id)}" title="Entfernen" aria-label="Widget vom Windows-Desktop entfernen"><i class="fa-solid fa-xmark"></i></button></div>`; }).join('');
+        const zt = typeof can !== 'function' || can(U, 'zeit'), dk = typeof can !== 'function' || can(U, 'dokumente'), spf = typeof can !== 'function' || can(U, 'spotify');
+        return `<p class="ws-upnote"><i class="fa-solid fa-circle-info"></i>Alles hier gilt nur für diesen PC und ist einzeln abschaltbar.</p>
+          <section class="ws-g"><h3 class="ws-gt">Widgets auf dem Windows-Desktop</h3>
+            <div class="set-row ws-pcr"><div><b>Widget hinzufügen</b><small>Liegt als eigenes kleines Fenster auf dem Desktop, auch wenn das OS zu ist. Verschieben am Kopf, Größe über ⋯. Geht auch über ⋯ an einem Widget im OS.</small></div>
+                <div class="ws-pca"><select class="sh-sel" data-pc="wtype" aria-label="Widget">${ok.map(t => `<option value="${t}">${e(T[t].name)}</option>`).join('')}</select><select class="sh-sel" data-pc="wsize" aria-label="Größe"><option value="s">Klein</option><option value="m" selected>Mittel</option><option value="l">Groß</option></select><button type="button" class="btn pri" data-pc="wadd"><i class="fa-solid fa-plus"></i>Hinzufügen</button></div></div>
+            ${wl ? `<div class="ws-pcwl">${wl}</div>` : ''}</section>
+          ${zt ? `<section class="ws-g"><h3 class="ws-gt">Zeiterfassung beim Sperren</h3>
+            <div class="set-row"><div><b>Kommen und Gehen am PC erkennen</b><small>Entsperrst du morgens den PC, wird Kommen vorgeschlagen. War er lange gesperrt oder über Nacht aus, wird Gehen zur Sperrzeit vorgeschlagen. „Nachfragen“ zeigt eine Windows-Mitteilung zum Anklicken, „Automatisch“ trägt direkt ein. Nur an Werktagen ohne Urlaub/Krank, zwischen 5 und 20 Uhr.</small></div>
+                <select class="sh-sel" data-pc="zeit" aria-label="Zeiterfassung beim Sperren">${[['off', 'Aus'], ['ask', 'Nachfragen'], ['auto', 'Automatisch']].map(([v, n]) => `<option value="${v}" ${PCC.zeit === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+            ${PCC.zeit !== 'off' ? `<div class="set-row"><div><b>Als Feierabend zählt</b><small>Kürzere Sperren (Mittagspause, Kaffee) ändern nichts.</small></div><select class="sh-sel" data-pc="gap" aria-label="Feierabend ab">${[1, 2, 3, 4, 5, 6].map(h => `<option value="${h}" ${PCC.endGapH === h ? 'selected' : ''}>ab ${h} Std. Sperre</option>`).join('')}</select></div>` : ''}</section>` : ''}
+          <section class="ws-g"><h3 class="ws-gt">Ordner auf dem PC</h3>
+            ${dk ? pcFolder('scanDir', 'Scanner-Ordner', 'Neue Dateien darin (PDF, Bilder, Office, bis 3 MB) landen automatisch in Dokumente → Scanner. Danach werden sie in den Unterordner „Hochgeladen“ verschoben.') : ''}
+            ${pcFolder('saveDir', 'Ablage für Stundenzettel', 'Stundenzettel, Urlaubsanträge und Arbeitszeit-Exporte werden ohne Nachfrage hier gespeichert.', PCC.saveDir ? `<label class="ws-pcc"><input type="checkbox" data-pc="saveAll" ${PCC.saveAll ? 'checked' : ''}> Alle Downloads hier speichern</label>` : '')}
+            ${pcFolder('backupDir', 'Automatische Sicherung', `Sichert alle deine Daten mit Dateien als ZIP in diesen Ordner (wie „Speicher & Sicherung“), ${DAYS(PCC.backupEvery)}, die letzten ${PCC.backupKeep} bleiben. Läuft, während das OS offen ist.`, PCC.backupDir ? `<span class="ws-pcc">Letzte: ${PCC.lastBackup ? when(PCC.lastBackup) : 'noch keine'} · <select class="sh-sel sm" data-pc="every" aria-label="Wie oft">${[1, 3, 7, 14, 30].map(n => `<option value="${n}" ${PCC.backupEvery === n ? 'selected' : ''}>${DAYS(n)}</option>`).join('')}</select> <select class="sh-sel sm" data-pc="keep" aria-label="Wie viele behalten">${[3, 5, 8, 12, 20].map(n => `<option value="${n}" ${PCC.backupKeep === n ? 'selected' : ''}>${n} behalten</option>`).join('')}</select> <button type="button" class="btn sm" data-pc="bnow"><i class="fa-solid fa-box-archive"></i>Jetzt sichern</button></span>` : '')}</section>
+          ${spf ? `<section class="ws-g"><h3 class="ws-gt">Tastatur</h3>
+            <div class="set-row"><div><b>Medientasten steuern Spotify</b><small>Play/Pause, Weiter und Zurück auf der Tastatur steuern Spotify über deine Verbindung im OS, auch auf dem Handy oder der Box. ${PCC.spotifyApp ? '<b class="ws-pcwarn">Die Spotify-App läuft gerade – solange gehören die Tasten ihr.</b>' : 'Läuft die Spotify-App selbst, gehören die Tasten ihr.'}</small></div><input type="checkbox" class="tgl" data-pc="media" ${PCC.media ? 'checked' : ''} aria-label="Medientasten steuern Spotify"></div></section>` : ''}`;
+    }
+    async function paintPc() {
+        const box = () => document.querySelector('.ws-pc'); if (!box()) return;
+        if (PCD()) { try { PCC = await PCD().config(); } catch (x) { PCC = null; } }
+        if (box()) box().innerHTML = pcHtml();
+    }
+    async function pcAct(el, ev) {
+        const P = PCD(), k = el.dataset.pc; if (!P) return;
+        const set = async p => { PCC = await P.set(p); paintPc(); };
+        if (ev.type === 'click') {
+            if (k === 'pick') { const r = await P.pick(el.dataset.k); if (r) { PCC = r; paintPc(); } }
+            else if (k === 'clear') set({ [el.dataset.k]: '' });
+            else if (k === 'open') P.openFolder(el.dataset.k);
+            else if (k === 'wadd') { const t = document.querySelector('[data-pc="wtype"]').value, sz = document.querySelector('[data-pc="wsize"]').value, T = JMOS_WIDGETS.TYPES[t]; if (!T) return; const [w, h] = T.sizes[sz] || T.sizes.m; PCC = await P.widgetAdd({ type: t, size: sz, w, h }); paintPc(); }
+            else if (k === 'wdel') { PCC = await P.widgetRemove(el.dataset.id); paintPc(); }
+            else if (k === 'bnow') { el.disabled = true; el.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>Sichert …'; const ok = window.JMPC && await JMPC.backupNow(); if (!ok) { el.disabled = false; el.innerHTML = '<i class="fa-solid fa-box-archive"></i>Jetzt sichern'; } }
+        } else if (ev.type === 'change') {
+            if (k === 'zeit') set({ zeit: el.value }); else if (k === 'gap') set({ endGapH: +el.value }); else if (k === 'every') set({ backupEvery: +el.value }); else if (k === 'keep') set({ backupKeep: +el.value });
+            else if (k === 'saveAll') set({ saveAll: el.checked }); else if (k === 'media') set({ media: el.checked });
+            else if (k === 'top') { PCC = await P.widgetSet(el.dataset.id, { top: el.checked }); paintPc(); }
+        }
+    }
+    ['click', 'change'].forEach(t => document.addEventListener(t, ev => { const el = ev.target.closest('.ws-pc [data-pc]'); if (!el) return; if (t === 'click' && (el.tagName === 'SELECT' || el.type === 'checkbox')) return; pcAct(el, ev); }));
+    if (PCD()) { PCD().onConfig(c => { PCC = c; paintPc(); }); PCD().onBackup(() => setTimeout(paintPc, 300)); }
+
     const titleOf = r => r.classList.contains('walls') ? 'walls' : ((r.querySelector('b') || {}).textContent || '').trim();
 
     function hero(kind) {
@@ -101,6 +161,7 @@
         if (kind === 'konto') return `<div class="ws-hero"><span class="ws-av big">${typeof avatarInner === 'function' ? avatarInner({ ...U, name }) : e(name[0])}</span><div class="ws-hero-t"><b>${e(name)}</b><small>${e(U.email || '')}</small><em>${isAdmin(U) ? 'Administrator' : 'Mitglied'}</em></div></div>`;
         if (kind === 'astro') return `<div class="ws-hero ws-astro"><div class="ws-astro-a" id="ws-astro-a"></div><div class="ws-hero-t"><b>Astro</b><small>Dein kleiner Begleiter auf dem Desktop. Bestwert im Minispiel: ${+S.astroBest || 0} Punkte.</small></div></div>`;
         if (kind === 'update') return upHero();
+        if (kind === 'pc') return '<div class="ws-pc"><p class="ws-upnote"><i class="fa-solid fa-spinner fa-spin"></i>Lädt …</p></div>';
         if (kind === 'info') return `<div class="ws-hero"><div class="boot-logo ws-logo"><span></span><span></span><span></span><span></span></div><div class="ws-hero-t"><b>J.Mainz <span class="ws-grad">OS</span></b><small class="ws-ver">Stand wird geladen …</small><em>Desktop-Modus des J.Mainz Dashboards</em></div></div>`;
         return '';
     }
@@ -157,6 +218,7 @@
             set.insertBefore(top, store);
             (p.groups || []).forEach(([t, list]) => { const rs = list.map(x => rows[x]).filter(Boolean); if (rs.length) set.insertBefore(groupEl(t, rs), store); });
             if (p.id === 'astro') { const a = ws.querySelector('#ws-astro-a'); if (a && window.JMOS_ASTRO) { a.innerHTML = JMOS_ASTRO.svg; if (window.JMOS_ASTRO_DRESS) JMOS_ASTRO_DRESS({ querySelector: s => a.querySelector(s), classList: a.classList }); } }
+            if (p.id === 'pc') paintPc();
             if (p.id === 'info') fetch('/CHANGELOG.md', { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/^## (.+)$/m), v = ws.querySelector('.ws-ver'); if (v) v.textContent = m ? 'Letztes Update: ' + m[1] : ''; }).catch(() => {});
             paintPreview(set); set.scrollTop = 0;
             if (hl) { const r = rows[hl] || (hl === 'Hintergrund' ? rows.walls : hl === 'Sperrbildschirm' ? rows['PIN zum Entsperren'] : null); if (r) { r.classList.add('ws-hl'); setTimeout(() => r.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30); setTimeout(() => r.classList.remove('ws-hl'), 1800); } }

@@ -866,6 +866,15 @@ html.os-bye #garland { opacity: 0; transition: opacity .4s; }
 .ws-upbar { display: block; height: 6px; margin: 6px 0 2px; border-radius: 9px; background: rgba(148, 163, 184, .18); overflow: hidden; max-width: 360px; } .ws-upbar i { display: block; height: 100%; border-radius: 9px; background: var(--grad); transition: width .3s; }
 .ws-upact { flex: none; } .ws-upact .btn { white-space: nowrap; }
 .ws-upnote { display: flex; gap: 10px; align-items: flex-start; margin: 12px 2px 4px; font-size: 13px; line-height: 1.55; color: var(--mut); } .ws-upnote i { margin-top: 3px; color: #7dd3fc; }
+.ws-pc .ws-g:first-of-type { margin-top: 14px; } .ws-pcr { flex-wrap: wrap; } .ws-pcr > div:first-child { flex: 1 1 320px; min-width: 0; }
+.ws-pca { flex: 0 0 auto; display: flex; gap: 8px; flex-wrap: nowrap; align-items: center; justify-content: flex-end; margin-left: auto; }
+.ws-pcp { display: flex !important; gap: 7px; align-items: center; margin-top: 6px; color: #c4b5fd !important; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px !important; word-break: break-all; }
+.ws-pcc { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 12.5px; color: var(--mut); }
+.ws-pcc .sh-sel.sm { height: 30px; font-size: 12px; } .btn.sm { height: 30px; padding: 0 10px; font-size: 12px; }
+.ws-pcwl { display: grid; gap: 6px; margin-top: 8px; }
+.ws-pcw { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .02); }
+.ws-pcw > span:nth-child(2) { flex: 1; min-width: 0; } .ws-pcw b { display: block; font-size: 13px; } .ws-pcw small { display: block; color: var(--mut); font-size: 12px; }
+.ws-pct { display: flex; align-items: center; } .ws-pcwarn { display: inline !important; color: #fbbf24; font-weight: 500; font-size: 12px !important; }
 .ws-grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ws-logo { width: 64px; height: 64px; padding: 14px; border-radius: 20px; animation: none; }
 .pv-scr { position: relative; flex: none; width: 220px; height: 130px; border-radius: 10px; overflow: hidden; border: 4px solid #111827; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 16px 34px -12px rgba(0, 0, 0, .8); }

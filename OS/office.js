@@ -100,6 +100,6 @@
     }
     (window.JMOS_EXT = window.JMOS_EXT || []).push({
         apps: APPS, ui: Object.fromEntries(APPS.map(a => [a.id, stub(a.id)])),
-        init(api, user) { API = api; U = user; if (window.JMOFFICE) JMOFFICE.init(api, user); Object.values(mods).forEach(m => m.init && m.init(api, user)); contractReminders(user); haushaltReminders(user); if (typeof can === 'function' && (can(user, 'hh_medis') || can(user, 'gewohnheiten'))) script('/js/erinnerung.js').then(() => window.JMR && JMR.start(user)).catch(() => {}); (window.JMOS_SEARCH_EXTRA = window.JMOS_SEARCH_EXTRA || []).push(hhSearch); },
+        init(api, user) { API = api; U = user; if (window.JMOFFICE) JMOFFICE.init(api, user); Object.values(mods).forEach(m => m.init && m.init(api, user)); contractReminders(user); haushaltReminders(user); if (typeof can === 'function' && (can(user, 'hh_medis') || can(user, 'gewohnheiten'))) script('/js/erinnerung.js').then(() => window.JMR && JMR.start(user)).catch(() => {}); (window.JMOS_SEARCH_EXTRA = window.JMOS_SEARCH_EXTRA || []).push(hhSearch); if (window.JMDesktop && window.JMDesktop.pc) script('/js/desktop-pc.js').then(() => window.JMPC && JMPC.start(user, api)).catch(() => {}); },
     });
 })();

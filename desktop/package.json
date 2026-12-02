@@ -1,7 +1,7 @@
 {
   "name": "jmainz-os",
   "productName": "J.Mainz OS",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "J.Mainz OS als Programm für Windows",
   "main": "main.js",
   "author": "Julian Mainz",
@@ -23,6 +23,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "pc.js",
       "offline.html",
       "build/icon.png",
       "build/tray.png",

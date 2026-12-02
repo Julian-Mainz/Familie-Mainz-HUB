@@ -147,6 +147,11 @@ function renderDrawer() {
         const r = document.createElement('script'); r.id = 'jmr-js'; r.src = (window.assetUrl || (p => p))('/js/erinnerung.js');
         r.onload = () => window.JMR && JMR.start(user); document.head.appendChild(r);
     }
+    // Windows-Programm: PC-Funktionen (Zeiterfassung beim Sperren, Scanner-Ordner, Medientasten …), siehe js/desktop-pc.js
+    if (window.JMDesktop && window.JMDesktop.pc && !document.getElementById('jmpc-js')) {
+        const r = document.createElement('script'); r.id = 'jmpc-js'; r.src = (window.assetUrl || (p => p))('/js/desktop-pc.js');
+        r.onload = () => window.JMPC && JMPC.start(user); document.head.appendChild(r);
+    }
 }
 
 // Messenger im Hintergrund: Ungelesen-Zähler im Menü, Ton, Tab-Titel und Hinweise (nur für freigegebene Konten)

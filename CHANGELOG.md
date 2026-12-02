@@ -2,6 +2,21 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 02.12.2026 (4)
+
+### Windows-Programm: Widgets auf dem Windows-Desktop und Funktionen am PC
+- Neu im OS unter Einstellungen → Windows-PC (gilt nur für diesen PC, alles einzeln abschaltbar). Braucht das Windows-Programm 1.2.0, das per Update von selbst kommt.
+- Widgets auf dem echten Windows-Desktop: Uhr, Wetter, Stempeluhr, Termine, Haushalt, Gewohnheiten, Aufgaben, Finanzen, Pinnwand, Kalender, Spotify, Budgets und Überstunden als eigene kleine Fenster, auch wenn das OS zu ist. Am Kopf verschieben, über ⋯ Größe, „Immer im Vordergrund“ oder entfernen. Hinzufügen in den Einstellungen oder über ⋯ an einem Widget im OS („Auf den Windows-Desktop legen“). Klicks auf Termine usw. öffnen die App im OS.
+- Zeiterfassung beim Sperren: Entsperrt man morgens den PC, wird Kommen vorgeschlagen; war er lange gesperrt (einstellbar, Standard ab 3 Stunden) oder über Nacht aus, Gehen zur Sperrzeit. „Nachfragen“ zeigt eine Windows-Mitteilung zum Anklicken, „Automatisch“ trägt direkt ein (Eintrag „Automatisch (PC gesperrt)“, Pause nach deiner Regel). Nur werktags zwischen 5 und 20 Uhr und nicht an Urlaubs-, Krank- oder Feiertagen; kurze Sperren wie die Mittagspause ändern nichts.
+- Scanner-Ordner: Neue Dateien in einem Ordner auf dem PC (PDF, Bilder, Office, bis 3 MB) landen automatisch in Dokumente → Scanner (Ordner wird angelegt) und wandern danach in den Unterordner „Hochgeladen“.
+- Ablage für Stundenzettel: Stundenzettel, Urlaubsanträge und Arbeitszeit-Exporte werden ohne „Speichern unter“ in einen festen Ordner gelegt, auf Wunsch alle Downloads. Danach Mitteilung mit „Im Explorer zeigen“.
+- Automatische Sicherung: alle eigenen Daten mit Dateien als ZIP in einen Ordner (z. B. OneDrive), täglich bis monatlich, ältere werden aufgeräumt. Nutzt dieselbe Sicherung wie „Speicher & Sicherung“ (dafür intern in eine eigene Funktion ausgelagert).
+- Medientasten steuern Spotify (Play/Pause, Weiter, Zurück) über die Verbindung im OS, auch wenn auf dem Handy oder der Box gespielt wird. Läuft die Spotify-App selbst, gehören die Tasten ihr.
+- Task-Manager → Leistung zeigt im Programm echte PC-Werte: Prozessor-Auslastung und Arbeitsspeicher des ganzen PCs als Verlauf, dazu Prozessor, Windows-Version, freier Platz auf Laufwerk C:, Laufzeit des PCs und Speicher des Programms.
+- Aus dem OS herausgelöste Fenster öffnen im Programm jetzt dunkel statt weiß.
+- Geänderte Dateien: desktop/pc.js (neu), desktop/main.js, desktop/preload.js, desktop/package.json (Version 1.2.0), js/desktop-pc.js (neu), OS/widget.html (neu), OS/widget.js (neu), OS/setwin.js, OS/os.css, OS/widgets.js, OS/taskman.js, OS/app-speicher.js, OS/office.js, js/drawer.js, js/settings.js, assets/icons.css, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 02.12.2026 (3)
 
 ### Windows-Programm aktualisiert sich selbst

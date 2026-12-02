@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de" class="wd">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>J.Mainz Widget</title>
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+    <link rel="stylesheet" href="/assets/icons.css?v=e7d0b026">
+    <link rel="stylesheet" href="os-icons.css?v=9aa4d9c7">
+    <link rel="stylesheet" href="/assets/haushalt.css?v=2d0858c7">
+    <link rel="stylesheet" href="os.css?v=f87d34bd">
+    <style>
+        /* Ein Widget als eigenes Fenster auf dem Windows-Desktop (nur im Windows-Programm) */
+        html.wd, html.wd body { background: transparent !important; overflow: hidden; }
+        #wd { position: fixed; inset: 0; }
+        #wd .wg { position: absolute; inset: 0; width: auto; height: auto; cursor: default; animation: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+            background: linear-gradient(160deg, rgba(26, 33, 62, .96), rgba(10, 14, 30, .97)); box-shadow: none; }
+        #wd .wg header { -webkit-app-region: drag; cursor: grab; }
+        #wd .wg header button, #wd .wg-body { -webkit-app-region: no-drag; }
+    </style>
+    <script src="/js/vendor/firebase-app-compat.js?v=c066068f" defer></script>
+    <script src="/js/vendor/firebase-auth-compat.js?v=4d9f6e50" defer></script>
+    <script src="/js/vendor/firebase-firestore-compat.js?v=53cdabb9" defer></script>
+    <script src="/js/firebase-init.js?v=4c8c298b" defer></script>
+    <script src="/js/calendar-core.js?v=205fb9b3" defer></script>
+    <script src="widgets.js?v=14b72530" defer></script>
+    <script src="apps.js?v=238dfebd" defer></script>
+    <script src="widget.js?v=e92db276" defer></script>
+</head>
+<body>
+    <div id="wd"><section class="wg"><header><i class="fa-solid fa-spinner fa-spin"></i><span>Lädt …</span></header><div class="wg-body"></div></section></div>
+    <div id="widgets" hidden></div><div id="desk" hidden></div>
+</body>
+</html>

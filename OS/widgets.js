@@ -277,6 +277,7 @@
             API.ctx(r.left, r.bottom + 4, [
                 ['fa-table-cells-large', `Klein${w.size === 's' ? ' ✓' : ''}`, () => resize(w, 's')], ['fa-table-cells-large', `Mittel${w.size === 'm' ? ' ✓' : ''}`, () => resize(w, 'm')], ['fa-table-cells-large', `Groß${w.size === 'l' ? ' ✓' : ''}`, () => resize(w, 'l')], null,
                 T.app && API.hasApp(T.app) && ['fa-up-right-from-square', API.appName(T.app) + ' öffnen', () => API.openApp(T.app)],
+                window.JMDesktop && window.JMDesktop.pc && DESK_OK.includes(w.type) && ['fa-display', 'Auf den Windows-Desktop legen', () => toWinDesk(w)],
                 ['fa-xmark', 'Widget entfernen', () => remove(w)]]);
         });
         drag(el, w);
@@ -299,6 +300,12 @@
         if (overlap) { const rest = S.widgets; S.widgets = rest.filter(o => o !== w); Object.assign(w, freeSpot(w.type, size)); S.widgets = rest; }   // größer geworden und verdeckt etwas: freien Platz suchen
         const old = box().querySelector(`[data-id="${w.id}"]`); const off = LIVE.get(w.id); try { off && off(); } catch (x) {} LIVE.delete(w.id); old && old.remove(); mount(w); API.save(); }
     function remove(w) { const S = API.state(), el = box().querySelector(`[data-id="${w.id}"]`); const off = LIVE.get(w.id); try { off && off(); } catch (x) {} LIVE.delete(w.id); S.widgets = S.widgets.filter(x => x !== w); if (el) { el.classList.add('bye'); setTimeout(() => el.remove(), 180); } API.save(); }
+    // Windows-Programm: Widget als eigenes Fenster auf den echten Windows-Desktop legen (siehe desktop/pc.js, OS/widget.html)
+    const DESK_OK = ['clock', 'weather', 'stamp', 'events', 'haushalt', 'gewohnheiten', 'todos', 'fin', 'notes', 'cal', 'spotify', 'budget', 'ot'];
+    async function toWinDesk(w) {
+        const [ww, wh] = TYPES[w.type].sizes[w.size] || TYPES[w.type].sizes.m;
+        try { await window.JMDesktop.pc.widgetAdd({ type: w.type, size: w.size, w: ww, h: wh }); if (typeof uiToast === 'function') uiToast('Liegt jetzt auf dem Windows-Desktop'); } catch (x) { /* egal */ }
+    }
     // Freien Platz suchen: von rechts oben nach unten, dann weiter links
     function freeSpot(type, size) {
         const [ww, wh] = TYPES[type].sizes[size], a = area(), S = API.state(), G = 16;
@@ -333,6 +340,6 @@
 
     window.JMOS_WIDGETS = {
         init(api, user) { API = api; U = user; const S = API.state(); if (!Array.isArray(S.widgets)) defaults(); render(); addEventListener('resize', () => { clearTimeout(this.t); this.t = setTimeout(() => { API.state().widgets.filter(w => TYPES[w.type]).forEach(w => { const el = box().querySelector(`[data-id="${w.id}"]`); clampPos(w); if (el) { el.style.left = w.x + 'px'; el.style.top = w.y + 'px'; } }); }, 200); }); },
-        picker, render, TYPES, use, zeitKpis: d => zeitKpis(d), sollMin: (a, b) => sollMin(a, b), addSource: (n, f) => { START[n] = f; },
+        picker, render, TYPES, use, DESK_OK, zeitKpis: d => zeitKpis(d), sollMin: (a, b) => sollMin(a, b), addSource: (n, f) => { START[n] = f; },
     };
 })();

@@ -10,7 +10,9 @@
     const BROWSER = (() => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; })();
 
     // ---------- Messwerte (laufen nur, solange der Task-Manager oder die Anzeige offen ist) ----------
-    const M = { fps: [], mem: [], dom: [], net: [], users: 0, raf: 0, frames: 0, last: 0, tick: 0, seen: new WeakMap() };
+    const M = { fps: [], mem: [], dom: [], net: [], pcpu: [], pram: [], users: 0, raf: 0, frames: 0, last: 0, tick: 0, seen: new WeakMap() };
+    // Im Windows-Programm: echte Werte des PCs (Prozessor, Arbeitsspeicher, Laufwerk) aus desktop/pc.js
+    const PCS = window.JMDesktop && window.JMDesktop.pc && window.JMDesktop.pc.stats; let pcLast = null;
     const docsOf = () => { const out = [{ doc: document, win: null }]; API.wins.forEach(w => { if (w.frame) { try { const d = w.frame.contentDocument; if (d) out.push({ doc: d, win: w }); } catch (x) {} } }); return out; };
     const domOf = d => { try { return d.getElementsByTagName('*').length; } catch (x) { return 0; } };
     function netOf(d) {          // neue Übertragungen seit der letzten Messung (Bytes)
@@ -24,6 +26,7 @@
         push(M.mem, performance.memory ? performance.memory.usedJSHeapSize : 0);
         let dom = 0, net = 0; docsOf().forEach(x => { dom += domOf(x.doc); net += netOf(x.doc); });
         push(M.dom, dom); push(M.net, net / Math.max(.2, dt));
+        if (PCS) PCS().then(st => { if (!st) return; pcLast = st; push(M.pcpu, st.cpu); push(M.pram, Math.round((1 - st.memFree / st.memTotal) * 100)); }).catch(() => {});
         if (fpsEl) fpsEl.textContent = M.fps[M.fps.length - 1] + ' FPS';
     }
     let users = 0;
@@ -41,7 +44,7 @@
 
     // ---------- Fenster ----------
     function ui(body, win) {
-        let page = (win.params && win.params.page) || 'proc', selW = null, metric = 'fps', disk = null, dir = null, dirT = 0;
+        let page = (win.params && win.params.page) || 'proc', selW = null, metric = PCS ? 'pcpu' : 'fps', disk = null, dir = null, dirT = 0;
         body.innerHTML = `<div class="tm2"><nav class="tm2-nav">${PAGES.filter(p => p[0] !== 'users' || can(U, 'messenger')).map(([id, n, ic]) => `<button type="button" data-pg="${id}"><i class="fa-solid ${ic}"></i><span>${n}</span></button>`).join('')}</nav><section class="tm2-main"></section></div>`;
         const main = body.querySelector('.tm2-main');
         const go = p => { page = p; body.querySelectorAll('[data-pg]').forEach(b => b.classList.toggle('on', b.dataset.pg === p)); main.innerHTML = ''; paint(true); };
@@ -87,6 +90,13 @@
         const fmt = { fps: v => v + ' FPS', mem: v => v ? size(v) : '–', dom: v => v.toLocaleString('de-DE'), net: v => size(v) + '/s' };
         const META = { fps: ['Bildrate', '#22d3ee', 'Bilder pro Sekunde. Unter 30 wirkt es ruckelig, 60 ist flüssig.'], mem: ['Arbeitsspeicher', '#a78bfa', performance.memory ? 'Belegter JavaScript-Speicher dieses Tabs (inklusive aller Fenster).' : `${BROWSER} zeigt den Arbeitsspeicher nicht an – das geht nur in Chrome und Edge.`],
             dom: ['Elemente', '#34d399', 'Alle Bausteine auf dem Desktop und in allen Fenstern zusammen.'], net: ['Netzwerk', '#fbbf24', 'Was gerade über das Internet geladen wird.'] };
+        if (PCS) {
+            const gb = b => (b / 1073741824).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' GB';
+            Object.assign(fmt, { pcpu: v => v + ' %', pram: v => (pcLast ? `${gb(pcLast.memTotal - pcLast.memFree)} von ${gb(pcLast.memTotal)}` : v + ' %') });
+            const all = { pcpu: ['Prozessor (PC)', '#f472b6', 'Auslastung aller Prozessorkerne deines PCs, nicht nur vom OS.'], pram: ['Arbeitsspeicher (PC)', '#60a5fa', 'Belegter Arbeitsspeicher des ganzen PCs.'] };
+            Object.keys(META).forEach(k => { all[k] = META[k]; delete META[k]; }); Object.assign(META, all);      // PC-Werte zuerst
+            META.mem = ['Speicher vom OS', META.mem[1], 'Belegter JavaScript-Speicher des OS mit allen Fenstern.'];
+        }
         function spark(a, c, big) {
             const W = big ? 600 : 120, H = big ? 180 : 34, n = 60, mx = Math.max(1, ...a) * 1.15, pts = a.map((v, i) => `${(W - (a.length - 1 - i) * W / (n - 1)).toFixed(1)},${(H - v / mx * (H - 2) - 1).toFixed(1)}`);
             if (!pts.length) return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"></svg>`;
@@ -98,7 +108,10 @@
             const cards = Object.keys(META).map(k => `<button type="button" class="tm2-card${metric === k ? ' on' : ''}" data-mt="${k}"><span class="tm2-cs">${spark(M[k], META[k][1])}</span><span><b>${META[k][0]}</b><small>${k === 'mem' && !performance.memory ? 'nicht verfügbar' : fmt[k](lastOf(k))}</small></span></button>`).join('');
             const a = M[metric], avg = a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, [nm, c, desc] = META[metric];
             const perfV = window.JMOS_PERF ? JMOS_PERF.get() : 'auto';
-            const info = [['Browser', BROWSER], ['Prozessorkerne', navigator.hardwareConcurrency || '–'], ['Gerätespeicher', navigator.deviceMemory ? '≈ ' + navigator.deviceMemory + ' GB' : '–'], ['Bildschirm', `${screen.width} × ${screen.height}`], ['Pixeldichte', (devicePixelRatio || 1).toFixed(2).replace('.', ',') + '×'],
+            const info = [['Browser', window.JMDesktop ? 'Windows-Programm' : BROWSER], ...(pcLast ? [] : [['Prozessorkerne', navigator.hardwareConcurrency || '–'], ['Gerätespeicher', navigator.deviceMemory ? '≈ ' + navigator.deviceMemory + ' GB' : '–']]), ['Bildschirm', `${screen.width} × ${screen.height}`], ['Pixeldichte', (devicePixelRatio || 1).toFixed(2).replace('.', ',') + '×'],
+                ...(pcLast ? [['Prozessor', pcLast.model.replace(/\s*(\d+-Core )?Processor$/i, '') + ` (${pcLast.cores} Kerne)`], ['Arbeitsspeicher', (pcLast.memTotal / 1073741824).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' GB'], ['Windows', pcLast.osName],
+                    ...(pcLast.disk ? [[`Laufwerk ${pcLast.disk.root.replace(/\\$/, '')} frei`, `${(pcLast.disk.free / 1073741824).toLocaleString('de-DE', { maximumFractionDigits: 0 })} von ${(pcLast.disk.total / 1073741824).toLocaleString('de-DE', { maximumFractionDigits: 0 })} GB`]] : []),
+                    ['PC läuft seit', (() => { const m = Math.round(pcLast.uptime / 60); return m < 60 ? m + ' Min.' : m < 2880 ? Math.floor(m / 60) + ' Std. ' + (m % 60) + ' Min.' : Math.floor(m / 1440) + ' Tagen'; })()], ['Programm belegt', size(pcLast.appMem)]] : []),
                 ['Fenster offen', API.wins.filter(w => !w.closing).length], ['Läuft seit', (() => { const m = Math.round(performance.now() / 60000); return m < 60 ? m + ' Min.' : Math.floor(m / 60) + ' Std. ' + (m % 60) + ' Min.'; })()]];
             if (full) main.innerHTML = `<div class="tm2-h"><h2>Leistung</h2></div><div class="tm2-perf"><div class="tm2-cards"></div><div class="tm2-big">
                     <div class="tm2-bh"><b class="tm2-bn"></b><span class="tm2-bv"></span></div><div class="tm2-graph"></div><small class="tm2-bd"></small>

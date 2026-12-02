@@ -92,6 +92,71 @@
         out.at = Date.now(); return out;
     }
 
+    // Kern der Sicherung: gewählte Bereiche als ZIP. Auch für die automatische Sicherung im Windows-Programm (autoBackup).
+    async function makeBackup(S, picked, withFiles, onProg) {
+        const docsOf = (id, f) => ((S && S[id] && S[id].docs) || []).filter(f || (() => true));
+        const entries = [], used = new Set(), uniq = p => { let n = p, k = 1; const dot = p.lastIndexOf('.'), slash = p.lastIndexOf('/'); while (used.has(n.toLowerCase())) n = dot > slash ? `${p.slice(0, dot)} (${++k})${p.slice(dot)}` : `${p} (${++k})`; used.add(n.toLowerCase()); return n; };
+        const add = (name, data) => entries.push([uniq(name), data]);
+        const manifest = { format: FORMAT, version: 1, createdAt: new Date().toISOString(), app: 'J.Mainz OS', user: { uid: U.uid, email: U.email, name: [U.firstName, U.lastName].filter(Boolean).join(' ') || U.name || '' }, areas: {} };
+        const folderPath = (() => { const fs = (U.userPrefs && U.userPrefs.docFolders) || [], by = Object.fromEntries(fs.map(f => [f.id, f])); return id => { const p = []; let f = by[id], i = 0; while (f && i++ < 20) { p.unshift(safe(f.name)); f = by[f.parent]; } return p.join('/'); }; })();
+        const chunksOf = async ref => { const s = await ref.collection('chunks').get(); return s.docs.map(d => d.data()).sort((a, b) => (a.i || 0) - (b.i || 0)).map(c => c.data || '').join(''); };
+        let fileList = []; picked.forEach(id => docsOf(id).forEach(d => { if (withFiles && ((d.col === 'documents' && d.data.chunks) || (d.col === 'invoices' && d.data.fileChunks) || d.col === 'events/files')) fileList.push(d); }));
+        const totalSteps = picked.length + fileList.length; let step = 0;
+        const tick = t => onProg(++step / Math.max(1, totalSteps), t);
+        for (const id of picked) {
+            const docs = docsOf(id), out = [];
+            for (const d of docs) {
+                const rec = { path: d.path, data: ser(d.data) };
+                if (d.col === 'payslips' && typeof d.data.fileData === 'string' && d.data.fileData.startsWith('data:')) { const m = /^data:([^;,]*)[^,]*,(.*)$/s.exec(d.data.fileData); if (m) { const ext = (d.data.fileName || '').split('.').pop() || 'pdf', p = `Lohnabrechnungen/${safe(`Lohnabrechnung_${d.data.month || d.id}.${/^[a-z0-9]{2,4}$/i.test(ext) ? ext : 'pdf'}`)}`; const name = uniq(p); entries.push([name, u8of(m[2])]); rec.data.fileData = { __file: name, __mime: m[1] || 'application/pdf' }; } }
+                if (withFiles && fileList.includes(d)) {
+                    tick(`Lade ${d.data.name || d.data.fileName || 'Datei'} …`);
+                    try {
+                        const ref = d.col === 'events/files' ? db.collection('events').doc(d.parent).collection('files').doc(d.id) : db.collection(d.col).doc(d.id);
+                        const b64 = await chunksOf(ref); if (b64) {
+                            const nm = safe(d.data.name || d.data.fileName || (d.col === 'invoices' ? `Rechnung_${d.data.vendor || ''}_${d.data.date || d.id}.${/pdf/.test(d.data.fileMime || '') ? 'pdf' : 'jpg'}` : d.id));
+                            const dir = d.col === 'invoices' ? 'Rechnungen' : d.col === 'events/files' ? `Termine/${safe((docsOf('kalender', e => e.col === 'events' && e.id === d.parent)[0] || { data: {} }).data.title || d.parent)}` : d.data.deletedAt ? 'Dateien/_Papierkorb' : d.data.status === 'version' ? 'Dateien/_Versionen' : d.data.status === 'template' ? 'Dateien/_Vorlagen' : ['Dateien', folderPath(d.data.folder)].filter(Boolean).join('/');
+                            const name = uniq(`${dir}/${nm}`); entries.push([name, u8of(b64)]); rec.file = name;
+                        }
+                    } catch (x) { rec.fileError = x.message || 'nicht lesbar'; }
+                }
+                out.push(rec);
+            }
+            if (id === 'messenger') await chatExport(docsOf, out, add);
+            add(`daten/${id}.json`, JSON.stringify(out, null, 1)); manifest.areas[id] = { count: out.length }; tick(`${A[id].name} gesichert`);
+        }
+        add('sicherung.json', JSON.stringify(manifest, null, 2));
+        add('LIESMICH.txt', [`Sicherung aus dem J.Mainz OS vom ${new Date().toLocaleString('de-DE')}`, `Konto: ${U.email}`, '', 'Inhalt:', '- Dateien/, Rechnungen/, Lohnabrechnungen/, Termine/: deine Dateien im Original', '- Messenger/: deine Chats als Text', '- daten/: alle Einträge als JSON (für die Wiederherstellung)', '',
+            'Wiederherstellen: J.Mainz OS → Speicher & Sicherung → Sicherung → Wiederherstellen.', 'Es werden nur fehlende Einträge zurückgeholt, vorhandene bleiben unverändert.', 'Der Passwort-Safe bleibt verschlüsselt und ist nur mit deinem Master-Passwort lesbar.'].join('\r\n'));
+        onProg(1, 'ZIP-Datei wird gepackt …');
+        return JMZIP.zip(entries);
+    }
+    function markBackup() {
+        U.userPrefs = U.userPrefs || {}; U.userPrefs.speicher = { ...(U.userPrefs.speicher || {}), lastBackup: Date.now() };
+        db.collection('users').doc(U.uid).update({ 'userPrefs.speicher.lastBackup': Date.now() }).catch(() => {});
+    }
+    // Automatisch (Windows-Programm): alles mit Dateien, ohne Fenster
+    async function autoBackup() {
+        const S = await scan(), picked = AREAS.map(a => a[0]).filter(id => S[id] && S[id].docs.length && !S[id].err);
+        const blob = await makeBackup(S, picked, true, () => {}); markBackup();
+        return { blob, name: `JMainz-Sicherung_${today()}.zip` };
+    }
+    // Messenger: alle Nachrichten der eigenen Chats als lesbarer Text (und JSON)
+    async function chatExport(docsOf, out, add) {
+        const names = {}; try { const dir = await db.collection('directory').get(); dir.docs.forEach(d => { names[d.id] = (d.data() || {}).name || ''; }); } catch (x) {}
+        for (const c of docsOf('messenger', d => d.col === 'chats')) {
+            let msgs = []; try { const s = await db.collection('chats').doc(c.id).collection('messages').orderBy('createdAt', 'asc').get(); msgs = s.docs.map(d => ({ id: d.id, ...d.data() })); } catch (x) { continue; }
+            const others = (c.data.members || []).filter(m => m !== U.uid), title = safe(c.data.title || others.map(m => names[m] || 'Unbekannt').join(', ') || 'Chat');
+            const lines = [`Chat: ${title}`, `Exportiert am ${new Date().toLocaleString('de-DE')}`, ''];
+            msgs.forEach((m, i) => { const t = tsMs(m.createdAt), who = m.from === U.uid ? 'Ich' : names[m.from] || 'Unbekannt';
+                let line = `[${t ? new Date(t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '?'}] ${who}: ${m.deleted ? '(gelöscht)' : m.text || ''}`;
+                if (typeof m.image === 'string' && m.image.startsWith('data:image/')) { const mm = /^data:image\/(\w+)[^,]*,(.*)$/s.exec(m.image); if (mm) { const p = `Messenger/${title}/Bild_${i + 1}.${mm[1] === 'jpeg' ? 'jpg' : mm[1]}`; add(p, u8of(mm[2])); line += ` [Bild: ${p.split('/').pop()}]`; } }
+                if (m.file && m.file.name) line += ` [Datei: ${m.file.name}]`;
+                lines.push(line); });
+            add(`Messenger/${title}.txt`, lines.join('\r\n'));
+            out.push({ path: `chats/${c.id}/messages`, export: true, data: ser(msgs.map(m => ({ ...m, image: m.image ? '(Bild im Ordner Messenger)' : undefined }))) });
+        }
+    }
+
     function ui(body, win) {
         let S = null, tab = 'uebersicht', busy = false, restoreZip = null, browser = null, lastResult = '';
         const P = U.userPrefs || {}, last = () => ((U.userPrefs || {}).speicher || {}).lastBackup || 0;
@@ -189,63 +254,13 @@
             const box = $('.sk-bk'), picked = [...box.querySelectorAll('[name="a"]:checked')].map(i => i.value), withFiles = box.querySelector('[name="files"]').checked;
             if (!picked.length) return toast(root, 'Bitte mindestens einen Bereich auswählen.', true);
             const btn = box.querySelector('[data-a="backup"]'); btn.disabled = true; busy = true;
-            const entries = [], used = new Set(), uniq = p => { let n = p, k = 1; const dot = p.lastIndexOf('.'), slash = p.lastIndexOf('/'); while (used.has(n.toLowerCase())) n = dot > slash ? `${p.slice(0, dot)} (${++k})${p.slice(dot)}` : `${p} (${++k})`; used.add(n.toLowerCase()); return n; };
-            const add = (name, data) => entries.push([uniq(name), data]);
-            const manifest = { format: FORMAT, version: 1, createdAt: new Date().toISOString(), app: 'J.Mainz OS', user: { uid: U.uid, email: U.email, name: [U.firstName, U.lastName].filter(Boolean).join(' ') || U.name || '' }, areas: {} };
-            const folderPath = (() => { const fs = (U.userPrefs && U.userPrefs.docFolders) || [], by = Object.fromEntries(fs.map(f => [f.id, f])); return id => { const p = []; let f = by[id], i = 0; while (f && i++ < 20) { p.unshift(safe(f.name)); f = by[f.parent]; } return p.join('/'); }; })();
-            const chunksOf = async ref => { const s = await ref.collection('chunks').get(); return s.docs.map(d => d.data()).sort((a, b) => (a.i || 0) - (b.i || 0)).map(c => c.data || '').join(''); };
             try {
-                let fileList = []; picked.forEach(id => docsOf(id).forEach(d => { if (withFiles && ((d.col === 'documents' && d.data.chunks) || (d.col === 'invoices' && d.data.fileChunks) || d.col === 'events/files')) fileList.push(d); }));
-                const totalSteps = picked.length + fileList.length; let step = 0;
-                const tick = t => prog('.sk-bk', ++step / Math.max(1, totalSteps), t);
-                for (const id of picked) {
-                    const docs = docsOf(id), out = [];
-                    for (const d of docs) {
-                        const rec = { path: d.path, data: ser(d.data) };
-                        if (d.col === 'payslips' && typeof d.data.fileData === 'string' && d.data.fileData.startsWith('data:')) { const m = /^data:([^;,]*)[^,]*,(.*)$/s.exec(d.data.fileData); if (m) { const ext = (d.data.fileName || '').split('.').pop() || 'pdf', p = `Lohnabrechnungen/${safe(`Lohnabrechnung_${d.data.month || d.id}.${/^[a-z0-9]{2,4}$/i.test(ext) ? ext : 'pdf'}`)}`; const name = uniq(p); entries.push([name, u8of(m[2])]); rec.data.fileData = { __file: name, __mime: m[1] || 'application/pdf' }; } }
-                        if (withFiles && fileList.includes(d)) {
-                            tick(`Lade ${d.data.name || d.data.fileName || 'Datei'} …`);
-                            try {
-                                const ref = d.col === 'events/files' ? db.collection('events').doc(d.parent).collection('files').doc(d.id) : db.collection(d.col).doc(d.id);
-                                const b64 = await chunksOf(ref); if (b64) {
-                                    const nm = safe(d.data.name || d.data.fileName || (d.col === 'invoices' ? `Rechnung_${d.data.vendor || ''}_${d.data.date || d.id}.${/pdf/.test(d.data.fileMime || '') ? 'pdf' : 'jpg'}` : d.id));
-                                    const dir = d.col === 'invoices' ? 'Rechnungen' : d.col === 'events/files' ? `Termine/${safe((docsOf('kalender', e => e.col === 'events' && e.id === d.parent)[0] || { data: {} }).data.title || d.parent)}` : d.data.deletedAt ? 'Dateien/_Papierkorb' : d.data.status === 'version' ? 'Dateien/_Versionen' : d.data.status === 'template' ? 'Dateien/_Vorlagen' : ['Dateien', folderPath(d.data.folder)].filter(Boolean).join('/');
-                                    const name = uniq(`${dir}/${nm}`); entries.push([name, u8of(b64)]); rec.file = name;
-                                }
-                            } catch (x) { rec.fileError = x.message || 'nicht lesbar'; }
-                        }
-                        out.push(rec);
-                    }
-                    if (id === 'messenger') await chatExport(out, add);
-                    add(`daten/${id}.json`, JSON.stringify(out, null, 1)); manifest.areas[id] = { count: out.length }; tick(`${A[id].name} gesichert`);
-                }
-                add('sicherung.json', JSON.stringify(manifest, null, 2));
-                add('LIESMICH.txt', [`Sicherung aus dem J.Mainz OS vom ${new Date().toLocaleString('de-DE')}`, `Konto: ${U.email}`, '', 'Inhalt:', '- Dateien/, Rechnungen/, Lohnabrechnungen/, Termine/: deine Dateien im Original', '- Messenger/: deine Chats als Text', '- daten/: alle Einträge als JSON (für die Wiederherstellung)', '',
-                    'Wiederherstellen: J.Mainz OS → Speicher & Sicherung → Sicherung → Wiederherstellen.', 'Es werden nur fehlende Einträge zurückgeholt, vorhandene bleiben unverändert.', 'Der Passwort-Safe bleibt verschlüsselt und ist nur mit deinem Master-Passwort lesbar.'].join('\r\n'));
-                prog('.sk-bk', 1, 'ZIP-Datei wird gepackt …');
-                const blob = await JMZIP.zip(entries), u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = `JMainz-Sicherung_${today()}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000);
+                const blob = await makeBackup(S, picked, withFiles, (p, t) => prog('.sk-bk', p, t)), u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = `JMainz-Sicherung_${today()}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000);
                 prog('.sk-bk', 1, `Fertig: ${fmt(blob.size)} heruntergeladen.`);
-                U.userPrefs = U.userPrefs || {}; U.userPrefs.speicher = { ...(U.userPrefs.speicher || {}), lastBackup: Date.now() };
-                db.collection('users').doc(U.uid).update({ 'userPrefs.speicher.lastBackup': Date.now() }).catch(() => {}); sub();
+                markBackup(); sub();
                 if (window.JMOS_SOUND) JMOS_SOUND.play('done');
             } catch (x) { prog('.sk-bk', 0, 'Abgebrochen: ' + (x.message || x)); toast(root, 'Sicherung fehlgeschlagen: ' + (x.message || x), true); }
             btn.disabled = false; busy = false;
-        }
-        // Messenger: alle Nachrichten der eigenen Chats als lesbarer Text (und JSON)
-        async function chatExport(out, add) {
-            const names = {}; try { const dir = await db.collection('directory').get(); dir.docs.forEach(d => { names[d.id] = (d.data() || {}).name || ''; }); } catch (x) {}
-            for (const c of docsOf('messenger', d => d.col === 'chats')) {
-                let msgs = []; try { const s = await db.collection('chats').doc(c.id).collection('messages').orderBy('createdAt', 'asc').get(); msgs = s.docs.map(d => ({ id: d.id, ...d.data() })); } catch (x) { continue; }
-                const others = (c.data.members || []).filter(m => m !== U.uid), title = safe(c.data.title || others.map(m => names[m] || 'Unbekannt').join(', ') || 'Chat');
-                const lines = [`Chat: ${title}`, `Exportiert am ${new Date().toLocaleString('de-DE')}`, ''];
-                msgs.forEach((m, i) => { const t = tsMs(m.createdAt), who = m.from === U.uid ? 'Ich' : names[m.from] || 'Unbekannt';
-                    let line = `[${t ? new Date(t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '?'}] ${who}: ${m.deleted ? '(gelöscht)' : m.text || ''}`;
-                    if (typeof m.image === 'string' && m.image.startsWith('data:image/')) { const mm = /^data:image\/(\w+)[^,]*,(.*)$/s.exec(m.image); if (mm) { const p = `Messenger/${title}/Bild_${i + 1}.${mm[1] === 'jpeg' ? 'jpg' : mm[1]}`; add(p, u8of(mm[2])); line += ` [Bild: ${p.split('/').pop()}]`; } }
-                    if (m.file && m.file.name) line += ` [Datei: ${m.file.name}]`;
-                    lines.push(line); });
-                add(`Messenger/${title}.txt`, lines.join('\r\n'));
-                out.push({ path: `chats/${c.id}/messages`, export: true, data: ser(msgs.map(m => ({ ...m, image: m.image ? '(Bild im Ordner Messenger)' : undefined }))) });
-            }
         }
 
         // ---------- Wiederherstellen ----------
@@ -343,5 +358,5 @@
         if ((win.params || {}).tab) tab = win.params.tab;
         rescan();
     }
-    JMOS_LAZY.register('speicher', { ui, init(api, user) { API = api; U = user; } });
+    JMOS_LAZY.register('speicher', { ui, autoBackup, init(api, user) { API = api; U = user; } });
 })();

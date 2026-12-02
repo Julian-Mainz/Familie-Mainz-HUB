@@ -2,12 +2,14 @@
 // Updates des OS und Dashboards kommen also automatisch, das Programm selbst ändert sich selten.
 // Extras gegenüber dem Browser: eigenes Fenster mit Symbol, Symbol neben der Uhr, mit Windows starten,
 // im Hintergrund weiterlaufen (für Erinnerungen), Vollbild, fremde Links im Standardbrowser.
+// Dazu Funktionen am PC selbst (Widgets auf dem Windows-Desktop, Zeiterfassung beim Sperren, Scanner-Ordner …): siehe pc.js.
 // Das Programm selbst aktualisiert sich automatisch (wie Windows Update): sucht beim Start und alle 4 Stunden,
 // lädt im Hintergrund und installiert beim nächsten Neustart. Quelle: neueste Veröffentlichung auf GitHub (latest.yml).
 'use strict';
 const { app, BrowserWindow, Menu, Tray, shell, nativeImage, session, dialog, ipcMain, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const pc = require('./pc');
 
 const SITE = 'https://julian-mainz.de';
 const START = { os: SITE + '/OS/', dashboard: SITE + '/menu.html' };
@@ -47,9 +49,10 @@ function createWindow() {
 
     // Navigation: eigene Seiten bleiben im Fenster, fremde gehen in den Browser
     win.webContents.on('will-navigate', (e, u) => { if (!inside(u) && !u.startsWith('file:')) { e.preventDefault(); external(u); } });
-    win.webContents.setWindowOpenHandler(({ url }) => {
+    win.webContents.setWindowOpenHandler(({ url, frameName }) => {
         if (!url || url === 'about:blank' || inside(url)) {   // Druckansichten, Spotify-Fenster, Anmeldungen
-            return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, backgroundColor: '#ffffff', icon: asset('icon.png'), webPreferences: prefs() } };
+            // Aus dem OS herausgelöste Fenster (jmos_…) dunkel wie das OS, Druckansichten weiß
+            return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, backgroundColor: /^jmos_/.test(frameName || '') ? '#060a14' : '#ffffff', icon: asset('icon.png'), webPreferences: prefs() } };
         }
         external(url); return { action: 'deny' };
     });
@@ -67,7 +70,7 @@ function createWindow() {
     win.on('enter-full-screen', () => { cfg.fullscreen = true; save(); buildTray(); });
     win.on('leave-full-screen', () => { cfg.fullscreen = false; save(); buildTray(); });
     win.on('close', e => { if (!quitting && cfg.tray && tray && !SMOKE) { e.preventDefault(); win.hide(); } });
-    win.on('closed', () => { win = null; });
+    win.on('closed', () => { win = null; if (!quitting && (!cfg.tray || !tray)) app.quit(); });   // Widgets allein halten das Programm nicht offen
 
     win.loadURL(START[cfg.start] || START.os);
     if (SMOKE) smokeTest();
@@ -123,7 +126,7 @@ function permissions() {
         cb(false);
     });
     // Downloads: wie im Browser mit „Speichern unter“, Ordner Downloads vorgeschlagen
-    ses.on('will-download', (e, item) => { item.setSaveDialogOptions({ defaultPath: path.join(app.getPath('downloads'), item.getFilename()) }); });
+    ses.on('will-download', (e, item) => { if (pc.onDownload(item)) return; item.setSaveDialogOptions({ defaultPath: path.join(app.getPath('downloads'), item.getFilename()) }); });
 }
 
 // ---------- Updates für das Programm ----------
@@ -185,9 +188,10 @@ ipcMain.on('jm:update-install', () => installUpdate());
 
 app.on('second-instance', show);
 app.on('before-quit', () => { quitting = true; });
+app.on('will-quit', () => pc.stop());
 app.on('window-all-closed', () => { if (!cfg.tray || !tray) app.quit(); });
 app.whenReady().then(() => {
     // Beim ersten Start einmal „Mit Windows starten“ anbieten? Nein – bewusst aus, man schaltet es im Symbol neben der Uhr ein.
     permissions(); buildMenu(); createWindow(); buildTray();
-    if (!SMOKE) initUpdater();
+    if (!SMOKE) { initUpdater(); pc.init({ cfg, save, getWin: () => win, show, prefs, asset, SITE }); }
 });
