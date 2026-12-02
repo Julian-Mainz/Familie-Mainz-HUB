@@ -209,7 +209,7 @@
     function petBounds() { const d = $('desk').getBoundingClientRect(); return { w: d.width - 80, h: d.height - 90 }; }
     function petGo(x, y, slow) {
         const b = petBounds(); x = Math.max(8, Math.min(b.w, x)); y = Math.max(8, Math.min(b.h, y));
-        pet.classList.toggle('flip', x < petPos.x); petPos = { x, y };
+        pet.classList.toggle('flip', x < petPos.x); if (pet.a3d) pet.a3d.flip(x < petPos.x); petPos = { x, y };
         const dist = Math.hypot(x - parseFloat(pet.style.left || 0), y - parseFloat(pet.style.top || 0));
         pet.style.transitionDuration = slow === 0 ? '0s' : Math.max(2, Math.min(12, dist / 60)) + 's';
         pet.style.left = x + 'px'; pet.style.top = y + 'px';
@@ -226,6 +226,7 @@
         $('desk').appendChild(pet);
         const b = petBounds(); petPos = { x: b.w * .55, y: b.h * .6 }; petGo(petPos.x, petPos.y, 0);
         if (window.JMOS_ASTRO_DRESS) JMOS_ASTRO_DRESS(pet);
+        pet3d();
         setTimeout(() => say(petLine(), 4500), 2200);
         petT = setTimeout(petWander, 6000);
         let sx, sy, ox, oy, moved = false;
@@ -233,11 +234,11 @@
             if (ev.button > 0) return; ev.stopPropagation(); ev.preventDefault(); pet.setPointerCapture(ev.pointerId);
             sx = ev.clientX; sy = ev.clientY; ox = parseFloat(pet.style.left); oy = parseFloat(pet.style.top); moved = false;
             const r = pet.getBoundingClientRect(); ox = r.left; oy = r.top;
-            const mv = m => { if (!moved && Math.hypot(m.clientX - sx, m.clientY - sy) < 4) return; if (!moved) { moved = true; pet.classList.add('drag'); clearTimeout(petT); } petGo(ox + m.clientX - sx, oy + m.clientY - sy, 0); };
+            const mv = m => { if (!moved && Math.hypot(m.clientX - sx, m.clientY - sy) < 4) return; if (!moved) { moved = true; pet.classList.add('drag'); if (pet.a3d) pet.a3d.drag(true); clearTimeout(petT); } petGo(ox + m.clientX - sx, oy + m.clientY - sy, 0); };
             const up = () => {
                 pet.removeEventListener('pointermove', mv); pet.removeEventListener('pointerup', up); pet.removeEventListener('pointercancel', up);
-                if (moved) { pet.classList.remove('drag'); say(['Huiii!', 'Danke für die Mitfahrgelegenheit!', 'Schwerelos ist schöner …'][Math.random() * 3 | 0], 2500); petT = setTimeout(petWander, 12000); }
-                else { pet.classList.remove('spin'); void pet.offsetWidth; pet.classList.add('spin'); say(petLine()); }
+                if (moved) { pet.classList.remove('drag'); if (pet.a3d) pet.a3d.drag(false); say(['Huiii!', 'Danke für die Mitfahrgelegenheit!', 'Schwerelos ist schöner …'][Math.random() * 3 | 0], 2500); petT = setTimeout(petWander, 12000); }
+                else { pet.classList.remove('spin'); void pet.offsetWidth; pet.classList.add('spin'); if (pet.a3d) pet.a3d.spin(); say(petLine()); }
             };
             pet.addEventListener('pointermove', mv); pet.addEventListener('pointerup', up); pet.addEventListener('pointercancel', up);
         });
@@ -245,9 +246,26 @@
         pet.addEventListener('contextmenu', ev => { ev.preventDefault(); ev.stopPropagation(); API.ctx(ev.clientX, ev.clientY, [['fa-comment', 'Etwas sagen', () => say(petLine())], ['fa-house', 'Komm her', () => { const b2 = petBounds(); petGo(b2.w / 2, b2.h / 2); }], ...(window.JMOS_ASTRO_CTX ? JMOS_ASTRO_CTX(ev) : []), null, ['fa-eye-slash', 'Astro ausblenden', () => { S.pet = false; API.save(); petOff(); }]]); });
         new ResizeObserver(() => { if (pet) petGo(petPos.x, petPos.y, 0); }).observe($('desk'));
     }
-    function petOff() { clearTimeout(petT); if (pet) { pet.remove(); pet = null; } }
+    function petOff() { clearTimeout(petT); if (pet) { if (pet.a3d) pet.a3d.destroy(); pet.remove(); pet = null; } }
+    // Astro in 3D (OS/astro3d.js + three.js, erst bei Bedarf geladen). Fällt auf den flachen Astro zurück:
+    // im Leistungsmodus, ohne WebGL, wenn ausgeschaltet oder wenn die Grafikkarte die 3D-Fläche verliert.
+    const want3d = () => S.astro3d !== false && !document.documentElement.classList.contains('perf');
+    let a3dLoad = null;
+    const loadA3d = () => window.JMOS_A3D ? Promise.resolve() : (a3dLoad = a3dLoad || new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = (window.assetUrl || (x => x))('/OS/astro3d.js'); sc.onload = res; sc.onerror = () => { a3dLoad = null; rej(new Error('fehlt')); }; document.head.appendChild(sc); }));
+    async function pet3d() {
+        const p = pet; if (!p || p.a3d || !want3d()) return;
+        try {
+            await loadA3d(); if (!JMOS_A3D.supported() || pet !== p) return;
+            const inst = await JMOS_A3D.create(p.querySelector('.pt-body'), { zoom: 1.12, onLost: () => to2d(p) });
+            if (pet !== p || !want3d()) { inst.destroy(); return; }
+            p.a3d = inst; p.classList.add('a3d'); inst.flip(p.classList.contains('flip'));
+            if (window.JMOS_ASTRO_DRESS) JMOS_ASTRO_DRESS(p);
+        } catch (e) { console.warn('Astro 3D:', e); }
+    }
+    function to2d(p) { if (!p || !p.a3d) return; p.a3d.destroy(); p.a3d = null; p.classList.remove('a3d'); }
+    new MutationObserver(() => { if (!pet) return; if (want3d()) pet3d(); else to2d(pet); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     // für OS/season.js: Astro sprechen lassen, bewegen, anhalten
-    window.JMOS_ASTRO = { say: (t, ms) => { if (pet) say(t, ms); }, go: (x, y, slow) => { if (pet) petGo(x, y, slow); }, el: () => pet, bounds: () => petBounds(), pos: () => petPos, hold: v => { petHold = !!v; if (!v) petWander(); }, line: () => petLine(), svg: PET_SVG };
+    window.JMOS_ASTRO = { say: (t, ms) => { if (pet) say(t, ms); }, go: (x, y, slow) => { if (pet) petGo(x, y, slow); }, el: () => pet, bounds: () => petBounds(), pos: () => petPos, hold: v => { petHold = !!v; if (!v) petWander(); }, line: () => petLine(), svg: PET_SVG, want3d, load3d: loadA3d };
 
     // ================= Als App installieren =================
     let installEv = null;
@@ -278,6 +296,7 @@
             ${tg('tod', 'Tageszeit', 'Der Himmel färbt sich morgens, tagsüber und abends leicht anders.')}
             ${tg('wx', 'Wetter', 'Regen, Schnee, Gewitter oder Nebel wie draußen bei dir (Ort aus dem Wetter-Widget).')}
             <label class="set-row"><div><b>Astro, der kleine Astronaut</b><small>Schwebt über den Desktop. Anklicken, ziehen oder per Rechtsklick ausblenden.</small></div><input type="checkbox" class="tgl" data-pet ${S.pet !== false ? 'checked' : ''}></label>
+            <label class="set-row"><div><b>Astro in 3D</b><small>Echte 3D-Figur mit Licht und Schatten, schaut zur Maus und macht beim Anklicken einen Salto. Braucht etwas Grafikleistung; im Leistungsmodus ist er automatisch flach.</small></div><input type="checkbox" class="tgl" data-pet3d ${S.astro3d !== false ? 'checked' : ''}></label>
             <div class="set-row"><div><b>Bildschirmschoner</b><small>Flug durch die Sterne mit Uhr, nach so vielen Minuten ohne Maus und Tastatur.</small></div><div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn lv-prev">Vorschau</button><select class="sh-sel lv-saver">${[[0, 'Nie'], [3, '3 Min.'], [5, '5 Min.'], [10, '10 Min.'], [15, '15 Min.'], [30, '30 Min.']].map(([v, n]) => `<option value="${v}" ${saverMin() === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
             <div class="set-row"><div><b>Leistungsmodus</b><small>Ohne Glas-Unschärfe und mit ruhigerem Sternenhimmel, damit alles flüssig läuft. „Automatisch“ schaltet ihn in Firefox ein. Gilt nur für dieses Gerät.</small></div><select class="sh-sel lv-perf">${[['auto', 'Automatisch'], ['on', 'An'], ['off', 'Aus']].map(([v, n]) => `<option value="${v}" ${pv === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
             <div class="set-row lv-inst"><div><b>Als App installieren</b><small></small></div><button type="button" class="btn">Installieren</button></div>
@@ -287,6 +306,7 @@
             const t = ev.target;
             if (t.dataset.lv) { L()[t.dataset.lv] = t.checked; API.save(); if (t.dataset.lv === 'tod') tod(); else if (t.dataset.lv === 'wx') { if (t.checked) weather(); else setWx(''); } else runFx(); }
             else if ('pet' in t.dataset) { S.pet = t.checked; API.save(); t.checked ? petOn() : petOff(); }
+            else if ('pet3d' in t.dataset) { S.astro3d = t.checked; API.save(); if (pet) { t.checked ? pet3d() : to2d(pet); } if (window.JMOS_ASTRO_PREVIEW) JMOS_ASTRO_PREVIEW(); }
             else if (t.classList.contains('lv-saver')) { S[SAVER_KEY] = +t.value; API.save(); }
             else if (t.classList.contains('lv-perf') && window.JMOS_PERF) JMOS_PERF.set(t.value);
         });

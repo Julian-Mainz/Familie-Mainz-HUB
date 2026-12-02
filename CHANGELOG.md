@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 02.12.2026 (8)
+
+### Astro in 3D
+- Astro ist jetzt eine echte 3D-Figur mit Licht, Schatten und Glanz auf Helm und Visier (nach deinem Entwurf: Helm mit Antenne, Ohrmuscheln mit Leuchten, Visier mit lachenden Augen, Planet auf der Brust, Rucksack, Umlaufbahn).
+- Er schaut zur Maus, dreht sich in Flugrichtung, winkt, blinzelt, kippt beim Ziehen und macht beim Anklicken einen Salto. In den Einstellungen (Astro) lässt er sich oben mit der Maus drehen.
+- Alle Outfits gibt es auch in 3D: Weihnachtsmütze, Partyhut, Hasenohren, Hexenhut, Krone, Cap, Sonnenbrille, Kopfhörer.
+- Neuer Schalter „Astro in 3D“ (Einstellungen → Astro). Im Leistungsmodus, ohne 3D-Unterstützung der Grafikkarte oder wenn ausgeschaltet, erscheint automatisch der flache Astro.
+- Technik: three.js r187 (MIT-Lizenz) als verkleinerter Auszug (js/vendor/three-astro.min.js, gepackt ca. 140 KB). Wird nur im OS und nur bei eingeschaltetem 3D-Astro geladen, Dashboard und Handy laden nichts davon. Rund 30 Bilder pro Sekunde, Pause im Hintergrund-Tab.
+- Geänderte Dateien: OS/astro3d.js (neu), js/vendor/three-astro.min.js (neu), OS/live.js, OS/season.js, OS/setwin.js, OS/os.css, assets/icons.css, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 02.12.2026 (7)
 
 ### Neuer Astro

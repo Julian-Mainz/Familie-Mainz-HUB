@@ -163,6 +163,7 @@
     const outfit = () => { const o = S.astroOutfit || 'auto'; return o === 'auto' ? (SEASON_HAT[cur] || 'none') : (OUTFITS[o] ? o : 'none'); };
     function dress(pet) {
         pet = pet || (A() && A().el()); if (!pet) return;
+        if (pet.a3d) pet.a3d.outfit(outfit());                                  // Astro in 3D: Outfit als 3D-Teil (OS/astro3d.js)
         const svg = pet.querySelector('svg'); if (!svg) return; const old = svg.querySelector('.pt-acc'); if (old) old.remove();
         const o = OUTFITS[outfit()]; pet.classList.toggle('hat', !!(o && o[2]));
         if (o && o[1]) { const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'pt-acc'); g.innerHTML = o[1]; svg.appendChild(g); }
@@ -176,7 +177,7 @@
         el.style.left = Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, x - el.offsetWidth / 2)) + 'px'; el.style.top = Math.max(8, Math.min(innerHeight - el.offsetHeight - 8, y - el.offsetHeight - 12)) + 'px';
         const close = ev => { if (!el.contains(ev.target)) { el.remove(); document.removeEventListener('pointerdown', close, true); } };
         setTimeout(() => document.addEventListener('pointerdown', close, true));
-        el.addEventListener('click', ev => { const b = ev.target.closest('[data-o]'); if (!b) return; S.astroOutfit = b.dataset.o; API.save(); dress(); el.remove(); document.removeEventListener('pointerdown', close, true); if (A()) A().say(['Steht mir, oder? 😎', 'Neuer Look!', 'Passt perfekt.'][Math.random() * 3 | 0], 2500); });
+        el.addEventListener('click', ev => { const b = ev.target.closest('[data-o]'); if (!b) return; S.astroOutfit = b.dataset.o; API.save(); dress(); if (window.JMOS_ASTRO_PREVIEW) JMOS_ASTRO_PREVIEW(); el.remove(); document.removeEventListener('pointerdown', close, true); if (A()) A().say(['Steht mir, oder? 😎', 'Neuer Look!', 'Passt perfekt.'][Math.random() * 3 | 0], 2500); });
     }
 
     // ================= Astro sagt Erinnerungen und Nachrichten an =================

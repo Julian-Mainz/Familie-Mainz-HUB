@@ -10,7 +10,7 @@
         { id: 'system', name: 'System', icon: 'fa-display', c: '#38bdf8', groups: [['Benachrichtigungen', ['Chat-Blasen']], ['Ton', ['Systemklänge', 'Lautstärke der Klänge']], ['Bildschirm', ['Bildschirmschoner', 'Leistungsmodus']], ['Fenster', ['Links als neues Fenster öffnen']], ['Desktop', ['Symbole neu anordnen', 'Ausgeblendete Desktop-Symbole', 'Alle Fenster schließen']]] },
         { id: 'pers', name: 'Personalisierung', icon: 'fa-paintbrush', c: '#f472b6', hero: 'pers', groups: [['Hintergrund', ['walls', 'Eigenes Hintergrundbild']], ['Farben', ['Akzentfarbe']], ['Lebendiger Hintergrund', ['Sternschnuppen', 'Tageszeit', 'Wetter']], ['Jahreszeiten', ['Jahreszeiten-Themen']], ['Desktop-Symbole', ['Symbolgröße']]] },
         { id: 'task', name: 'Taskleiste & Start', icon: 'fa-border-all', c: '#818cf8', groups: [['Taskleiste', ['Taskleiste', 'Musik in der Taskleiste']], ['Start', ['Nach der Anmeldung']], ['Widgets', ['Widgets']]] },
-        { id: 'astro', name: 'Astro', icon: 'fa-user-astronaut', c: '#a78bfa', hero: 'astro', groups: [['Astro', ['Astro, der kleine Astronaut', 'Outfit für Astro', 'Astro sagt Bescheid']], ['Spielen', ['Minispiel „Sterne sammeln“']]] },
+        { id: 'astro', name: 'Astro', icon: 'fa-user-astronaut', c: '#a78bfa', hero: 'astro', groups: [['Astro', ['Astro, der kleine Astronaut', 'Astro in 3D', 'Outfit für Astro', 'Astro sagt Bescheid']], ['Spielen', ['Minispiel „Sterne sammeln“']]] },
         { id: 'konto', name: 'Konto', icon: 'fa-user', c: '#34d399', hero: 'konto', groups: [['Anmeldeoptionen', ['PIN zum Entsperren', 'Automatisch sperren', 'Jetzt sperren']], ['Konto', ['Profil bearbeiten', 'Abmelden']]] },
         { id: 'privacy', name: 'Datenschutz & Sicherheit', icon: 'fa-shield-halved', c: '#fbbf24', groups: [['Zwischenablage', ['Zwischenablage-Verlauf', 'Zwischenablage leeren']], ['Verlauf', ['Zuletzt geöffnet leeren']], ['Erinnerungen', ['Geplante Erinnerungen']]] },
         { id: 'pc', name: 'Windows-PC', icon: 'fa-computer', c: '#a78bfa', hero: 'pc', groups: [] },
@@ -20,7 +20,7 @@
     const HIDE = ['Tastenkürzel'];          // alte Textzeile, ersetzt durch „Tastenkürzel anzeigen“
     const ICONS = {
         'walls': ['fa-image', '#f472b6'], 'Eigenes Hintergrundbild': ['fa-image', '#f472b6'], 'Akzentfarbe': ['fa-palette', '#a78bfa'], 'Symbolgröße': ['fa-table-cells-large', '#60a5fa'], 'Taskleiste': ['fa-border-all', '#818cf8'],
-        'Sternschnuppen': ['fa-wand-magic-sparkles', '#fde68a'], 'Tageszeit': ['fa-sun', '#fbbf24'], 'Wetter': ['fa-cloud-sun', '#38bdf8'], 'Astro, der kleine Astronaut': ['fa-user-astronaut', '#a78bfa'],
+        'Sternschnuppen': ['fa-wand-magic-sparkles', '#fde68a'], 'Tageszeit': ['fa-sun', '#fbbf24'], 'Wetter': ['fa-cloud-sun', '#38bdf8'], 'Astro, der kleine Astronaut': ['fa-user-astronaut', '#a78bfa'], 'Astro in 3D': ['fa-cube', '#a78bfa'],
         'Bildschirmschoner': ['fa-moon', '#818cf8'], 'Systemklänge': ['fa-volume-high', '#f472b6'], 'Lautstärke der Klänge': ['fa-sliders', '#f472b6'], 'Leistungsmodus': ['fa-gauge-high', '#4ade80'], 'Als App installieren': ['fa-download', '#34d399'], 'Jahreszeiten-Themen': ['fa-snowflake', '#7dd3fc'], 'Outfit für Astro': ['fa-shirt', '#f472b6'],
         'Astro sagt Bescheid': ['fa-comment', '#a78bfa'], 'Minispiel „Sterne sammeln“': ['fa-star', '#facc15'], 'Nach der Anmeldung': ['fa-desktop', '#38bdf8'], 'Widgets': ['fa-table-cells-large', '#34d399'],
         'Chat-Blasen': ['fa-comments', '#f472b6'], 'Musik in der Taskleiste': ['fa-music', '#4ade80'], 'Automatisch sperren': ['fa-clock', '#94a3b8'], 'PIN zum Entsperren': ['fa-lock', '#fbbf24'],
@@ -156,6 +156,24 @@
     ['click', 'change'].forEach(t => document.addEventListener(t, ev => { const el = ev.target.closest('.ws-pc [data-pc]'); if (!el) return; if (t === 'click' && (el.tagName === 'SELECT' || el.type === 'checkbox')) return; pcAct(el, ev); }));
     if (PCD()) { PCD().onConfig(c => { PCC = c; paintPc(); }); PCD().onBackup(() => setTimeout(paintPc, 300)); }
 
+    // Astro-Vorschau oben auf der Seite „Astro“: in 3D zum Drehen mit der Maus, sonst flach
+    let prev3d = null;
+    async function astroPreview() {
+        const a = document.querySelector('#ws-astro-a'); if (!a || !window.JMOS_ASTRO) return;
+        if (prev3d) { prev3d.destroy(); prev3d = null; }
+        a.classList.remove('a3d'); a.innerHTML = JMOS_ASTRO.svg;
+        const fake = { querySelector: s => a.querySelector(s), classList: a.classList, a3d: null };
+        if (window.JMOS_ASTRO_DRESS) JMOS_ASTRO_DRESS(fake);
+        if (!JMOS_ASTRO.want3d || !JMOS_ASTRO.want3d()) return;
+        try {
+            await JMOS_ASTRO.load3d(); if (!JMOS_A3D.supported() || !a.isConnected) return;
+            const inst = await JMOS_A3D.create(a, { interactive: true, zoom: 1.05 }); if (!a.isConnected) return inst.destroy();
+            prev3d = inst; fake.a3d = inst; a.classList.add('a3d'); a.title = 'Mit der Maus drehen'; if (window.JMOS_ASTRO_DRESS) JMOS_ASTRO_DRESS(fake);
+            const mo = new MutationObserver(() => { if (!a.isConnected && prev3d === inst) { inst.destroy(); prev3d = null; mo.disconnect(); } }); mo.observe(document.body, { childList: true, subtree: true });
+        } catch (e) { /* bleibt flach */ }
+    }
+    window.JMOS_ASTRO_PREVIEW = astroPreview;
+
     const titleOf = r => r.classList.contains('walls') ? 'walls' : ((r.querySelector('b') || {}).textContent || '').trim();
 
     function hero(kind) {
@@ -220,7 +238,7 @@
             top.innerHTML = p.id === 'home' ? home() : hero(p.hero || '');
             set.insertBefore(top, store);
             (p.groups || []).forEach(([t, list]) => { const rs = list.map(x => rows[x]).filter(Boolean); if (rs.length) set.insertBefore(groupEl(t, rs), store); });
-            if (p.id === 'astro') { const a = ws.querySelector('#ws-astro-a'); if (a && window.JMOS_ASTRO) { a.innerHTML = JMOS_ASTRO.svg; if (window.JMOS_ASTRO_DRESS) JMOS_ASTRO_DRESS({ querySelector: s => a.querySelector(s), classList: a.classList }); } }
+            if (p.id === 'astro') astroPreview();
             if (p.id === 'pc') paintPc();
             if (p.id === 'info') fetch('/CHANGELOG.md', { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/^## (.+)$/m), v = ws.querySelector('.ws-ver'); if (v) v.textContent = m ? 'Letztes Update: ' + m[1] : ''; }).catch(() => {});
             paintPreview(set); set.scrollTop = 0;
