@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 02.12.2026 (3)
+
+### Windows-Programm aktualisiert sich selbst
+- Wie Windows Update: Das Programm sucht kurz nach dem Start und danach alle 4 Stunden nach einer neuen Version, lädt sie still im Hintergrund und installiert sie beim nächsten Neustart oder Beenden. Die Setup-Datei muss nicht mehr neu heruntergeladen werden.
+- Neu im OS unter Einstellungen → Update: Stand („Du bist auf dem neuesten Stand“, „Update wird heruntergeladen“ mit Fortschritt, „Neustart erforderlich“), Knöpfe „Nach Updates suchen“ und „Jetzt neu starten“, installierte Version und Website-Stand. Ist ein Update geladen, kommt eine Windows-Mitteilung und ein Eintrag in den OS-Mitteilungen; im Symbol neben der Uhr gibt es „Nach Updates suchen“ bzw. „Update installieren und neu starten“.
+- Im Browser zeigt die Seite einfach „auf dem neuesten Stand“, weil OS und Dashboard dort immer direkt von der Website kommen.
+- Einmalig nötig: Version 1.1.0 noch selbst herunterladen und drüber installieren. Ab dann kommen alle Programm-Updates automatisch.
+- Technisch: electron-updater, Quelle ist die neueste Veröffentlichung auf GitHub (latest.yml wird jetzt mit hochgeladen), der automatische Test beim Bauen prüft, dass der Update-Baustein im Programm steckt.
+- Geänderte Dateien: desktop/main.js, desktop/preload.js, desktop/package.json (Version 1.1.0), .github/workflows/desktop.yml, OS/setwin.js, OS/os.css, OS/live.js, js/settings.js, assets/icons.css, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 02.12.2026 (2)
 
 ### Neues Logo: Ringplanet

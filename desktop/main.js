@@ -2,8 +2,10 @@
 // Updates des OS und Dashboards kommen also automatisch, das Programm selbst ändert sich selten.
 // Extras gegenüber dem Browser: eigenes Fenster mit Symbol, Symbol neben der Uhr, mit Windows starten,
 // im Hintergrund weiterlaufen (für Erinnerungen), Vollbild, fremde Links im Standardbrowser.
+// Das Programm selbst aktualisiert sich automatisch (wie Windows Update): sucht beim Start und alle 4 Stunden,
+// lädt im Hintergrund und installiert beim nächsten Neustart. Quelle: neueste Veröffentlichung auf GitHub (latest.yml).
 'use strict';
-const { app, BrowserWindow, Menu, Tray, shell, nativeImage, session, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, Tray, shell, nativeImage, session, dialog, ipcMain, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -101,6 +103,7 @@ function buildTray() {
         { label: 'Beim Schließen im Hintergrund weiterlaufen (für Erinnerungen)', type: 'checkbox', checked: cfg.tray, click: m => { cfg.tray = m.checked; save(); } },
         { label: 'Vollbild', type: 'checkbox', checked: !!cfg.fullscreen, click: m => { show(); win.setFullScreen(m.checked); } }, { type: 'separator' },
         { label: `Version ${app.getVersion()}`, enabled: false },
+        up.state === 'ready' ? { label: `Update auf ${up.next} installieren und neu starten`, click: installUpdate } : { label: 'Nach Updates suchen', enabled: !!updater, click: () => { checkUpdate(); show(); if (win) win.webContents.send('jm:open-update'); } },
         { label: 'Beenden', click: () => { quitting = true; app.quit(); } }
     ]));
 }
@@ -123,15 +126,62 @@ function permissions() {
     ses.on('will-download', (e, item) => { item.setSaveDialogOptions({ defaultPath: path.join(app.getPath('downloads'), item.getFilename()) }); });
 }
 
+// ---------- Updates für das Programm ----------
+let updater = null, upTimer = null;
+const up = { state: 'idle', current: app.getVersion(), next: '', percent: 0, error: '', checked: 0 };
+const busy = () => ['checking', 'downloading', 'ready'].includes(up.state);
+function setUp(o) {
+    Object.assign(up, o);
+    BrowserWindow.getAllWindows().forEach(w => { try { w.webContents.send('jm:update', { ...up }); } catch (e) { /* Fenster zu */ } });
+}
+function loadUpdater() { try { return require('electron-updater').autoUpdater; } catch (e) { return null; } }
+function initUpdater() {
+    if (!app.isPackaged) { up.state = 'unavailable'; up.error = 'Nur im installierten Programm.'; return; }
+    updater = loadUpdater();
+    if (!updater) { up.state = 'unavailable'; up.error = 'Update-Baustein fehlt.'; return; }
+    updater.autoDownload = true;              // still im Hintergrund laden
+    updater.autoInstallOnAppQuit = true;      // beim Beenden automatisch installieren
+    updater.allowDowngrade = false;
+    updater.logger = null;
+    updater.on('checking-for-update', () => setUp({ state: 'checking', error: '' }));
+    updater.on('update-available', i => setUp({ state: 'downloading', next: i.version, percent: 0 }));
+    updater.on('update-not-available', () => setUp({ state: 'current', checked: Date.now(), next: '' }));
+    updater.on('download-progress', p => setUp({ state: 'downloading', percent: Math.max(0, Math.min(100, Math.round(p.percent || 0))) }));
+    updater.on('update-downloaded', i => {
+        setUp({ state: 'ready', next: i.version, percent: 100, checked: Date.now() });
+        buildTray();
+        if (Notification.isSupported()) {
+            const n = new Notification({ title: 'Update für J.Mainz OS bereit', body: `Version ${i.version} ist geladen. Klicken zum Neustarten, sonst wird sie beim nächsten Beenden installiert.`, icon: asset('icon.png') });
+            n.on('click', installUpdate); n.show();
+        }
+    });
+    updater.on('error', err => setUp({ state: 'error', error: String((err && err.message) || err || 'Unbekannter Fehler').split('\n')[0].slice(0, 160), checked: Date.now() }));
+    setTimeout(checkUpdate, 15000);                                  // kurz nach dem Start, damit das Laden der Seite Vorrang hat
+    upTimer = setInterval(checkUpdate, 4 * 60 * 60 * 1000);          // danach alle 4 Stunden
+}
+function checkUpdate() {
+    if (!updater || busy()) return { ...up };
+    updater.checkForUpdates().catch(err => setUp({ state: 'error', error: String((err && err.message) || err).split('\n')[0].slice(0, 160), checked: Date.now() }));
+    return { ...up };
+}
+function installUpdate() {
+    if (!updater || up.state !== 'ready') return;
+    quitting = true;
+    setImmediate(() => updater.quitAndInstall(true, true));        // still installieren und danach wieder starten
+}
+
 // Automatischer Test beim Bauen: Seite laden, Bildschirmfoto speichern, beenden
 function smokeTest() {
-    const done = async ok => { try { const img = await win.webContents.capturePage(); fs.writeFileSync(SMOKE, img.toPNG()); fs.writeFileSync(SMOKE + '.txt', `${ok ? 'OK' : 'FEHLER'} ${win.webContents.getURL()}\nUA: ${win.webContents.getUserAgent()}\n`); } catch (x) { fs.writeFileSync(SMOKE + '.txt', 'FEHLER ' + x.message); } quitting = true; app.exit(0); };
+    const done = async ok => { try { const img = await win.webContents.capturePage(); fs.writeFileSync(SMOKE, img.toPNG()); const yml = fs.existsSync(path.join(process.resourcesPath, 'app-update.yml')); fs.writeFileSync(SMOKE + '.txt', `${ok ? 'OK' : 'FEHLER'} ${win.webContents.getURL()}\nUA: ${win.webContents.getUserAgent()}\nUpdater: ${loadUpdater() ? 'ok' : 'fehlt'} / app-update.yml: ${yml ? 'ok' : 'fehlt'}\n`); } catch (x) { fs.writeFileSync(SMOKE + '.txt', 'FEHLER ' + x.message); } quitting = true; app.exit(0); };
     win.webContents.once('did-finish-load', () => setTimeout(() => done(true), 6000));
     setTimeout(() => done(false), 45000);
 }
 
 ipcMain.handle('jm:info', () => ({ version: app.getVersion(), start: cfg.start, tray: cfg.tray, autostart: app.getLoginItemSettings().openAtLogin }));
 ipcMain.on('jm:show', () => show());
+ipcMain.handle('jm:update-state', () => ({ ...up }));
+ipcMain.handle('jm:update-check', () => checkUpdate());
+ipcMain.on('jm:update-install', () => installUpdate());
 
 app.on('second-instance', show);
 app.on('before-quit', () => { quitting = true; });
@@ -139,4 +189,5 @@ app.on('window-all-closed', () => { if (!cfg.tray || !tray) app.quit(); });
 app.whenReady().then(() => {
     // Beim ersten Start einmal „Mit Windows starten“ anbieten? Nein – bewusst aus, man schaltet es im Symbol neben der Uhr ein.
     permissions(); buildMenu(); createWindow(); buildTray();
+    if (!SMOKE) initUpdater();
 });

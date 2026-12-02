@@ -2,7 +2,8 @@ name: Windows-Programm bauen
 
 # Baut J.Mainz OS als Windows-Programm (desktop/). Bei jedem Push mit Änderungen in desktop/ zum Testen (Download unter „Artifacts“),
 # auf main (und bei einem Tag „desktop-v1.2.3“) zusätzlich als Veröffentlichung desktop-v<Version aus desktop/package.json> mit JMainz-OS-Setup.exe
-# (fester Download-Link auf der Website). Neue Programmversion: Version in desktop/package.json erhöhen.
+# (fester Download-Link auf der Website) plus latest.yml für das eingebaute Update. Neue Programmversion: Version in desktop/package.json erhöhen –
+# installierte Programme ab 1.1.0 finden sie dann von selbst.
 on:
   push:
     branches: ['**']
@@ -57,6 +58,9 @@ jobs:
           if (-not $p.WaitForExit(90000)) { $p.Kill(); Write-Host 'Zeitüberschreitung' }
           if (Test-Path "$shot.txt") { Get-Content "$shot.txt" } else { Write-Host 'Kein Testergebnis'; exit 1 }
           if (-not (Select-String -Path "$shot.txt" -Pattern '^OK' -Quiet)) { exit 1 }
+          if (-not (Select-String -Path "$shot.txt" -Pattern 'Updater: ok / app-update.yml: ok' -Quiet)) { Write-Host 'Update-Baustein fehlt im Programm'; exit 1 }
+          if (-not (Test-Path dist/latest.yml)) { Write-Host 'latest.yml fehlt'; exit 1 }
+          Get-Content dist/latest.yml
 
       - name: Ergebnis hochladen
         if: always()
@@ -65,6 +69,7 @@ jobs:
           name: JMainz-OS-Windows
           path: |
             desktop/dist/JMainz-OS-Setup.exe
+            desktop/dist/latest.yml
             desktop/smoke.png
             desktop/smoke.png.txt
           if-no-files-found: warn
@@ -77,7 +82,10 @@ jobs:
         run: |
           $v = (Get-Content package.json | ConvertFrom-Json).version
           $tag = "desktop-v$v"
-          $notes = 'J.Mainz OS als Windows-Programm: herunterladen, starten, fertig. Windows warnt beim ersten Start, weil das Programm nicht kostenpflichtig signiert ist. Dann auf Weitere Informationen und Trotzdem ausfuehren klicken.'
+          $notes = 'J.Mainz OS als Windows-Programm: herunterladen, starten, fertig. Windows warnt beim ersten Start, weil das Programm nicht kostenpflichtig signiert ist. Dann auf Weitere Informationen und Trotzdem ausfuehren klicken. Ab Version 1.1.0 aktualisiert sich das Programm selbst.'
+          # latest.yml + .blockmap braucht das eingebaute Update (installierte Programme holen sich so neue Versionen selbst)
+          $files = @('dist/JMainz-OS-Setup.exe', 'dist/latest.yml')
+          if (Test-Path dist/JMainz-OS-Setup.exe.blockmap) { $files += 'dist/JMainz-OS-Setup.exe.blockmap' }
           gh release view $tag 2>$null
-          if ($LASTEXITCODE -eq 0) { gh release upload $tag dist/JMainz-OS-Setup.exe --clobber }
-          else { gh release create $tag dist/JMainz-OS-Setup.exe --target $env:GITHUB_SHA --title "J.Mainz OS für Windows $v" --notes "$notes" --latest }
+          if ($LASTEXITCODE -eq 0) { gh release upload $tag @files --clobber }
+          else { gh release create $tag @files --target $env:GITHUB_SHA --title "J.Mainz OS für Windows $v" --notes "$notes" --latest }

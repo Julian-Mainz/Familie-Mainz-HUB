@@ -13,7 +13,8 @@
         { id: 'astro', name: 'Astro', icon: 'fa-user-astronaut', c: '#a78bfa', hero: 'astro', groups: [['Astro', ['Astro, der kleine Astronaut', 'Outfit für Astro', 'Astro sagt Bescheid']], ['Spielen', ['Minispiel „Sterne sammeln“']]] },
         { id: 'konto', name: 'Konto', icon: 'fa-user', c: '#34d399', hero: 'konto', groups: [['Anmeldeoptionen', ['PIN zum Entsperren', 'Automatisch sperren', 'Jetzt sperren']], ['Konto', ['Profil bearbeiten', 'Abmelden']]] },
         { id: 'privacy', name: 'Datenschutz & Sicherheit', icon: 'fa-shield-halved', c: '#fbbf24', groups: [['Zwischenablage', ['Zwischenablage-Verlauf', 'Zwischenablage leeren']], ['Verlauf', ['Zuletzt geöffnet leeren']], ['Erinnerungen', ['Geplante Erinnerungen']]] },
-        { id: 'info', name: 'Info', icon: 'fa-circle-info', c: '#94a3b8', hero: 'info', groups: [['Hilfe', ['Tastenkürzel anzeigen', 'Was ist neu?']], ['App', ['Windows-Programm', 'Als App installieren', 'Normales Dashboard', 'Neu laden']]] },
+        { id: 'update', name: 'Update', icon: 'fa-arrows-rotate', c: '#38bdf8', hero: 'update', groups: [['Programm', ['Windows-Programm', 'Neu laden']]] },
+        { id: 'info', name: 'Info', icon: 'fa-circle-info', c: '#94a3b8', hero: 'info', groups: [['Hilfe', ['Tastenkürzel anzeigen', 'Was ist neu?']], ['App', ['Als App installieren', 'Normales Dashboard']]] },
     ];
     const HIDE = ['Tastenkürzel'];          // alte Textzeile, ersetzt durch „Tastenkürzel anzeigen“
     const ICONS = {
@@ -47,6 +48,51 @@
             <div class="set-row"><div><b>Neu laden</b><small>Lädt das OS neu, z. B. nach einem Update. Offene Fenster kommen wieder.</small></div><button type="button" class="btn" data-ow="reload"><i class="fa-solid fa-arrows-rotate"></i>Neu laden</button></div>
         </section>`;
     }
+    // ---------- Update (wie Windows Update) ----------
+    // Im Windows-Programm: Zustand kommt vom Programm (sucht selbst beim Start und alle 4 Stunden, lädt still, installiert beim Neustart).
+    // Im Browser gibt es nichts zu tun: Das OS kommt direkt von der Website, jedes Update ist sofort da.
+    const DU = () => window.JMDesktop && window.JMDesktop.update;
+    let UPS = null, lastSite = '';
+    const when = t => { if (!t) return ''; const d = new Date(t), today = new Date().toDateString() === d.toDateString(); return (today ? 'heute' : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })) + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
+    function upInner() {
+        const site = lastSite ? `<em>Website-Stand: ${e(lastSite)}</em>` : '';
+        if (!DU()) return `<span class="ws-upi ok"><i class="fa-solid fa-circle-check"></i></span><div class="ws-hero-t"><b>Du bist auf dem neuesten Stand</b><small>Im Browser ist jedes Update sofort da, weil das OS direkt von julian-mainz.de geladen wird.</small>${site}</div>`;
+        const u = UPS || { state: 'idle', current: '' }, cur = u.current ? `Installiert: Version ${e(u.current)}` : '';
+        const V = {
+            idle: ['fa-arrows-rotate', '', 'Updates', 'Das Programm sucht kurz nach dem Start von selbst.'],
+            checking: ['fa-arrows-rotate fa-spin', '', 'Suche nach Updates …', 'Einen Moment.'],
+            current: ['fa-circle-check', 'ok', 'Du bist auf dem neuesten Stand', 'Zuletzt gesucht: ' + when(u.checked)],
+            downloading: ['fa-cloud-arrow-down', '', 'Update wird heruntergeladen', `Version ${e(u.next || '')} · ${u.percent || 0} %`],
+            ready: ['fa-rotate-right', 'go', 'Neustart erforderlich', `Version ${e(u.next || '')} ist geladen. Beim Neustart wird sie in ein paar Sekunden installiert. Offene Fenster im OS kommen danach wieder.`],
+            error: ['fa-triangle-exclamation', 'bad', 'Update-Suche hat nicht geklappt', (u.error ? e(u.error) + ' · ' : '') + 'Später noch einmal versuchen.'],
+            unavailable: ['fa-circle-info', '', 'Automatische Updates nicht verfügbar', e(u.error || '')],
+        }[u.state] || ['fa-arrows-rotate', '', 'Updates', ''];
+        const btn = u.state === 'ready' ? '<button type="button" class="btn pri" data-upd="install"><i class="fa-solid fa-rotate-right"></i>Jetzt neu starten</button>'
+            : u.state === 'unavailable' ? '' : `<button type="button" class="btn" data-upd="check" ${['checking', 'downloading'].includes(u.state) ? 'disabled' : ''}><i class="fa-solid fa-arrows-rotate"></i>Nach Updates suchen</button>`;
+        const bar = u.state === 'downloading' ? `<span class="ws-upbar"><i style="width:${u.percent || 0}%"></i></span>` : '';
+        return `<span class="ws-upi ${V[1]}"><i class="fa-solid ${V[0]}"></i></span><div class="ws-hero-t"><b>${V[2]}</b><small>${V[3]}</small>${bar}<em>${[cur, lastSite && 'Website-Stand: ' + e(lastSite)].filter(Boolean).join(' · ')}</em></div><div class="ws-upact">${btn}</div>`;
+    }
+    const upHero = () => `<div class="ws-hero ws-upd">${upInner()}</div>
+        <p class="ws-upnote"><i class="fa-solid fa-circle-info"></i>${DU() ? 'Das Windows-Programm sucht beim Start und alle 4 Stunden selbst nach Updates, lädt sie im Hintergrund und installiert sie beim nächsten Neustart oder Beenden. Neue Funktionen im OS und Dashboard kommen ohnehin direkt von der Website.' : 'Im Windows-Programm findest du hier die Updates für das Programm selbst. Es aktualisiert sich ab Version 1.1.0 automatisch.'}</p>`;
+    function paintUpd() { document.querySelectorAll('.ws-upd').forEach(h => { h.innerHTML = upInner(); }); }
+    function upNotify() {
+        if (!window.JMOS_NOTIFY) return;
+        const u = UPS || {};
+        JMOS_NOTIFY('update', u.state === 'ready' ? [{ id: 'update:' + u.next, icon: 'fa-rotate-right', c: '#38bdf8', prio: 3, time: Date.now(), title: 'Update bereit', text: `J.Mainz OS ${u.next} ist geladen. Zum Installieren neu starten.`, appName: 'Update', run: () => API.openApp('einstellungen', { params: { page: 'update' } }) }] : []);
+    }
+    function wireUpdate() {
+        fetch('/CHANGELOG.md', { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/^## (.+)$/m); lastSite = m ? m[1] : ''; paintUpd(); }).catch(() => {});
+        const d = DU(); if (!d) return;
+        d.state().then(st => { UPS = st; paintUpd(); upNotify(); }).catch(() => {});
+        d.on(st => { const was = UPS && UPS.state; UPS = st; paintUpd(); if (st.state !== was) upNotify(); });
+        if (d.onOpen) d.onOpen(() => API.openApp('einstellungen', { params: { page: 'update' } }));
+        document.addEventListener('click', ev => {
+            const b = ev.target.closest('[data-upd]'); if (!b) return;
+            if (b.dataset.upd === 'install') d.install();
+            else { b.disabled = true; d.check().then(st => { if (st) { UPS = { ...UPS, ...st }; paintUpd(); } }).catch(() => {}); }
+        });
+    }
+
     const titleOf = r => r.classList.contains('walls') ? 'walls' : ((r.querySelector('b') || {}).textContent || '').trim();
 
     function hero(kind) {
@@ -54,6 +100,7 @@
         if (kind === 'pers') return `<div class="ws-hero ws-pv"><div class="pv-scr"><div class="pv-wall"></div><div class="pv-win"><i></i><i></i><i></i></div><div class="pv-bar"><span></span><i></i><i></i><i></i></div></div><div class="ws-hero-t"><b>Dein Desktop</b><small>Hintergrund, Farben und lebendige Effekte</small></div></div>`;
         if (kind === 'konto') return `<div class="ws-hero"><span class="ws-av big">${typeof avatarInner === 'function' ? avatarInner({ ...U, name }) : e(name[0])}</span><div class="ws-hero-t"><b>${e(name)}</b><small>${e(U.email || '')}</small><em>${isAdmin(U) ? 'Administrator' : 'Mitglied'}</em></div></div>`;
         if (kind === 'astro') return `<div class="ws-hero ws-astro"><div class="ws-astro-a" id="ws-astro-a"></div><div class="ws-hero-t"><b>Astro</b><small>Dein kleiner Begleiter auf dem Desktop. Bestwert im Minispiel: ${+S.astroBest || 0} Punkte.</small></div></div>`;
+        if (kind === 'update') return upHero();
         if (kind === 'info') return `<div class="ws-hero"><div class="boot-logo ws-logo"><span></span><span></span><span></span><span></span></div><div class="ws-hero-t"><b>J.Mainz <span class="ws-grad">OS</span></b><small class="ws-ver">Stand wird geladen …</small><em>Desktop-Modus des J.Mainz Dashboards</em></div></div>`;
         return '';
     }
@@ -148,6 +195,7 @@
     (window.JMOS_EXT = window.JMOS_EXT || []).push({
         init(api, user) {
             API = api; U = user; e = api.esc; S = api.state();
+            setTimeout(wireUpdate, 0);              // nach den anderen Modulen, damit die Mitteilungen bereitstehen
             const base0 = window.JMOS_NATIVE_UI.set;
             window.JMOS_NATIVE_UI.set = (b, w) => {
                 base0(b, w); build(b);
