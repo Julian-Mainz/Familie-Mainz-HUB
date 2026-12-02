@@ -2,6 +2,14 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 02.12.2026 (7)
+
+### Neuer Astro
+- Astro, der kleine Astronaut im OS, hat ein neues Aussehen nach deinem Entwurf: runder Helm mit Antenne, Ohrmuscheln mit blauem Leuchten, dunkles Visier mit lachenden Augen und Bäckchen, Planet auf der Brust, lila Handschuhe und Stiefel, Rucksack und eine Umlaufbahn um ihn herum.
+- Als Zeichnung (SVG) statt Bild, damit er scharf bleibt und weiter winkt, blinzelt und schwebt. Alle Outfits (Weihnachtsmütze, Partyhut, Hasenohren, Hexenhut, Krone, Cap, Sonnenbrille, Kopfhörer) passen weiter; bei Hüten verschwindet die Antenne.
+- Geänderte Dateien: OS/live.js, OS/os.css, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 02.12.2026 (6)
 
 ### Spargläser und neues Logo

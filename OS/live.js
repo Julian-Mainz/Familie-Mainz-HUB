@@ -161,17 +161,36 @@
     }
 
     // ================= Desktop-Haustier: der kleine Astronaut =================
+    // Astro (neues Aussehen 12/2026): Helm mit Antenne, Visier mit lachenden Augen, Planet auf der Brust, Umlaufbahn.
+    // Klassen für Animation/Outfits: pt-arm (winkt), pt-eyes (blinzelt), pt-ant (Antenne, weg bei Hüten). Helm-Mitte 32/21.5, Radius 19.5.
     const PET_SVG = `<svg viewBox="0 0 64 72" aria-hidden="true">
-        <defs><linearGradient id="pv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818cf8"/><stop offset=".55" stop-color="#312e81"/><stop offset="1" stop-color="#0f172a"/></linearGradient></defs>
-        <g class="pt-flame"><path d="M22 60 q2 10 5 0z M37 60 q2 10 5 0z" fill="#fb923c"/><path d="M23.5 60 q1 5 2.5 0z M38.5 60 q1 5 2.5 0z" fill="#fde68a"/></g>
-        <rect x="14" y="30" width="36" height="30" rx="12" fill="#cbd5e1"/>
-        <rect x="18" y="32" width="28" height="27" rx="10" fill="#f8fafc"/>
-        <rect x="26" y="40" width="12" height="8" rx="2" fill="#a5b4fc"/><circle cx="29" cy="44" r="1.3" fill="#f43f5e"/><circle cx="33" cy="44" r="1.3" fill="#22c55e"/>
-        <g class="pt-arm"><rect x="6" y="36" width="12" height="8" rx="4" fill="#f8fafc"/></g><rect x="46" y="36" width="12" height="8" rx="4" fill="#f8fafc"/>
-        <circle cx="32" cy="22" r="18" fill="#f8fafc"/><circle cx="32" cy="22" r="18" fill="none" stroke="#cbd5e1" stroke-width="2"/>
-        <rect x="18" y="13" width="28" height="19" rx="9.5" fill="url(#pv)"/><path d="M23 18 q4 -4 9 -3" stroke="#fff" stroke-opacity=".7" stroke-width="2" fill="none" stroke-linecap="round"/>
-        <g class="pt-eyes"><circle cx="27" cy="23" r="2" fill="#e0e7ff"/><circle cx="37" cy="23" r="2" fill="#e0e7ff"/></g>
-        <line x1="32" y1="4" x2="32" y2="0" stroke="#cbd5e1" stroke-width="2"/><circle cx="32" cy="0" r="2.4" fill="#f472b6"/></svg>`;
+        <defs><linearGradient id="ptv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4c1d95"/><stop offset=".45" stop-color="#22104f"/><stop offset="1" stop-color="#0c0624"/></linearGradient>
+        <radialGradient id="pte" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e0f2fe"/><stop offset=".45" stop-color="#7dd3fc"/><stop offset="1" stop-color="#3b82f6"/></radialGradient>
+        <clipPath id="ptoc"><rect x="-10" y="46" width="90" height="40" transform="rotate(-10 32 46)"/></clipPath></defs>
+        <ellipse class="pt-orbit" cx="32" cy="46" rx="30" ry="7.5" transform="rotate(-10 32 46)" fill="none" stroke="#a78bfa" stroke-opacity=".45" stroke-width=".9"/>
+        <ellipse cx="32" cy="69.5" rx="10" ry="1.8" fill="#7c3aed" opacity=".22"/>
+        <rect x="16" y="37.5" width="32" height="15.5" rx="5" fill="#6d28d9"/>
+        <rect x="22" y="51" width="9" height="12" rx="3.5" fill="#ede9fe"/><rect x="33" y="51" width="9" height="12" rx="3.5" fill="#ede9fe"/>
+        <rect x="21" y="59.5" width="11" height="6.5" rx="3.2" fill="#7c3aed"/><rect x="32" y="59.5" width="11" height="6.5" rx="3.2" fill="#7c3aed"/>
+        <rect x="19.5" y="36" width="25" height="19" rx="7" fill="#f5f3ff" stroke="#ddd6fe" stroke-width=".8"/>
+        <path d="M21 50.5 h22" stroke="#ddd6fe" stroke-width=".8"/><path d="M21.2 39 v10 M42.8 39 v10" stroke="#ddd6fe" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
+        <rect x="25.3" y="40.6" width="13.4" height="8.8" rx="2.2" fill="#ddd6fe"/><rect x="26.5" y="41.8" width="11" height="6.4" rx="1.5" fill="#6d28d9"/>
+        <circle cx="32" cy="45" r="1.7" fill="#ede9fe"/><ellipse cx="32" cy="45" rx="3.9" ry="1.1" transform="rotate(-14 32 45)" fill="none" stroke="#ede9fe" stroke-width=".7"/>
+        <g class="pt-arm"><rect x="11.5" y="37.5" width="11" height="7" rx="3.5" transform="rotate(14 21 41)" fill="#f5f3ff" stroke="#ddd6fe" stroke-width=".6"/><ellipse cx="9.6" cy="37.6" rx="4.3" ry="3.7" fill="#8b5cf6"/><ellipse cx="8.6" cy="36.4" rx="1.6" ry="1" fill="#c4b5fd" opacity=".7"/></g>
+        <rect x="41.5" y="37.5" width="11" height="7" rx="3.5" transform="rotate(-14 43 41)" fill="#f5f3ff" stroke="#ddd6fe" stroke-width=".6"/><ellipse cx="54.4" cy="37.6" rx="4.3" ry="3.7" fill="#8b5cf6"/><ellipse cx="55.4" cy="36.4" rx="1.6" ry="1" fill="#c4b5fd" opacity=".7"/>
+        <ellipse cx="32" cy="46" rx="30" ry="7.5" transform="rotate(-10 32 46)" fill="none" stroke="#c4b5fd" stroke-opacity=".75" stroke-width=".9" clip-path="url(#ptoc)" class="pt-orbit"/>
+        <circle cx="32" cy="21.5" r="19.5" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1"/>
+        <path d="M19.5 8.5 q12.5 -7 25 0" stroke="#ddd6fe" stroke-width=".9" fill="none"/><path d="M25.5 3.6 v4 M38.5 3.6 v4" stroke="#ddd6fe" stroke-width=".8"/>
+        <g class="pt-ears"><ellipse cx="12.9" cy="23" rx="4" ry="5.4" fill="#8b5cf6"/><ellipse cx="12.4" cy="23" rx="2.9" ry="4.3" fill="#c4b5fd"/><ellipse cx="11.9" cy="23" rx="1.6" ry="3.1" fill="url(#pte)"/>
+        <ellipse cx="51.1" cy="23" rx="4" ry="5.4" fill="#8b5cf6"/><ellipse cx="51.6" cy="23" rx="2.9" ry="4.3" fill="#c4b5fd"/><ellipse cx="52.1" cy="23" rx="1.6" ry="3.1" fill="url(#pte)"/></g>
+        <rect x="16.3" y="10.4" width="31.4" height="25.6" rx="12" fill="#ddd6fe"/>
+        <rect x="17.6" y="11.7" width="28.8" height="23" rx="11" fill="url(#ptv)"/><circle cx="23" cy="31" r=".45" fill="#fff" opacity=".5"/><circle cx="43" cy="21" r=".4" fill="#fff" opacity=".45"/>
+        <path d="M22 17 q3.5 -3.4 8 -3.6" stroke="#fff" stroke-opacity=".28" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <path d="M40.2 13.6 l.75 2.15 2.15 .75 -2.15 .75 -.75 2.15 -.75 -2.15 -2.15 -.75 2.15 -.75z" fill="#fff" opacity=".9"/>
+        <g class="pt-eyes"><path d="M23.6 25.3 q3 -3.8 6 0 M34.4 25.3 q3 -3.8 6 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <path d="M24.4 28.8 l.7 -1.2 M26 28.8 l.7 -1.2 M37.3 28.8 l.7 -1.2 M38.9 28.8 l.7 -1.2" stroke="#f472b6" stroke-width=".9" stroke-linecap="round"/></g>
+        <g class="pt-ant"><path d="M32 2.2 V-3" stroke="#ddd6fe" stroke-width="1.8" stroke-linecap="round"/><circle cx="32" cy="-5.2" r="3.3" fill="#a78bfa"/><ellipse cx="31" cy="-6.2" rx="1.2" ry=".8" fill="#ede9fe" opacity=".8"/></g>
+        </svg>`;
     const FACTS = ['Ein Tag auf der Venus dauert länger als ein Jahr dort.', 'Auf dem Mond wiegst du nur ein Sechstel.', 'Das Licht der Sonne braucht gut 8 Minuten bis zur Erde.', 'Im Weltall ist es völlig still.', 'Saturn würde in einer riesigen Badewanne schwimmen.', 'Auf dem Mars ist der Sonnenuntergang blau.', 'Die ISS umrundet die Erde in etwa 90 Minuten.', 'Es gibt mehr Sterne im Universum als Sandkörner an allen Stränden der Erde.'];
     let pet = null, petT = 0, petPos = { x: 0, y: 0 }, petHold = false;
     function petLine() {
