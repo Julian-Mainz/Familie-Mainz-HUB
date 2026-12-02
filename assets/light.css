@@ -237,25 +237,6 @@ html.hell .lockst small { color: #475569; }
 html.hell .vi .nm small { color: #475569; }
 html.hell .sec { border: 1px solid rgba(15, 23, 42, 0.17); }
 html.hell .dots { color: #1e293b; }
-html.hell .lg-round { color: #1e293b; }
-html.hell .lg-status { color: #1e293b; }
-html.hell .lg-foot { border-top: 1px solid rgba(15, 23, 42, 0.14); color: #334155; }
-html.hell .lg-foot a:hover, html.hell .lg-foot button:hover { color: #0f172a; }
-html.hell .lg-pill { color: #3730a3; }
-html.hell .lg-live span { color: #3730a3; }
-html.hell .lg-tabs button:hover { color: #0f172a; }
-html.hell .lg-fi { color: #334155; }
-html.hell .lg-f label { color: #334155; }
-html.hell .lg-eye { color: #334155; }
-html.hell .lg-link:hover { color: #3730a3; }
-html.hell .lg-check a { color: #4338ca; }
-html.hell .lg-btn:disabled::after { border: 2.5px solid rgba(15, 23, 42, 0.28); }
-html.hell .lg-alert.ok { color: #15803d; }
-html.hell .lg-contact { border-top: 1px solid rgba(15, 23, 42, 0.18); }
-html.hell .lg-mbox { border: 1px solid rgba(15, 23, 42, 0.28); }
-html.hell .lg-x { color: #475569; }
-html.hell .lg-mbtn { color: #1e293b; }
-html.hell .lg-muntil { color: #3730a3; }
 html.hell .rg { color: #475569; }
 html.hell .inv { border: 1px solid rgba(15, 23, 42, 0.14); }
 html.hell .inv .n small { color: #475569; }
@@ -556,35 +537,7 @@ html.hell .swi { background: #cbd5e1; } html.hell .swi::after { background: #fff
 
 /* ===== Login (index.html) ===== */
 html.hell:root { --ink: #0f172a; --mut: #64748b; --acc: #4f46e5; --line: rgba(15, 23, 42, .1); }
-html.hell body:has(.lg-card) { background: #eef1f6; }
-html.hell .lg-orb.a { background: radial-gradient(circle at 40% 40%, rgba(99, 102, 241, .22), rgba(99, 102, 241, 0) 62%); }
-html.hell .lg-orb.b { background: radial-gradient(circle at 50% 50%, rgba(6, 182, 212, .18), rgba(6, 182, 212, 0) 62%); }
-html.hell .lg-orb.c { background: radial-gradient(circle at 50% 50%, rgba(168, 85, 247, .12), rgba(168, 85, 247, 0) 64%); }
-html.hell .lg-grid { background-image: linear-gradient(rgba(15, 23, 42, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(15, 23, 42, .05) 1px, transparent 1px); }
-html.hell .lg-spot { background: radial-gradient(circle, rgba(99, 102, 241, .10), transparent 65%); }
-html.hell .lg-round, html.hell .lg-status, html.hell .lg-feat, html.hell .lg-live { background: rgba(255, 255, 255, .8); color: #334155; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); }
-html.hell .lg-round:hover { color: #4338ca; background: #eef2ff; }
-html.hell .lg-feat:hover { background: #fff; } html.hell .lg-ft { background: #f1f5f9; } html.hell .lg-feat:hover .lg-ft { background: #e2e8f0; }
-html.hell .lg-pill { color: #4338ca; background: #eef2ff; border-color: #c7d2fe; }
-html.hell .lg-rot span { background: linear-gradient(90deg, #4f46e5, #0891b2 60%, #7c3aed); -webkit-background-clip: text; background-clip: text; color: transparent; }
-html.hell .lg-live span { color: #4338ca; }
-html.hell .lg-foot { border-color: rgba(15, 23, 42, 0.14); color: #334155; } html.hell .lg-foot a:hover, html.hell .lg-foot button:hover { color: #0f172a; }
-html.hell .lg-cardwrap { background: rgba(15, 23, 42, .08); box-shadow: 0 30px 80px -24px rgba(15, 23, 42, .35), 0 0 60px -20px rgba(99, 102, 241, .25); }
-html.hell .lg-card { background: #ffffff; }
-html.hell .lg-tabs { background: #f1f5f9; } html.hell .lg-tabs button:hover { color: #0f172a; }
-html.hell .lg-in, html.hell .inp { background: #f8fafc; color: #0f172a; border-color: #cbd5e1; }
-html.hell .lg-in:focus { background: #fff; }
-html.hell .lg-in:-webkit-autofill { -webkit-text-fill-color: #0f172a; box-shadow: 0 0 0 100px #eef2ff inset; caret-color: #0f172a; }
-html.hell .lg-eye:hover, html.hell .lg-x:hover { color: #0f172a; background: #e2e8f0; }
-html.hell .lg-link:hover { color: #4338ca; } html.hell .lg-check a { color: #4338ca; } html.hell .lg-caps { color: #b45309; }
-html.hell .lg-check input { background: #fff; border-color: #475569; }
-html.hell .lg-meter { background: #e2e8f0; }
-html.hell .lg-alert.bad { color: #be123c; background: #fff1f2; border-color: #fecdd3; } html.hell .lg-alert.ok { color: #047857; background: #ecfdf5; border-color: #a7f3d0; }
-html.hell .lg-contact { border-color: #e2e8f0; }
-html.hell .lg-modal { background: rgba(15, 23, 42, .4); }
-html.hell .lg-mbox { background: #fff; color: #0f172a; border-color: rgba(15, 23, 42, 0.14); box-shadow: 0 30px 80px rgba(15, 23, 42, .25); }
-html.hell .lg-x { background: #f1f5f9; color: #334155; }
-html.hell .lg-mbtn { background: #f1f5f9; color: #334155; } html.hell .lg-mbtn:hover { background: #e2e8f0; } html.hell .lg-mbtn.go { color: #fff; background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+html.hell .inp { background: #f8fafc; color: #0f172a; border-color: #cbd5e1; }
 
 /* ===== Suche und Dialoge (ui.css) ===== */
 html.hell .gs-item .t, html.hell .gs-t, html.hell .gs-row, html.hell .gs-row b { color: #0f172a; }

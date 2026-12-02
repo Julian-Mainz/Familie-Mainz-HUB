@@ -31,7 +31,6 @@ html.space:not(.hell).sb-collapsed .sb-scene { background-position: 28% bottom; 
 @media (max-width: 1023.98px) { html.space:not(.hell) #sb { background: linear-gradient(180deg, #0e1028, #0a0a20); } }   /* Handy: Menü liegt über der Seite, daher deckend */
 
 /* Login: Sternenhimmel statt Raster */
-html.space:not(.hell) .lg-grid { display: none; }
 
 /* ===== Helles Design: Pastell-Weltall ===== */
 html.space.hell body.ux, html.space.hell body.has-sb { background: #eef0fb !important; }
@@ -49,6 +48,5 @@ html.space.hell .sb-tool { background: rgba(255, 255, 255, .7); }
 html.space.hell .sb-user { background: rgba(255, 255, 255, .78); }
 html.space.hell.sb-collapsed .sb-scene { background-position: 22% bottom; }
 @media (max-width: 1023.98px) { html.space.hell #sb { background: #fff !important; } }
-html.space.hell .lg-grid { display: none; }
 
 @media (prefers-reduced-motion: reduce) { #space-bg i, #space-bg b { animation: none !important; } }

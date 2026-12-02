@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 02.12.2026 (1)
+
+### Neue Anmeldeseite im Stil vom J.Mainz OS
+- Komplett neu gestaltet, passend zum OS: Sternenhimmel, dunkle Glas-Karte, Violett als einzige Akzentfarbe. Links steht kurz, was es gibt (Kalender, Haushalt, Finanzen, Gewohnheiten, OS als Windows-Programm), rechts die Anmeldung. Leuchtkugeln, Raster, Mauslicht, wechselnde Überschrift und die alten Kacheln sind weg, ebenso „System Online“ (erscheint nur noch ohne Internet als Hinweis).
+- Kontoauswahl: Wer sich mit „Angemeldet bleiben“ anmeldet, wird auf diesem Gerät gemerkt (nur Name und E-Mail, nie das Passwort). Beim nächsten Mal Konto antippen, nur noch Passwort eingeben. Bis zu 4 Konten pro Gerät, mit × entfernbar, „Anderes Konto“ für eine neue Adresse.
+- „Angemeldet bleiben“ wirkt jetzt wirklich: ohne Häkchen endet die Sitzung, wenn der Tab geschlossen wird (für fremde Geräte). Die Wahl wird pro Gerät gemerkt.
+- Nach der Anmeldung am PC fragt die Karte direkt „Hallo Julian, wohin?“ mit J.Mainz OS oder Dashboard (Tasten 1 / 2) und „Auswahl merken“, statt auf eine eigene Seite zu springen. Am Handy geht es wie bisher direkt ins Dashboard.
+- „Registrieren“ heißt jetzt „Zugang anfragen“ (mit Einladungscode wie bisher, Einladungslinks funktionieren weiter). Klarere Meldungen bei falschem Passwort, zu vielen Versuchen und fehlender Verbindung. Wartungsmodus mit Admin-Anmeldung, Passwort vergessen und Kontaktformular bleiben, im neuen Aussehen (Kontakt schließt jetzt auch mit Escape).
+- Helles Design und Handy angepasst. Alte Login-Regeln aus light.css und space.css entfernt.
+- Geänderte Dateien: index.html, assets/login.css (neu), js/pages/login.js, assets/light.css, assets/space.css, assets/icons.css, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 01.12.2026 (1)
 
 ### Neu: J.Mainz OS als Windows-Programm (.exe)
