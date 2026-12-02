@@ -53,10 +53,12 @@
     // Im Windows-Programm: Zustand kommt vom Programm (sucht selbst beim Start und alle 4 Stunden, lädt still, installiert beim Neustart).
     // Im Browser gibt es nichts zu tun: Das OS kommt direkt von der Website, jedes Update ist sofort da.
     const DU = () => window.JMDesktop && window.JMDesktop.update;
-    let UPS = null, lastSite = '';
+    let UPS = null, lastSite = '', oldVer = '';
     const when = t => { if (!t) return ''; const d = new Date(t), today = new Date().toDateString() === d.toDateString(); return (today ? 'heute' : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })) + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
     function upInner() {
         const site = lastSite ? `<em>Website-Stand: ${e(lastSite)}</em>` : '';
+        // Windows-Programm vor 1.1.0: kann sich noch nicht selbst aktualisieren → einmal von Hand neu installieren
+        if (window.JMDesktop && !DU()) return `<span class="ws-upi bad"><i class="fa-solid fa-triangle-exclamation"></i></span><div class="ws-hero-t"><b>Einmal neu installieren</b><small>Dein Windows-Programm${oldVer ? ' (Version ' + e(oldVer) + ')' : ''} ist älter als 1.1.0 und kann sich noch nicht selbst aktualisieren. Lade die neue Version herunter und installiere sie über die alte – deine Einstellungen bleiben. Danach kommen Updates von selbst.</small>${site}</div><div class="ws-upact"><a class="btn pri" style="color:#fff;text-decoration:none" href="https://github.com/Julian-Mainz/Familie-Mainz-HUB/releases/latest/download/JMainz-OS-Setup.exe" rel="noopener"><i class="fa-solid fa-download"></i>Neue Version laden</a></div>`;
         if (!DU()) return `<span class="ws-upi ok"><i class="fa-solid fa-circle-check"></i></span><div class="ws-hero-t"><b>Du bist auf dem neuesten Stand</b><small>Im Browser ist jedes Update sofort da, weil das OS direkt von julian-mainz.de geladen wird.</small>${site}</div>`;
         const u = UPS || { state: 'idle', current: '' }, cur = u.current ? `Installiert: Version ${e(u.current)}` : '';
         const V = {
@@ -74,7 +76,7 @@
         return `<span class="ws-upi ${V[1]}"><i class="fa-solid ${V[0]}"></i></span><div class="ws-hero-t"><b>${V[2]}</b><small>${V[3]}</small>${bar}<em>${[cur, lastSite && 'Website-Stand: ' + e(lastSite)].filter(Boolean).join(' · ')}</em></div><div class="ws-upact">${btn}</div>`;
     }
     const upHero = () => `<div class="ws-hero ws-upd">${upInner()}</div>
-        <p class="ws-upnote"><i class="fa-solid fa-circle-info"></i>${DU() ? 'Das Windows-Programm sucht beim Start und alle 4 Stunden selbst nach Updates, lädt sie im Hintergrund und installiert sie beim nächsten Neustart oder Beenden. Neue Funktionen im OS und Dashboard kommen ohnehin direkt von der Website.' : 'Im Windows-Programm findest du hier die Updates für das Programm selbst. Es aktualisiert sich ab Version 1.1.0 automatisch.'}</p>`;
+        <p class="ws-upnote"><i class="fa-solid fa-circle-info"></i>${window.JMDesktop && !DU() ? 'Nach der Installation einmal das Programm über das Symbol neben der Uhr beenden und neu starten, falls es noch läuft.' : DU() ? 'Das Windows-Programm sucht beim Start und alle 4 Stunden selbst nach Updates, lädt sie im Hintergrund und installiert sie beim nächsten Neustart oder Beenden. Neue Funktionen im OS und Dashboard kommen ohnehin direkt von der Website.' : 'Im Windows-Programm findest du hier die Updates für das Programm selbst. Es aktualisiert sich ab Version 1.1.0 automatisch.'}</p>`;
     function paintUpd() { document.querySelectorAll('.ws-upd').forEach(h => { h.innerHTML = upInner(); }); }
     function upNotify() {
         if (!window.JMOS_NOTIFY) return;
@@ -83,7 +85,7 @@
     }
     function wireUpdate() {
         fetch('/CHANGELOG.md', { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/^## (.+)$/m); lastSite = m ? m[1] : ''; paintUpd(); }).catch(() => {});
-        const d = DU(); if (!d) return;
+        const d = DU(); if (!d) { if (window.JMDesktop && JMDesktop.info) JMDesktop.info().then(i => { oldVer = (i && i.version) || ''; paintUpd(); }).catch(() => {}); return; }
         d.state().then(st => { UPS = st; paintUpd(); upNotify(); }).catch(() => {});
         d.on(st => { const was = UPS && UPS.state; UPS = st; paintUpd(); if (st.state !== was) upNotify(); });
         if (d.onOpen) d.onOpen(() => API.openApp('einstellungen', { params: { page: 'update' } }));
@@ -104,8 +106,9 @@
             <div class="ws-pca">${d ? `<button type="button" class="btn" data-pc="open" data-k="${kind}" title="Im Explorer öffnen" aria-label="Ordner im Explorer öffnen"><i class="fa-solid fa-up-right-from-square"></i></button><button type="button" class="btn" data-pc="clear" data-k="${kind}">Aus</button>` : ''}<button type="button" class="btn${d ? '' : ' pri'}" data-pc="pick" data-k="${kind}">${d ? 'Ändern' : 'Ordner wählen'}</button></div></div>`;
     }
     function pcHtml() {
+        if (window.JMDesktop && !PCD()) return '<p class="ws-upnote"><i class="fa-solid fa-circle-info"></i>Dein Windows-Programm ist zu alt für die PC-Funktionen. Unter „Update“ siehst du, wie du auf die neue Version kommst.</p>';
         if (!PCD()) return `<div class="ws-hero"><span class="ws-upi"><i class="fa-solid fa-computer"></i></span><div class="ws-hero-t"><b>Nur im Windows-Programm</b><small>Widgets auf dem echten Windows-Desktop, Zeiterfassung beim Sperren des PCs, Scanner-Ordner, feste Ablage für Stundenzettel, automatische Sicherung und Medientasten für Spotify gibt es nur im Windows-Programm.</small></div><div class="ws-upact"><a class="btn pri" style="color:#fff;text-decoration:none" href="https://github.com/Julian-Mainz/Familie-Mainz-HUB/releases/latest/download/JMainz-OS-Setup.exe" rel="noopener"><i class="fa-solid fa-download"></i>Herunterladen</a></div></div>`;
-        if (!PCC) return '<p class="ws-upnote"><i class="fa-solid fa-circle-info"></i>Diese Version des Windows-Programms kennt die PC-Funktionen noch nicht. Unter „Update“ nach Updates suchen.</p>';
+        if (!PCC) return '<p class="ws-upnote"><i class="fa-solid fa-circle-info"></i>Dein Windows-Programm ist zu alt für die PC-Funktionen. Unter „Update“ siehst du, wie du auf die neue Version kommst.</p>';
         const T = (window.JMOS_WIDGETS && JMOS_WIDGETS.TYPES) || {}, ok = ((window.JMOS_WIDGETS && JMOS_WIDGETS.DESK_OK) || []).filter(t => T[t] && (!T[t].perm || typeof can !== 'function' || can(U, T[t].perm)));
         const SZ = { s: 'Klein', m: 'Mittel', l: 'Groß' };
         const wl = PCC.widgets.map(w => { const t = T[w.type] || { name: w.type, icon: 'fa-square', c: '#94a3b8' };

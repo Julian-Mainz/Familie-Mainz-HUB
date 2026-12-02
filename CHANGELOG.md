@@ -2,6 +2,14 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 02.12.2026 (5)
+
+### Hinweis für alte Windows-Programme
+- Läuft noch ein Windows-Programm vor Version 1.1.0, zeigt Einstellungen → Update jetzt „Einmal neu installieren“ mit der installierten Version und einem Knopf „Neue Version laden“, statt fälschlich „Du bist auf dem neuesten Stand“. Solche Versionen können sich noch nicht selbst aktualisieren.
+- Auch die Seite „Windows-PC“ und die Zeile „Windows-Programm“ erkennen alte Versionen.
+- Geänderte Dateien: OS/setwin.js, OS/live.js, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 02.12.2026 (4)
 
 ### Windows-Programm: Widgets auf dem Windows-Desktop und Funktionen am PC
