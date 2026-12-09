@@ -15,7 +15,7 @@
         { id: 'privacy', name: 'Datenschutz & Sicherheit', icon: 'fa-shield-halved', c: '#fbbf24', groups: [['Zwischenablage', ['Zwischenablage-Verlauf', 'Zwischenablage leeren']], ['Verlauf', ['Zuletzt geöffnet leeren']], ['Erinnerungen', ['Geplante Erinnerungen']]] },
         { id: 'pc', name: 'Windows-PC', icon: 'fa-computer', c: '#a78bfa', hero: 'pc', groups: [] },
         { id: 'update', name: 'Update', icon: 'fa-arrows-rotate', c: '#38bdf8', hero: 'update', groups: [['Programm', ['Windows-Programm', 'Neu laden']]] },
-        { id: 'info', name: 'Info', icon: 'fa-circle-info', c: '#94a3b8', hero: 'info', groups: [['Hilfe', ['Tastenkürzel anzeigen', 'Was ist neu?']], ['App', ['Als App installieren', 'Normales Dashboard']]] },
+        { id: 'info', name: 'Info', icon: 'fa-circle-info', c: '#94a3b8', hero: 'info', groups: [['Hilfe', ['Tastenkürzel anzeigen', 'Was ist neu?', 'Datenschutz und Impressum']], ['App', ['Als App installieren', 'Normales Dashboard']]] },
     ];
     const HIDE = ['Tastenkürzel'];          // alte Textzeile, ersetzt durch „Tastenkürzel anzeigen“
     const ICONS = {
@@ -27,7 +27,7 @@
         'Jetzt sperren': ['fa-lock', '#94a3b8'], 'Links als neues Fenster öffnen': ['fa-window-restore', '#60a5fa'], 'Symbole neu anordnen': ['fa-table-cells-large', '#94a3b8'], 'Ausgeblendete Desktop-Symbole': ['fa-eye-slash', '#94a3b8'], 'Alle Fenster schließen': ['fa-xmark', '#f87171'],
         'Normales Dashboard': ['fa-border-all', '#818cf8'], 'Windows-Programm': ['fa-desktop', '#38bdf8'], 'Profil bearbeiten': ['fa-user-pen', '#34d399'], 'Abmelden': ['fa-arrow-right-from-bracket', '#f87171'], 'Zwischenablage-Verlauf': ['fa-clipboard', '#fbbf24'],
         'Zwischenablage leeren': ['fa-broom', '#fbbf24'], 'Zuletzt geöffnet leeren': ['fa-clock-rotate-left', '#94a3b8'], 'Geplante Erinnerungen': ['fa-bell', '#f472b6'], 'Tastenkürzel anzeigen': ['fa-keyboard', '#a5b4fc'],
-        'Was ist neu?': ['fa-wand-magic-sparkles', '#f472b6'], 'Neu laden': ['fa-arrows-rotate', '#94a3b8'],
+        'Was ist neu?': ['fa-wand-magic-sparkles', '#f472b6'], 'Datenschutz und Impressum': ['fa-shield-halved', '#818cf8'], 'Neu laden': ['fa-arrows-rotate', '#94a3b8'],
     };
     const TILES = [['pers', 'Hintergrund', 'fa-image', '#f472b6', 'Weltall, Planet, Nebel oder eigenes Foto'], ['pers', 'Akzentfarbe', 'fa-palette', '#a78bfa', 'Farbe für Knöpfe und Fenster'],
         ['astro', 'Astro', 'fa-user-astronaut', '#a78bfa', 'Outfit, Ansagen und Minispiel'], ['konto', 'Sperrbildschirm', 'fa-lock', '#fbbf24', 'PIN und automatisch sperren'],
@@ -46,6 +46,7 @@
             <div class="set-row"><div><b>Geplante Erinnerungen</b><small>${rems ? rems + (rems === 1 ? ' Erinnerung ist' : ' Erinnerungen sind') + ' geplant.' : 'Keine Erinnerungen geplant. Neue über die Suche („erinnere mich in 20 min an …“) oder Alt+A.'}</small></div>${rems ? '<button type="button" class="btn" data-ow="rems"><i class="fa-solid fa-trash-can"></i>Alle löschen</button>' : ''}</div>
             <div class="set-row"><div><b>Tastenkürzel anzeigen</b><small>Alle Kürzel auf einen Blick (auch mit Alt+? oder F1).</small></div><button type="button" class="btn" data-ow="keys"><i class="fa-solid fa-keyboard"></i>Anzeigen</button></div>
             <div class="set-row"><div><b>Was ist neu?</b><small>Alle Änderungen am Dashboard und am OS im Changelog.</small></div><button type="button" class="btn" data-ow="news"><i class="fa-solid fa-wand-magic-sparkles"></i>Changelog</button></div>
+            <div class="set-row"><div><b>Datenschutz und Impressum</b><small>Wie Dashboard, OS und Windows-Programm mit deinen Daten umgehen.</small></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn" data-ow="privacy"><i class="fa-solid fa-shield-halved"></i>Datenschutz</button><button type="button" class="btn" data-ow="imprint"><i class="fa-solid fa-scale-balanced"></i>Impressum</button></div></div>
             <div class="set-row"><div><b>Neu laden</b><small>Lädt das OS neu, z. B. nach einem Update. Offene Fenster kommen wieder.</small></div><button type="button" class="btn" data-ow="reload"><i class="fa-solid fa-arrows-rotate"></i>Neu laden</button></div>
         </section>`;
     }
@@ -264,6 +265,8 @@
                 rems: async () => { if (!(await uiConfirm('Alle geplanten Erinnerungen löschen?', { danger: true, ok: 'Löschen' }))) return; S.reminders = []; API.save(); o.closest('.set-row').querySelector('small').textContent = 'Keine Erinnerungen geplant.'; o.remove(); },
                 keys: () => window.JMOS_KEYS_HELP && JMOS_KEYS_HELP(),
                 news: () => API.openApp('changelog'),
+                privacy: () => { if (!API.hasApp('datenschutz')) API.registerApp({ id: 'datenschutz', name: 'Datenschutz', icon: 'fa-shield-halved', c: '#818cf8', url: '/datenschutz.html', hidden: true }); API.openApp('datenschutz'); },
+                imprint: () => { if (!API.hasApp('impressum')) API.registerApp({ id: 'impressum', name: 'Impressum', icon: 'fa-scale-balanced', c: '#94a3b8', url: '/impressum.html', hidden: true }); API.openApp('impressum'); },
                 reload: () => location.reload(),
             })[o.dataset.ow]?.();
         });

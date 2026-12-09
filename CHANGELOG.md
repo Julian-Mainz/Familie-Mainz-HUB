@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 09.12.2026 (1)
+
+### Datenschutzerklärung für das ganze System
+- Komplett überarbeitet und auf „du“ umgestellt. Gilt jetzt ausdrücklich für Dashboard, J.Mainz OS und Windows-Programm (24 Abschnitte statt 16).
+- Neu oder ergänzt: J.Mainz OS (Desktop-Zustand im Profil, Suchindex und Entwürfe auf dem Gerät, Zwischenablage-Verlauf, Speicher & Sicherung, Task-Manager, Astro), Windows-Programm (Einstellungsdatei, Update-Abfrage bei GitHub, alle PC-Funktionen wie Zeiterfassung beim Sperren, Scanner-Ordner, Ablage, automatische Sicherung, Medientasten, PC-Werte), Gesundheitsangaben nach Art. 9 DSGVO (Medikamente, Notfallinfos, Krankheitstage), Anmeldung (Angemeldet bleiben, gemerkte Konten), Rechte und Verwaltung, Sparziele, Schulden, Rechnungen, Verträge, geteilte Dokumente und Papierkorb, gemeinsame Kalender mit Anhängen, Kontakte, gemeinsamer Zettel, Sternenkolonie und Uhr, Luftqualität/Pollen und DWD-Warnungen (Bright Sky), Feiertage und Schulferien (OpenHolidays), Empfänger.
+- Korrigiert: Die Anmeldeseite fragt schon beim Aufruf bei Firebase nach dem Wartungsmodus (vorher hieß es, es werde kein fremder Server kontaktiert). Dokumente können geteilt werden (vorher „nur für das Mitglied lesbar“).
+- Pinnwand: Der Notfall-Rückgriff auf ein Design von einem fremden Server (Tailwind-CDN) ist entfernt, damit wirklich nichts von fremden Servern geladen wird.
+- Im OS unter Einstellungen → Info gibt es jetzt „Datenschutz und Impressum“ (vorher gab es im OS keinen Link dazu).
+- Geänderte Dateien: datenschutz.html, wand.html, OS/setwin.js, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 02.12.2026 (8)
 
 ### Astro in 3D
