@@ -2,6 +2,14 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 11.12.2026 (2)
+
+### JMainz Cockpit 1.1.0
+- Neue Version des Cockpits unter „Projekte“: Navi-Karte aus dem Spiel (Taste K für groß), Kacheln lösen die Taste direkt im Spiel aus, neues Plugin.
+- Im Windows-Programm mit „Automatisch aktualisieren“ kommt sie von selbst (ETS2 muss dafür geschlossen sein, sonst gibt es einen Hinweis), sonst über „Auf 1.1.0 aktualisieren“.
+- Geänderte Dateien: projekte/cockpit/JMainz_Cockpit.zip, projekte/cockpit/version.txt, projekte/cockpit/neu.md, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 11.12.2026 (1)
 
 ### Projekte: eigene Programme laden, installieren und aktualisieren

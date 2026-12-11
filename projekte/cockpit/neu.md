@@ -1,8 +1,8 @@
-Erste Version: Scania-Dashboard mit Infotainment-Menü für Euro Truck Simulator 2.
+**Navi-Karte** und Knöpfe, die direkt im Spiel auslösen.
 
-- Tacho, Drehzahl, Tempolimit, Tempomat, Retarder, Blinker und Kontrollleuchten
-- Tank, AdBlue, Druckluft, Motor und Pause bis zur Ruhezeit
-- Menü mit Kacheln, die im Spiel als Knöpfe belegt werden können
-- Läuft parallel zu TruckersMP und anderen Telemetrie-Plugins
+- **Neu: Navi-Karte.** Das Cockpit spiegelt die Navi-Karte aus dem Spiel (Routenberater). Unter Menü → Navi-Karte einmal den Kartenbereich im Vorschaubild einrahmen, danach erscheint die Karte unter KARTE und im NAVI-Bereich.
+- **Neu: Taste K** zeigt die Karte groß.
+- Nach dem Antippen einer Kachel springt das Cockpit automatisch zurück ins Spiel und löst die Taste dort aus (abschaltbar unter Menü → Dashboard).
+- Plugin (JMainzDash.dll) aktualisiert – das J.Mainz-Windows-Programm tauscht es beim Update automatisch aus. ETS2 dafür vorher schließen.
 
-Das Plugin (JMainzDash.dll) kopiert das J.Mainz-Windows-Programm beim Installieren automatisch in den plugins-Ordner von ETS2. Beim ersten Start fragt ETS2 einmal nach den „Erweiterten SDK-Funktionen“ – mit OK bestätigen.
+Bleibt die Karte schwarz: ETS2 im Fenster- oder randlosen Vollbildmodus spielen.
