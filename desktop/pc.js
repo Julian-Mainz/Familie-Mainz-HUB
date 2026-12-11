@@ -1,14 +1,15 @@
 // desktop/pc.js – Funktionen, die nur das Windows-Programm kann (nicht der Browser):
 // Widgets auf dem echten Windows-Desktop, Sperren/Entsperren für die Zeiterfassung, Scanner-Ordner, Ablage-Ordner für
-// Stundenzettel und Sicherungen, Medientasten für Spotify, echte PC-Werte für den Task-Manager.
+// Stundenzettel und Sicherungen, Medientasten für Spotify, echte PC-Werte für den Task-Manager,
+// Programme aus „Projekte“ installieren, aktualisieren, starten und entfernen (wie Steam).
 // Die Entscheidungen mit Daten (einstempeln, hochladen, sichern) trifft die Website (js/desktop-pc.js), hier passiert nur,
 // was die Website nicht selbst kann. Alles ist pro PC eingestellt (einstellungen.json) und einzeln abschaltbar.
 'use strict';
-const { app, BrowserWindow, ipcMain, powerMonitor, globalShortcut, dialog, shell, Notification, Menu, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, powerMonitor, globalShortcut, dialog, shell, Notification, Menu, screen, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
 
 const DEF = {
     zeit: 'off', endGapH: 3,                      // Zeiterfassung: aus / ask (nachfragen) / auto; ab so vielen Stunden Sperre = Feierabend
@@ -17,6 +18,7 @@ const DEF = {
     backupDir: '', backupEvery: 7, backupKeep: 8, lastBackup: 0,
     media: false,                                 // Medientasten steuern Spotify (nur wenn die Spotify-App nicht läuft)
     widgets: [],                                  // [{ id, type, size, w, h, x, y, top }]
+    apps: {}, gameDirs: {},                       // Projekte: installierte Programme { id: { version, dir, exe, plugins, auto } }, gefundene Spielordner
     away: 0, seen: 0, queue: []                   // intern: seit wann gesperrt, letztes Lebenszeichen, Ereignisse für die Website
 };
 const OWN = /^(www\.)?julian-mainz\.de$/;
@@ -172,6 +174,113 @@ async function pick(kind) {
     C[kind] = r.filePaths[0]; store(); if (kind === 'scanDir') startScan(); return pub();
 }
 
+
+// ---------- Projekte: Programme installieren, aktualisieren, starten (wie Steam) ----------
+// Quelle sind nur Veröffentlichungen auf GitHub unter Julian-Mainz. ZIP wird entpackt nach %LOCALAPPDATA%\JMainz Programme\<id>.
+// Ordner im ZIP mit dem Namen „ETS2-Plugin“ bzw. „ATS-Plugin“ werden in den plugins-Ordner des Spiels kopiert (Steam wird gesucht).
+const DL_OK = /^https:\/\/github\.com\/Julian-Mainz\/[A-Za-z0-9._-]+\/releases\/download\/[^?#\s]+$/;
+const APP_ID = /^[a-z0-9][a-z0-9-]{1,29}$/;
+const appsDir = () => path.join(process.env.LOCALAPPDATA || path.join(app.getPath('home'), 'AppData', 'Local'), 'JMainz Programme');
+const GAMES = { ets2: 'Euro Truck Simulator 2', ats: 'American Truck Simulator' };
+let appBusy = {}, selfTesting = false;
+const run = (cmd, args) => new Promise((res, rej) => execFile(cmd, args, { windowsHide: true, maxBuffer: 4 << 20 }, (e, out, err) => (e ? rej(new Error((err || e.message || '').toString().trim().split('\n')[0])) : res(out))));
+async function isRunning(exe) {
+    if (!exe || process.platform !== 'win32') return false;
+    try { const out = await run('tasklist', ['/FI', `IMAGENAME eq ${path.basename(exe)}`, '/NH']); return out.toLowerCase().includes(path.basename(exe).toLowerCase()); } catch (x) { return false; }
+}
+async function download(url, file, onPct) {
+    const r = await net.fetch(url, { redirect: 'follow' });
+    if (!r.ok) throw new Error(`Download fehlgeschlagen (${r.status})`);
+    const total = +r.headers.get('content-length') || 0, out = fs.createWriteStream(file), reader = r.body.getReader(); let got = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; got += value.length; if (!out.write(Buffer.from(value))) await new Promise(res => out.once('drain', res)); if (total) onPct(got / total); }
+    await new Promise((res, rej) => out.end(e => (e ? rej(e) : res())));
+}
+async function unzip(zip, dest) {
+    fs.mkdirSync(dest, { recursive: true });
+    try { await run('tar', ['-xf', zip, '-C', dest]); if (fs.readdirSync(dest).length) return; } catch (x) { /* weiter mit PowerShell */ }
+    const q = s => "'" + String(s).replace(/'/g, "''") + "'";
+    await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath ${q(zip)} -DestinationPath ${q(dest)} -Force`]);
+}
+function walk(dir, depth, out) {
+    let list = []; try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch (x) { return out; }
+    list.forEach(d => { const p = path.join(dir, d.name); out.push({ p, dir: d.isDirectory(), depth }); if (d.isDirectory() && depth < 3) walk(p, depth + 1, out); }); return out;
+}
+async function steamLibs() {
+    let sp = 'C:\\Program Files (x86)\\Steam';
+    try { const out = await run('reg', ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'SteamPath']); const m = /SteamPath\s+REG_SZ\s+(.+)/i.exec(out); if (m) sp = m[1].trim().replace(/\//g, '\\'); } catch (x) { /* Standardpfad */ }
+    const libs = [sp];
+    try { const v = fs.readFileSync(path.join(sp, 'steamapps', 'libraryfolders.vdf'), 'utf8'); for (const m of v.matchAll(/"path"\s+"([^"]+)"/g)) libs.push(m[1].replace(/\\\\/g, '\\')); } catch (x) { /* nur Standard */ }
+    return [...new Set(libs)];
+}
+async function gameDir(kind, sender) {
+    const name = GAMES[kind]; C.gameDirs = C.gameDirs || {};
+    const ok = d => d && fs.existsSync(path.join(d, 'bin', 'win_x64'));
+    if (ok(C.gameDirs[kind])) return C.gameDirs[kind];
+    for (const l of await steamLibs()) { const d = path.join(l, 'steamapps', 'common', name); if (ok(d)) { C.gameDirs[kind] = d; store(); return d; } }
+    const w = BrowserWindow.fromWebContents(sender) || ctx.getWin();
+    const r = await dialog.showOpenDialog(w || undefined, { title: `Ordner von ${name} wählen (dort, wo „bin“ drin ist)`, properties: ['openDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    let d = r.filePaths[0]; for (let i = 0; i < 4 && !ok(d); i++) d = path.dirname(d);         // auch …\bin\win_x64\plugins gewählt? hochgehen
+    if (!ok(d)) throw new Error(`Das ist nicht der Ordner von ${name}.`);
+    C.gameDirs[kind] = d; store(); return d;
+}
+const verNum = v => String(v || '').replace(/^v/i, '').split(/[.-]/).map(x => (/^\d+$/.test(x) ? +x : x));
+function appInfo() {
+    const out = {}; Object.entries(C.apps || {}).forEach(([id, a]) => { out[id] = { version: a.version, exe: a.exe ? path.basename(a.exe) : '', auto: a.auto !== false, at: a.at, ok: !!(a.dir && fs.existsSync(a.dir)), plugins: (a.plugins || []).length }; }); return out;
+}
+async function installApp(o, sender) {
+    const local = selfTesting && o && o.localFile;                                       // nur beim automatischen Test beim Bauen
+    if (!o || !APP_ID.test(o.id || '') || (!local && !DL_OK.test(o.url || '')) || !/^[0-9A-Za-z.\-]{1,24}$/.test(o.version || '')) throw new Error('Ungültige Angaben');
+    if (appBusy[o.id]) throw new Error('Läuft schon'); appBusy[o.id] = true;
+    const prog = (p, step) => { const d = { id: o.id, p: Math.round(p * 100), step }; try { sender.send('jm:pc-app-progress', d); } catch (x) {} };
+    const old = (C.apps || {})[o.id];
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'jmainz-'));
+    try {
+        if (old && old.exe && await isRunning(old.exe)) throw new Error(`${path.basename(old.exe)} läuft noch. Bitte zuerst schließen.`);
+        prog(0, 'Wird heruntergeladen');
+        const fname = local ? path.basename(o.localFile) : decodeURIComponent(o.url.split('/').pop()).replace(/[\\/:*?"<>|]/g, '_'), file = path.join(tmp, fname);
+        if (local) fs.copyFileSync(o.localFile, file); else await download(o.url, file, p => prog(p * .8, 'Wird heruntergeladen'));
+        prog(.82, 'Wird entpackt'); const stage = path.join(tmp, 'x');
+        if (/\.zip$/i.test(fname)) await unzip(file, stage); else { fs.mkdirSync(stage); fs.copyFileSync(file, path.join(stage, fname)); }
+        let root = stage; const top = fs.readdirSync(stage, { withFileTypes: true }); if (top.length === 1 && top[0].isDirectory()) root = path.join(stage, top[0].name);
+        const all = walk(root, 0, []);
+        const exe = all.filter(x => !x.dir && /\.exe$/i.test(x.p) && !/unins|setup|install/i.test(path.basename(x.p))).sort((a, b) => a.depth - b.depth)[0];
+        const target = path.join(appsDir(), o.id);
+        prog(.88, 'Wird installiert');
+        fs.mkdirSync(appsDir(), { recursive: true });
+        if (fs.existsSync(target)) fs.rmSync(target, { recursive: true, force: true });
+        fs.cpSync(root, target, { recursive: true });
+        // Spiel-Plugins kopieren
+        const copied = [];
+        for (const pd of all.filter(x => x.dir && /^(ets2|ats)[ _-]?plugins?$/i.test(path.basename(x.p)))) {
+            const kind = /^ats/i.test(path.basename(pd.p)) ? 'ats' : 'ets2'; prog(.93, `Plugin für ${GAMES[kind]}`);
+            const g = await gameDir(kind, sender); if (!g) throw new Error(`Ohne den Ordner von ${GAMES[kind]} kann das Plugin nicht kopiert werden.`);
+            const plug = path.join(g, 'bin', 'win_x64', 'plugins'); fs.mkdirSync(plug, { recursive: true });
+            for (const f of fs.readdirSync(pd.p)) {
+                const src = path.join(pd.p, f); if (!fs.statSync(src).isFile()) continue;
+                try { fs.copyFileSync(src, path.join(plug, f)); copied.push(path.join(plug, f)); }
+                catch (x) { throw new Error(x.code === 'EBUSY' || x.code === 'EPERM' ? `${GAMES[kind]} läuft gerade oder der Ordner ist geschützt. Spiel schließen und nochmal versuchen.` : x.message); }
+            }
+        }
+        (old && old.plugins || []).filter(f => !copied.includes(f)).forEach(f => { try { fs.unlinkSync(f); } catch (x) {} });   // weggefallene Plugin-Dateien entfernen
+        C.apps = C.apps || {};
+        C.apps[o.id] = { version: o.version, dir: target, exe: exe ? path.join(target, path.relative(root, exe.p)) : '', plugins: copied, at: Date.now(), auto: old ? old.auto !== false : true, name: String(o.name || o.id).slice(0, 80) };
+        store(); prog(1, 'Fertig');
+        return appInfo();
+    } finally { appBusy[o.id] = false; try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (x) {} }
+}
+async function removeApp(id) {
+    const a = (C.apps || {})[id]; if (!a) return appInfo();
+    if (a.exe && await isRunning(a.exe)) throw new Error(`${path.basename(a.exe)} läuft noch. Bitte zuerst schließen.`);
+    (a.plugins || []).forEach(f => { try { fs.unlinkSync(f); } catch (x) {} });
+    if (a.dir && a.dir.startsWith(appsDir())) { try { fs.rmSync(a.dir, { recursive: true, force: true }); } catch (x) { throw new Error('Ordner konnte nicht gelöscht werden: ' + x.message); } }
+    delete C.apps[id]; store(); return appInfo();
+}
+async function startApp(id) {
+    const a = (C.apps || {})[id]; if (!a || !a.exe || !fs.existsSync(a.exe)) throw new Error('Programm nicht gefunden. Bitte neu installieren.');
+    const ch = spawn(a.exe, [], { cwd: path.dirname(a.exe), detached: true, stdio: 'ignore' }); ch.on('error', () => {}); ch.unref(); return true;
+}
+
 function wireIpc() {
     const h = (ch, fn) => ipcMain.handle(ch, (e, ...a) => (own(e) ? fn(e, ...a) : null));
     h('jm:pc-config', () => pub());
@@ -204,12 +313,36 @@ function wireIpc() {
     h('jm:pc-widget-menu', e => { const w = widgetOf(e); if (w) widgetMenu(w); return !!w; });
     h('jm:pc-open-app', (e, id, opts) => { ctx.show(); sendMain('jm:pc-open', { id: String(id || ''), opts: opts && typeof opts === 'object' ? JSON.parse(JSON.stringify(opts)) : {} }); return true; });
     h('jm:pc-role', e => (isMain(e) ? 'main' : widgetOf(e) ? 'widget' : 'other'));
+    // Projekte
+    const safe = fn => async (...a) => { try { return { ok: true, data: await fn(...a) }; } catch (x) { return { ok: false, error: x.message || String(x) }; } };
+    h('jm:pc-apps', () => appInfo());
+    h('jm:pc-app-install', safe((e, o) => installApp(o, e.sender)));
+    h('jm:pc-app-remove', safe((e, id) => removeApp(String(id))));
+    h('jm:pc-app-start', safe((e, id) => startApp(String(id))));
+    h('jm:pc-app-folder', (e, id) => { const a = (C.apps || {})[id]; if (a && a.dir && fs.existsSync(a.dir)) { shell.openPath(a.dir); return true; } return false; });
+    h('jm:pc-app-auto', (e, id, v) => { const a = (C.apps || {})[id]; if (a) { a.auto = !!v; store(); } return appInfo(); });
+    h('jm:pc-app-running', async (e, id) => { const a = (C.apps || {})[id]; return !!(a && await isRunning(a.exe)); });
+}
+
+// Selbsttest beim Bauen: ZIP installieren (Plugin in einen Test-Spielordner), prüfen, wieder entfernen
+async function selfTest(zip, game) {
+    selfTesting = true; C = { ...DEF, apps: {}, gameDirs: { ets2: game } }; ctx = { save() {}, getWin: () => null, asset: () => '' };
+    const sender = { send() {} };
+    try {
+        await installApp({ id: 'selbsttest', version: '1.0.0', localFile: zip, name: 'Test' }, sender);
+        const a = C.apps.selbsttest, exeOk = !!(a && a.exe && fs.existsSync(a.exe)), plugOk = !!(a && a.plugins.length && a.plugins.every(f => fs.existsSync(f)));
+        const line = `exe=${a && a.exe ? path.basename(a.exe) : '-'} plugins=${a ? a.plugins.map(f => path.basename(f)).join(',') : '-'}`;
+        await removeApp('selbsttest');
+        const gone = !fs.existsSync(path.join(appsDir(), 'selbsttest')) && !(a.plugins || []).some(f => fs.existsSync(f));
+        return `App-Test: ${exeOk && plugOk && gone ? 'ok' : 'FEHLER'} ${line} entfernt=${gone}`;
+    } catch (x) { return 'App-Test: FEHLER ' + x.message; }
 }
 
 module.exports = {
+    selfTest,
     init(c) {
         ctx = c; C = c.cfg.pc = { ...DEF, ...(c.cfg.pc || {}) };
-        if (!Array.isArray(C.widgets)) C.widgets = [];
+        if (!Array.isArray(C.widgets)) C.widgets = []; if (!C.apps || typeof C.apps !== 'object') C.apps = {};
         wireIpc(); wirePower(); startScan(); checkSpotify(); setInterval(checkSpotify, 15000);
         C.widgets.forEach(openWidget);
     },

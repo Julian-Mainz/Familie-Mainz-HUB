@@ -54,11 +54,16 @@ jobs:
         run: |
           $exe = Get-ChildItem dist/win-unpacked -Filter *.exe | Select-Object -First 1
           $shot = Join-Path $PWD 'smoke.png'
-          $p = Start-Process $exe.FullName -ArgumentList "--smoke-test=$shot" -PassThru
+          # Selbsttest „Projekte“: das JMainz Cockpit aus dem Repo installieren (Plugin in einen Test-Spielordner) und wieder entfernen
+          $game = Join-Path $env:RUNNER_TEMP 'ETS2'; New-Item -ItemType Directory -Force -Path (Join-Path $game 'bin\win_x64') | Out-Null
+          $zip = Get-ChildItem ../projekte -Recurse -Filter *.zip | Select-Object -First 1
+          $args2 = @("--smoke-test=$shot"); if ($zip) { $args2 += "--app-test=$($zip.FullName)"; $args2 += "--app-game=$game" }
+          $p = Start-Process $exe.FullName -ArgumentList $args2 -PassThru
           if (-not $p.WaitForExit(90000)) { $p.Kill(); Write-Host 'Zeitüberschreitung' }
           if (Test-Path "$shot.txt") { Get-Content "$shot.txt" } else { Write-Host 'Kein Testergebnis'; exit 1 }
           if (-not (Select-String -Path "$shot.txt" -Pattern '^OK' -Quiet)) { exit 1 }
           if (-not (Select-String -Path "$shot.txt" -Pattern 'Updater: ok / app-update.yml: ok' -Quiet)) { Write-Host 'Update-Baustein fehlt im Programm'; exit 1 }
+          if ((Select-String -Path "$shot.txt" -Pattern 'App-Test' -Quiet) -and -not (Select-String -Path "$shot.txt" -Pattern 'App-Test: ok' -Quiet)) { Write-Host 'Projekte-Installation fehlerhaft'; exit 1 }
           if (-not (Test-Path dist/latest.yml)) { Write-Host 'latest.yml fehlt'; exit 1 }
           Get-Content dist/latest.yml
 

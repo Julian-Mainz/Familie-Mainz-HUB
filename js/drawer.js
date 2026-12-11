@@ -9,6 +9,7 @@ const DRAWER_LINKS = [
     { href: '/finanzen.html',       label: 'Finanzen',       icon: 'fa-coins',         c: '#facc15', group: 'Bereiche',  perm: 'finanzen' },
     { href: '/haushalt.html',       label: 'Haushalt',       icon: 'fa-house-chimney', c: '#a3e635', group: 'Bereiche',  perm: 'haushalt' },
     { href: '/gewohnheiten.html',   label: 'Gewohnheiten',   icon: 'fa-seedling',      c: '#fb923c', group: 'Bereiche',  perm: 'gewohnheiten' },
+    { href: '/projekte.html',       label: 'Projekte',       icon: 'fa-cube',          c: '#60a5fa', group: 'Bereiche',  perm: 'projekte' },
     { href: '/dokumente.html',      label: 'Dokumente',      icon: 'fa-folder-open',   c: '#38bdf8', group: 'Bereiche',  perm: 'dokumente' },
     { href: '/passwort.html',       label: 'Passwort-Safe',  icon: 'fa-shield-halved', c: '#fb923c', group: 'Bereiche',  perm: 'tresor' },
     { href: '/spotify.html',        label: 'Spotify',        icon: 'fa-headphones',    c: '#4ade80', group: 'Bereiche',  perm: 'spotify' },

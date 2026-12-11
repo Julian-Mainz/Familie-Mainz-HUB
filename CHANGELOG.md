@@ -2,6 +2,23 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 11.12.2026 (1)
+
+### Projekte: eigene Programme laden, installieren und aktualisieren
+- Neuer Bereich „Projekte“ im Dashboard und im OS. Jedes Programm hat eine Karte mit Vorschaubild, Version, „Was ist neu“, Größe und allen älteren Versionen.
+- Im Windows-Programm wie bei Steam: Installieren, Aktualisieren, Starten, Deinstallieren, Ordner öffnen. Mit Fortschrittsbalken; vor einem Update wird geprüft, ob das Programm gerade läuft.
+- Spiel-Plugins: Ein Ordner „ETS2-Plugin“ (bzw. „ATS-Plugin“) im ZIP wird automatisch in den plugins-Ordner von Euro Truck Simulator 2 kopiert. Der Steam-Ordner wird gesucht (auch zweite Steam-Bibliotheken), sonst fragt das Programm einmal nach. Beim Deinstallieren wird das Plugin mit entfernt.
+- „Automatisch aktualisieren“ pro Programm (Standard: an). Das Windows-Programm prüft stündlich, installiert neue Versionen im Hintergrund und meldet sich per Windows-Mitteilung. Läuft das Programm gerade, kommt nur ein Hinweis.
+- Im Browser gibt es statt Installieren den Download der Datei.
+- Rechte: Neues Recht „Projekte (Programme)“ unter Bereiche. Pro Programm legt der Admin fest, wer es sieht: alle mit dem Recht oder nur ausgewählte Personen (Häkchen-Liste).
+- Veröffentlichen über GitHub: Ordner `projekte/<kennung>/` im Repo mit ZIP, `version.txt`, optional `neu.md` und `Vorschau.png`. Beim Hochladen auf main macht der neue Workflow daraus eine Veröffentlichung `<kennung>-v<version>`. Anleitung in `projekte/LIESMICH.md`. Das Windows-Programm J.Mainz OS bleibt dabei die „latest“-Veröffentlichung, damit sein eigenes Update weiter funktioniert.
+- Neue Veröffentlichungen ohne Programm im System zeigt „Projekte“ dem Admin als „Neu auf GitHub gefunden“ zum Anlegen mit einem Klick.
+- JMainz Cockpit 1.0.0 (Scania-Dashboard für ETS2 mit Plugin) liegt als erstes Programm bereit.
+- Windows-Programm 1.3.0 (wird über das eingebaute Update verteilt). Der automatische Test beim Bauen installiert das Cockpit einmal probeweise samt Plugin und entfernt es wieder.
+- Datenschutzerklärung ergänzt (Abschnitte 4, 7 und 10).
+- Geänderte Dateien: projekte.html (neu), js/projekte.js (neu), js/pages/projekte.js (neu), OS/app-projekte.js (neu), projekte/cockpit/* (neu), projekte/LIESMICH.md (neu), .github/workflows/projekte.yml (neu), desktop/pc.js, desktop/preload.js, desktop/main.js, desktop/package.json, .github/workflows/desktop.yml, js/desktop-pc.js, js/firebase-init.js, js/drawer.js, js/search.js, OS/office.js, OS/index.html, assets/haushalt.css, assets/icons.css, datenschutz.html, CHANGELOG.md
+- Firestore-Regeln: Änderung (neue Sammlung „projects“)
+
 ## 09.12.2026 (1)
 
 ### Datenschutzerklärung für das ganze System

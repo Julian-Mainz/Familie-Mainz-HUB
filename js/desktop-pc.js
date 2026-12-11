@@ -3,6 +3,7 @@
 // - Zeiterfassung: PC entsperrt / Programm gestartet → Kommen; lange gesperrt oder über Nacht → Gehen zur Sperrzeit
 // - Scanner-Ordner: neue Datei → in „Dokumente → Scanner“ hochladen
 // - Medientasten → Spotify, automatische Sicherung (nur im OS), App-Aufrufe aus den Desktop-Widgets
+// - Projekte: installierte Programme stündlich auf neue Versionen prüfen und (wenn gewünscht) selbst aktualisieren
 (function () {
     'use strict';
     if (window.JMPC) return;
@@ -139,7 +140,7 @@
     }
 
     // ---------- Apps öffnen (aus Widgets) ----------
-    const PAGE = { dokumente: '/dokumente.html', zeiterfassung: '/zeiterfassung.html', haushalt: '/haushalt.html', gewohnheiten: '/gewohnheiten.html', finanzen: '/finanzen.html', spotify: '/spotify.html', messenger: '/messenger.html', menu: '/menu.html' };
+    const PAGE = { dokumente: '/dokumente.html', zeiterfassung: '/zeiterfassung.html', haushalt: '/haushalt.html', gewohnheiten: '/gewohnheiten.html', projekte: '/projekte.html', finanzen: '/finanzen.html', spotify: '/spotify.html', messenger: '/messenger.html', menu: '/menu.html' };
     function openApp(id, opts) {
         if (API && API.openApp) return API.openApp(id, opts || {});
         if (window.JMOS && JMOS.openApp) return JMOS.openApp(id, opts || {});
@@ -159,6 +160,19 @@
         D().onBackup(r => { if (r && r.ok) { cfg.lastBackup = r.at; } });
         await drain();
         setTimeout(() => maybeBackup(false), 60000); setInterval(() => maybeBackup(false), 60 * 60000);
+        if (D().apps) { setTimeout(appUpdates, 90000); setInterval(appUpdates, 60 * 60000); }
+    }
+
+    // ---------- Projekte: automatische Updates der installierten Programme ----------
+    let appRun = false;
+    async function appUpdates() {
+        if (appRun || !allowed('projekte')) return; appRun = true;
+        try {
+            const st = (await D().apps.status()) || {}; if (!Object.keys(st).length) return;
+            if (!window.PRJ) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = (window.assetUrl || (x => x))('/js/projekte.js'); s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+            const done = await PRJ.autoUpdate(db, U, (t, b) => note(t, b, () => openApp('projekte')));
+            if (done.length) log('Programme automatisch aktualisiert', { programme: done.join(', ') });
+        } catch (e) { console.warn('Projekte-Update', e); } finally { appRun = false; }
     }
     const seen = new Set();
     async function drain() { const q = await D().events(); for (const ev of q || []) { if (seen.has(ev.id)) continue; seen.add(ev.id); await handle(ev); } }
@@ -169,5 +183,5 @@
             else if (ev.type === 'scan') onScan(ev);
         } catch (e) { console.warn('PC-Ereignis', e); }
     }
-    window.JMPC = { start, backupNow: () => maybeBackup(true), config: () => cfg, _test: { onBack, setCfg: c => { cfg = c; } } };
+    window.JMPC = { start, backupNow: () => maybeBackup(true), appUpdates, config: () => cfg, _test: { onBack, setCfg: c => { cfg = c; } } };
 })();

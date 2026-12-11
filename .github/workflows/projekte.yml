@@ -1,0 +1,47 @@
+name: Projekte veröffentlichen
+
+# Jeder Ordner projekte/<id>/ mit version.txt wird zu einer GitHub-Veröffentlichung „<id>-v<version>“ (ZIP/EXE und Vorschaubild als Dateien,
+# neu.md als „Was ist neu“). Der Bereich „Projekte“ im Dashboard/OS liest diese Veröffentlichungen. Gibt es die Version schon, passiert nichts.
+# Die Veröffentlichungen werden nicht als „latest“ markiert, weil das Windows-Programm J.Mainz OS seine Updates über „latest“ findet.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'projekte/**'
+      - '.github/workflows/projekte.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: projekte
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Neue Versionen veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          for d in projekte/*/; do
+            d="${d%/}"; id="$(basename "$d")"
+            [ -f "$d/version.txt" ] || continue
+            ver="$(tr -d ' \r\n' < "$d/version.txt")"
+            if ! [[ "$id" =~ ^[a-z0-9][a-z0-9-]{1,29}$ && "$ver" =~ ^[0-9A-Za-z.-]{1,24}$ ]]; then echo "::warning::$d: ungültiger Ordnername oder Version"; continue; fi
+            tag="$id-v$ver"
+            if gh release view "$tag" >/dev/null 2>&1; then echo "$tag gibt es schon"; continue; fi
+            mapfile -t files < <(find "$d" -maxdepth 1 -type f \( -iname '*.zip' -o -iname '*.exe' -o -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) | sort)
+            if [ ${#files[@]} -eq 0 ]; then echo "::warning::$d: keine Programmdatei"; continue; fi
+            name="$(head -n1 "$d/name.txt" 2>/dev/null | tr -d '\r')"; [ -n "$name" ] || name="$id"
+            notes="$d/neu.md"; if [ ! -f "$notes" ]; then echo "Neue Version $ver" > /tmp/neu.md; notes=/tmp/neu.md; fi
+            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "$name $ver" --notes-file "$notes" --latest=false
+            echo "Veröffentlicht: $tag"
+          done
+          # Sicherheit: die neueste Version des Windows-Programms bleibt „latest“ (dort sucht es nach Updates)
+          last="$(gh release list --limit 100 --json tagName --jq '[.[].tagName | select(startswith("desktop-v"))][0] // empty')"
+          if [ -n "$last" ]; then gh release edit "$last" --latest; fi

@@ -15,6 +15,7 @@
         [{ id: 'zeiterfassung', name: 'Zeiterfassung', icon: 'fa-business-time', c: '#34d399', perm: 'zeit', path: '/zeiterfassung.html', w: 1120, h: 760 }, ['/js/timesheet.js', 'app-zeit.js']],
         [{ id: 'haushalt', name: 'Haushalt', icon: 'fa-house-chimney', c: '#a3e635', perm: 'haushalt', path: '/haushalt.html', w: 1200, h: 800 }, ['/js/haushalt.js', '/js/haushalt-med.js', '/js/haushalt-more.js', '/js/haushalt-kueche.js', '/js/haushalt-auto.js', 'app-haushalt.js']],
         [{ id: 'gewohnheiten', name: 'Gewohnheiten', icon: 'fa-seedling', c: '#fb923c', perm: 'gewohnheiten', path: '/gewohnheiten.html', w: 1000, h: 760 }, ['/js/gewohnheiten.js', 'app-gewohnheiten.js']],
+        [{ id: 'projekte', name: 'Projekte', icon: 'fa-cube', c: '#60a5fa', perm: 'projekte', path: '/projekte.html', w: 980, h: 760 }, ['/js/projekte.js', 'app-projekte.js']],
         [{ id: 'finanzen', name: 'Finanzen', icon: 'fa-coins', c: '#facc15', perm: 'finanzen', path: '/finanzen.html', w: 1160, h: 780 }, ['app-finanzen.js']],
         [{ id: 'passwort', name: 'Passwort-Safe', icon: 'fa-shield-halved', c: '#fb923c', perm: 'tresor', path: '/passwort.html', w: 980, h: 680 }, ['app-tresor.js']],
         [{ id: 'spotify', name: 'Spotify', icon: 'fa-headphones', c: '#4ade80', perm: 'spotify', path: '/spotify.html', w: 1080, h: 720 }, ['app-spotify.js']],

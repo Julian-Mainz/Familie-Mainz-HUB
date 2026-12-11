@@ -25,7 +25,10 @@ contextBridge.exposeInMainWorld('JMDesktop', {
             widgetAdd: o => I('jm:pc-widget-add', o), widgetRemove: id => I('jm:pc-widget-remove', id), widgetSet: (id, p) => I('jm:pc-widget-set', id, p),
             widgetInfo: () => I('jm:pc-widget-info'), widgetSize: (w, h) => I('jm:pc-widget-size', w, h), widgetMenu: () => I('jm:pc-widget-menu'), onWidget: L('jm:pc-widget'),
             openApp: (id, opts) => I('jm:pc-open-app', id, opts), onOpen: L('jm:pc-open'),
-            onMedia: L('jm:pc-media'), onBackup: L('jm:pc-backup'), onConfig: L('jm:pc-config')
+            onMedia: L('jm:pc-media'), onBackup: L('jm:pc-backup'), onConfig: L('jm:pc-config'),
+            // Projekte: Programme installieren/aktualisieren/starten (Antworten { ok, data | error })
+            apps: { status: () => I('jm:pc-apps'), install: o => I('jm:pc-app-install', o), remove: id => I('jm:pc-app-remove', id), start: id => I('jm:pc-app-start', id),
+                folder: id => I('jm:pc-app-folder', id), setAuto: (id, v) => I('jm:pc-app-auto', id, !!v), running: id => I('jm:pc-app-running', id), onProgress: L('jm:pc-app-progress') }
         };
     })()
 });

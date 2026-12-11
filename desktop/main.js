@@ -16,6 +16,7 @@ const START = { os: SITE + '/OS/', dashboard: SITE + '/menu.html' };
 // Diese Seiten dürfen im Programm selbst öffnen (Anmeldung bei Spotify/Google, Firebase); alles andere geht in den Standardbrowser
 const INSIDE = [/^julian-mainz\.de$/, /^www\.julian-mainz\.de$/, /^accounts\.spotify\.com$/, /^challenge\.spotify\.com$/, /^accounts\.google\.com$/, /\.firebaseapp\.com$/];
 const SMOKE = (process.argv.find(a => a.startsWith('--smoke-test=')) || '').split('=')[1] || '';   // für den automatischen Test beim Bauen
+const APPTEST = (process.argv.find(a => a.startsWith('--app-test=')) || '').slice(11), APPGAME = (process.argv.find(a => a.startsWith('--app-game=')) || '').slice(11);
 
 app.setAppUserModelId('de.julian-mainz.os');   // nötig für Windows-Mitteilungen
 if (!SMOKE && !app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
@@ -175,7 +176,7 @@ function installUpdate() {
 
 // Automatischer Test beim Bauen: Seite laden, Bildschirmfoto speichern, beenden
 function smokeTest() {
-    const done = async ok => { try { const img = await win.webContents.capturePage(); fs.writeFileSync(SMOKE, img.toPNG()); const yml = fs.existsSync(path.join(process.resourcesPath, 'app-update.yml')); fs.writeFileSync(SMOKE + '.txt', `${ok ? 'OK' : 'FEHLER'} ${win.webContents.getURL()}\nUA: ${win.webContents.getUserAgent()}\nUpdater: ${loadUpdater() ? 'ok' : 'fehlt'} / app-update.yml: ${yml ? 'ok' : 'fehlt'}\n`); } catch (x) { fs.writeFileSync(SMOKE + '.txt', 'FEHLER ' + x.message); } quitting = true; app.exit(0); };
+    const done = async ok => { try { const img = await win.webContents.capturePage(); fs.writeFileSync(SMOKE, img.toPNG()); const yml = fs.existsSync(path.join(process.resourcesPath, 'app-update.yml')); fs.writeFileSync(SMOKE + '.txt', `${ok ? 'OK' : 'FEHLER'} ${win.webContents.getURL()}\nUA: ${win.webContents.getUserAgent()}\nUpdater: ${loadUpdater() ? 'ok' : 'fehlt'} / app-update.yml: ${yml ? 'ok' : 'fehlt'}\n${APPTEST ? (await pc.selfTest(APPTEST, APPGAME)) + '\n' : ''}`); } catch (x) { fs.writeFileSync(SMOKE + '.txt', 'FEHLER ' + x.message); } quitting = true; app.exit(0); };
     win.webContents.once('did-finish-load', () => setTimeout(() => done(true), 6000));
     setTimeout(() => done(false), 45000);
 }
