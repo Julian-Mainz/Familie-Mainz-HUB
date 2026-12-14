@@ -252,8 +252,10 @@ async function installApp(o, sender) {
         fs.cpSync(root, target, { recursive: true });
         // Spiel-Plugins kopieren
         const copied = [];
-        for (const pd of all.filter(x => x.dir && /^(ets2|ats)[ _-]?plugins?$/i.test(path.basename(x.p)))) {
-            const kind = /^ats/i.test(path.basename(pd.p)) ? 'ats' : 'ets2'; prog(.93, `Plugin für ${GAMES[kind]}`);
+        // Plugin-Ordner: Name enthält „Plugin“ und darin liegt eine DLL (z. B. „ETS2-Plugin“, „Plugin (in ETS2 plugins-Ordner kopieren)“); „ATS“/„American“ im Namen → American Truck Simulator
+        const plugDirs = all.filter(x => x.dir && /plugin/i.test(path.basename(x.p)) && (() => { try { return fs.readdirSync(x.p).some(f => /\.dll$/i.test(f)); } catch (e) { return false; } })());
+        for (const pd of plugDirs) {
+            const kind = /(^|[^a-z])ats([^a-z]|$)|american/i.test(path.basename(pd.p)) ? 'ats' : 'ets2'; prog(.93, `Plugin für ${GAMES[kind]}`);
             const g = await gameDir(kind, sender); if (!g) throw new Error(`Ohne den Ordner von ${GAMES[kind]} kann das Plugin nicht kopiert werden.`);
             const plug = path.join(g, 'bin', 'win_x64', 'plugins'); fs.mkdirSync(plug, { recursive: true });
             for (const f of fs.readdirSync(pd.p)) {

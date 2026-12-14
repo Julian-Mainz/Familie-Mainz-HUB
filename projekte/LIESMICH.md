@@ -23,7 +23,7 @@ Beim Hochladen auf `main` macht GitHub daraus automatisch eine Veröffentlichung
 ## Aufbau der ZIP-Datei
 
 - Das Programm (`.exe`) liegt im ZIP, gern in einem Unterordner.
-- Ein Ordner `ETS2-Plugin` (bzw. `ATS-Plugin`) wird beim Installieren über das Windows-Programm
+- Ein Ordner mit „Plugin“ im Namen und einer DLL darin (z. B. `ETS2-Plugin`; mit „ATS“ im Namen für American Truck Simulator) wird beim Installieren über das Windows-Programm
   in `…\Euro Truck Simulator 2\bin\win_x64\plugins` kopiert.
 
 Welche Personen ein Programm sehen, stellt man im Dashboard unter „Projekte“ ein (nur Admins).

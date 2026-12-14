@@ -2,6 +2,15 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 14.12.2026 (1)
+
+### JMainz Cockpit 4.0 und Windows-Programm 1.3.1
+- JMainz Cockpit 4.0.0 unter „Projekte“: komplett neues Tablet-Cockpit mit Apps (Tacho, Fahrzeug, Anhänger, Auftrag, Bedienung, Fahrdynamik, Ereignisse, Fahrtenbuch, Einstellungen), Bedienung löst direkt im Spiel aus ohne Tastenbelegung, neues Plugin.
+- Das alte Vorschaubild passt nicht mehr zur neuen Oberfläche und wurde entfernt; bis es ein neues gibt, zeigt die Karte das Symbol.
+- Windows-Programm 1.3.1: Plugin-Ordner im ZIP werden jetzt an „Plugin“ im Namen plus enthaltener DLL erkannt (z. B. „Plugin (in ETS2 plugins-Ordner kopieren)“), nicht mehr nur an „ETS2-Plugin“. Die Cockpit-ZIP enthält trotzdem den Ordner „ETS2-Plugin“, damit auch Version 1.3.0 das Plugin richtig kopiert.
+- Geänderte Dateien: projekte/cockpit/JMainz_Cockpit.zip, projekte/cockpit/version.txt, projekte/cockpit/neu.md, projekte/cockpit/Vorschau.png (entfernt), projekte/LIESMICH.md, desktop/pc.js, desktop/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 11.12.2026 (2)
 
 ### JMainz Cockpit 1.1.0

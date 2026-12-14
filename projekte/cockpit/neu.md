@@ -1,8 +1,9 @@
-**Navi-Karte** und Knöpfe, die direkt im Spiel auslösen.
+**Komplett neu: das Tablet-Cockpit.** Statt eines einzelnen Dashboards gibt es jetzt Apps, die du unten in der Leiste wählst.
 
-- **Neu: Navi-Karte.** Das Cockpit spiegelt die Navi-Karte aus dem Spiel (Routenberater). Unter Menü → Navi-Karte einmal den Kartenbereich im Vorschaubild einrahmen, danach erscheint die Karte unter KARTE und im NAVI-Bereich.
-- **Neu: Taste K** zeigt die Karte groß.
-- Nach dem Antippen einer Kachel springt das Cockpit automatisch zurück ins Spiel und löst die Taste dort aus (abschaltbar unter Menü → Dashboard).
-- Plugin (JMainzDash.dll) aktualisiert – das J.Mainz-Windows-Programm tauscht es beim Update automatisch aus. ETS2 dafür vorher schließen.
+- **Apps:** Start, Tacho, Fahrzeug, Anhänger, Auftrag, Bedienung, Fahrdynamik, Ereignisse, Fahrtenbuch und Einstellungen.
+- **Bedienung ohne Einrichten:** Die Tasten lösen Licht, Tempomat, Retarder, Federung, Fenster, Radio usw. direkt im Spiel aus. In den Spiel-Einstellungen muss nichts mehr zugewiesen werden. Kurz tippen = kurzer Tastendruck, gedrückt halten = Taste gehalten (z. B. Hupe).
+- **Fahrtenbuch** und **Ereignisse** – mit dem Mausrad durch die Listen blättern.
+- Oben rechts zeigt **„Live“** (grün), dass das Spiel verbunden ist. Unter Einstellungen → Diagnose siehst du, ob das Eingabegerät angemeldet ist.
+- Neues Plugin (JMainzDash.dll) – wird beim Update automatisch ausgetauscht. ETS2 dafür vorher schließen.
 
-Bleibt die Karte schwarz: ETS2 im Fenster- oder randlosen Vollbildmodus spielen.
+Tasten: Esc = zurück zur Startseite, F11 = Vollbild. Einstellungen und Fahrtenbuch speichert das Cockpit in der Windows-Registrierung.
