@@ -1,4 +1,2 @@
-- **Neu: Fahrstufen-Regler wie im Tesla.** Links in **Bedienung**: Griff nach oben ziehen = **D** (vorwärts), nach unten = **R** (rückwärts). **N** antippen = Neutral, **P** antippen = Handbremse. Funktioniert am PC und auf dem Tablet.
-- Der Regler zeigt immer die aktuelle Fahrstufe und den Gang an.
-- Funktionen, die nicht jeder LKW hat (Rollos, Parkkameras, Getriebemodus, Schiebeachse), sind jetzt beschriftet.
-- **Neues Plugin** – wird beim Update automatisch ausgetauscht. ETS2 dafür vorher schließen.
+- **Fahrstufen-Regler repariert:** D und R springen nicht mehr gleich wieder auf Neutral zurück.
+- Der Regler hält die Fahrstufe jetzt so lange gedrückt, bis das Spiel sie wirklich eingelegt hat, genau wie beim normalen Tastendruck.
