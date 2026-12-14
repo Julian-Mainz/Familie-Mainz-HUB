@@ -1,3 +1,5 @@
-- **Versionsnummer korrigiert:** In der Datei-Info der `JMainz Cockpit.exe` stand noch 1.0, jetzt steht dort richtig 4.0.1.
-- Unter **Einstellungen → Anzeige** siehst du jetzt unten, welche Version du gerade benutzt.
-- Neues Vorschaubild für die Projektkarte.
+- **Neu: Cockpit auf dem Tablet.** Öffne im Tablet-Browser die Adresse aus **Einstellungen → Tablet** (z. B. `http://192.168.178.25:8770`) – du siehst dort dasselbe Cockpit und kannst alles per Touch bedienen, ohne am PC auszutabben.
+- Tablet und PC müssen im **selben WLAN** sein. Beim ersten Start fragt die Windows-Firewall – „Private Netzwerke“ erlauben.
+- Tipp: im Browser „Zum Startbildschirm hinzufügen“, dann startet das Cockpit wie eine App. Einmal tippen = Vollbild.
+- Tasten in **Bedienung** funktionieren auch vom Tablet: kurz tippen = Tastendruck, gedrückt halten = Taste gehalten.
+- Neuer Tab **Einstellungen → Tablet** mit Adresse und Anzahl verbundener Geräte.
