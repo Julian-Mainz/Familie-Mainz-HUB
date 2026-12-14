@@ -2,6 +2,7 @@
 import * as THREE from '../three.module.min.js';
 import { KINDS, UP, TOOLS } from './data.js';
 import { dotTexture } from './world.js';
+import { pbr, tex, SUN_DIR } from './gfx.js';
 
 const V = () => new THREE.Vector3();
 
@@ -10,13 +11,16 @@ export class Tools {
         this.G = G; this.cur = G.state.tool || 'net'; this.cool = 0; this.nadeCool = 0; this.holding = false; this.swingT = 1; this.budget = 0;
         // Eigene Szene für das Werkzeug in der Hand (wird über die Welt gezeichnet)
         this.vs = new THREE.Scene(); this.vc = new THREE.PerspectiveCamera(60, 1, 0.01, 10);
-        this.vs.add(new THREE.HemisphereLight(0xc7d2fe, 0x1e1b4b, 1.4)); const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(2, 3, 1); this.vs.add(dl);
+        this.vs.add(new THREE.AmbientLight(0x1a2033, 0.4)); this.vSun = new THREE.DirectionalLight(0xfff1dc, 3.6); this.vEarth = new THREE.DirectionalLight(0x4f7dcc, 0.6); this.vs.add(this.vSun, this.vEarth);
+        if (G.gfx) this.vs.environment = G.gfx.envTex;
         this.models = { net: this.mkNet(), vac: this.mkVac(), beam: this.mkBeam(), nade: this.mkNade() };
         Object.values(this.models).forEach(m => { m.visible = false; m.scale.setScalar(0.85); this.vs.add(m); });
+        this.models.net.scale.setScalar(0.62); this.models.nade.scale.setScalar(0.55);
+        if (G.gfx) G.gfx.setViewModel(this.vs, this.vc);
         this.models[this.cur].visible = true;
         // Fliegende Teile (Pool)
         this.FMAX = 600; this.flyGeo = new THREE.IcosahedronGeometry(0.22, 0);
-        this.fly = new THREE.InstancedMesh(this.flyGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.5, roughness: 0.45 }), this.FMAX); this.fly.frustumCulled = false; this.fly.count = 0;
+        this.fly = new THREE.InstancedMesh(this.flyGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.8, roughness: 0.35 }), this.FMAX); this.fly.frustumCulled = false; this.fly.count = 0;
         this.fly.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.fly.setColorAt(0, new THREE.Color()); G.scene.add(this.fly); this.flyers = [];
         // Strahl und Saugkegel
         this.beamLine = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.03, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -27,37 +31,61 @@ export class Tools {
         this.nades = []; this.nadeGeo = new THREE.IcosahedronGeometry(1, 1);
         this.tmp = new THREE.Object3D(); this.col = new THREE.Color();
     }
-    // ---------- Modelle ----------
+    // ---------- Modelle (Werkzeuge in der Hand, mit echten Materialien) ----------
+    mats() {
+        if (this._m) return this._m;
+        const netTex = tex('netz.png', false); netTex.repeat.set(3, 2);
+        return (this._m = {
+            metall: pbr('metall', { repeat: 0.5, env: 1.2 }), dunkel: pbr('metall', { repeat: 0.5, color: 0x3d4249, env: 1 }), kupfer: pbr('metall', { repeat: 0.5, color: 0xd08a52, env: 1.3 }),
+            orange: pbr('lack', { repeat: 0.35, color: 0xe8742a, env: 0.7 }), gummi: pbr('kabel', { repeat: 2, color: 0x1c1f24, env: 0.3 }), weiss: pbr('lack', { repeat: 0.35, color: 0xe9eaec, env: 0.7 }),
+            netz: new THREE.MeshStandardMaterial({ color: 0xe8e4d8, alphaMap: netTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8, metalness: 0 }),
+            glow: new THREE.MeshStandardMaterial({ color: 0x001018, emissive: 0x67e8f9, emissiveIntensity: 4 }),
+            lampe: new THREE.MeshStandardMaterial({ color: 0x100500, emissive: 0xff7a1a, emissiveIntensity: 4 }),
+        });
+    }
     mkNet() {
-        const g = new THREE.Group(), metal = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 }), grip = new THREE.MeshStandardMaterial({ color: 0x4f46e5, roughness: 0.6 });
-        const h = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.0, 8), metal); h.rotation.x = Math.PI / 2 - 0.25; h.position.set(0, -0.05, -0.15); g.add(h);
-        const gr = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.25, 8), grip); gr.rotation.x = Math.PI / 2 - 0.25; gr.position.set(0, -0.17, 0.27); g.add(gr);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.015, 6, 28), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.6, roughness: 0.3 })); ring.position.set(0, 0.07, -0.72); ring.rotation.x = -0.25; g.add(ring);
-        const net = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.36, 14, 3, true), new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: true, transparent: true, opacity: 0.6 })); net.position.set(0, 0.11, -0.9); net.rotation.x = Math.PI / 2 - 0.25; g.add(net);
+        const M = this.mats(), g = new THREE.Group(), add = (geo, m, p, r) => { const o = new THREE.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); g.add(o); return o; };
+        const tilt = Math.PI / 2 - 0.25;
+        add(new THREE.CylinderGeometry(0.022, 0.022, 0.62, 16), M.metall, [0, -0.07, -0.33], [tilt, 0, 0]);
+        add(new THREE.CylinderGeometry(0.03, 0.03, 0.52, 16), M.metall, [0, -0.15, 0.08], [tilt, 0, 0]);
+        add(new THREE.CylinderGeometry(0.034, 0.034, 0.05, 16), M.dunkel, [0, -0.11, -0.12], [tilt, 0, 0]);
+        add(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 16), M.gummi, [0, -0.2, 0.28], [tilt, 0, 0]);
+        add(new THREE.TorusGeometry(0.24, 0.016, 10, 48), M.orange, [0, 0.08, -0.74], [-0.25, 0, 0]);
+        add(new THREE.CylinderGeometry(0.03, 0.03, 0.08, 10), M.dunkel, [0, -0.03, -0.62], [tilt, 0, 0]);
+        add(new THREE.CylinderGeometry(0.235, 0.05, 0.34, 24, 4, true), M.netz, [0, 0.13, -0.88], [tilt, 0, 0]);
         g.userData.tip = new THREE.Vector3(0.36, -0.24, -1.2); return g;
     }
     mkVac() {
-        const g = new THREE.Group(), body = new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.3, roughness: 0.45 }), metal = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.25 });
-        const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.26, 6, 14), body); b.rotation.x = Math.PI / 2; b.position.set(0, -0.02, 0); g.add(b);
-        const n = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.42, 16, 1, true), metal); n.rotation.x = Math.PI / 2; n.position.z = -0.4; g.add(n);
-        this.vacTip = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.012, 6, 24), new THREE.MeshBasicMaterial({ color: 0x67e8f9 })); this.vacTip.position.z = -0.61; g.add(this.vacTip);
-        const handle = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.018, 6, 16, Math.PI), metal); handle.position.set(0, 0.12, 0.05); handle.rotation.y = Math.PI / 2; g.add(handle);
-        const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.097, 0.097, 0.07, 14), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.4 })); lab.rotation.x = Math.PI / 2; lab.position.set(0, -0.02, -0.06); g.add(lab);
+        const M = this.mats(), g = new THREE.Group(), add = (geo, m, p, r) => { const o = new THREE.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); g.add(o); return o; };
+        add(new THREE.CapsuleGeometry(0.1, 0.3, 8, 24), M.orange, [0, -0.02, 0], [Math.PI / 2, 0, 0]);
+        add(new THREE.CylinderGeometry(0.104, 0.104, 0.06, 24), M.dunkel, [0, -0.02, -0.08], [Math.PI / 2, 0, 0]);
+        add(new THREE.CylinderGeometry(0.104, 0.104, 0.03, 24), M.dunkel, [0, -0.02, 0.1], [Math.PI / 2, 0, 0]);
+        const noz = new THREE.LatheGeometry([new THREE.Vector2(0.06, 0), new THREE.Vector2(0.065, 0.2), new THREE.Vector2(0.09, 0.36), new THREE.Vector2(0.115, 0.42), new THREE.Vector2(0.1, 0.43)], 28);
+        add(noz, M.metall, [0, -0.02, -0.2], [-Math.PI / 2, 0, 0]);
+        this.vacTip = add(new THREE.TorusGeometry(0.104, 0.008, 8, 32), M.glow.clone(), [0, -0.02, -0.625]);
+        add(new THREE.TorusGeometry(0.085, 0.02, 8, 20, Math.PI), M.gummi, [0, 0.1, 0.02], [0, Math.PI / 2, 0]);
+        const hose = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.05, 0.2), new THREE.Vector3(0.05, -0.15, 0.35), new THREE.Vector3(0.12, -0.3, 0.4)]), 20, 0.035, 10); add(hose, M.gummi);
+        const disp = add(new THREE.PlaneGeometry(0.07, 0.035), new THREE.MeshStandardMaterial({ color: 0x021006, emissive: 0x4ade80, emissiveIntensity: 1.5 }), [0, 0.085, 0.03], [-Math.PI / 2 + 0.3, 0, 0]);
         g.userData.tip = new THREE.Vector3(0.4, -0.34, -1.5); return g;
     }
     mkBeam() {
-        const g = new THREE.Group(), body = new THREE.MeshStandardMaterial({ color: 0x8b95a7, metalness: 0.75, roughness: 0.3 }), glow = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
-        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.092, 0.06, 12), new THREE.MeshStandardMaterial({ color: 0x6366f1, emissive: 0x312e81, emissiveIntensity: 0.6 })); stripe.rotation.x = Math.PI / 2; stripe.position.z = 0.12; g.add(stripe);
-        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.5, 12), body); b.rotation.x = Math.PI / 2; g.add(b);
-        for (let i = 0; i < 3; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.22), body); const a = i / 3 * Math.PI * 2; p.position.set(Math.cos(a) * 0.08, Math.sin(a) * 0.08, -0.33); p.rotation.set(Math.sin(a) * 0.3, -Math.cos(a) * 0.3, 0); g.add(p); }
-        this.beamCore = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), glow); this.beamCore.position.z = -0.36; g.add(this.beamCore);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.012, 6, 20), glow); ring.position.z = -0.05; g.add(ring);
+        const M = this.mats(), g = new THREE.Group(), add = (geo, m, p, r) => { const o = new THREE.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); g.add(o); return o; };
+        add(new THREE.CylinderGeometry(0.075, 0.09, 0.46, 24), M.weiss, [0, 0, 0], [Math.PI / 2, 0, 0]);
+        for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.09, 0.012, 8, 28), M.kupfer, [0, 0, -0.04 - i * 0.045]);
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(new THREE.BoxGeometry(0.008, 0.05, 0.16), M.dunkel, [Math.cos(a) * 0.09, Math.sin(a) * 0.09, 0.12], [0, 0, a + Math.PI / 2]); }
+        for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + 0.5; add(new THREE.BoxGeometry(0.016, 0.016, 0.2), M.metall, [Math.cos(a) * 0.07, Math.sin(a) * 0.07, -0.32], [Math.sin(a) * 0.25, -Math.cos(a) * 0.25, 0]); }
+        this.beamCore = add(new THREE.SphereGeometry(0.035, 16, 12), M.glow, [0, 0, -0.36]);
+        add(new THREE.BoxGeometry(0.05, 0.12, 0.08), M.gummi, [0, -0.1, 0.1], [0.3, 0, 0]);
         g.userData.tip = new THREE.Vector3(0.4, -0.33, -1.3); return g;
     }
     mkNade() {
-        const g = new THREE.Group();
-        const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.075, 1), new THREE.MeshStandardMaterial({ color: 0x8b5cf6, metalness: 0.4, roughness: 0.4, emissive: 0x4c1d95, emissiveIntensity: 0.6 })); g.add(ball);
-        const wire = new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 1), new THREE.MeshBasicMaterial({ color: 0xe9d5ff, wireframe: true })); g.add(wire);
+        const M = this.mats(), g = new THREE.Group(), add = (geo, m, p, r) => { const o = new THREE.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); g.add(o); return o; };
+        add(new THREE.SphereGeometry(0.075, 32, 20), M.dunkel);
+        add(new THREE.TorusGeometry(0.076, 0.012, 8, 32), M.orange, [0, 0, 0], [Math.PI / 2, 0, 0]);
+        add(new THREE.TorusGeometry(0.076, 0.008, 8, 32), M.metall, [0, 0, 0], [0, 0, 0]);
+        add(new THREE.SphereGeometry(0.078, 24, 16), M.netz);
+        add(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 12), M.metall, [0, 0.085, 0]);
+        this.nadeLamp = add(new THREE.SphereGeometry(0.012, 10, 8), M.lampe, [0, 0.108, 0]);
         g.userData.tip = new THREE.Vector3(0.36, -0.3, -0.9); return g;
     }
     // ---------- Wechseln ----------
@@ -117,14 +145,16 @@ export class Tools {
     update(dt, down, alt) {
         const G = this.G, st = G.state, cam = G.camera;
         this.use(dt, down, alt);
+        const iq = cam.quaternion.clone().invert(); this.vSun.position.copy(SUN_DIR).applyQuaternion(iq).multiplyScalar(5); this.vEarth.position.set(0, -1, 0.15).applyQuaternion(iq).multiplyScalar(5);
+        if (this.nadeLamp) this.nadeLamp.material.emissiveIntensity = (performance.now() % 900) < 120 ? 8 : 0.3;
         // Werkzeug in der Hand: Schwung, Wackeln, Wechsel
-        const m = this.models[this.cur], base = { net: [0.36, -0.3, -0.55], vac: [0.4, -0.34, -0.95], beam: [0.4, -0.33, -0.95], nade: [0.36, -0.3, -0.8] }[this.cur];
+        const m = this.models[this.cur], base = { net: [0.34, -0.27, -0.62], vac: [0.4, -0.34, -0.95], beam: [0.4, -0.33, -0.95], nade: [0.42, -0.34, -0.85] }[this.cur];
         this.swingT = Math.min(1, this.swingT + dt * 3.2); this.swapT = Math.min(1, (this.swapT ?? 1) + dt * 4);
         const sw = Math.sin(Math.min(1, this.swingT) * Math.PI), t = performance.now() / 1000, mv = G.player.moving ? 1 : 0.3;
         m.position.set(base[0] + Math.sin(t * 2.1) * 0.006 * mv - sw * 0.18, base[1] + Math.cos(t * 4.2) * 0.005 * mv - (1 - this.swapT) * 0.3 + sw * 0.08, base[2] - sw * 0.12);
         m.rotation.set(-sw * 0.9 + (this.sucking ? Math.sin(t * 40) * 0.01 : 0), sw * 0.5, sw * 0.6);
         if (this.cur === 'nade') m.visible = this.nadeCool <= 0;
-        if (this.vacTip) this.vacTip.material.color.setHSL(0.52, 0.9, this.sucking && this.cur === 'vac' ? 0.55 + Math.sin(t * 30) * 0.15 : 0.45);
+        if (this.vacTip) this.vacTip.material.emissiveIntensity = this.sucking && this.cur === 'vac' ? 5 + Math.sin(t * 30) * 2 : 1.2;
         if (this.beamCore) this.beamCore.scale.setScalar(this.sucking && this.cur === 'beam' ? 1.4 + Math.sin(t * 40) * 0.3 : 1);
         // Strahl / Saug-Effekt in der Welt
         const tip = this.tipWorld(V());
@@ -163,5 +193,5 @@ export class Tools {
             const cs = KINDS[f.k].colors; this.col.setHex(cs[0]); this.fly.setColorAt(c, this.col); c++; }
         this.fly.count = c; this.fly.instanceMatrix.needsUpdate = true; if (this.fly.instanceColor) this.fly.instanceColor.needsUpdate = true;
     }
-    render(renderer, aspect, fov) { this.vc.aspect = aspect; this.vc.fov = Math.min(70, fov); this.vc.updateProjectionMatrix(); renderer.autoClear = false; renderer.clearDepth(); renderer.render(this.vs, this.vc); renderer.autoClear = true; }
+    render(renderer, aspect, fov) { this.vc.aspect = aspect; this.vc.fov = Math.min(70, fov); this.vc.updateProjectionMatrix(); }
 }

@@ -87,7 +87,12 @@ und gibt Bonus-Münzen. Dazu Erfolge für das Game Center (Teile gesammelt, Sekt
 
 ## Technik
 
-- three.js (WebGL), Schrott als Instanzen (bis 100.000 je Sektor), weit entfernte Sektoren als leuchtende Staubwolke.
+- three.js (WebGL) mit Nachbearbeitung (Glühen, Kantenglättung), Spiegelungen, Schatten und Tonwertkurve wie im Film.
+- Drei Ebenen: ferne Szene (Himmel mit Milchstraße, Erde mit echten Satellitenbildern, Wolken, Stadtlichtern und Atmosphäre, Mond, Sonne mit Blendung),
+  nahe Szene (Station, Schrott, Drohnen), Werkzeug in der Hand.
+- Schrott: echte Formen (Schrauben mit Gewinde, Muttern, Winkel, Bleche, Hüllenteile, Folie, Kabel, Solarpaneele, Satelliten) mit
+  Oberflächen aus `tex/erzeugen.py` (Farbe, Normalen, Rauheit/Metall). Detailstufen je Teil: die nächsten Teile fein mit Schatten,
+  dann einfacher, alle anderen als schlichte Körper, weit entfernte Sektoren als glitzernde Wolke.
 - Läuft im Browser/OS (`/Astro/`) und als Exe (Electron-Hülle, lädt die Spieldateien aus dem Programm, offline spielbar).
 - Spielstand im Browser; im OS zusätzlich im Konto (Game Center), damit man auf jedem Gerät weiterspielt.
   Die Exe speichert auf dem PC.

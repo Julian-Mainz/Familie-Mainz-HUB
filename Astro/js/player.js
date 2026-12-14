@@ -1,6 +1,7 @@
 // Astro räumt auf – Astro selbst: Umsehen mit der Maus, Fliegen mit dem Jetpack (Schwerelosigkeit, aber aufrecht).
 import * as THREE from '../three.module.min.js';
 import { UP } from './data.js';
+import { EARTH_C, EARTH_R } from './gfx.js';
 
 export class Player {
     constructor(camera, dom, settings) {
@@ -29,7 +30,7 @@ export class Player {
         this.vel.lerp(wish.multiplyScalar(speed), a);
         this.pos.addScaledVector(this.vel, dt);
         // Grenzen: nicht in den Planeten, nicht zu weit weg
-        const PL = new THREE.Vector3(-400, -2300, 900), dp = this.pos.clone().sub(PL), dl = dp.length(); if (dl < 1560) this.pos.copy(PL).addScaledVector(dp.normalize(), 1560);
+        const dp = this.pos.clone().sub(EARTH_C), dl = dp.length(); if (dl < EARTH_R + 250) this.pos.copy(EARTH_C).addScaledVector(dp.normalize(), EARTH_R + 250);
         const ol = this.pos.length(); if (ol > 2200) this.pos.multiplyScalar(2200 / ol);
         // Kamera mit leichtem Wippen
         this.bobT += dt * (this.moving ? 6 : 1.2); const bob = this.set.bob ? Math.sin(this.bobT) * (this.moving ? 0.05 : 0.03) : 0;

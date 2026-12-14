@@ -2,6 +2,7 @@
 import * as THREE from '../three.module.min.js';
 import { SAVE_KEY, SECTORS, UP, TOOLS, MISSIONS, ACH, RADIO, KINDS, TOTAL } from './data.js';
 import { World, U_TIME, encodeAlive, decodeAlive } from './world.js';
+import { Gfx, MANAGER } from './gfx.js';
 import { Station, SPAWN, REC_POS, GATE_POS } from './station.js';
 import { Player } from './player.js';
 import { Tools } from './tools.js';
@@ -31,24 +32,18 @@ const G = window.ASTRO = {
 };
 
 function setupRenderer() {
-    const canvas = $('c'), q = G.settings.quality;
-    const r = G.renderer = new THREE.WebGLRenderer({ canvas, antialias: q !== 'low', powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(devicePixelRatio, q === 'high' ? 2 : q === 'mid' ? 1.5 : 1)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
-    G.scene = new THREE.Scene(); G.scene.background = new THREE.Color(0x03040c);
-    G.camera = new THREE.PerspectiveCamera(G.settings.fov, 1, 0.05, 9000);
-    G.scene.add(new THREE.HemisphereLight(0x8ea2ff, 0x1a1033, 0.55));
-    const sun = new THREE.DirectionalLight(0xfff4e0, 2.4); sun.position.set(2600, 1400, -1800); G.scene.add(sun);
-    const fill = new THREE.DirectionalLight(0x6d5dfc, 0.5); fill.position.set(-1000, -800, 1200); G.scene.add(fill);
-    const resize = () => { const w = innerWidth, h = innerHeight; r.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); };
-    addEventListener('resize', resize); resize();
+    G.gfx = new Gfx($('c'), G.settings);
+    G.renderer = G.gfx.renderer; G.scene = G.gfx.scene; G.camera = G.gfx.camera;
 }
+// Warten, bis alle Texturen geladen sind (höchstens 25 Sekunden)
+const texReady = new Promise(res => { let done = false; const fin = () => { if (!done) { done = true; res(); } }; MANAGER.onLoad = fin; MANAGER.onError = url => console.warn('Textur fehlt', url); setTimeout(fin, 25000); });
 
 function newGame(state) {
     G.state = state;
     // Sektoren: gespeicherten Stand übernehmen
     G.world = new World(G.scene, state, G.settings.quality);
     G.world.sectors.forEach((s, i) => { const sv = state.sec[i]; if (sv.a) { s.alive = decodeAlive(sv.a, s.n); s.left = s.alive.reduce((a, b) => a + b, 0); } else if (sv.done >= s.n) { s.alive.fill(0); s.left = 0; } s.cursor = sv.cur || 0; });
-    G.station = new Station(G.scene);
+    G.station = new Station(G.scene, G.settings.quality);
     G.player = new Player(G.camera, $('c'), G.settings);
     if (state.player) { G.player.pos.fromArray(state.player.p); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
@@ -172,7 +167,7 @@ function openSettings() {
     G.menuOpen = true; const s = G.settings, el = $('settings'); el.hidden = false;
     const bind = (id, key, out, f = v => v) => { const i = $('i-' + id); if (i.type === 'checkbox') i.checked = !!s[key]; else i.value = s[key]; const show = () => { if (out) $('o-' + id).textContent = out(s[key]); }; show();
         i.oninput = () => { s[key] = i.type === 'checkbox' ? i.checked : i.type === 'range' ? +i.value : i.value; show(); f(s[key]); Save.storeSettings(s); }; };
-    bind('sens', 'sens', v => v.toFixed(2).replace('.', ',')); bind('invert', 'invert'); bind('fov', 'fov', v => v + '°', v => { if (G.camera) { G.camera.fov = v; G.camera.updateProjectionMatrix(); } });
+    bind('sens', 'sens', v => v.toFixed(2).replace('.', ',')); bind('invert', 'invert'); bind('fov', 'fov', v => v + '°', v => { if (G.gfx) G.gfx.setFov(v); });
     bind('sfx', 'sfx', v => Math.round(v * 100) + ' %', () => G.sound.setVol(s.sfx, s.music)); bind('music', 'music', v => Math.round(v * 100) + ' %', () => G.sound.setVol(s.sfx, s.music));
     bind('quality', 'quality', null, () => { G.ui && G.ui.flash('Grafik ändert sich beim nächsten Start'); }); bind('bob', 'bob');
 }
@@ -184,7 +179,9 @@ function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (!G.state) return;
     tick(dt);
-    G.renderer.render(G.scene, G.camera); if (G.playing) G.tools.render(G.renderer, G.camera.aspect, G.camera.fov);
+    G.gfx.update(dt, U_TIME.value); if (G.playing) G.tools.render(G.renderer, G.camera.aspect, G.camera.fov);
+    G.gfx.showViewModel(G.playing);
+    G.gfx.render();
     if (G.playing) { G.ui.hud(dt); G.ui.drawMarkers(); }
 }
 // Spiellogik (ohne Zeichnen) – auch zum Testen in festen Schritten aufrufbar: ASTRO.step(sekunden)
@@ -203,7 +200,7 @@ function tick(dt) {
         checkT += dt; if (checkT > 0.5) { checkT = 0; check(); }
         saveT += dt; if (saveT > 15) { saveT = 0; save(); }
     } else if (G.playing) { G.player.look(); G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0); G.tools.update(0, false, false); }
-    else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 75, 16 + Math.sin(menuT * 2) * 4, Math.sin(menuT) * 75); G.camera.lookAt(0, 2, 0); }
+    else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 95, 14 + Math.sin(menuT * 2) * 4, Math.sin(menuT) * 95); G.camera.lookAt(0, -14, 0); }
     if (!run && G.playing) G.drones.update(dt);
     G.station.update(dt, st); G.world.update(G.camera.position, dt);
 }
@@ -216,8 +213,11 @@ async function boot() {
     const saved = Save.load();
     const st = saved || Save.fresh();
     newGame(st);
+    $('b-play').disabled = true; $('b-play').textContent = 'Lädt …';
+    await texReady;
+    try { G.renderer.compile(G.gfx.far, G.gfx.farCam); G.renderer.compile(G.scene, G.camera); } catch (e) { /* egal */ }
     requestAnimationFrame(frame);
-    $('b-play').textContent = saved ? 'Weiterspielen' : 'Spielen'; $('b-new').hidden = !saved;
+    $('b-play').disabled = false; $('b-play').textContent = saved ? 'Weiterspielen' : 'Spielen'; $('b-new').hidden = !saved;
     if (saved) $('save-info').textContent = `Spielstand: ${fmt(saved.total)} Teile · ${fmt(saved.credits)} ★ · ${saved.unlocked} ${saved.unlocked === 1 ? 'Sektor' : 'Sektoren'}`;
     if (IS_EXE) $('b-quit').hidden = false;
     const go = () => {

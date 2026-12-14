@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 15.12.2026 (1)
+
+### Astro räumt auf 1.1: neue, realistische Grafik
+- Erde mit echten Satellitenbildern (NASA), Wolken, Meeresglanz, Stadtlichtern auf der Nachtseite und Atmosphäre; Mond; Sternenhimmel mit Milchstraße; Sonne mit Blendung.
+- Schrott mit echten Formen und Oberflächen (Gewinde, Lack mit Kratzern und Brandspuren, zerknitterte Isolierfolie, Kabelknäuel, Solarzellen, kleine Satelliten).
+- Licht wie im Orbit: harte Sonne, Erdschein von unten, Spiegelungen auf Metall, Schatten in der Nähe, Glühen und Kantenglättung.
+- Station, Drohnen und Werkzeuge neu modelliert (Module mit Schutzdecken, Gitterträger, Solarflügel, Kühler, Lagercontainer, Recycler mit Trichter und Presse).
+- Detailstufen je Teil, damit auch große Sektoren flüssig bleiben; Grafikstufen Niedrig/Mittel/Hoch in den Einstellungen.
+- Windows-Programm des Spiels 1.1.0 (kommt über „Projekte“).
+- Geänderte Dateien: Astro/js/* (neu: gfx.js, models.js), Astro/vendor/* (neu), Astro/tex/* (neu), Astro/style.css, Astro/KONZEPT.md, Astro/neu.md, Astro/exe/package.json, Astro/Vorschau.jpg, .github/workflows/astro.yml, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 14.12.2026 (2)
 
 ### Neues Spiel: Astro räumt auf
