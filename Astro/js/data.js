@@ -1,0 +1,114 @@
+// Astro räumt auf – feste Spieldaten: Schrottarten, Sektoren, Upgrades, Aufträge, Erfolge, Funksprüche.
+export const SAVE_KEY = 'astro-aufraeumen-v1';
+export const TOTAL = 1000000;
+
+// Schrottarten: Wert in Sternmünzen, Farbe(n), Größe
+export const KINDS = [
+    { id: 'schraube', name: 'Schraube', value: 1, size: 0.16, colors: [0x9aa4b2, 0xb8c0cc, 0x7c8796], weight: 46 },
+    { id: 'blech', name: 'Blechteil', value: 2, size: 0.34, colors: [0xd97706, 0xb45309, 0x94a3b8, 0xe2e8f0], weight: 28 },
+    { id: 'kabel', name: 'Kabelsalat', value: 3, size: 0.28, colors: [0xef4444, 0x22c55e, 0x3b82f6, 0xfacc15], weight: 15 },
+    { id: 'panel', name: 'Solarpanel', value: 5, size: 0.5, colors: [0x1d4ed8, 0x1e3a8a, 0x2563eb], weight: 10.7 },
+    { id: 'gold', name: 'Goldbolzen', value: 40, size: 0.2, colors: [0xfbbf24], weight: 0.3 },
+];
+
+// Sektoren: Teile insgesamt, sichtbare Stücke (Klumpen zählen mehrfach), Lage (Abstand, Winkel, Höhe), Radius, Freischaltung
+export const SECTORS = [
+    { name: 'Parkbucht am Wertstoffhof', parts: 2000, per: 1, dist: 62, ang: 0.35, y: -4, r: 13, cost: 0, tint: 0x60a5fa },
+    { name: 'Satelliten-Friedhof', parts: 8000, per: 1, dist: 150, ang: 1.3, y: 18, r: 22, cost: 300, tint: 0xa78bfa },
+    { name: 'Ring der Schrauben', parts: 20000, per: 1, dist: 270, ang: 2.35, y: -26, r: 32, cost: 2500, tint: 0x94a3b8 },
+    { name: 'Kabelsalat-Nebel', parts: 40000, per: 1, dist: 420, ang: 3.4, y: 30, r: 42, cost: 12000, tint: 0x4ade80 },
+    { name: 'Raketenstufen-Allee', parts: 80000, per: 1, dist: 600, ang: 4.45, y: -40, r: 54, cost: 50000, tint: 0xfb923c },
+    { name: 'Panel-Schwarm', parts: 150000, per: 2, dist: 820, ang: 5.5, y: 45, r: 64, cost: 180000, tint: 0x38bdf8 },
+    { name: 'Die Große Wolke', parts: 300000, per: 3, dist: 1080, ang: 0.9, y: -55, r: 76, cost: 600000, tint: 0xf472b6 },
+    { name: 'Kern des Chaos', parts: 400000, per: 4, dist: 1380, ang: 2.9, y: 60, r: 88, cost: 2000000, tint: 0xef4444 },
+];
+SECTORS.forEach((s, i) => { s.i = i; s.count = Math.round(s.parts / s.per); s.cx = Math.cos(s.ang) * s.dist; s.cz = Math.sin(s.ang) * s.dist; s.cy = s.y; });
+export const UNLOCK_PCT = 0.5;
+
+// Upgrades: Stufen mit Kosten und Wert. req = nur sichtbar/kaufbar, wenn Bedingung erfüllt
+const geo = (base, f, n, round = 10) => Array.from({ length: n }, (_, i) => Math.round(base * Math.pow(f, i) / round) * round);
+export const UPGRADES = [
+    // Ausrüstung
+    { id: 'bag', tab: 'ausruestung', icon: 'bag', name: 'Rucksack', unit: 'Teile', desc: 'So viel Schrott passt rein, bevor du zur Station musst.', vals: [25, 50, 100, 200, 400, 800, 1600], costs: [60, 250, 900, 3000, 10000, 35000] },
+    { id: 'jet', tab: 'ausruestung', icon: 'jet', name: 'Jetpack', unit: 'm/s', desc: 'Grundtempo beim Fliegen. Mit Umschalt doppelt so schnell.', vals: [8, 11, 15, 20, 28, 38, 50], costs: [80, 400, 2000, 8000, 30000, 100000] },
+    { id: 'scan', tab: 'ausruestung', icon: 'scan', name: 'Scanner', unit: 'm', desc: 'Taste F: zeigt Goldbolzen und piept in der Nähe des Sternsplitters.', vals: [0, 60, 120, 250], costs: [500, 4000, 25000], fmt: v => v ? v + ' m' : 'nicht vorhanden' },
+    { id: 'tele', tab: 'ausruestung', icon: 'tele', name: 'Rucksack-Teleporter', unit: '', desc: 'Ist der Rucksack voll, wird er sofort zum Recycler gebeamt (10 % Gebühr).', vals: [0, 1], costs: [12000], fmt: v => v ? 'eingebaut' : 'nicht vorhanden' },
+    // Werkzeuge
+    { id: 'net', tab: 'werkzeuge', icon: 'net', name: 'Kescher', unit: 'm', desc: 'Reichweite des Keschers.', vals: [3.2, 4, 5, 6.5], costs: [40, 200, 1200] },
+    { id: 'vac', tab: 'werkzeuge', icon: 'vac', name: 'Saugi 3000', unit: 'Teile/s', desc: 'Staubsauger: linke Maustaste halten. Stufen erhöhen Saugkraft und Reichweite.', vals: [0, 6, 12, 25, 50, 90], costs: [150, 700, 3000, 12000, 45000], fmt: v => v ? v + ' Teile/s' : 'nicht vorhanden', range: [0, 6, 8, 10, 13, 16] },
+    { id: 'beam', tab: 'werkzeuge', icon: 'beam', name: 'Traktorstrahl', unit: 'Teile/s', desc: 'Langer, schmaler Strahl. Zieht alles auf seiner Linie heran.', vals: [0, 30, 60, 120, 240], costs: [4000, 20000, 80000, 300000], fmt: v => v ? v + ' Teile/s' : 'nicht vorhanden', range: [0, 28, 38, 50, 65] },
+    { id: 'nade', tab: 'werkzeuge', icon: 'nade', name: 'Netzgranate', unit: 'm', desc: 'Rechte Maustaste: Wurfnetz, fängt alles im Umkreis ein.', vals: [0, 4, 6, 9, 13], costs: [1500, 9000, 40000, 160000], fmt: v => v ? 'Radius ' + v + ' m' : 'nicht vorhanden' },
+    // Automatik
+    { id: 'drones', tab: 'automatik', icon: 'drone', name: 'Sammeldrohnen', unit: 'Drohnen', desc: 'Fliegen selbstständig ins Einsatzgebiet, sammeln und liefern ab. Arbeiten auch, wenn das Spiel zu ist (dann halb so schnell, höchstens 8 Stunden).', vals: Array.from({ length: 51 }, (_, i) => i), costs: geo(2000, 1.32, 50), fmt: v => v + (v === 1 ? ' Drohne' : ' Drohnen') },
+    { id: 'dcap', tab: 'automatik', icon: 'box', name: 'Drohnen-Ladung', unit: 'Teile', desc: 'So viele Stücke bringt eine Drohne pro Flug.', vals: [5, 10, 20, 40, 80, 160], costs: [5000, 25000, 120000, 500000, 2000000], req: s => s.up.drones > 0 },
+    { id: 'dspd', tab: 'automatik', icon: 'jet', name: 'Drohnen-Antrieb', unit: 'm/s', desc: 'Fluggeschwindigkeit der Drohnen.', vals: [10, 16, 25, 40, 65, 100], costs: [4000, 20000, 90000, 400000, 1500000], req: s => s.up.drones > 0 },
+    // Station
+    { id: 'rec', tab: 'station', icon: 'rec', name: 'Recycler', unit: '×', desc: 'Mehr Sternmünzen für jedes abgegebene Teil.', vals: [1, 1.25, 1.5, 2, 3, 4.5], costs: [3000, 15000, 60000, 250000, 1000000], fmt: v => '× ' + String(v).replace('.', ',') },
+    { id: 'gate', tab: 'station', icon: 'gate', name: 'Sprungtor', unit: '', desc: 'Schnellreise: in der Werkstatt unter „Sektoren“ in jeden freigeschalteten Sektor springen, mit Taste H zurück zur Station.', vals: [0, 1], costs: [5000], fmt: v => v ? 'gebaut' : 'nicht gebaut' },
+];
+export const UP = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
+export const TABS = [['ausruestung', 'Ausrüstung'], ['werkzeuge', 'Werkzeuge'], ['automatik', 'Automatik'], ['station', 'Station'], ['sektoren', 'Sektoren'], ['erfolge', 'Erfolge']];
+
+// Werkzeuge in der Leiste
+export const TOOLS = [
+    { id: 'net', key: '1', name: 'Kescher', need: () => true },
+    { id: 'vac', key: '2', name: 'Saugi 3000', need: s => s.up.vac > 0 },
+    { id: 'beam', key: '3', name: 'Traktorstrahl', need: s => s.up.beam > 0 },
+    { id: 'nade', key: '4', name: 'Netzgranate', need: s => s.up.nade > 0, alt: true },
+];
+
+// Aufträge (der Reihe nach). check(s) → erledigt; reward in ★
+export const MISSIONS = [
+    { t: 'Fang 10 Teile', d: 'Fliege zum Schrott (Markierung) und fange ihn mit dem Kescher: Linksklick.', check: s => s.stat.caught >= 10, reward: 20 },
+    { t: 'Ab zum Recycler', d: 'Fliege zurück zur Station und durch den leuchtenden Recycler-Ring.', check: s => s.stat.sold >= 10, reward: 30 },
+    { t: 'Mehr Platz', d: 'Taste E an der Station öffnet die Werkstatt. Kauf den größeren Rucksack.', check: s => s.up.bag >= 1, reward: 40 },
+    { t: 'Saugi 3000', d: 'Kauf den Staubsauger (Werkzeuge). Linke Maustaste halten saugt alles heran.', check: s => s.up.vac >= 1, reward: 80 },
+    { t: 'Parkbucht halb sauber', d: 'Räume Sektor 1 zur Hälfte auf.', check: s => s.sec[0].done >= SECTORS[0].count * 0.5, reward: 150 },
+    { t: 'Neues Gebiet', d: 'Schalte in der Werkstatt unter „Sektoren“ den Satelliten-Friedhof frei.', check: s => s.unlocked >= 2, reward: 200 },
+    { t: 'Fleißige Helfer', d: 'Baue den Drohnenhangar und kaufe deine erste Drohne (Automatik).', check: s => s.up.drones >= 1, reward: 400 },
+    { t: 'Die Nadel im Heuhaufen', d: 'In jedem Sektor versteckt sich ein Sternsplitter. Finde einen. Der Scanner (Taste F) hilft.', check: s => s.found.length >= 1, reward: 600 },
+    { t: 'Parkbucht blitzblank', d: 'Räume Sektor 1 komplett auf.', check: s => s.sec[0].done >= SECTORS[0].count, reward: 800 },
+    { t: 'Besserer Recycler', d: 'Bau den Recycler aus (Station).', check: s => s.up.rec >= 1, reward: 1000 },
+    { t: 'Ring der Schrauben', d: 'Schalte Sektor 3 frei.', check: s => s.unlocked >= 3, reward: 1500 },
+    { t: 'Drohnen-Staffel', d: 'Habe 5 Drohnen im Einsatz.', check: s => s.up.drones >= 5, reward: 3000 },
+    { t: 'Abkürzung', d: 'Bau das Sprungtor (Station).', check: s => s.up.gate >= 1, reward: 2500 },
+    { t: '10.000 Teile', d: 'Insgesamt 10.000 Teile aus dem Orbit geholt.', check: s => s.total >= 10000, reward: 5000 },
+    { t: 'Kabelsalat', d: 'Schalte Sektor 4 frei.', check: s => s.unlocked >= 4, reward: 8000 },
+    { t: '100.000 Teile', d: 'Zehn Prozent des Orbits sind sauber.', check: s => s.total >= 100000, reward: 40000 },
+    { t: 'Die Große Wolke', d: 'Schalte Sektor 7 frei.', check: s => s.unlocked >= 7, reward: 150000 },
+    { t: 'Der ganze Orbit', d: 'Hol alle 1.000.000 Teile raus.', check: s => s.total >= TOTAL, reward: 1000000 },
+];
+
+// Erfolge (auch im Game Center)
+export const ACH = [
+    { id: 'c1', e: '🧹', n: 'Erster Fang', d: 'Fange dein erstes Teil.', check: s => s.stat.caught >= 1 },
+    { id: 'c1k', e: '🗑️', n: 'Fleißig', d: 'Sammle 1.000 Teile.', check: s => s.total >= 1000 },
+    { id: 'c10k', e: '🚛', n: 'Müllabfuhr', d: 'Sammle 10.000 Teile.', check: s => s.total >= 10000 },
+    { id: 'c100k', e: '🏭', n: 'Recycling-Riese', d: 'Sammle 100.000 Teile.', check: s => s.total >= 100000 },
+    { id: 'c1m', e: '🌍', n: 'Sauberer Orbit', d: 'Sammle alle 1.000.000 Teile.', check: s => s.total >= TOTAL },
+    { id: 's1', e: '✨', n: 'Parkbucht blitzblank', d: 'Räume Sektor 1 komplett auf.', check: s => s.sec[0].done >= SECTORS[0].count },
+    { id: 's4', e: '🧽', n: 'Halbe Miete', d: 'Räume 4 Sektoren komplett auf.', check: s => s.sec.filter((x, i) => x.done >= SECTORS[i].count).length >= 4 },
+    { id: 'u8', e: '🗺️', n: 'Entdecker', d: 'Schalte alle 8 Sektoren frei.', check: s => s.unlocked >= 8 },
+    { id: 'f1', e: '⭐', n: 'Nadel im Heuhaufen', d: 'Finde einen Sternsplitter.', check: s => s.found.length >= 1 },
+    { id: 'f8', e: '🌟', n: 'Sternensammler', d: 'Finde alle 8 Sternsplitter.', check: s => s.found.length >= 8 },
+    { id: 'g10', e: '🪙', n: 'Goldgräber', d: 'Fange 10 Goldbolzen.', check: s => s.stat.gold >= 10 },
+    { id: 'd1', e: '🛸', n: 'Erste Drohne', d: 'Kaufe eine Sammeldrohne.', check: s => s.up.drones >= 1 },
+    { id: 'd25', e: '🐝', n: 'Schwarm', d: 'Habe 25 Drohnen.', check: s => s.up.drones >= 25 },
+    { id: 'm1k', e: '💰', n: 'Taschengeld', d: 'Verdiene insgesamt 1.000 ★.', check: s => s.stat.earned >= 1000 },
+    { id: 'm1m', e: '🏦', n: 'Schrottmillionär', d: 'Verdiene insgesamt 1.000.000 ★.', check: s => s.stat.earned >= 1000000 },
+    { id: 'n100', e: '🕸️', n: 'Volltreffer', d: 'Fange 100 Teile mit einer Netzgranate.', check: s => s.stat.bestNade >= 100 },
+    { id: 'all', e: '🔧', n: 'Voll ausgestattet', d: 'Kaufe jedes Werkzeug.', check: s => s.up.vac > 0 && s.up.beam > 0 && s.up.nade > 0 },
+    { id: 'gate', e: '🌀', n: 'Abkürzung', d: 'Bau das Sprungtor.', check: s => s.up.gate > 0 },
+];
+
+// Funksprüche von Kowalski (Leitstelle)
+export const RADIO = {
+    start: ['Moin Astro. Kowalski hier, Leitstelle Wertstoffhof Orbit 1.', 'Da draußen treiben eine Million Teile Schrott. Hier ist dein Kescher. Viel Spaß.'],
+    full: ['Rucksack voll. Ab zum Recycler, Astro.', 'Da passt nix mehr rein. Zurück zur Station!', 'Voll ist voll. Abgeben, dann weiter.'],
+    sold: ['Sauber. Das gibt Münzen.', 'Ab in den Recycler damit.', 'Läuft bei dir.', 'Der Recycler sagt danke.'],
+    gold: ['Ein Goldbolzen! Der ist was wert.', 'Glänzt. Gefällt mir.'],
+    star: ['Ein Sternsplitter! Du hast tatsächlich die Nadel im Heuhaufen gefunden.', 'Ich glaub es nicht. Noch ein Sternsplitter!'],
+    sector: ['Sektor sauber. Ich bin fast ein bisschen gerührt.', 'Blitzblank. Weiter so.'],
+    unlock: ['Neuer Sektor freigegeben. Pass auf, da draußen ist mehr los.', 'Freigabe erteilt. Viel Glück.'],
+    drone: ['Drohne startklar. Die arbeitet auch, wenn du Feierabend machst.', 'Noch eine Drohne. Bald brauchen wir einen größeren Hangar.'],
+};

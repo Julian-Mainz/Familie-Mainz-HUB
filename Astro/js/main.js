@@ -1,0 +1,238 @@
+// Astro räumt auf – Hauptprogramm: Start, Spielschleife, Menüs, Verkaufen, Aufträge, Erfolge, Speichern.
+import * as THREE from '../three.module.min.js';
+import { SAVE_KEY, SECTORS, UP, TOOLS, MISSIONS, ACH, RADIO, KINDS, TOTAL } from './data.js';
+import { World, U_TIME, encodeAlive, decodeAlive } from './world.js';
+import { Station, SPAWN, REC_POS, GATE_POS } from './station.js';
+import { Player } from './player.js';
+import { Tools } from './tools.js';
+import { Drones } from './drones.js';
+import { UI, fmt } from './ui.js';
+import { Sound } from './audio.js';
+import * as Save from './save.js';
+
+const $ = id => document.getElementById(id);
+const IS_EXE = /JMainzAstro/.test(navigator.userAgent) || location.protocol === 'app:';
+const pick = a => a[Math.floor(Math.random() * a.length)];
+window.addEventListener('error', e => showErr(e.message + (e.filename ? `\n${e.filename}:${e.lineno}` : '')));
+window.addEventListener('unhandledrejection', e => showErr(String(e.reason && e.reason.stack || e.reason)));
+function showErr(m) { const el = $('err'); el.hidden = false; el.textContent = 'Fehler: ' + m; console.error(m); }
+
+// ---------- Konto-Spielstand (nur im Browser/OS, nicht in der Exe) ----------
+async function cloudReady() {
+    if (IS_EXE || !/^https?:$/.test(location.protocol)) return;
+    await new Promise(ok => { const s = document.createElement('script'); s.src = '/js/gamesave.js'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); setTimeout(ok, 4000); });
+    if (window.GameSave && GameSave.ready) { try { await GameSave.ready([SAVE_KEY]); } catch (e) { /* offline */ } }
+}
+
+// ---------- Spiel ----------
+const G = window.ASTRO = {
+    settings: Save.loadSettings(), sound: new Sound(), playing: false, paused: true, mouse: { l: false, r: false }, scanMarks: [], scanT: 0, pingT: 0,
+    cap() { return UP.bag.vals[this.state.up.bag]; },
+};
+
+function setupRenderer() {
+    const canvas = $('c'), q = G.settings.quality;
+    const r = G.renderer = new THREE.WebGLRenderer({ canvas, antialias: q !== 'low', powerPreference: 'high-performance' });
+    r.setPixelRatio(Math.min(devicePixelRatio, q === 'high' ? 2 : q === 'mid' ? 1.5 : 1)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    G.scene = new THREE.Scene(); G.scene.background = new THREE.Color(0x03040c);
+    G.camera = new THREE.PerspectiveCamera(G.settings.fov, 1, 0.05, 9000);
+    G.scene.add(new THREE.HemisphereLight(0x8ea2ff, 0x1a1033, 0.55));
+    const sun = new THREE.DirectionalLight(0xfff4e0, 2.4); sun.position.set(2600, 1400, -1800); G.scene.add(sun);
+    const fill = new THREE.DirectionalLight(0x6d5dfc, 0.5); fill.position.set(-1000, -800, 1200); G.scene.add(fill);
+    const resize = () => { const w = innerWidth, h = innerHeight; r.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); };
+    addEventListener('resize', resize); resize();
+}
+
+function newGame(state) {
+    G.state = state;
+    // Sektoren: gespeicherten Stand übernehmen
+    G.world = new World(G.scene, state, G.settings.quality);
+    G.world.sectors.forEach((s, i) => { const sv = state.sec[i]; if (sv.a) { s.alive = decodeAlive(sv.a, s.n); s.left = s.alive.reduce((a, b) => a + b, 0); } else if (sv.done >= s.n) { s.alive.fill(0); s.left = 0; } s.cursor = sv.cur || 0; });
+    G.station = new Station(G.scene);
+    G.player = new Player(G.camera, $('c'), G.settings);
+    if (state.player) { G.player.pos.fromArray(state.player.p); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
+    else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
+    G.player.update(0, state);
+    G.tools = new Tools(G); G.drones = new Drones(G); G.ui = new UI(G);
+    G.world.update(G.camera.position, 0); G.drones.sync();
+    // Offline-Arbeit der Drohnen
+    const off = state.lastSave ? G.drones.offline((Date.now() - state.lastSave) / 1000) : null;
+    if (off) { const v = Math.floor(off.value * UP.rec.vals[state.up.rec]); state.credits += v; state.stat.earned += v; state.total += off.parts; state.stat.drone += off.parts;
+        G.pendingDialog = `<h2>Willkommen zurück</h2><p>Während du weg warst (${off.sec >= 3600 ? (off.sec / 3600).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Std.' : Math.round(off.sec / 60) + ' Min.'}), haben deine Drohnen <b>${fmt(off.parts)} Teile</b> eingesammelt.</p><p style="font-family:var(--head);font-size:26px;color:var(--acc)">+ ${fmt(v)} ★</p><button type="button" class="btn pri" data-act="ok">Weiter</button>`; }
+    G.ui.hotbar(); G.ui.mission(); G.tools.select(state.tool);
+    syncSectors();
+}
+function syncSectors() { G.world.sectors.forEach((s, i) => { if (s.built) G.state.sec[i].done = s.done; }); }
+function save() {
+    if (!G.state) return; const st = G.state; syncSectors();
+    G.world.sectors.forEach((s, i) => { if (!s.built) return; st.sec[i].a = s.left === s.n ? '' : s.left === 0 ? '' : encodeAlive(s.alive); st.sec[i].cur = s.cursor; st.sec[i].done = s.done; });
+    st.player = { p: G.player.pos.toArray().map(v => Math.round(v * 100) / 100), yaw: G.player.yaw, pitch: G.player.pitch };
+    Save.store(st);
+}
+G.save = save;
+
+// ---------- Ereignisse aus dem Spiel ----------
+let radioT = 0;
+G.radio = (kind, chance = 1, text) => { if (Math.random() > chance && !text) return; if (!text && performance.now() - radioT < 9000 && kind !== 'star' && kind !== 'unlock') return; radioT = performance.now(); G.sound.radio(); G.ui.radio(text || pick(RADIO[kind])); };
+G.onCatch = got => { G.ui.hitFx(); };
+G.checkStar = () => {
+    const cp = G.camera.position, st = G.state;
+    G.world.sectors.forEach((s, i) => { if (!s.built || st.found.includes(i) || !s.star) return; const d = cp.distanceTo(s.star);
+        const t = G.tools, inCone = (t.sucking && d < (t.cur === 'vac' ? UP.vac.range[st.up.vac] : UP.beam.range[st.up.beam]) && s.star.clone().sub(cp).normalize().dot(G.player.dir) > 0.85);
+        if (d < 3.5 || inCone) { st.found.push(i); if (s.starObj) s.starObj.visible = false; const v = 1000 * (i + 1) * (i + 1); st.credits += v; st.stat.earned += v; G.sound.star(); G.ui.flash(`Sternsplitter gefunden! + ${fmt(v)} ★`, true); G.radio('star', 1, st.found.length === 1 ? RADIO.star[0] : RADIO.star[1]); G.scanMarks = G.scanMarks.filter(m => !m.star); } });
+};
+G.droneDeliver = (parts, value) => { const v = Math.floor(value * UP.rec.vals[G.state.up.rec]); G.state.credits += v; G.state.stat.earned += v; };
+G.onDroneTake = (s, got, offline) => { const st = G.state; st.total += got * s.def.per; if (!offline) st.stat.drone += got * s.def.per; if (s.left <= 0 && !offline) sectorDone(s); };
+function sectorDone(s) { G.ui.flash(`Sektor ${s.def.i + 1} ist sauber!`, true); G.radio('sector', 1); }
+function sell(auto) {
+    const st = G.state; if (!st.bag.n) return; const fee = auto ? 0.9 : 1, v = Math.floor(st.bag.value * UP.rec.vals[st.up.rec] * fee);
+    st.credits += v; st.stat.earned += v; st.stat.sold += st.bag.n;
+    G.ui.flash(`${fmt(st.bag.n)} Teile abgegeben: + ${fmt(v)} ★`, true); G.sound.cash(); if (!auto) G.radio('sold', 0.35);
+    st.bag.n = 0; st.bag.value = 0; st.bag.parts = 0; save();
+}
+G.teleportBag = () => { sell(true); };
+G.afterBuy = id => {
+    if (id === 'drones') { G.drones.sync(); if (G.state.up.drones === 1) G.radio('drone', 1, RADIO.drone[0]); }
+    if (['vac', 'beam', 'nade'].includes(id) && G.state.up[id] === 1) { G.tools.select(id); G.ui.flash(`Neues Werkzeug: ${TOOLS.find(t => t.id === id).name}`, true); }
+    if (id === 'sector') { G.world.update(G.camera.position, 0); }
+    G.ui.hotbar(); check(); save();
+};
+G.jump = i => {
+    const s = G.world.sectors[i]; if (!s) return; closeShop(true); G.sound.warp();
+    const dir = s.center.clone().normalize(); G.player.pos.copy(s.center).addScaledVector(dir, -(s.def.r + 25)); G.player.vel.set(0, 0, 0);
+    const to = s.center.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash(`Sprung nach Sektor ${i + 1}`, true); lock();
+};
+function homeJump() { if (!G.state.up.gate) return; G.sound.warp(); G.player.pos.copy(GATE_POS).add(new THREE.Vector3(0, 0, 0).subVectors(new THREE.Vector3(0, 6, 0), GATE_POS).normalize().multiplyScalar(-8)); G.player.vel.set(0, 0, 0); const to = REC_POS.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash('Zurück an der Station', true); }
+
+// Scanner: Goldbolzen markieren, Sternsplitter „warm/kalt“
+function scan() {
+    const st = G.state, range = UP.scan.vals[st.up.scan]; if (!range) { G.ui.flash('Noch kein Scanner – gibt es in der Werkstatt'); G.sound.deny(); return; }
+    if (G.scanT > 0) return; G.scanT = 2.5; G.ui.scanFx(); G.sound.ping(false);
+    const cp = G.camera.position, marks = [], sec = G.world.sectorAt(cp);
+    G.world.sectors.forEach(s => { if (!s.built || !s.grid) return; if (cp.distanceTo(s.center) > s.def.r + range) return; const near = s.sphere(cp, Math.min(range, 60), 4000); near.filter(i => s.kind[i] === 4).slice(0, 20).forEach(i => marks.push({ p: new THREE.Vector3().fromArray(s.pos, i * 3), t: 8, sec: s, i })); });
+    G.world.sectors.forEach((s, i) => { if (!s.built || st.found.includes(i)) return; const d = cp.distanceTo(s.star); if (d < range) { const fuzz = d * 0.18; const p = s.star.clone().add(new THREE.Vector3((Math.random() - .5) * fuzz, (Math.random() - .5) * fuzz, (Math.random() - .5) * fuzz)); marks.push({ p, t: 10, star: true }); G.ui.flash(d < 30 ? 'Sternsplitter-Signal: ganz nah!' : 'Sternsplitter-Signal empfangen', true); } });
+    if (!marks.length) G.ui.flash('Scanner: nichts Besonderes in der Nähe');
+    G.scanMarks = marks;
+}
+
+// Aufträge und Erfolge
+let checkT = 0;
+function check() {
+    const st = G.state; syncSectors();
+    let m = MISSIONS[st.mission];
+    while (m && m.check(st)) { st.credits += m.reward; st.stat.earned += m.reward; G.ui.flash(`Auftrag erledigt: ${m.t} (+ ${fmt(m.reward)} ★)`, true); G.sound.buy(); st.mission++; G.ui.mission(); G.ui.missionDone(); m = MISSIONS[st.mission]; }
+    ACH.forEach(a => { if (!st.ach.includes(a.id) && a.check(st)) { st.ach.push(a.id); G.ui.flash(`Erfolg: ${a.e} ${a.n}`, true); } });
+    if (!st.finished && st.total >= TOTAL) { st.finished = true; dialog(`<h2>Der Orbit ist sauber!</h2><p>Eine Million Teile. Mit einem Kescher angefangen. Kowalski ist sprachlos – zum ersten Mal.</p><p>Du kannst weiterspielen, Sternsplitter suchen und Erfolge sammeln.</p><button type="button" class="btn pri" data-act="ok">Weiter</button>`); }
+}
+
+// ---------- Bedienung ----------
+const canvas = $('c');
+function lock() { if (!G.playing) return; const p = canvas.requestPointerLock && canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); }
+document.addEventListener('pointerlockchange', () => {
+    const on = document.pointerLockElement === canvas; G.player && (G.player.locked = on);
+    if (on) { G.paused = false; $('clicktip').hidden = true; ['pause', 'shop', 'settings', 'help'].forEach(id => $(id).hidden = true); }
+    else if (G.playing && !G.shopOpen && !G.dialogOpen && !G.menuOpen) showPause();
+    G.mouse.l = G.mouse.r = false;
+});
+canvas.addEventListener('mousedown', e => { if (!G.playing) return; if (!G.player.locked) { lock(); return; } if (e.button === 0) G.mouse.l = true; if (e.button === 2) G.mouse.r = true; });
+addEventListener('mouseup', e => { if (e.button === 0) G.mouse.l = false; if (e.button === 2) G.mouse.r = false; });
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('wheel', e => { if (G.playing && G.player.locked) G.tools.cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+addEventListener('keydown', e => {
+    if (!G.playing) return;
+    if (e.code === 'Escape' && G.shopOpen) { closeShop(); return; }
+    if (G.paused && !G.shopOpen) return;
+    if (e.code === 'KeyE' || (e.code === 'Escape' && G.shopOpen)) {
+        if (G.shopOpen) { closeShop(); return; }
+        if (G.station.inGate(G.camera.position) && G.state.unlocked > 1) { openShop('sektoren'); return; }
+        if (G.camera.position.length() < 30) openShop(); else { G.ui.flash('Die Werkstatt ist an der Station'); }
+    }
+    const t = TOOLS.find(x => x.key === e.key); if (t) { if (t.need(G.state)) G.tools.select(t.id); else { G.ui.flash(`${t.name} gibt es in der Werkstatt`); G.sound.deny(); } }
+    if (e.code === 'KeyF') scan();
+    if (e.code === 'KeyH') { if (G.state.up.gate) homeJump(); }
+});
+function openShop(tab) { G.shopOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); G.ui.openShop(tab); G.mouse.l = G.mouse.r = false; }
+function closeShop(noLock) { G.shopOpen = false; $('shop').hidden = true; save(); if (!noLock) { $('clicktip').hidden = false; lock(); } }
+function showPause() { G.paused = true; $('pause').hidden = false; save(); }
+function dialog(html) { G.dialogOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); $('d-box').innerHTML = html; $('dialog').hidden = false; }
+document.body.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+    if (a === 'resume') { $('pause').hidden = true; lock(); }
+    if (a === 'close') closeShop();
+    if (a === 'settings') { openSettings(); }
+    if (a === 'help') { G.menuOpen = true; $('help').hidden = false; }
+    if (a === 'back') { $('settings').hidden = true; $('help').hidden = true; G.menuOpen = false; }
+    if (a === 'menu') { save(); location.reload(); }
+    if (a === 'ok') { $('dialog').hidden = true; G.dialogOpen = false; if (G.playing) { $('clicktip').hidden = false; lock(); } }
+    if (a === 'reset') { if (confirmReset()) { Save.wipe(); location.reload(); } }
+});
+let resetArm = 0;
+function confirmReset() { if (Date.now() - resetArm < 4000) return true; resetArm = Date.now(); const b = document.querySelector('[data-act="reset"]'); b.textContent = 'Wirklich löschen? Nochmal klicken'; setTimeout(() => { b.textContent = 'Spielstand löschen'; }, 4000); return false; }
+function openSettings() {
+    G.menuOpen = true; const s = G.settings, el = $('settings'); el.hidden = false;
+    const bind = (id, key, out, f = v => v) => { const i = $('i-' + id); if (i.type === 'checkbox') i.checked = !!s[key]; else i.value = s[key]; const show = () => { if (out) $('o-' + id).textContent = out(s[key]); }; show();
+        i.oninput = () => { s[key] = i.type === 'checkbox' ? i.checked : i.type === 'range' ? +i.value : i.value; show(); f(s[key]); Save.storeSettings(s); }; };
+    bind('sens', 'sens', v => v.toFixed(2).replace('.', ',')); bind('invert', 'invert'); bind('fov', 'fov', v => v + '°', v => { if (G.camera) { G.camera.fov = v; G.camera.updateProjectionMatrix(); } });
+    bind('sfx', 'sfx', v => Math.round(v * 100) + ' %', () => G.sound.setVol(s.sfx, s.music)); bind('music', 'music', v => Math.round(v * 100) + ' %', () => G.sound.setVol(s.sfx, s.music));
+    bind('quality', 'quality', null, () => { G.ui && G.ui.flash('Grafik ändert sich beim nächsten Start'); }); bind('bob', 'bob');
+}
+
+// ---------- Schleife ----------
+let last = performance.now(), saveT = 0, menuT = 0;
+function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (!G.state) return;
+    tick(dt);
+    G.renderer.render(G.scene, G.camera); if (G.playing) G.tools.render(G.renderer, G.camera.aspect, G.camera.fov);
+    if (G.playing) { G.ui.hud(dt); G.ui.drawMarkers(); }
+}
+// Spiellogik (ohne Zeichnen) – auch zum Testen in festen Schritten aufrufbar: ASTRO.step(sekunden)
+function tick(dt) {
+    U_TIME.value += dt;
+    const st = G.state, run = G.playing && !G.paused;
+    if (run) {
+        st.stat.playMs += dt * 1000;
+        G.player.update(dt, st); G.station.collide(G.player.pos, G.player.vel); G.camera.position.copy(G.player.pos);
+        G.tools.update(dt, G.mouse.l, G.mouse.r);
+        if (G.station.inRecycler(G.player.pos) && st.bag.n) sell(false);
+        G.drones.update(dt);
+        G.scanT -= dt; G.scanMarks = G.scanMarks.filter(m => (m.t -= dt) > 0 && (!m.sec || m.sec.alive[m.i]));
+        const sm = G.scanMarks.find(m => m.star); if (sm) { G.pingT -= dt; if (G.pingT <= 0) { const d = G.camera.position.distanceTo(sm.p); G.sound.ping(d < 30); G.pingT = Math.max(0.15, Math.min(1.5, d / 60)); } }
+        G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, G.player.moving ? (G.player.boosting ? 0.1 : 0.05) : 0, 0.15);
+        checkT += dt; if (checkT > 0.5) { checkT = 0; check(); }
+        saveT += dt; if (saveT > 15) { saveT = 0; save(); }
+    } else if (G.playing) { G.player.look(); G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0); G.tools.update(0, false, false); }
+    else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 75, 16 + Math.sin(menuT * 2) * 4, Math.sin(menuT) * 75); G.camera.lookAt(0, 2, 0); }
+    if (!run && G.playing) G.drones.update(dt);
+    G.station.update(dt, st); G.world.update(G.camera.position, dt);
+}
+G.step = (sec, h = 1 / 30) => { for (let t = 0; t < sec; t += h) tick(h); };
+
+// ---------- Startbildschirm ----------
+async function boot() {
+    setupRenderer();
+    await cloudReady();
+    const saved = Save.load();
+    const st = saved || Save.fresh();
+    newGame(st);
+    requestAnimationFrame(frame);
+    $('b-play').textContent = saved ? 'Weiterspielen' : 'Spielen'; $('b-new').hidden = !saved;
+    if (saved) $('save-info').textContent = `Spielstand: ${fmt(saved.total)} Teile · ${fmt(saved.credits)} ★ · ${saved.unlocked} ${saved.unlocked === 1 ? 'Sektor' : 'Sektoren'}`;
+    if (IS_EXE) $('b-quit').hidden = false;
+    const go = () => {
+        G.sound.init(); G.sound.setVol(G.settings.sfx, G.settings.music);
+        G.playing = true; $('start').hidden = true; $('hud').hidden = false;
+        G.player.update(0, G.state);
+        if (!G.state.intro) { G.state.intro = true; setTimeout(() => G.radio('start', 1, RADIO.start[0]), 600); setTimeout(() => G.radio('start', 1, RADIO.start[1]), 6500); }
+        if (G.pendingDialog) { dialog(G.pendingDialog); G.pendingDialog = null; } else lock();
+        save();
+    };
+    $('b-play').onclick = go;
+    $('b-new').onclick = () => { if (Date.now() - (G.newArm || 0) < 4000) { Save.wipe(); location.reload(); return; } G.newArm = Date.now(); $('b-new').textContent = 'Alles löschen und neu? Nochmal klicken'; setTimeout(() => { $('b-new').textContent = 'Neues Spiel'; }, 4000); };
+    $('b-set').onclick = openSettings; $('b-help').onclick = () => { G.menuOpen = true; $('help').hidden = false; };
+    $('b-quit').onclick = () => { save(); window.close(); };
+    addEventListener('beforeunload', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+    window.__astroReady = true;
+}
+boot().catch(e => showErr(e.stack || e.message));

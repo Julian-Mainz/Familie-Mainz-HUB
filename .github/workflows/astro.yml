@@ -1,0 +1,94 @@
+name: Astro räumt auf (Spiel) bauen
+
+# Baut das Spiel „Astro räumt auf“ (Ordner Astro/) als Windows-Programm: Electron-Hülle aus Astro/exe/ mit den Spieldateien.
+# Bei jedem Push mit Änderungen in Astro/ zum Testen (Download unter „Artifacts“). Auf main zusätzlich als Veröffentlichung
+# astro-v<Version aus Astro/exe/package.json> mit Astro_raeumt_auf.zip und Vorschau.jpg – „Projekte“ im Dashboard/OS zeigt und installiert sie.
+# Neue Version: Spiel ändern und die Version in Astro/exe/package.json hochzählen. Gibt es die Version schon, wird nur die Datei ersetzt.
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'Astro/**'
+      - '.github/workflows/astro.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: astro-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Astro/exe
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Spieldateien einpacken
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path app | Out-Null
+          Copy-Item ../index.html, ../style.css, ../three.module.min.js, ../icon.png app/
+          Copy-Item ../js -Destination app/js -Recurse
+          Get-ChildItem app -Recurse | Select-Object FullName, Length | Format-Table -AutoSize
+
+      - name: Electron installieren
+        run: npm install --no-audit --no-fund --save-dev electron@latest electron-builder@latest
+
+      - name: Programm bauen
+        run: npx electron-builder --win dir --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Kurztest (Spiel starten, WebGL prüfen, Bildschirmfoto)
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dist/win-unpacked -Filter *.exe | Select-Object -First 1
+          $shot = Join-Path $PWD 'smoke.png'
+          $p = Start-Process $exe.FullName -ArgumentList @("--smoke-test=$shot") -PassThru
+          if (-not $p.WaitForExit(100000)) { $p.Kill(); Write-Host 'Zeitüberschreitung' }
+          if (Test-Path "$shot.txt") { Get-Content "$shot.txt" } else { Write-Host 'Kein Testergebnis'; exit 1 }
+          if (-not (Select-String -Path "$shot.txt" -Pattern '^OK' -Quiet)) { exit 1 }
+
+      - name: ZIP erstellen
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'zip/Astro'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Copy-Item dist/win-unpacked/* $dir -Recurse
+          Compress-Archive -Path (Join-Path $env:RUNNER_TEMP 'zip/*') -DestinationPath Astro_raeumt_auf.zip -CompressionLevel Optimal
+          Get-Item Astro_raeumt_auf.zip | Select-Object Name, Length
+
+      - name: Ergebnis hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Astro-raeumt-auf-Windows
+          path: |
+            Astro/exe/Astro_raeumt_auf.zip
+            Astro/exe/smoke.png
+            Astro/exe/smoke.png.txt
+          if-no-files-found: warn
+
+      - name: Veröffentlichen
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Get-Content package.json -Encoding utf8 | ConvertFrom-Json).version
+          $tag = "astro-v$v"
+          $files = @('Astro_raeumt_auf.zip', '../Vorschau.jpg')
+          $notes = if (Test-Path ../neu.md) { '../neu.md' } else { $null }
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) { gh release upload $tag @files --clobber }
+          elseif ($notes) { gh release create $tag @files --target $env:GITHUB_SHA --title "Astro räumt auf $v" --notes-file $notes --latest=false }
+          else { gh release create $tag @files --target $env:GITHUB_SHA --title "Astro räumt auf $v" --notes "Neue Version $v" --latest=false }

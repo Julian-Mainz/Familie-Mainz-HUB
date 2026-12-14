@@ -1,0 +1,39 @@
+{
+  "name": "astro-raeumt-auf",
+  "productName": "Astro räumt auf",
+  "version": "1.0.0",
+  "description": "Astro räumt auf – 3D-Spiel aus dem J.Mainz System",
+  "main": "main.js",
+  "author": "Julian Mainz",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win dir --x64 --publish never"
+  },
+  "build": {
+    "appId": "de.julian-mainz.astro",
+    "productName": "Astro räumt auf",
+    "copyright": "Julian Mainz",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "app/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "executableName": "Astro"
+    }
+  }
+}

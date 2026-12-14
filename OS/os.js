@@ -11,6 +11,7 @@
         { id: 'ballon', name: 'Ballon-Alarm', url: '/Ballon/', icon: 'fa-bullseye', c: '#34d399' },
         { id: 'keks', name: 'Keks-Fabrik', url: '/Keks/', icon: 'fa-cookie-bite', c: '#f59e0b' },
         { id: 'buero', name: 'Büro-Imperium', url: '/Buero/', icon: 'fa-building', c: '#38bdf8' },
+        { id: 'astro', name: 'Astro räumt auf', url: '/Astro/', icon: 'fa-broom', c: '#facc15' },
     ];
     const NATIVE = [
         { id: 'notizen', name: 'Notizblock', icon: 'fa-note-sticky', c: '#facc15', native: 'pad', w: 620, h: 480 },
@@ -18,7 +19,7 @@
         { id: 'einstellungen', name: 'Einstellungen', icon: 'fa-gear', c: '#6366f1', native: 'set', w: 1060, h: 720 },
         { id: 'info', name: 'Über J.Mainz OS', icon: 'fa-circle-info', c: '#8b5cf6', native: 'about', w: 460, h: 380, hidden: true },
     ];
-    const FOLDER = { id: 'spiele', name: 'Spiele', icon: 'fa-gamepad', folder: true, items: ['gamecenter', 'kolonie', 'ballon', 'keks', 'buero'], w: 560, h: 380 };
+    const FOLDER = { id: 'spiele', name: 'Spiele', icon: 'fa-gamepad', folder: true, items: ['gamecenter', 'astro', 'kolonie', 'ballon', 'keks', 'buero'], w: 560, h: 380 };
 
     let USER = null, APPS = {}, ORDER = [], WEBSET = [];
     const slug = href => href.replace(/^\/|\/$|\.html$/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'start';

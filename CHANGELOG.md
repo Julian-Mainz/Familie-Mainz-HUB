@@ -2,6 +2,20 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 14.12.2026 (2)
+
+### Neues Spiel: Astro räumt auf
+- 3D-Spiel aus der Ich-Sicht nach dem Prinzip „riesige Aufgabe, winziges Werkzeug“: Astro soll für den Wertstoffhof Orbit 1 eine Million Teile Weltraumschrott in acht Sektoren einsammeln.
+- Werkzeuge: Kescher, Staubsauger „Saugi 3000“, Traktorstrahl und Netzgranate. Schrott zum Recycler an der Station bringen, Sternmünzen verdienen.
+- Werkstatt (Taste E): Rucksack, Jetpack, Scanner, Rucksack-Teleporter, Werkzeug-Stufen, Sammeldrohnen (arbeiten auch, wenn das Spiel zu ist), Recycler-Stufen, Sprungtor, neue Sektoren.
+- In jedem Sektor ist ein Sternsplitter versteckt („Nadel im Heuhaufen“), der Scanner piept in der Nähe.
+- 18 Aufträge mit Funksprüchen aus der Leitstelle, 18 Erfolge, Statistik. Klänge und Musik werden im Spiel erzeugt.
+- Im OS unter Spiele und im Game Center (mit Fortschritt, Erfolgen und Spielstand im Konto). Neues Recht „Astro räumt auf“ unter Web-Apps.
+- Als Windows-Programm: GitHub baut bei jeder Änderung in `Astro/` eine Exe und veröffentlicht sie als `astro-v<Version>`. „Projekte“ zeigt sie dem Admin als „Neu auf GitHub gefunden“ – einmal anlegen, Freigabe wählen, dann installiert und aktualisiert das J.Mainz-Windows-Programm das Spiel mit einem Klick. Die Exe läuft offline und speichert auf dem PC.
+- Konzept in `Astro/KONZEPT.md`. Datenschutzerklärung ergänzt.
+- Geänderte Dateien: Astro/* (neu), .github/workflows/astro.yml (neu), OS/os.js, Spiele/index.html, js/gamesave.js, js/firebase-init.js, js/search.js, datenschutz.html, CHANGELOG.md
+- Firestore-Regeln: Änderung (Spielstände: neues Spiel „astro“)
+
 ## 14.12.2026 (1)
 
 ### JMainz Cockpit 4.0 und Windows-Programm 1.3.1

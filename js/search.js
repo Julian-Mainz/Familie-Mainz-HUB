@@ -13,6 +13,7 @@
         can(currentUser, 'app_uhr') && ['Uhr (Web-App)', '/Uhr/', 'fa-clock', 'uhr uhrzeit timer feierabend webapp web-app'],
         can(currentUser, 'app_ballon') && ['Ballon-Alarm (Spiel)', '/Ballon/', 'fa-bullseye', 'ballon alarm tower defense spiel game türme langeweile webapp web-app'],
         can(currentUser, 'app_buero') && ['Büro-Imperium (Spiel)', '/Buero/', 'fa-building', 'büro imperium spiel game idle clicker langeweile karriere webapp web-app'],
+        can(currentUser, 'app_astro') && ['Astro räumt auf (Spiel)', '/Astro/', 'fa-broom', 'astro räumt auf weltraum schrott aufräumen 3d spiel game kescher drohnen sternsplitter webapp web-app'],
         can(currentUser, 'app_keks') && ['Keks-Fabrik (Spiel)', '/Keks/', 'fa-cookie-bite', 'keks spiel game cookie clicker idle langeweile webapp web-app'],
         can(currentUser, 'spotify') && ['Spotify', '/spotify.html', 'fa-headphones', 'musik fernbedienung player lied playlist handy'],
         can(currentUser, 'zeit') && ['Zeiterfassung', '/zeiterfassung.html', 'fa-business-time', 'stempeln stunden arbeitszeit urlaub ueberstunden stundenzettel'],

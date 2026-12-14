@@ -1,0 +1,23 @@
+// Astro räumt auf – Spielstand (localStorage, im OS zusätzlich im Konto über /js/gamesave.js) und Einstellungen.
+import { SAVE_KEY, SECTORS, UPGRADES } from './data.js';
+
+export function fresh() {
+    return { v: 1, credits: 0, total: 0, unlocked: 1, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), sec: SECTORS.map(() => ({ a: '', done: 0, cur: 0 })),
+        found: [], mission: 0, ach: [], stat: { caught: 0, sold: 0, gold: 0, earned: 0, bestNade: 0, playMs: 0, drone: 0 }, droneTarget: -1,
+        player: null, bag: { n: 0, value: 0 }, tool: 'net', started: Date.now(), lastSave: 0, intro: false, finished: false };
+}
+export function load() {
+    try {
+        const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!o || o.v !== 1) return null;
+        const s = fresh(); Object.assign(s, o); s.up = Object.assign(fresh().up, o.up || {}); s.stat = Object.assign(fresh().stat, o.stat || {});
+        s.sec = SECTORS.map((_, i) => Object.assign({ a: '', done: 0, cur: 0 }, (o.sec || [])[i] || {})); s.found = Array.isArray(o.found) ? o.found : []; s.ach = Array.isArray(o.ach) ? o.ach : [];
+        return s;
+    } catch (e) { return null; }
+}
+export function store(s) { s.lastSave = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); return true; } catch (e) { return false; } }
+export function wipe() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* egal */ } }
+
+const SET_KEY = 'astro-aufraeumen-einstellungen';
+export const DEF_SET = { sens: 1, invert: false, fov: 78, sfx: 0.7, music: 0.35, quality: 'mid', bob: true };
+export function loadSettings() { try { return Object.assign({}, DEF_SET, JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch (e) { return Object.assign({}, DEF_SET); } }
+export function storeSettings(o) { try { localStorage.setItem(SET_KEY, JSON.stringify(o)); } catch (e) { /* egal */ } }

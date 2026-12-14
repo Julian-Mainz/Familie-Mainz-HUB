@@ -38,7 +38,7 @@ const PERM_GROUPS_ALL = [
     ['Zeiterfassung', { zeit_urlaub: 'Urlaub & Abwesenheit', zeit_zettel: 'Stundenzettel' }, 'zeit'],
     ['Finanzen', { fin_fix: 'Fixkosten', fin_sparen: 'Sparen & Schulden', fin_rechnungen: 'Rechnungen', fin_lohn: 'Lohnabrechnungen', fin_vertraege: 'Verträge' }, 'finanzen'],
     ['Haushalt', { hh_vorrat: 'Vorrat', hh_einkauf: 'Einkaufsliste', hh_rezepte: 'Rezepte', hh_essen: 'Essensplan', hh_medis: 'Medikamente', hh_plan: 'Haushaltsplan', hh_geraete: 'Geräte', hh_fahrzeug: 'Fahrzeug', hh_zaehler: 'Zähler', hh_notfall: 'Notfallvorrat' }, 'haushalt'],
-    ['Web-Apps', { app_spiele: 'Game Center', app_uhr: 'Uhr', app_kolonie: 'Sternenkolonie', app_ballon: 'Ballon-Alarm', app_keks: 'Keks-Fabrik', app_buero: 'Büro-Imperium' }, 'webapps'],
+    ['Web-Apps', { app_spiele: 'Game Center', app_uhr: 'Uhr', app_kolonie: 'Sternenkolonie', app_ballon: 'Ballon-Alarm', app_keks: 'Keks-Fabrik', app_buero: 'Büro-Imperium', app_astro: 'Astro räumt auf' }, 'webapps'],
     ['Kommunikation', { messenger: 'Messenger', gruppen: 'Gruppen erstellen' }]
 ];
 // Rollen als Vorlage: setzen alle Einzelrechte auf einmal

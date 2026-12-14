@@ -6,7 +6,7 @@
 // Zustand anzeigen:   GameSave.onStatus(s => ...)   s = 'local' | 'sync' | 'saved' | 'offline' | 'error'
 (function () {
     'use strict';
-    const GAMES = { 'ballon-alarm-v1': 'ballon', 'keks-fabrik-v1': 'keks', 'buero-imperium-v1': 'buero', 'sternenkolonie-v1': 'kolonie', 'gc-meta': 'gc' };
+    const GAMES = { 'ballon-alarm-v1': 'ballon', 'keks-fabrik-v1': 'keks', 'buero-imperium-v1': 'buero', 'sternenkolonie-v1': 'kolonie', 'astro-aufraeumen-v1': 'astro', 'gc-meta': 'gc' };
     const MAX = 200000, WAIT_MS = 3500, UPLOAD_EVERY = 15000;
     const CFG = { apiKey: 'AIzaSyCfKWWHQ17-ujYGJcHw6efFBESArA8uY0Q', authDomain: 'familie-mainz-netzwerk.firebaseapp.com', projectId: 'familie-mainz-netzwerk', storageBucket: 'familie-mainz-netzwerk.firebasestorage.app', messagingSenderId: '361922663455', appId: '1:361922663455:web:ed3eb8d34103ce89be312a' };
     const LS = window.localStorage, rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem;
