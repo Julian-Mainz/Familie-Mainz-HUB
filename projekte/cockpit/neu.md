@@ -1,2 +1,3 @@
-- **Fahrstufen-Regler repariert:** D und R springen nicht mehr gleich wieder auf Neutral zurück.
-- Der Regler hält die Fahrstufe jetzt so lange gedrückt, bis das Spiel sie wirklich eingelegt hat, genau wie beim normalen Tastendruck.
+- **Fahrstufen-Regler neu gemacht:** Er schaltet jetzt über „Gang hoch“ und „Gang runter“, also genau wie die Knöpfe, die bei dir schon funktioniert haben. D und R sollten jetzt drin bleiben.
+- Von R nach D (oder umgekehrt) schaltet der Regler automatisch über Neutral, das dauert einen kleinen Moment.
+- **„Gang +“ und „Gang −“** sind unter Bedienung → Fahren wieder da.
