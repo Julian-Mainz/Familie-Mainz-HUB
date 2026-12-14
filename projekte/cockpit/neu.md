@@ -1,5 +1,4 @@
-- **Neu: Cockpit auf dem Tablet.** Öffne im Tablet-Browser die Adresse aus **Einstellungen → Tablet** (z. B. `http://192.168.178.25:8770`) – du siehst dort dasselbe Cockpit und kannst alles per Touch bedienen, ohne am PC auszutabben.
-- Tablet und PC müssen im **selben WLAN** sein. Beim ersten Start fragt die Windows-Firewall – „Private Netzwerke“ erlauben.
-- Tipp: im Browser „Zum Startbildschirm hinzufügen“, dann startet das Cockpit wie eine App. Einmal tippen = Vollbild.
-- Tasten in **Bedienung** funktionieren auch vom Tablet: kurz tippen = Tastendruck, gedrückt halten = Taste gehalten.
-- Neuer Tab **Einstellungen → Tablet** mit Adresse und Anzahl verbundener Geräte.
+- **Neu: Fahrstufen-Regler wie im Tesla.** Links in **Bedienung**: Griff nach oben ziehen = **D** (vorwärts), nach unten = **R** (rückwärts). **N** antippen = Neutral, **P** antippen = Handbremse. Funktioniert am PC und auf dem Tablet.
+- Der Regler zeigt immer die aktuelle Fahrstufe und den Gang an.
+- Funktionen, die nicht jeder LKW hat (Rollos, Parkkameras, Getriebemodus, Schiebeachse), sind jetzt beschriftet.
+- **Neues Plugin** – wird beim Update automatisch ausgetauscht. ETS2 dafür vorher schließen.
