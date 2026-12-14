@@ -1,3 +1,6 @@
-- **Fahrstufen-Regler neu gemacht:** Er schaltet jetzt über „Gang hoch“ und „Gang runter“, also genau wie die Knöpfe, die bei dir schon funktioniert haben. D und R sollten jetzt drin bleiben.
-- Von R nach D (oder umgekehrt) schaltet der Regler automatisch über Neutral, das dauert einen kleinen Moment.
-- **„Gang +“ und „Gang −“** sind unter Bedienung → Fahren wieder da.
+- **Neue App „Karte“:** Deine Position live auf der echten ETS2-Straßenkarte, mit allen Autobahnen, Kreuzungen und Städten.
+- **Ziel deines Auftrags** als blauer Punkt, mit Firma, Stadt und Entfernung in Luftlinie. Liegt es außerhalb, zeigt der Punkt am Rand die Richtung.
+- Die Karte wird beim ersten Start **aus deinen eigenen Spieldateien** erstellt, inklusive deiner Karten-DLCs. Nach Spiel-Updates baut sie sich automatisch neu.
+- Zoomen mit + / −, Mausrad oder zwei Fingern auf dem Tablet. Karte ziehen zum Verschieben, der orange Knopf zentriert wieder.
+- „↑“ = Karte dreht mit der Fahrtrichtung, „N“ = Norden oben.
+- Startseite jetzt mit 4 Spalten, damit die Karte Platz hat.
