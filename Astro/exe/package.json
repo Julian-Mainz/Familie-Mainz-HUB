@@ -34,6 +34,11 @@
       ],
       "icon": "build/icon.ico",
       "executableName": "Astro"
-    }
+    },
+    "electronLanguages": [
+      "de",
+      "en-US"
+    ],
+    "compression": "maximum"
   }
 }
