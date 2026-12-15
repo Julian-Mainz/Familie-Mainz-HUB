@@ -350,6 +350,60 @@ const BAU = {
             c.fillStyle = '#f8fafc'; c.font = FONT(700, Hp * 0.13); c.fillText(titel, Wp * 0.06, Hp * 0.18); c.fillStyle = '#cbd5e1'; c.font = FONT(500, Hp * 0.08); c.fillText(sub, Wp * 0.06, Hp * 0.9); });
         return b.fertig();
     },
+    // ---------- Krankenstation, Lager, Wohnring ----------
+    // Behandlungsliege mit Scanner-Bogen und Monitor (Kopfende an der Wand, z = 0)
+    medbett({}) {
+        const b = new Bau(), weiss = lackFarbe(0xe8ebee);
+        b.k(0.9, 0.5, 2.1, 0, 0.25, 1.15, weiss, 0.05); b.k(0.95, 0.12, 2.15, 0, 0.56, 1.15, 'rahmen');
+        b.k(0.85, 0.1, 2.0, 0, 0.66, 1.15, eigen('liege', () => new THREE.MeshStandardMaterial({ color: 0x9fb4c4, roughness: 0.8 })), 0.04); b.k(0.5, 0.1, 0.3, 0, 0.76, 0.35, 'weiss', 0.04);
+        const bogen = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.07, 10, 32, Math.PI), weiss); bogen.position.set(0, 0.62, 1.2); b.g.add(bogen);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.015, 6, 32, Math.PI), leuchtMaterial(0x22d3ee, 2.4, 0)); ring.position.set(0, 0.62, 1.27); b.g.add(ring);
+        b.k(0.1, 1.6, 0.1, -0.7, 0.8, 0.1, 'rahmen'); b.k(0.6, 0.4, 0.05, -0.7, 1.75, 0.15, 'dunkel');
+        b.schirm(0.55, 0.35, -0.7, 1.75, 0.18, (c, W, H) => { c.fillStyle = '#04101c'; c.fillRect(0, 0, W, H); c.strokeStyle = '#4ade80'; c.lineWidth = 3; c.beginPath(); for (let x = 0; x < W; x += 4) { const y = H * 0.5 - (x % 60 > 40 && x % 60 < 48 ? H * 0.3 : 0) + Math.sin(x * 0.2) * 3; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); c.fillStyle = '#4ade80'; c.font = FONT(700, H * 0.18); c.fillText('♥ 72', W * 0.06, H * 0.22); });
+        let t = Math.random() * 4; b.belebt = dt => { t += dt; ring.material.emissiveIntensity = 1.6 + Math.sin(t * 2.5) * 0.8; ring.position.z = 1.27 + Math.sin(t * 0.6) * 0.6; bogen.position.z = ring.position.z - 0.07; };
+        b.box(-0.5, 0, 0.5, 2.25); return b.fertig();
+    },
+    // Medizinschrank: weiß mit Glastüren und rotem Kreuz
+    medschrank({ breite = 1.8, hoehe = 2.1 }) {
+        const b = new Bau(), W = breite, weiss = lackFarbe(0xe8ebee); b.k(W, hoehe, 0.5, 0, hoehe / 2, 0.25, weiss);
+        for (let i = 0; i < 3; i++) { b.k(W - 0.1, 0.02, 0.42, 0, 0.6 + i * 0.5, 0.25, 'metall'); for (let k = 0; k < 4; k++) b.k(0.22, 0.16, 0.2, -W / 2 + 0.3 + k * (W - 0.6) / 3, 0.7 + i * 0.5, 0.25, ['weiss', 'blau', 'rotLack', 'weiss'][(i + k) % 4], 0.02); }
+        b.k(W - 0.06, hoehe - 0.5, 0.02, 0, 0.25 + (hoehe - 0.5) / 2 + 0.25, 0.51, 'glas');
+        b.k(0.32, 0.08, 0.02, 0, hoehe - 0.18, 0.51, 'rot'); b.k(0.08, 0.32, 0.02, 0, hoehe - 0.18, 0.51, 'rot');
+        b.box(-W / 2, 0, W / 2, 0.55); return b.fertig();
+    },
+    // Trennwand mit Stoffbahn
+    trennwand({ breite = 2.2, hoehe = 1.9 }) {
+        const b = new Bau(), W = breite; for (const sx of [-1, 1]) { b.k(0.05, hoehe, 0.05, sx * W / 2, hoehe / 2, 0, 'metall'); b.k(0.35, 0.04, 0.35, sx * W / 2, 0.02, 0, 'rahmen'); }
+        b.k(W, 0.04, 0.04, 0, hoehe, 0, 'metall'); b.k(W - 0.06, hoehe - 0.35, 0.02, 0, hoehe / 2 + 0.12, 0, eigen('vorhang', () => new THREE.MeshStandardMaterial({ color: 0x9cc9c4, roughness: 0.95, side: THREE.DoubleSide })));
+        b.box(-W / 2, -0.15, W / 2, 0.15); return b.fertig();
+    },
+    // Hochregal mit Paletten und Kisten
+    hochregal({ breite = 4.5, hoehe = 6, tiefe = 1.2, ebenen = 3 }) {
+        const b = new Bau(), W = breite, orange = lackFarbe(0xd9822b), blau = lackFarbe(MARKE.cargoBlue);
+        for (const sx of [-W / 2, 0, W / 2]) for (const sz of [0.05, tiefe - 0.05]) b.k(0.1, hoehe, 0.1, sx, hoehe / 2, sz, blau);
+        for (let e = 0; e < ebenen; e++) { const y = 0.15 + e * (hoehe - 0.3) / ebenen; b.k(W, 0.12, 0.08, 0, y, 0.05, orange); b.k(W, 0.12, 0.08, 0, y, tiefe - 0.05, orange);
+            for (const sx of [-W / 4, W / 4]) { b.k(W / 2 - 0.3, 0.12, tiefe - 0.15, sx, y + 0.12, tiefe / 2, eigen('palette', () => pbr('lack', { repeat: 0.5, color: 0x8a6a44, env: 0.4 })));
+                const h = 0.6 + ((e + (sx > 0)) % 3) * 0.25; b.k(W / 2 - 0.5, h, tiefe - 0.3, sx, y + 0.18 + h / 2, tiefe / 2, ['container', 'lackO', 'panzer', 'containerO'][(e * 2 + (sx > 0)) % 4], 0.03); } }
+        b.k(W, 0.1, 0.06, 0, 0.12, tiefe + 0.02, 'warn');
+        b.box(-W / 2 - 0.05, 0, W / 2 + 0.05, tiefe); return b.fertig();
+    },
+    // Kabinentür (geschlossen) mit Nummer, Namensschild und Statuslampe
+    kabinentuer({ nummer = 'W-01', name = '', frei = false }) {
+        const b = new Bau(); b.k(1.6, 2.6, 0.1, 0, 1.3, 0.05, 'rahmen'); b.k(1.3, 2.3, 0.06, 0, 1.15, 0.12, 'panzer', 0.02);
+        b.k(1.3, 0.12, 0.02, 0, 0.3, 0.16, 'warn'); b.k(0.06, 0.5, 0.05, 0.45, 1.15, 0.17, 'dunkel');
+        b.k(0.12, 0.12, 0.03, 0.62, 2.4, 0.12, frei ? 'gruen' : 'rot');
+        b.schirm(0.6, 0.24, 0, 2.05, 0.16, (c, W, H) => { c.fillStyle = '#0d1520'; c.fillRect(0, 0, W, H); c.fillStyle = '#eaa81b'; c.font = FONT(700, H * 0.5); c.fillText(nummer, W * 0.06, H * 0.5); c.fillStyle = '#cbd5e1'; c.font = FONT(500, H * 0.32); c.fillText(name, W * 0.06, H * 0.88); });
+        b.box(-0.8, 0, 0.8, 0.2); return b.fertig();
+    },
+    // Sitzbank aus Metall mit Polster
+    bank({ breite = 2.4 }) { const b = new Bau(); b.k(breite, 0.08, 0.5, 0, 0.45, 0.3, 'polster', 0.03); b.k(breite, 0.5, 0.08, 0, 0.75, 0.08, 'polster', 0.03); for (const sx of [-1, 1]) b.k(0.08, 0.45, 0.45, sx * (breite / 2 - 0.15), 0.22, 0.3, 'rahmen'); b.box(-breite / 2, 0, breite / 2, 0.6); return b.fertig(); },
+    // Pinnwand mit Zetteln
+    pinnwand({ breite = 1.6, hoehe = 1.1 }) {
+        const b = new Bau(); b.k(breite + 0.08, hoehe + 0.08, 0.04, 0, 1.6, 0.02, 'rahmen');
+        b.schirm(breite, hoehe, 0, 1.6, 0.045, (c, W, H) => { c.fillStyle = '#8a6a44'; c.fillRect(0, 0, W, H); const z = [['SCHICHTPLAN', '#fde68a'], ['Robo-Öl-Abend Fr.', '#bae6fd'], ['Fund: 1 Goldbolzen', '#fecaca'], ['Ring dreht – Tür zu!', '#d9f99d'], ['Suche Kabine W-07', '#fbcfe8']];
+            z.forEach(([t, col], i) => { const x = 10 + (i % 3) * W / 3, y = 10 + Math.floor(i / 3) * H / 2; c.save(); c.translate(x, y); c.rotate((i % 2 - 0.5) * 0.1); c.fillStyle = col; c.fillRect(0, 0, W / 3 - 20, H / 2 - 20); c.fillStyle = '#1f2937'; c.font = FONT(600, H * 0.07); c.fillText(t, 6, H * 0.1); c.restore(); }); });
+        return b.fertig();
+    },
 };
 
 export const MOEBEL = Object.keys(BAU);

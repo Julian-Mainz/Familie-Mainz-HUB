@@ -10,6 +10,12 @@ const STYLE = {
     luxx: { body: 0xf2f2f0, trim: 0xd4a84a, eye: '#c4b5fd', glow: 0xa78bfa, scale: 0.98 },
     kowalski: { body: 0x8a9099, trim: 0x2f5fa8, eye: '#93c5fd', glow: 0x60a5fa, scale: 1 },
     hank: { body: 0x3f8f5a, trim: 0x1f2328, eye: '#86efac', glow: 0x4ade80, scale: 1.04 },
+    // Bewohner (laufen durch die Station)
+    doc: { body: 0xeef1f4, trim: 0xc81e1e, eye: '#a5f3fc', glow: 0x22d3ee, scale: 0.96 },
+    frachtbot: { body: 0xd9822b, trim: 0x2b2f35, eye: '#fde68a', glow: 0xeaa81b, scale: 1.1 },
+    crew1: { body: 0x1c3d5a, trim: 0xb8c0cc, eye: '#bfdbfe', glow: 0x38bdf8, scale: 0.95 },
+    crew2: { body: 0x7c8794, trim: 0xeaa81b, eye: '#fef08a', glow: 0xfacc15, scale: 0.98 },
+    barista: { body: 0x6b4f3a, trim: 0xd8dad3, eye: '#fed7aa', glow: 0xf97316, scale: 0.92 },
 };
 
 export class Robot {

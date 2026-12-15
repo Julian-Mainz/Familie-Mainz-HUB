@@ -32,7 +32,7 @@ export class Interior {
     constructor(G) {
         this.G = G; this.scene = new THREE.Scene(); this.inside = false; this.farRot = MAP_ROT;
         this.pos = new THREE.Vector3(0, 0, 3); this.vel = new THREE.Vector3(); this.onGround = true; this.bob = 0; this.vy = 0;
-        this.robots = {}; this.inter = []; this.slots = []; this.modelle = {}; this.belebt = []; this.tafeln = []; this.hoehen = []; this.ebenen = []; this.starSlots = []; this.lifeObj = { screens: [], ads: [] }; this.greeted = {}; this.screens = []; this.shipObjs = [];
+        this.robots = {}; this.inter = []; this.slots = []; this.modelle = {}; this.belebt = []; this.tafeln = []; this.hoehen = []; this.ebenen = []; this.bewohner = []; this.starSlots = []; this.lifeObj = { screens: [], ads: [] }; this.greeted = {}; this.screens = []; this.shipObjs = [];
         this.M = stationsMaterial(); this.koll = new Kollision();
         this.buildRooms(); this.buildProps(); this.buildFromData(); dress(this, ROOMS); this.buildLights(); this.buildGrid(); this.life = new Life(this);
         this.airlock = { state: 'idle', t: 0, inner: 0, innerWant: 0 };
@@ -222,6 +222,8 @@ export class Interior {
             (r.schilder || []).forEach(t => this.plate(t.text, t.farbe, ...t.pos, t.blick, t.w, t.h, { ...(t.sub ? { sub: t.sub } : {}), ...(t.haengen ? { hang: t.haengen } : {}) }));
             (r.gelaender || []).forEach(g => { const [ax, az] = g.von, [bx, bz] = g.bis; setze(this.scene, this.koll, 'gelaender', { laenge: Math.hypot(bx - ax, bz - az), abstand: g.abstand || 1 }, ax, 0, az, -Math.atan2(bz - az, bx - ax), 'gelaender'); });
             (r.einrichtung || []).forEach(e => this.einrichten(rid, e));
+            (r.bewohner || []).forEach(b => { const rb = new Robot(b.id), [x, z] = b.weg[0]; rb.group.position.set(x, 0, z); rb.group.rotation.y = b.blick || 0; this.scene.add(rb.group);
+                this.bewohner.push({ ...b, rb, x, z, i: 0, dir: 1, warte: 0, yaw: b.blick || 0, raum: rid, strecke: 0 }); });
             (r.ebenen || []).forEach(e => this.ebeneBauen(rid, e));
             (r.treppen || []).forEach(t => { const o = setze(this.scene, null, 'treppe', { breite: t.breite, stufen: t.stufen, stufeH: t.stufeH || 0.3, stufeT: t.stufeT || 0.45 }, t.pos[0], 0, t.pos[1], t.blick || 0);
                 o.updateMatrixWorld(true); const inv = o.matrixWorld.clone().invert(), v = new THREE.Vector3(), f = o.userData.hoehe;
@@ -270,6 +272,7 @@ export class Interior {
         else if (art === 'erfolge') e.act = () => this.G.openVendor('quartier');
         else if (art === 'schiffe') e.act = () => this.G.showShips(-1);
         else if (art === 'schiff') e.act = () => this.G.showShips(SHIPS.findIndex(s => s.id === ziel));
+        else if (art === 'info') e.act = () => this.G.ui.flash(z.info || z.text);
         else if (art === 'landefeld') { Object.defineProperty(e, 'r', { get: () => I.padR || 12 }); Object.defineProperty(e, 'label', { get: () => I.padLabel() }); e.act = () => this.padAct(); }
         return e;
     }
@@ -357,7 +360,7 @@ export class Interior {
         const a = 1 - Math.exp(-dt * 10); this.vel.x += (wx * sp - this.vel.x) * a; this.vel.z += (wz * sp - this.vel.z) * a;
         const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt;
         // Körper (Radius 0,4) gegen Höhen prüfen: keine Stufe über 0,45 m, auch nicht am Rand des Körpers (Galerie, Treppenwangen)
-        const can = (x, z) => this.free(x, z) && Math.max(this.ground(x, z), this.ground(x + 0.4, z), this.ground(x - 0.4, z), this.ground(x, z + 0.4), this.ground(x, z - 0.4)) - this.pos.y <= 0.45;
+        const can = (x, z) => this.free(x, z) && this.bewohner.every(b => Math.hypot(x - b.x, z - b.z) > 0.85) && Math.max(this.ground(x, z), this.ground(x + 0.4, z), this.ground(x - 0.4, z), this.ground(x, z + 0.4), this.ground(x, z - 0.4)) - this.pos.y <= 0.45;
         if (can(nx, this.pos.z)) this.pos.x = nx; else this.vel.x = 0;
         if (can(this.pos.x, nz)) this.pos.z = nz; else this.vel.z = 0;
         const gy = this.ground(this.pos.x, this.pos.z); if (this.pos.y < gy) { this.pos.y = gy; this.vy = Math.max(0, this.vy); }
@@ -366,6 +369,7 @@ export class Interior {
         const moving = Math.hypot(this.vel.x, this.vel.z) > 0.5 && this.onGround; this.bob += dt * (moving ? (sprint ? 11 : 8) : 0);
         if (moving && Math.floor(this.bob / Math.PI) !== this.step) { this.step = Math.floor(this.bob / Math.PI); G.sound.noise(0.05, 900 + Math.random() * 300, 0.05); }
         cam.position.set(this.pos.x, this.pos.y + 1.65 + (G.settings.bob ? Math.sin(this.bob) * 0.035 : 0), this.pos.z);
+        this.bewohnerBewegen(dt, cam.position);
         // Roboter, Holo-Erde, Schiffe
         for (const [id, rb] of Object.entries(this.robots)) { rb.update(dt, cam.position); const d = rb.group.position.distanceTo(this.pos); if (d < 4.8 && !this.greeted[id]) { this.greeted[id] = true; rb.talk(2.6); G.vendorHello(id); } }
         this.holoEarth.rotation.y += dt * 0.15; { const rr = raumBei(this.pos.x, this.pos.z); for (const b of this.belebt) if (b.raum === rr) b.f(dt, G); }
@@ -374,6 +378,24 @@ export class Interior {
         this.near = null; let best = 1e9;
         for (const it of this.inter) { const d = Math.hypot(this.pos.x - it.x, this.pos.z - it.z); if (d < it.r && d < best && it.label) { best = d; this.near = it; } }
         if (raumBei(this.pos.x, this.pos.z) === 'schauraum') G.state.stat.showroom = (G.state.stat.showroom || 0) + (this.inShow ? 0 : 1), this.inShow = true; else this.inShow = false;
+    }
+    // Bewohner: laufen ihre Wege aus den Raumdaten (pendel = hin und zurück, runde = im Kreis, ein Punkt = stehen); warten, wenn der Spieler im Weg steht
+    bewohnerBewegen(dt, cam) {
+        for (const b of this.bewohner) {
+            const rb = b.rb, n = b.weg.length; rb.update(dt, cam);
+            if (n > 1) {
+                if (b.warte > 0) b.warte -= dt;
+                else { const [tx, tz] = b.weg[b.i], dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz), sp = (b.tempo || 1.2) * dt;
+                    const px = this.pos.x - b.x, pz = this.pos.z - b.z, pd = Math.hypot(px, pz), vorn = d > 0 && (px * dx + pz * dz) / (d * (pd || 1)) > 0.3;
+                    if (pd < 1.3 && vorn) { b.blockiert = (b.blockiert || 0) + dt; }                                     // Spieler steht im Weg: warten
+                    else if (d <= sp) { b.x = tx; b.z = tz; b.strecke += d; b.blockiert = 0;
+                        if (b.art === 'runde') b.i = (b.i + 1) % n; else { if (b.i + b.dir < 0 || b.i + b.dir >= n) b.dir *= -1; b.i += b.dir; }
+                        if (b.pause && (b.i === 0 || b.i === n - 1 || b.art === 'runde')) b.warte = b.pause; }
+                    else { b.x += dx / d * sp; b.z += dz / d * sp; b.strecke += sp; b.blockiert = 0;
+                        const w = Math.atan2(dx, dz), dy = Math.atan2(Math.sin(w - b.yaw), Math.cos(w - b.yaw)); b.yaw += dy * Math.min(1, dt * 5); } } }
+            rb.group.position.set(b.x, this.ground(b.x, b.z), b.z); rb.group.rotation.y = b.yaw;
+            if (!this.greeted['bew:' + b.id] && Math.hypot(this.pos.x - b.x, this.pos.z - b.z) < 3) { this.greeted['bew:' + b.id] = true; rb.talk(2); }
+        }
     }
     padLabel() {
         const st = this.G.state; if (!st.shipSel) return null; const d = this.G.shipDef(st.shipSel);

@@ -35,10 +35,11 @@ export const RAEUME = {
             { text: 'AUSSICHTSDECK', farbe: '#a5f3fc', pos: [14, 7.1, 43.8], blick: PI, w: 7, h: 1, sub: 'Blick auf die Erde' },
             { text: 'QUARTIER', farbe: '#e2e8f0', pos: [-13, 3.75, 16.2], blick: 0, w: 3.4, h: 0.6 },
             { text: 'HANGAR', farbe: '#86efac', pos: [13, 4.75, 16.2], blick: 0, w: 4.4, h: 0.85, sub: 'Hank · Drohnen' },
+            { text: 'WOHNRING', farbe: '#7dd3fc', pos: [-22, 4.05, 16.2], blick: 0, w: 4.2, h: 0.75, sub: 'Krankenstation · Lager' },
         ],
         // Ladenzeile (Bild 09): Körbe vor Werner, Warnlampen, Gasflaschen und Feuerlöscher bei Rumms
         einrichtung: [
-            { teil: 'korb', pos: [-23.1, 17.3] }, { teil: 'korb', pos: [-22.05, 17.5], radius: 0.4 }, { teil: 'gasflasche', pos: [-22.3, 18.6], farbe: 0xb34d22 },
+            { teil: 'korb', pos: [-23.1, 27.6] }, { teil: 'korb', pos: [-22.1, 27.8], radius: 0.4 }, { teil: 'gasflasche', pos: [-23.3, 28.8], farbe: 0xb34d22 },
             { teil: 'warnlampe', pos: [-23.85, 33.0], y: 3.2, blick: PI / 2 }, { teil: 'warnlampe', pos: [-23.85, 40.0], y: 3.2, blick: PI / 2 },
             { teil: 'feuerloescher', pos: [-23.85, 32.4], blick: PI / 2 },
             { teil: 'gasflasche', pos: [-23.4, 41.2] }, { teil: 'gasflasche', pos: [-22.95, 41.55], farbe: 0x2f5fa8 }, { teil: 'gasflasche', pos: [-23.4, 41.9], farbe: 0xeaa81b },
@@ -52,6 +53,11 @@ export const RAEUME = {
             { teil: 'terminal', pos: [-4.3, 16.15], text: 'STATION', zeilen: ['Leitstelle ▲ Nord', 'Läden ◄ West', 'Luxx ► Ost', 'Hangar ▼ Süd'] },
             { teil: 'laufkran', pos: [0, 30], spannweite: 47.4, hoehe: 11.2, bahn: 10, seil: 1, hub: 0.5 },
         ],
+        bewohner: [
+            { id: 'crew2', weg: [[12.5, 19.5], [12.5, 38.4], [14, 41.5], [14, 46.4]], art: 'pendel', tempo: 1.2, pause: 4 },
+            { id: 'barista', weg: [[0, 40.2]], blick: PI },
+        ],
+        zonen: [{ pos: [0, 39], r: 2.2, text: 'Mit Barista Bolt sprechen', aktion: 'info', info: 'Bolt: „Ein Orbit-Latte? Geht aufs Haus – Kowalski zahlt.“' }],
         lichter: [[-12, 11.5, 24, 0xfff1da, 55, 30], [12, 11.5, 24, 0xfff1da, 55, 30], [-12, 11.5, 38, 0xfff1da, 55, 30], [12, 11.5, 38, 0xfff1da, 55, 30], [0, 7.5, 30, 0x60a5fa, 22, 16], [-18, 8, 30, 0xffe4c4, 20, 14], [18, 8, 30, 0xffe4c4, 20, 14]],
     },
     werner: {                                              // nach Konzeptbild 09: offene Ladenfront mit Theke
@@ -97,7 +103,7 @@ export const RAEUME = {
             { teil: 'theke', pos: [26.2, 48], blick: PI / 2, breite: 5, farbe: 0xe9e6df, kante: 0xd4a84a },
             { teil: 'poster', pos: [24.15, 42.6], y: 2.6, blick: PI / 2, titel: 'KEHRFIX K1', sub: 'Compact Salvage · 250.000 ★' },
             { teil: 'poster', pos: [24.15, 53.6], y: 2.6, blick: PI / 2, titel: 'BERGUNGSSCHLEPPER B1', sub: 'Towing & Salvage · 1,2 Mio ★' },
-            { teil: 'sofa', pos: [29.2, 52.6], blick: PI }, { teil: 'tisch', pos: [29.2, 50.9] },
+            { teil: 'sofa', pos: [26.3, 55.7], blick: PI }, { teil: 'tisch', pos: [26.3, 53.9] },
             { teil: 'holotafel', pos: [30.4, 27], blick: -PI / 2, titel: 'SCHIFFSKATALOG', zeilen: ['K1 · 250.000 ★', 'B1 · 1,2 Mio ★', 'MF-40 · 5 Mio ★'] },
             { teil: 'holotafel', pos: [30.4, 38.6], blick: -PI / 2, titel: 'LUXX KONFIGURATOR', zeilen: ['Farbe · Laderaum', 'Triebwerk · Laser', 'Ausbau folgt'] },
             { teil: 'pflanzkuebel', pos: [24.15, 45.4], blick: PI / 2, breite: 1.2 },
@@ -205,6 +211,62 @@ export const RAEUME = {
         modelle: [{ modell: 'test-kiste', pos: [23, 1], blick: 0 }],
         lichter: [[14, 14, 4, 0xe0ffe6, 70, 28], [48, 20, -20, 0xf0fff4, 220, 46], [14, 14, -30, 0xe0ffe6, 70, 28], [40, 18, 8, 0xe0ffe6, 80, 30], [70, 18, -45, 0xe0ffe6, 90, 34]],
     },
+    // ---------- Wohnflügel (Teil 4, eigener Entwurf im Stil der Konzeptbilder) ----------
+    wohnring: {                                            // Gang im Wohn- und Schwerkraftring: Kabinen, Fenster, Bänke
+        name: 'Wohnring', grundriss: [-46, 4, -20, 16], hoehe: 4.6,
+        stil: { wand: 0xc9c3b8, akzent: 0x38bdf8, boden: 'boden', kachel: 2, bodenFarbe: 0x7a7f86, decke: 0x5b616b },
+        ausstattung: { rohre: true },
+        fenster: [{ seite: 'x0', von: 6, bis: 14, bruestung: 1.0, oben: 3.4, teilung: 2.7 }],
+        einrichtung: [
+            { teil: 'kabinentuer', pos: [-36.5, 15.85], blick: PI, nummer: 'W-01', name: 'Kowalski' }, { teil: 'kabinentuer', pos: [-33, 15.85], blick: PI, nummer: 'W-02', name: 'Hank' },
+            { teil: 'kabinentuer', pos: [-29.5, 15.85], blick: PI, nummer: 'W-03', name: 'Luxx' }, { teil: 'kabinentuer', pos: [-26, 15.85], blick: PI, nummer: 'W-04', name: 'Werner & Rumms' },
+            { teil: 'kabinentuer', pos: [-32, 4.15], nummer: 'W-05', name: 'Doc Volt' }, { teil: 'kabinentuer', pos: [-28.5, 4.15], nummer: 'W-06', name: 'frei', frei: true },
+            { teil: 'kabinentuer', pos: [-25, 4.15], nummer: 'W-07', name: 'frei', frei: true },
+            { teil: 'pinnwand', pos: [-22.4, 4.15], breite: 1.6 },
+            { teil: 'terminal', pos: [-34.2, 4.15], text: 'RING A', zeilen: ['Schwerkraft 0,9 g', 'Drehung 1,8 U/min', 'Kabinen 7 · frei 2'] },
+            { teil: 'bank', pos: [-45.85, 8], blick: PI / 2 }, { teil: 'bank', pos: [-45.85, 12], blick: PI / 2 },
+            { teil: 'pflanzkuebel', pos: [-20.15, 5.4], blick: -PI / 2, breite: 1.4 }, { teil: 'pflanzkuebel', pos: [-20.15, 14.6], blick: -PI / 2, breite: 1.4 },
+            { teil: 'bodentext', pos: [-33, 9.6], text: 'WOHNRING // RING A', breite: 5, hoehe: 0.55, farbe: 'rgba(56,189,248,.55)' },
+        ],
+        schilder: [
+            { text: 'KRANKENSTATION', farbe: '#f87171', pos: [-40.5, 3.65, 15.8], blick: PI, w: 3.2, h: 0.5 },
+            { text: 'LAGER', farbe: '#eaa81b', pos: [-38, 4.2, 4.2], blick: 0, w: 3, h: 0.5 },
+        ],
+        bewohner: [{ id: 'crew1', weg: [[-12, 19], [-22, 17.6], [-22, 12.5], [-27, 10], [-43, 10]], art: 'pendel', tempo: 1.3, pause: 3 }],
+        lichter: [[-40, 4.2, 10, 0xffe8cc, 14, 10], [-31, 4.2, 10, 0xffe8cc, 14, 10], [-23, 4.2, 10, 0xffe8cc, 14, 10]],
+    },
+    krankenstation: {                                      // Med-Bay: zwei Liegen mit Scanner, Medizinschrank, Doc Volt
+        name: 'Krankenstation', grundriss: [-46, 16, -34, 30], hoehe: 4.4,
+        stil: { wand: 0xe6e9ec, akzent: 0x22d3ee, boden: 'boden', kachel: 2, bodenFarbe: 0xb8c2cc, decke: 0x8c96a0 },
+        ausstattung: { rohre: true },
+        fenster: [{ seite: 'x0', von: 19.5, bis: 26.5, bruestung: 1.1, oben: 3.2, teilung: 3.5 }],
+        einrichtung: [
+            { teil: 'medbett', pos: [-43.2, 29.85], blick: PI }, { teil: 'medbett', pos: [-39.2, 29.85], blick: PI },
+            { teil: 'trennwand', pos: [-41.2, 28.4], blick: PI / 2, breite: 2.4 },
+            { teil: 'medschrank', pos: [-34.15, 24.6], blick: -PI / 2 },
+            { teil: 'terminal', pos: [-34.15, 20.8], blick: -PI / 2, text: 'MEDIZIN', zeilen: ['Astro: gesund', 'Anzug-Akku: OK', 'Nächster Check: bald'] },
+            { teil: 'pflanzkuebel', pos: [-45.85, 17.4], blick: PI / 2, breite: 1.2 },
+            { teil: 'bodentext', pos: [-40, 18.6], text: 'KRANKENSTATION // MED-BAY', breite: 5, hoehe: 0.5, farbe: 'rgba(248,113,113,.6)' },
+        ],
+        zonen: [{ pos: [-40, 23.2], r: 3, text: 'Mit Doc Volt sprechen', aktion: 'info', info: 'Doc Volt: „Alle Werte grün, Astro. Und draußen immer schön den Helm zu!“' }],
+        bewohner: [{ id: 'doc', weg: [[-41.3, 25.6], [-36.8, 25.6], [-36.8, 21], [-43.6, 21]], art: 'runde', tempo: 0.8, pause: 2.5 }],
+        lichter: [[-40, 4, 23, 0xf0fbff, 22, 12]],
+    },
+    lager: {                                               // Hochregale, Container, Fracht-Roboter
+        name: 'Lager', grundriss: [-46, -12, -28, 4], hoehe: 9,
+        stil: { wand: 0x8f969c, akzent: 0xeaa81b, boden: 'hangarboden', kachel: 4, bodenFarbe: 0xa8adb2, decke: 0x4b5056 },
+        ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
+        einrichtung: [
+            { teil: 'hochregal', pos: [-42.5, -11.85] }, { teil: 'hochregal', pos: [-37.7, -11.85] }, { teil: 'hochregal', pos: [-32.9, -11.85] },
+            { teil: 'hochregal', pos: [-39.4, -5.2], hoehe: 4.5, ebenen: 2 }, { teil: 'hochregal', pos: [-34.6, -5.2], hoehe: 4.5, ebenen: 2 },
+            { teil: 'hochregal', pos: [-39.4, -5.2], blick: PI, hoehe: 4.5, ebenen: 2 }, { teil: 'hochregal', pos: [-34.6, -5.2], blick: PI, hoehe: 4.5, ebenen: 2 },
+            { teil: 'container', pos: [-30.5, 3.85], blick: PI, laenge: 4.2, aufschrift: 'LAGER' },
+            { teil: 'kiste', pos: [-44.6, 3.85], blick: PI, farbe: 0xeaa81b, breite: 1, hoehe: 0.8, tiefe: 0.8 }, { teil: 'kiste', pos: [-44.6, 3.85], y: 0.8, blick: PI, farbe: 0xb34d22, breite: 0.8, hoehe: 0.6, tiefe: 0.6 },
+            { teil: 'bodentext', pos: [-37, 0.6], text: 'LAGER // FRACHTUMSCHLAG', breite: 6, hoehe: 0.6, farbe: 'rgba(234,168,27,.6)' },
+        ],
+        bewohner: [{ id: 'frachtbot', weg: [[-44, -1.5], [-30, -1.5], [-30, -8.6], [-44, -8.6]], art: 'runde', tempo: 1.6, pause: 1.5 }],
+        lichter: [[-37, 8.4, -1.5, 0xfff1da, 40, 16], [-37, 8.4, -8.6, 0xfff1da, 40, 16]],
+    },
 };
 
 // Durchgänge zwischen zwei Räumen: Wand in Achse („z“ = Wand bei z = bei, läuft in x), von–bis entlang der Wand, Höhe
@@ -218,6 +280,9 @@ export const TUEREN = [
     { id: 'atrium-aussichtsdeck', zwischen: ['atrium', 'aussichtsdeck'], achse: 'z', bei: 44, von: 6, bis: 22, hoehe: 6 },
     { id: 'atrium-quartier', zwischen: ['atrium', 'quartier'], achse: 'z', bei: 16, von: -15, bis: -11, hoehe: 3.2 },
     { id: 'atrium-hangar', zwischen: ['atrium', 'hangar'], achse: 'z', bei: 16, von: 10, bis: 16, hoehe: 4 },
+    { id: 'atrium-wohnring', zwischen: ['atrium', 'wohnring'], achse: 'z', bei: 16, von: -23.4, bis: -20.6, hoehe: 3.4 },
+    { id: 'wohnring-krankenstation', zwischen: ['wohnring', 'krankenstation'], achse: 'z', bei: 16, von: -42, bis: -39, hoehe: 3.0 },
+    { id: 'wohnring-lager', zwischen: ['wohnring', 'lager'], achse: 'z', bei: 4, von: -41, bis: -35, hoehe: 3.6, rahmen: 'warn' },
 ];
 
 // Hilfen für den Stationsbau

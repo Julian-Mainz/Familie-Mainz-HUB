@@ -29,12 +29,13 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Werkzeuge (Taste 1–6) | `net` (Kescher), `vac` (Saugi 3000), `beam` (Traktorstrahl), `nade` (Netzgranate), `laser` (Schneidlaser), `charge` (Sprengladung) |
 | Schrottarten | `schraube`, `blech`, `kabel`, `panel`, `gold` |
 | Figuren | `werner`, `rumms`, `luxx`, `kowalski`, `hank` |
-| Räume (gebaut) | `schleuse`, `gang`, `atrium`, `werner`, `rumms`, `schauraum`, `leitstelle`, `aussichtsdeck`, `quartier`, `hangar` |
-| Räume (geplant) | `cafe`, `werkstatt`, `krankenstation`, `lager`, `wohnring` |
+| Räume (gebaut) | `schleuse`, `gang`, `atrium`, `werner`, `rumms`, `schauraum`, `leitstelle`, `aussichtsdeck`, `quartier`, `hangar`, `wohnring`, `krankenstation`, `lager` |
+| Räume (geplant) | `werkstatt` (das Café steht im Atrium) |
+| Bewohner | `doc`, `frachtbot`, `crew1`, `crew2`, `barista` |
 | Baukasten-Teile | `wand`, `wand-tuer`, `fenster`, `rahmen`, `boden`, `decke`, `treppe`, `gelaender`, `saeule`, `terminal` |
-| Einrichtung | `koje`, `spind`, `schreibtisch`, `regal`, `trophaeen`, `vitrine`, `kiste`, `griff`, `bodentext`, `konsole`, `stuhl`, `holotisch`, `bildschirmwand`, `theke`, `lochwand`, `laserregal`, `warnlampe`, `gasflasche`, `feuerloescher`, `korb`, `container`, `hangartor`, `laufkran`, `cafetheke`, `hocker`, `sitzecke`, `sofa`, `tisch`, `pflanzwand`, `pflanzkuebel`, `fernrohr`, `infotafel`, `holotafel`, `poster` |
+| Einrichtung | `koje`, `spind`, `schreibtisch`, `regal`, `trophaeen`, `vitrine`, `kiste`, `griff`, `bodentext`, `konsole`, `stuhl`, `holotisch`, `bildschirmwand`, `theke`, `lochwand`, `laserregal`, `warnlampe`, `gasflasche`, `feuerloescher`, `korb`, `container`, `hangartor`, `laufkran`, `cafetheke`, `hocker`, `sitzecke`, `sofa`, `tisch`, `pflanzwand`, `pflanzkuebel`, `fernrohr`, `infotafel`, `holotafel`, `poster`, `medbett`, `medschrank`, `trennwand`, `hochregal`, `kabinentuer`, `bank`, `pinnwand` |
 | Modelle (.glb in `Astro/modelle/`) | `test-kiste`, `k1`, `b1`, `mf40` |
-| Aktionen in Interaktionszonen | `schleuse-raus`, `haendler:<figur>`, `schiffe`, `schiff:<schiff>`, `erfolge`, `landefeld` |
+| Aktionen in Interaktionszonen | `schleuse-raus`, `haendler:<figur>`, `schiffe`, `schiff:<schiff>`, `erfolge`, `landefeld`, `info` |
 
 ## Wo was steht
 

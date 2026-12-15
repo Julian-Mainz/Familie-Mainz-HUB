@@ -30,8 +30,11 @@ export const SCHROTT = ['schraube', 'blech', 'kabel', 'panel', 'gold'];
 export const FIGUREN = ['werner', 'rumms', 'luxx', 'kowalski', 'hank'];
 
 // Räume der Station. „geplant“ = im Konzept, noch nicht gebaut
-export const RAEUME = ['schleuse', 'gang', 'atrium', 'werner', 'rumms', 'schauraum', 'leitstelle', 'aussichtsdeck', 'quartier', 'hangar'];
-export const RAEUME_GEPLANT = ['cafe', 'werkstatt', 'krankenstation', 'lager', 'wohnring'];
+export const RAEUME = ['schleuse', 'gang', 'atrium', 'werner', 'rumms', 'schauraum', 'leitstelle', 'aussichtsdeck', 'quartier', 'hangar', 'wohnring', 'krankenstation', 'lager'];
+export const RAEUME_GEPLANT = ['werkstatt'];          // Café steht im Atrium (Bild 24)
+
+// Bewohner (laufende Roboter, Aussehen in robots.js)
+export const BEWOHNER = ['doc', 'frachtbot', 'crew1', 'crew2', 'barista'];
 
 // Baukasten-Teile
 export const TEILE = ['wand', 'wand-tuer', 'fenster', 'rahmen', 'boden', 'decke', 'treppe', 'gelaender', 'saeule', 'terminal'];
@@ -39,13 +42,14 @@ export const TEILE = ['wand', 'wand-tuer', 'fenster', 'rahmen', 'boden', 'decke'
 // Einrichtung (Möbel-Bausteine, kern/moebel.js)
 export const EINRICHTUNG = ['koje', 'spind', 'schreibtisch', 'regal', 'trophaeen', 'vitrine', 'kiste', 'griff', 'bodentext', 'konsole', 'stuhl', 'holotisch', 'bildschirmwand',
     'theke', 'lochwand', 'laserregal', 'warnlampe', 'gasflasche', 'feuerloescher', 'korb', 'container', 'hangartor', 'laufkran',
-    'cafetheke', 'hocker', 'sitzecke', 'sofa', 'tisch', 'pflanzwand', 'pflanzkuebel', 'fernrohr', 'infotafel', 'holotafel', 'poster'];
+    'cafetheke', 'hocker', 'sitzecke', 'sofa', 'tisch', 'pflanzwand', 'pflanzkuebel', 'fernrohr', 'infotafel', 'holotafel', 'poster',
+    'medbett', 'medschrank', 'trennwand', 'hochregal', 'kabinentuer', 'bank', 'pinnwand'];
 
 // Modelle, die als .glb-Datei kommen können (Ordner Astro/modelle/<id>.glb)
 export const MODELLE = ['test-kiste', 'k1', 'b1', 'mf40'];
 
 // Aktionen in Interaktionszonen der Raumdaten: „art“ oder „art:ziel“
-export const AKTIONEN = ['schleuse-raus', 'haendler', 'schiffe', 'schiff', 'erfolge', 'landefeld'];
+export const AKTIONEN = ['schleuse-raus', 'haendler', 'schiffe', 'schiff', 'erfolge', 'landefeld', 'info'];
 
 // Prüft Daten gegen den Vertrag; gibt eine Liste mit Fehlern zurück (leer = alles gut)
 export function pruefe({ sectors = [], ships = [], tools = [], kinds = [], raeume = {}, tueren = [] } = {}) {
@@ -58,6 +62,7 @@ export function pruefe({ sectors = [], ships = [], tools = [], kinds = [], raeum
         (r.zonen || []).forEach(z => hat(AKTIONEN, z.aktion.split(':')[0], 'Aktion'));
         (r.modelle || []).forEach(m => hat(MODELLE, m.modell, 'Modell'));
         (r.einrichtung || []).forEach(e => hat([...EINRICHTUNG, ...TEILE], e.teil, 'Einrichtung'));
+        (r.bewohner || []).forEach(b => hat(BEWOHNER, b.id, 'Bewohner'));
         (r.schiffe || []).forEach(s => hat(SCHIFFE, s.schiff, 'Schiff'));
     }
     tueren.forEach(t => (t.zwischen || []).forEach(id => hat(RAEUME, id, 'Raum')));

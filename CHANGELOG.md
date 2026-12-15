@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 15.12.2026 (11)
+
+### Astro räumt auf 1.10: Wohnring, Krankenstation, Lager und Bewohner (Fahrplan Schritt 2, Teil 4)
+- Neuer Wohnflügel westlich vom Atrium (eigener Entwurf im Stil der Konzeptbilder): Wohnring mit Kabinentüren, Fenstern, Bänken, Pinnwand und Terminal; Krankenstation mit Behandlungsliegen, Scanner, Medizinschrank und Trennwand; Lager mit Hochregalen, Container und Kisten. Neue Tür im Atrium mit Wegweiser.
+- Bewohner: Roboter laufen ihre Wege aus den Raumdaten (hin und zurück, im Kreis oder stehend), warten auf den Spieler, lassen sich nicht durchlaufen und grüßen. Barista Bolt und Doc Volt mit Info-Zonen.
+- Neue Einrichtung: Behandlungsliege, Medizinschrank, Trennwand, Hochregal, Kabinentür, Bank, Pinnwand. Neue Aktion „info“ für Gesprächszonen.
+- Behoben: Körbe und Gasflasche vor Werners Laden versperrten die neue Tür; die Lounge im Schauraum schnitt den Gang neben dem MF-40 ab.
+- Vertrag: Räume wohnring, krankenstation, lager gebaut; Bewohner-IDs doc, frachtbot, crew1, crew2, barista.
+- Windows-Programm des Spiels 1.10.0.
+- Geänderte Dateien: Astro/js/kern/moebel.js, Astro/js/kern/vertrag.js, Astro/js/daten/raeume.js, Astro/js/interior.js, Astro/js/robots.js, Astro/konzept/VERTRAG.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 15.12.2026 (10)
 
 ### Astro räumt auf 1.9: Atrium mit Orbit-Café, Aussichtsdeck und Schauraum (Fahrplan Schritt 2, Teil 3)
