@@ -35,6 +35,7 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Baukasten-Teile | `wand`, `wand-tuer`, `fenster`, `rahmen`, `boden`, `decke`, `treppe`, `gelaender`, `saeule`, `terminal` |
 | Einrichtung | `koje`, `spind`, `schreibtisch`, `regal`, `trophaeen`, `vitrine`, `kiste`, `griff`, `bodentext`, `konsole`, `stuhl`, `holotisch`, `bildschirmwand`, `theke`, `lochwand`, `laserregal`, `warnlampe`, `gasflasche`, `feuerloescher`, `korb`, `container`, `hangartor`, `laufkran`, `cafetheke`, `hocker`, `sitzecke`, `sofa`, `tisch`, `pflanzwand`, `pflanzkuebel`, `fernrohr`, `infotafel`, `holotafel`, `poster`, `medbett`, `medschrank`, `trennwand`, `hochregal`, `kabinentuer`, `bank`, `pinnwand` |
 | Modelle (.glb in `Astro/modelle/`) | `test-kiste`, `k1`, `b1`, `mf40` |
+| Außenteile (Bauplan) | `rumpf`, `kopfmodul`, `heckkuppel`, `ring`, `speiche` (6), `seitenmodul` (2: `schleusenmodul`, `antennenmodul`), `abgabeport` (4), `luftschleuse`, `andockschleuse` (4), `solarfluegel` (12), `frachtdeck`, `kran` (2), `schriftzug` |
 | Aktionen in Interaktionszonen | `schleuse-raus`, `haendler:<figur>`, `schiffe`, `schiff:<schiff>`, `erfolge`, `landefeld`, `info` |
 
 ## Wo was steht
@@ -42,6 +43,7 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Datei | Inhalt |
 |---|---|
 | `Astro/js/kern/vertrag.js` | diese Liste und die Prüfung |
+| `Astro/js/daten/station.js` | die Station außen als Daten und die Teile-Liste des Bauplans |
 | `Astro/js/daten/raeume.js` | die Station als Daten: Räume, Türen, Fenster, Figuren, Zonen, Schilder, Lichter, Modell-Plätze |
 | `Astro/js/kern/baukasten.js` | die 8 Baukasten-Teile, jedes mit eigener Kollisionsform |
 | `Astro/js/kern/moebel.js` | die Einrichtung (Möbel), jedes Stück mit eigener Kollisionsform |

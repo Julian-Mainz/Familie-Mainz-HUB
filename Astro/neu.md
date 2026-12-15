@@ -1,6 +1,7 @@
-**Wohnring, Krankenstation, Lager und Bewohner (1.10)**
+**Station außen nach dem neuen Bauplan (1.11)**
 
-- **Wohnring:** neuer Flügel vom Atrium aus – Gang mit Kabinen (W-01 bis W-07, mit Namensschildern und Statuslampen), Fenster ins All, Bänke, Pinnwand, Ring-Terminal
-- **Krankenstation:** zwei Behandlungsliegen mit wanderndem Scanner-Ring und Herzmonitor, Medizinschrank, Trennwand, Med-Terminal, Fenster – und Doc Volt
-- **Lager:** Hochregale mit Paletten und Kisten, Container, Bodenschrift – ein Fracht-Roboter fährt seine Runden
-- **Bewohner:** Roboter laufen durch die Station (Atrium, Wohnring, Krankenstation, Lager), warten, wenn du im Weg stehst, und grüßen kurz; Barista Bolt am Orbit-Café und Doc Volt haben einen Spruch für dich
+- **6 Speichen** verbinden den Ring jetzt im 60°-Takt mit dem Kern, wie in der Rückansicht des Bauplans
+- **Zwei Seitenmodule:** vorne das Schleusenmodul – die Luftschleuse sitzt jetzt an seinem Ende –, hinten das Antennenmodul mit Nabe, zwei Schüsseln und Antennenstab
+- **12 Solar-Doppelflügel:** genau drei an jedem der vier Ausleger
+- **Zusammenstöße** an Speichen und Seitenmodulen
+- **Neues Vorschaubild** der Station

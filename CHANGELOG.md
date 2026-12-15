@@ -2,6 +2,16 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 15.12.2026 (12)
+
+### Astro räumt auf 1.11: Station außen nach dem Bauplan (Fahrplan Schritt 3)
+- Außenstation aus Bauteilen: neue Datei Astro/js/daten/station.js mit Kern, Ring, Speichen, Seitenmodulen, Ports, Andockschleusen, Solarauslegern und Kränen; die Station meldet jedes Teil, der Test prüft die Anzahl gegen den Bauplan.
+- Nach Bild 22: 6 Speichen im 60°-Takt (ersetzen Mast und Diagonalstreben), Schleusenmodul vorne mit der Luftschleuse am Ende, Antennenmodul hinten mit Nabe, Schüsseln und Antennenstab, 12 Solar-Doppelflügel (3 je Ausleger), die Solarfelder am Ring entfallen.
+- Kollision an Speichen und Seitenmodulen; die Luftschleuse sitzt jetzt 7 m weiter außen.
+- Neues Vorschaubild. Windows-Programm des Spiels 1.11.0.
+- Geänderte Dateien: Astro/js/daten/station.js (neu), Astro/js/station.js, Astro/Vorschau.jpg, Astro/konzept/VERTRAG.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 15.12.2026 (11)
 
 ### Astro räumt auf 1.10: Wohnring, Krankenstation, Lager und Bewohner (Fahrplan Schritt 2, Teil 4)
