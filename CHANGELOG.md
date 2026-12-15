@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 15.12.2026 (3)
+
+### Astro räumt auf 1.2.1: Station nachgebessert
+- Schilder als beleuchtete Tafeln, die über die Durchgänge passen (Läden, Leitstelle, Aussichtsdeck, Quartier, Hangar, Schiffsnamen hängen von der Decke).
+- Werbetafeln umgesetzt, damit sie nicht mehr über Türen und Türrahmen hängen.
+- Wände zwischen zwei Räumen werden nur noch einmal gebaut (mittig, je Seite die passende Oberfläche) – keine ineinander steckenden Wandstücke mehr.
+- Kollision für das Geländer am Aussichtsdeck, die Roboter, die Theken und das Regal.
+- Windows-Programm des Spiels 1.2.1.
+- Geänderte Dateien: Astro/js/interior.js, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 15.12.2026 (2)
 
 ### Astro räumt auf 1.2: große Raumstation zum Reingehen
