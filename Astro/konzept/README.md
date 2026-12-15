@@ -31,5 +31,8 @@ Vorlagen von Julian für alles, was im Spiel sichtbar ist. Gesamtkonzept: Claude
 | 25-schauraum-luxx.jpg | Luxx-Schauraum: K1 auf Drehscheibe, Holo-Katalog und Konfigurator, Beratungstheke mit Sitzecke, Fenster zum Hangar | Station innen |
 | 26-schrott-drohnen.jpg | Schrottarten (Kleinteile, Goldbolzen, Sternsplitter, Wrack-Segmente, Container) und Sammeldrohnen D-01 Sammler, D-02 Greifer, D-03 Scout | Schrott, Drohnen |
 | 27-hud-orbit.jpg | Anzeige im All: Sauerstoff, Batterie, Treibstoff, Kompass, Auftrag, Zielinfo, Rucksack nach Sorten, Werkzeugleiste, Meldungen, Radar-Kugel | HUD |
+| 28-cockpit-k1.jpg | Cockpit Kehrfix K1: Einsitzer, Blick auf die grüne Bug-Saugdüse unten, links Saugstatus, Mitte Laderaum (2.500 Teile), rechts 3D-Orbit-Radar, Schub- und Steuerknüppel | Schiffe |
+| 29-cockpit-b1.jpg | Cockpit Bergungsschlepper B1: gepanzerte Arbeitsbrücke, freie Sicht auf beide Greifarme, Seilwinde links, Scheinwerfer-Schalter rechts, Wrack-Zielmonitor in der Mitte | Schiffe |
+| 30-cockpit-mf40.jpg | Cockpit Müllfrachter MF-40: erhöhte Brücke am Bug mit Blick über Container-Reihen und Kran, Steuerhorn in der Mitte, seitliche Bildschirme für die Containerbelegung (120.000 Teile) | Schiffe |
 
 Der Schnittstellen-Vertrag (feste IDs, Spielstand-Version, Regeln für .glb-Modelle) steht in [VERTRAG.md](VERTRAG.md).
