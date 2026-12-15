@@ -7,21 +7,13 @@ import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr } from './gfx.js';
 import { dotTexture } from './world.js';
 import { SECTORS } from './data.js';
+import { RAEUME } from './daten/raeume.js';
+import { material } from './kern/material.js';
 
-// Raumstil: Wandfarbe, Leitfarbe (Streifen, Lichter), Boden, Deckenfarbe
-export const STYLE = {
-    A: { wall: 0xb4bac2, acc: 0xf97316, floor: 'gitter', ftile: 1, fcol: 0xc9ced6, ceil: 0x7d838c },
-    C: { wall: 0xbfc4cb, acc: 0xf97316, floor: 'gitter', ftile: 1, fcol: 0xc9ced6, ceil: 0x7d838c },
-    P: { wall: 0xdcd8d0, acc: 0x2dd4bf, floor: 'boden', ftile: 4, fcol: 0xc4c9d0, ceil: 0x9aa0a8 },
-    W: { wall: 0xd3c7a6, acc: 0xf59e0b, floor: 'boden', ftile: 4, fcol: 0xb8b2a4, ceil: 0x8a8476 },
-    R: { wall: 0xbca7a2, acc: 0xef4444, floor: 'boden', ftile: 4, fcol: 0xa79c9a, ceil: 0x84797a },
-    S: { wall: 0x9aa1aa, acc: 0xa78bfa, floor: 'boden', ftile: 4, fcol: 0x7c8594, ceil: 0x4e545c },
-    L: { wall: 0xa9b7c8, acc: 0x60a5fa, floor: 'boden', ftile: 4, fcol: 0x7d8696, ceil: 0x737c88 },
-    O: { wall: 0x8f99a6, acc: 0x67e8f9, floor: 'boden', ftile: 4, fcol: 0x8b93a0, ceil: 0x6c737d },
-    Q: { wall: 0xd2c3b0, acc: 0xfbbf24, floor: 'boden', ftile: 4, fcol: 0xb3a998, ceil: 0x8a8173 },
-    H: { wall: 0x9ea99e, acc: 0x4ade80, floor: 'hangarboden', ftile: 4, fcol: 0xd8dcd8, ceil: 0x7b827b },
-};
-const PILLARS = ['P', 'S', 'H', 'O'], PIPES = ['P', 'S', 'H', 'O', 'L'];
+// Raumstil aus den Raumdaten: Wandfarbe, Leitfarbe (Streifen, Lichter), Boden, Deckenfarbe
+export const STYLE = Object.fromEntries(Object.entries(RAEUME).map(([id, r]) => [id, { wall: r.stil.wand, acc: r.stil.akzent, floor: r.stil.boden, ftile: r.stil.kachel, fcol: r.stil.bodenFarbe, ceil: r.stil.decke }]));
+const mit = was => Object.keys(RAEUME).filter(id => (RAEUME[id].ausstattung || {})[was]);
+const PILLARS = mit('pfeiler'), PIPES = mit('rohre');
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // Würfel mit Weltkoordinaten als Texturkoordinaten (Kacheln laufen über Stöße hinweg weiter)
@@ -48,16 +40,13 @@ const hex = c => '#' + c.toString(16).padStart(6, '0');
 
 // ======================================================================================
 export function dress(I, ROOMS) {
-    const M = I.M, B = new Batch(), S = I.scene, block = (x0, z0, x1, z1) => I.blocks.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]);
+    const M = I.M, B = new Batch(), S = I.scene, block = (x0, z0, x1, z1) => I.koll.box(x0, z0, x1, z1);
     const keeps = I.keeps = I.keeps || [];                                 // Wandstellen ohne Pfeiler: [Achse, Linie, von, bis]
     const keep = (ax, at, a0, a1) => keeps.push([ax, at, a0, a1]);
-    const mat = {
-        sockel: pbr('sockel', { ao: true, env: 0.8 }), pfeiler: pbr('metall', { color: 0x4a515b, env: 1 }), gesims: pbr('metall', { color: 0x3a4048, env: 0.9 }),
-        rohrG: pbr('lack', { repeat: 2.5, color: 0xc9a227, env: 0.8 }), rohr: pbr('metall', { color: 0x8c949e, env: 1.1 }), traeger: pbr('metall', { color: 0x30353c, env: 0.8 }),
-        rot: pbr('lack', { repeat: 2.5, color: 0xb91c1c, env: 0.8 }), weiss: pbr('lack', { repeat: 2.5, color: 0xe5e7eb, env: 0.8 }), blau: pbr('metall', { repeat: 1, color: 0x3b6fd6, env: 0.9 }),
-        gelb: pbr('lack', { repeat: 2.5, color: 0xeab308, env: 0.8 }), grau: pbr('lack', { repeat: 2.5, color: 0x4b5563, env: 0.8 }), samt: new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.9 }),
-        gold: pbr('metall', { color: 0xd4a84a, env: 1.3 }), dunkel: M.dunkel, metall: M.metall,
-    };
+    const mat = {};                                                          // zentrale Materialien (kern/material.js)
+    for (const k of ['sockel', 'pfeiler', 'gesims', 'rohrG', 'rohr', 'traeger', 'weiss', 'blau', 'gelb', 'grau', 'samt', 'gold']) mat[k] = material(k);
+    mat.rot = material('rotLack'); mat.dunkel = M.dunkel; mat.metall = M.metall;
+
     const acc = {}; const accMat = k => acc[k] || (acc[k] = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: STYLE[k].acc, emissiveIntensity: 0.9, roughness: 0.4 }));
     const glowMat = {}; const glow = k => glowMat[k] || (glowMat[k] = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: STYLE[k].acc, emissiveIntensity: 1.8 }));
     I.matsD = mat;
@@ -92,10 +81,10 @@ export function dress(I, ROOMS) {
         }
     }
     // ---------- Deckenträger ----------
-    for (const k of ['P', 'S', 'H']) {
+    for (const k of mit('traeger')) {
         const [x0, z0, x1, z1, h] = ROOMS[k];
         for (let z = z0 + 4; z < z1 - 1; z += 4) B.put(mat.traeger, wboxGeo(x1 - x0 - 0.3, 0.45, 0.32, (x0 + x1) / 2, h - 0.25, z));
-        if (k !== 'P') for (let x = x0 + 6; x < x1 - 1; x += 6) B.put(mat.traeger, wboxGeo(0.32, 0.3, z1 - z0 - 0.3, x, h - 0.6, (z0 + z1) / 2));
+        if (RAEUME[k].ausstattung.traeger === 'gitter') for (let x = x0 + 6; x < x1 - 1; x += 6) B.put(mat.traeger, wboxGeo(0.32, 0.3, z1 - z0 - 0.3, x, h - 0.6, (z0 + z1) / 2));
     }
     // Kabelrinne im Gang und in der Schleuse
     corridor(I, B, mat, block);
@@ -135,7 +124,7 @@ function arrow(c, s, [x, y], dir, len, color) {
 function floorMarks(I, ROOMS) {
     const teal = 'rgba(45,212,191,.75)', yel = 'rgba(234,179,8,.85)', wht = 'rgba(226,232,240,.75)';
     // Promenade: Laufbereich, Kreis um die Holo-Erde, Wegweiser
-    let [x0, z0, x1, z1] = ROOMS.P;
+    let [x0, z0, x1, z1] = ROOMS.atrium;
     decal(I, x0, z0, x1, z1, 48, (c, s, P) => {
         c.strokeStyle = 'rgba(226,232,240,.32)'; c.lineWidth = 0.08 * s; c.setLineDash([0.9 * s, 0.6 * s]);
         const a = P(x0 + 1.3, z0 + 1.3), b = P(x1 - 1.3, z1 - 1.3); c.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); c.setLineDash([]);
@@ -146,7 +135,7 @@ function floorMarks(I, ROOMS) {
         label(c, s, P(0, 18.2), 'WERTSTOFFHOF ORBIT 1', [0, 1], 0.7, 'rgba(226,232,240,.5)');
     });
     // Hangar: Landefelder, gelbe Fahrlinien, Gefahrenstreifen am Kraftfeld
-    [x0, z0, x1, z1] = ROOMS.H;
+    [x0, z0, x1, z1] = ROOMS.hangar;
     decal(I, x0, z0, x1, z1, 40, (c, s, P) => {
         I.dronePads.forEach(([x, z], i) => { const p = P(x, z); c.strokeStyle = yel; c.lineWidth = 0.1 * s; c.strokeRect(p[0] - 1.9 * s, p[1] - 1.9 * s, 3.8 * s, 3.8 * s); label(c, s, P(x, z + 1.65), 'H-' + String(i + 1).padStart(2, '0'), [0, -1], 0.34, yel); });
         const L = P(48, -20); c.strokeStyle = 'rgba(74,222,128,.7)'; c.lineWidth = 0.25 * s; c.beginPath(); c.arc(L[0], L[1], 31 * s, 0, Math.PI * 2); c.stroke(); for (let k = 0; k < 16; k++) { const a0 = k / 16 * Math.PI * 2; c.beginPath(); c.arc(L[0], L[1], 32 * s, a0, a0 + 0.2); c.stroke(); }
@@ -201,7 +190,7 @@ function props(I, B, mat, block, keep) {
         else { const hw = s.w / 2 + 0.6, hd = s.d / 2 + 0.6; for (let x = -hw; x < hw; x += 4) posts.push([s.x + x, s.z - hd]); for (let z = -hd; z < hd; z += 4) posts.push([s.x + hw, s.z + z]); for (let x = hw; x > -hw; x -= 4) posts.push([s.x + x, s.z + hd]); for (let z = hd; z > -hd; z -= 4) posts.push([s.x - hw, s.z + z]); n = posts.length; }
         posts.forEach(([x, z], i) => { if (i === 3) return; B.put(mat.gold, new THREE.CylinderGeometry(0.035, 0.05, 0.95, 10), x, 0.475, z); B.put(mat.gold, new THREE.SphereGeometry(0.06, 10, 8), x, 0.97, z); B.put(mat.dunkel, new THREE.CylinderGeometry(0.16, 0.18, 0.04, 16), x, 0.02, z);
             const [x2, z2] = posts[(i + 1) % n]; if ((i + 1) % n === 3) return; const curve = new THREE.QuadraticBezierCurve3(V(x, 0.9, z), V((x + x2) / 2, 0.68, (z + z2) / 2), V(x2, 0.9, z2)); B.put(mat.samt, new THREE.TubeGeometry(curve, 8, 0.022, 6)); });
-        if (s.r) I.blocks.push([s.x - R - 0.1, s.z - R - 0.1, s.x + R + 0.1, s.z + R + 0.1]); else I.blocks.push([s.x - s.w / 2 - 0.7, s.z - s.d / 2 - 0.7, s.x + s.w / 2 + 0.7, s.z + s.d / 2 + 0.7]);
+        if (s.r) I.koll.box(s.x - R - 0.1, s.z - R - 0.1, s.x + R + 0.1, s.z + R + 0.1); else I.koll.box(s.x - s.w / 2 - 0.7, s.z - s.d / 2 - 0.7, s.x + s.w / 2 + 0.7, s.z + s.d / 2 + 0.7);
     }
     // --- Hangar: Treibstofftanks, Werkzeugwagen, Schlauch ---
     [12, 15.6].forEach(x => { const z = -50; B.put(mat.weiss, new THREE.CapsuleGeometry(0.75, 2.2, 8, 20), x, 1.05, z, Math.PI / 2); B.put(mat.gelb, new THREE.CylinderGeometry(0.77, 0.77, 0.2, 20), x, 1.05, z, Math.PI / 2);

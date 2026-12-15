@@ -1,0 +1,55 @@
+# Schnittstellen-Vertrag – Astro räumt auf
+
+Fahrplan Schritt 0. Feste Namen (IDs) für alles, was im Spielstand, in den Raumdaten oder zwischen Programmteilen weitergegeben wird.
+Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel alle Daten gegen diese Liste.
+
+## Regeln
+
+1. Eine ID wird nie umbenannt und nie für etwas anderes benutzt.
+2. Fällt eine ID weg oder ändert sich, bleibt die alte als „alt“ stehen und wird beim Laden umgewandelt.
+3. Neue IDs werden nur hinten angehängt.
+4. Jede Änderung am Aufbau des Spielstands erhöht die Spielstand-Version und bekommt eine Umwandlung in `save.js`. Alte Spielstände werden Stufe für Stufe hochgehoben, unbekannte Felder bleiben erhalten.
+5. Maßstab und Achsen: 1 Einheit = 1 Meter, +Y ist oben, Modelle zeigen mit dem Bug nach +Z.
+6. Baukasten-Raster: 2 m, 4 m und 10 m.
+
+## Versionen
+
+| Was | Version |
+|---|---|
+| Vertrag | 1 |
+| Spielstand | 2 (1 = bis Astro 1.5; 2 = ab 1.6: Schiff „b7“ heißt „b1“) |
+| Speicher-Schlüssel | `astro-aufraeumen-v1` (bleibt fest, auch im Konto) |
+
+## IDs
+
+| Bereich | IDs |
+|---|---|
+| Sektoren (Reihenfolge = Freischaltung) | `parkbucht`, `satelliten-friedhof`, `schrauben-ring`, `kabelsalat-nebel`, `raketen-allee`, `panel-schwarm`, `grosse-wolke`, `chaos-kern` |
+| Schiffe | `k1` (Kehrfix K1), `b1` (Bergungsschlepper B1, alt: `b7`), `mf40` (Müllfrachter MF-40) |
+| Werkzeuge (Taste 1–6) | `net` (Kescher), `vac` (Saugi 3000), `beam` (Traktorstrahl), `nade` (Netzgranate), `laser` (Schneidlaser), `charge` (Sprengladung) |
+| Schrottarten | `schraube`, `blech`, `kabel`, `panel`, `gold` |
+| Figuren | `werner`, `rumms`, `luxx`, `kowalski`, `hank` |
+| Räume (gebaut) | `schleuse`, `gang`, `atrium`, `werner`, `rumms`, `schauraum`, `leitstelle`, `aussichtsdeck`, `quartier`, `hangar` |
+| Räume (geplant) | `cafe`, `werkstatt`, `krankenstation`, `lager`, `wohnring` |
+| Baukasten-Teile | `wand`, `wand-tuer`, `fenster`, `rahmen`, `boden`, `decke`, `treppe`, `gelaender` |
+| Modelle (.glb in `Astro/modelle/`) | `test-kiste`, `k1`, `b1`, `mf40` |
+| Aktionen in Interaktionszonen | `schleuse-raus`, `haendler:<figur>`, `schiffe`, `schiff:<schiff>`, `erfolge`, `landefeld` |
+
+## Wo was steht
+
+| Datei | Inhalt |
+|---|---|
+| `Astro/js/kern/vertrag.js` | diese Liste und die Prüfung |
+| `Astro/js/daten/raeume.js` | die Station als Daten: Räume, Türen, Fenster, Figuren, Zonen, Schilder, Lichter, Modell-Plätze |
+| `Astro/js/kern/baukasten.js` | die 8 Baukasten-Teile, jedes mit eigener Kollisionsform |
+| `Astro/js/kern/kollision.js` | Kollisionsformen (Box, Kreis, Kapsel) und das Laufraster |
+| `Astro/js/kern/asset.js` | zentraler Modell-Lader mit `normalizeAsset` und Platzhaltern |
+| `Astro/js/kern/material.js` | Markenfarben und alle Oberflächen der Station |
+
+## Eigene Modelle einsetzen (.glb)
+
+1. Modell als `.glb` speichern (z. B. aus Meshy oder Tripo), Name = Modell-ID, z. B. `k1.glb`.
+2. In den Ordner `Astro/modelle/` legen.
+3. In `Astro/js/kern/asset.js` unter `MODELLE` Zielgröße in Metern und die Vorwärtsachse der Datei eintragen.
+4. Größe, Richtung und Bodenhöhe stellt der Lader selbst ein. Fehlt die Datei, bleibt das Code-Modell stehen.
+5. Materialien, deren Name mit `leucht` beginnt, leuchten; Materialien mit `glas` werden durchsichtig.

@@ -13,14 +13,14 @@ export const KINDS = [
 
 // Sektoren: Teile insgesamt, sichtbare Stücke (Klumpen zählen mehrfach), Lage (Abstand, Winkel, Höhe), Radius, Freischaltung
 export const SECTORS = [
-    { name: 'Parkbucht am Wertstoffhof', parts: 2000, per: 1, dist: 147, ang: 0.35, y: -4, r: 13, cost: 0, tint: 0x60a5fa },
-    { name: 'Satelliten-Friedhof', parts: 8000, per: 1, dist: 235, ang: 1.3, y: 18, r: 22, cost: 300, tint: 0xa78bfa },
-    { name: 'Ring der Schrauben', parts: 20000, per: 1, dist: 355, ang: 2.35, y: -26, r: 32, cost: 2500, tint: 0x94a3b8 },
-    { name: 'Kabelsalat-Nebel', parts: 40000, per: 1, dist: 505, ang: 3.4, y: 30, r: 42, cost: 12000, tint: 0x4ade80 },
-    { name: 'Raketenstufen-Allee', parts: 80000, per: 1, dist: 685, ang: 4.45, y: -40, r: 54, cost: 50000, tint: 0xfb923c },
-    { name: 'Panel-Schwarm', parts: 150000, per: 2, dist: 905, ang: 5.5, y: 45, r: 64, cost: 180000, tint: 0x38bdf8 },
-    { name: 'Die Große Wolke', parts: 300000, per: 3, dist: 1165, ang: 0.9, y: -55, r: 76, cost: 600000, tint: 0xf472b6 },
-    { name: 'Kern des Chaos', parts: 400000, per: 4, dist: 1465, ang: 2.9, y: 60, r: 88, cost: 2000000, tint: 0xef4444 },
+    { id: 'parkbucht', name: 'Parkbucht am Wertstoffhof', parts: 2000, per: 1, dist: 147, ang: 0.35, y: -4, r: 13, cost: 0, tint: 0x60a5fa },
+    { id: 'satelliten-friedhof', name: 'Satelliten-Friedhof', parts: 8000, per: 1, dist: 235, ang: 1.3, y: 18, r: 22, cost: 300, tint: 0xa78bfa },
+    { id: 'schrauben-ring', name: 'Ring der Schrauben', parts: 20000, per: 1, dist: 355, ang: 2.35, y: -26, r: 32, cost: 2500, tint: 0x94a3b8 },
+    { id: 'kabelsalat-nebel', name: 'Kabelsalat-Nebel', parts: 40000, per: 1, dist: 505, ang: 3.4, y: 30, r: 42, cost: 12000, tint: 0x4ade80 },
+    { id: 'raketen-allee', name: 'Raketenstufen-Allee', parts: 80000, per: 1, dist: 685, ang: 4.45, y: -40, r: 54, cost: 50000, tint: 0xfb923c },
+    { id: 'panel-schwarm', name: 'Panel-Schwarm', parts: 150000, per: 2, dist: 905, ang: 5.5, y: 45, r: 64, cost: 180000, tint: 0x38bdf8 },
+    { id: 'grosse-wolke', name: 'Die Große Wolke', parts: 300000, per: 3, dist: 1165, ang: 0.9, y: -55, r: 76, cost: 600000, tint: 0xf472b6 },
+    { id: 'chaos-kern', name: 'Kern des Chaos', parts: 400000, per: 4, dist: 1465, ang: 2.9, y: 60, r: 88, cost: 2000000, tint: 0xef4444 },
 ];
 SECTORS.forEach((s, i) => { s.i = i; s.count = Math.round(s.parts / s.per); s.cx = Math.cos(s.ang) * s.dist; s.cz = Math.sin(s.ang) * s.dist; s.cy = s.y; });
 export const UNLOCK_PCT = 0.5;

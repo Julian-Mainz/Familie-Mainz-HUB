@@ -41,6 +41,7 @@ jobs:
           Copy-Item ../vendor -Destination app/vendor -Recurse
           New-Item -ItemType Directory -Force -Path app/tex | Out-Null
           Copy-Item ../tex/*.jpg, ../tex/*.png app/tex/
+          Copy-Item ../modelle -Destination app/modelle -Recurse
           Get-ChildItem app -Recurse | Select-Object FullName, Length | Format-Table -AutoSize
 
       - name: Electron installieren

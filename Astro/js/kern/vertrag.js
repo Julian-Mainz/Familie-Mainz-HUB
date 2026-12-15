@@ -1,0 +1,59 @@
+// Astro räumt auf – Schnittstellen-Vertrag (Fahrplan Schritt 0).
+// Feste IDs für alles, was im Spielstand, in den Raumdaten oder zwischen Modulen weitergegeben wird.
+// Regeln: IDs werden nie umbenannt oder neu vergeben. Was wegfällt, bleibt als „alt“ stehen und wird beim Laden umgewandelt.
+// Neue IDs nur anhängen. Jede Änderung am Spielstand-Aufbau erhöht SPIELSTAND_VERSION und bekommt eine Umwandlung in save.js.
+// Die gleiche Liste steht lesbar in Astro/konzept/VERTRAG.md.
+
+export const VERTRAG = 1;                  // Version dieses Vertrags
+export const SPIELSTAND_VERSION = 2;       // 1 = bis Astro 1.5, 2 = ab Fundament (Schiff „b7“ heißt „b1“)
+
+// Maßstab und Achsen (gilt für Code-Modelle und .glb-Dateien)
+export const EINHEIT = 'm';                // 1 Einheit = 1 Meter
+export const OBEN = '+y';                  // +Y ist oben
+export const VORNE = '+z';                 // Bug / Vorderseite zeigt nach +Z (glTF-Standard)
+export const RASTER = [2, 4, 10];          // Baukasten-Raster in Metern
+
+// Sektoren (Reihenfolge = Freischaltung, Index im Spielstand „sec“)
+export const SEKTOREN = ['parkbucht', 'satelliten-friedhof', 'schrauben-ring', 'kabelsalat-nebel', 'raketen-allee', 'panel-schwarm', 'grosse-wolke', 'chaos-kern'];
+
+// Schiffe (Spielstand „ships“, „shipSel“). alt → neu
+export const SCHIFFE = ['k1', 'b1', 'mf40'];
+export const SCHIFFE_ALT = { b7: 'b1' };
+
+// Werkzeuge (Spielstand „tool“, Taste 1–6)
+export const WERKZEUGE = ['net', 'vac', 'beam', 'nade', 'laser', 'charge'];
+
+// Schrottarten
+export const SCHROTT = ['schraube', 'blech', 'kabel', 'panel', 'gold'];
+
+// Figuren (Roboter mit Laden oder Aufgabe)
+export const FIGUREN = ['werner', 'rumms', 'luxx', 'kowalski', 'hank'];
+
+// Räume der Station. „geplant“ = im Konzept, noch nicht gebaut
+export const RAEUME = ['schleuse', 'gang', 'atrium', 'werner', 'rumms', 'schauraum', 'leitstelle', 'aussichtsdeck', 'quartier', 'hangar'];
+export const RAEUME_GEPLANT = ['cafe', 'werkstatt', 'krankenstation', 'lager', 'wohnring'];
+
+// Baukasten-Teile
+export const TEILE = ['wand', 'wand-tuer', 'fenster', 'rahmen', 'boden', 'decke', 'treppe', 'gelaender'];
+
+// Modelle, die als .glb-Datei kommen können (Ordner Astro/modelle/<id>.glb)
+export const MODELLE = ['test-kiste', 'k1', 'b1', 'mf40'];
+
+// Aktionen in Interaktionszonen der Raumdaten: „art“ oder „art:ziel“
+export const AKTIONEN = ['schleuse-raus', 'haendler', 'schiffe', 'schiff', 'erfolge', 'landefeld'];
+
+// Prüft Daten gegen den Vertrag; gibt eine Liste mit Fehlern zurück (leer = alles gut)
+export function pruefe({ sectors = [], ships = [], tools = [], kinds = [], raeume = {}, tueren = [] } = {}) {
+    const f = [], hat = (liste, id, was) => { if (!liste.includes(id)) f.push(`${was} „${id}“ steht nicht im Vertrag`); };
+    sectors.forEach((s, i) => { if (s.id !== SEKTOREN[i]) f.push(`Sektor ${i + 1} hat ID „${s.id}“, Vertrag sagt „${SEKTOREN[i]}“`); });
+    ships.forEach(s => hat(SCHIFFE, s.id, 'Schiff')); tools.forEach(t => hat(WERKZEUGE, t.id, 'Werkzeug')); kinds.forEach(k => hat(SCHROTT, k.id, 'Schrottart'));
+    for (const [id, r] of Object.entries(raeume)) {
+        hat(RAEUME, id, 'Raum');
+        (r.figuren || []).forEach(n => hat(FIGUREN, n.id, 'Figur'));
+        (r.zonen || []).forEach(z => hat(AKTIONEN, z.aktion.split(':')[0], 'Aktion'));
+        (r.modelle || []).forEach(m => hat(MODELLE, m.modell, 'Modell'));
+        (r.schiffe || []).forEach(s => hat(SCHIFFE, s.schiff, 'Schiff'));
+    }
+    tueren.forEach(t => (t.zwischen || []).forEach(id => hat(RAEUME, id, 'Raum')));
+    return f;
+}

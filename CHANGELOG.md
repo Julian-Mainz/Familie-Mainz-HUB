@@ -2,6 +2,21 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 15.12.2026 (7)
+
+### Astro räumt auf 1.6: Fundament für den Neuaufbau (Fahrplan Schritt 0 und 1)
+- Schnittstellen-Vertrag: feste IDs für Sektoren, Schiffe, Werkzeuge, Schrottarten, Figuren, Räume, Baukasten-Teile, Modelle und Aktionen. Das Spiel prüft beim Start alle Daten dagegen. Lesbare Liste in Astro/konzept/VERTRAG.md.
+- Spielstand mit Versionsnummer (jetzt 2) und automatischer Umwandlung alter Spielstände; der Bergungsschlepper heißt intern jetzt „b1“ statt „b7“.
+- Station aus Daten: Räume, Türen, Fenster, Figuren, Interaktionszonen, Schilder, Lichter, Startpunkt und Modell-Plätze in Astro/js/daten/raeume.js.
+- Baukasten mit 8 Teilen (Wand, Wand mit Tür, Fenster, Rahmen, Boden, Decke, Treppe, Geländer); Böden, Decken, Türrahmen und das Geländer am Aussichtsdeck kommen schon daraus.
+- Kollisionsformen (Box, Kreis, Kapsel) getrennt vom Aussehen, daraus das Laufraster.
+- Zentraler Modell-Lader für .glb-Dateien mit normalizeAsset (Größe, Richtung, Boden), Platzhaltern und Leucht- und Glas-Materialien; Testkiste im Hangar.
+- Zentrale Materialien und Markenfarben aus dem Styleguide.
+- Behoben: Das Quartier war nicht begehbar, weil die Vitrine vor der Tür stand. Die Schrift „SCHLEUSE 1“ war von innen vertauscht.
+- Windows-Programm des Spiels 1.6.0 (mit Ordner modelle).
+- Geänderte Dateien: Astro/js/kern/vertrag.js (neu), Astro/js/kern/material.js (neu), Astro/js/kern/kollision.js (neu), Astro/js/kern/baukasten.js (neu), Astro/js/kern/asset.js (neu), Astro/js/daten/raeume.js (neu), Astro/vendor/loaders/GLTFLoader.js (neu), Astro/modelle/test-kiste.glb (neu), Astro/js/interior.js, Astro/js/deko.js, Astro/js/save.js, Astro/js/main.js, Astro/js/data.js, Astro/js/ships.js, Astro/js/shipfly.js, Astro/konzept/* (neu: Konzeptbilder, README.md, VERTRAG.md), Astro/neu.md, Astro/exe/package.json, .github/workflows/astro.yml, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 15.12.2026 (6)
 
 ### Astro räumt auf 1.5: Gang, Atrium und Schiffe nach den Bauplänen

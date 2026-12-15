@@ -10,7 +10,7 @@ export const SHIPS = [
     { id: 'k1', name: 'Kehrfix K1', sub: 'Compact Salvage', price: 250000, cargo: 2500, speed: 70, rate: 160, range: 32, cone: 0.5, laser: 0,
         specs: [['Maße', '12,9 × 8,2 × 4,1 m'], ['Besatzung', '1'], ['Laderaum', '2.500 Teile'], ['Saugdüse', '160 Teile/s'], ['Tempo', '70 m/s']],
         text: 'Kompakter Abfallsammler und Einsteiger-Flitzer. Vorne die Saugdüse mit Magnetring, unten der Laderaum – nie wieder mit dem Rucksack zurückfliegen.' },
-    { id: 'b7', name: 'Bergungsschlepper B1', sub: 'Towing & Salvage', price: 1200000, cargo: 8000, speed: 60, rate: 260, range: 38, cone: 0.5, laser: 2500, laserRange: 90,
+    { id: 'b1', name: 'Bergungsschlepper B1', sub: 'Towing & Salvage', price: 1200000, cargo: 8000, speed: 60, rate: 260, range: 38, cone: 0.5, laser: 2500, laserRange: 90,
         specs: [['Maße', '28 × 18,5 × 7,8 m'], ['Besatzung', '2–3'], ['Laderaum', '8.000 Teile'], ['Greifarme', '2, magnetisch'], ['Schneidlaser', '2.500 Schaden/s'], ['Tempo', '60 m/s']],
         text: 'Schwerer Bergungsschlepper mit verstärkter Brücke, Suchscheinwerfern, Schleppwinde und zwei Greifarmen. Zerlegt Wracks, bevor du „Rumms“ sagen kannst.' },
     { id: 'mf40', name: 'Müllfrachter MF-40', sub: 'Heavy Cargo', price: 5000000, cargo: 120000, speed: 50, rate: 700, range: 55, cone: 0.62, laser: 0,
@@ -174,5 +174,5 @@ function mf40() {
 }
 
 // genau auf die Maße des Bauplans bringen (L × B × H)
-const DIM = { k1: [12.9 / 12.0, 8.2 / 8.5, 4.1 / 4.4], b7: [28 / 29.5, 18.5 / 18.9, 1], mf40: [56 / 56.3, 16.4 / 16.8, 11.2 / 12.1] };
-export function buildShip(id) { const g = id === 'k1' ? k1() : id === 'mf40' ? mf40() : b1(), d = DIM[id] || DIM.b7, w = new THREE.Group(); g.scale.set(d[1], d[2], d[0]); w.add(g); return w; }
+const DIM = { k1: [12.9 / 12.0, 8.2 / 8.5, 4.1 / 4.4], b1: [28 / 29.5, 18.5 / 18.9, 1], mf40: [56 / 56.3, 16.4 / 16.8, 11.2 / 12.1] };
+export function buildShip(id) { const g = id === 'k1' ? k1() : id === 'mf40' ? mf40() : b1(), d = DIM[id] || DIM.b1, w = new THREE.Group(); g.scale.set(d[1], d[2], d[0]); w.add(g); return w; }

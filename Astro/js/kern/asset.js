@@ -1,0 +1,58 @@
+// Astro räumt auf – zentraler Modell-Lader (Fundament).
+// Jedes Objekt kann aus Code gebaut oder als .glb-Datei geladen werden. Liegt eine Datei in Astro/modelle/<id>.glb,
+// ersetzt sie das Code-Modell ohne Umbau. normalizeAsset bringt fremde Modelle (z. B. aus Meshy oder Tripo)
+// auf Zielgröße und Richtung: Bug nach +Z, Boden auf y = 0, Mitte über dem Ursprung. Kein Modell wird von Hand nachgedreht.
+import * as THREE from '../../three.module.min.js';
+import { GLTFLoader } from '../../vendor/loaders/GLTFLoader.js';
+
+// Modell-Liste: Datei, Zielgröße [Breite x, Höhe y, Länge z] in Metern, Vorwärtsachse der Datei, Kollisionsform
+export const MODELLE = {
+    'test-kiste': { datei: 'modelle/test-kiste.glb', groesse: [1.6, 1.2, 2.4], vorwaerts: '-x', kollision: 'box' },
+};
+
+const ACHSEN = { '+z': 0, '-x': Math.PI / 2, '-z': Math.PI, '+x': -Math.PI / 2 };       // Drehung um Y, damit die Achse nach +Z zeigt
+
+// Modell auf Größe und Richtung bringen. ziel: Zahl (längste Seite) oder [x, y, z] (genaue Maße je Achse).
+// Gibt eine Gruppe zurück; userData.kollision enthält eine einfache Form im Grundriss (lokal).
+export function normalizeAsset(modell, ziel, vorwaerts = '+z', opt = {}) {
+    const dreh = new THREE.Group(), skal = new THREE.Group(), aussen = new THREE.Group();
+    dreh.add(modell); dreh.rotation.y = ACHSEN[vorwaerts] ?? 0; skal.add(dreh); aussen.add(skal);
+    aussen.updateMatrixWorld(true);
+    let bb = new THREE.Box3().setFromObject(skal); const g = bb.getSize(new THREE.Vector3());          // Maße nach dem Drehen (Weltachsen)
+    if (Array.isArray(ziel)) skal.scale.set(ziel[0] / (g.x || 1), ziel[1] / (g.y || 1), ziel[2] / (g.z || 1));
+    else if (ziel) skal.scale.setScalar(ziel / Math.max(g.x, g.y, g.z, 1e-6));
+    aussen.updateMatrixWorld(true); bb = new THREE.Box3().setFromObject(skal); const c = bb.getCenter(new THREE.Vector3());
+    skal.position.set(-c.x, -bb.min.y, -c.z);                                                          // Mitte über den Ursprung, Boden auf y = 0
+    aussen.updateMatrixWorld(true); bb = new THREE.Box3().setFromObject(aussen);
+    const m = bb.getSize(new THREE.Vector3());
+    aussen.userData.masse = [m.x, m.y, m.z];
+    aussen.userData.kollision = opt.kollision === 'kreis' ? [{ art: 'kreis', x: 0, z: 0, r: Math.max(m.x, m.z) / 2 }] : [{ art: 'box', x0: bb.min.x, z0: bb.min.z, x1: bb.max.x, z1: bb.max.z }];
+    // Leuchtteile: Materialien mit Namen „leucht…“ oder mit Leuchtfarbe bekommen eine feste Leuchtstärke; „glas…“ wird durchsichtig
+    if (opt.quelle === 'glb') aussen.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true;
+        for (const mt of [].concat(o.material)) { const n = (mt.name || '').toLowerCase();
+            if (n.startsWith('leucht') || (mt.emissive && mt.emissive.getHex() !== 0)) { mt.emissiveIntensity = Math.max(mt.emissiveIntensity || 1, opt.leucht || 2.2); if (mt.emissive.getHex() === 0) mt.emissive.copy(mt.color); }
+            if (n.startsWith('glas')) { mt.transparent = true; mt.opacity = Math.min(mt.opacity, 0.25); mt.depthWrite = false; } } });
+    return aussen;
+}
+
+const lader = new GLTFLoader(), CACHE = new Map();
+// Datei laden (einmal je Datei), fertig ausgerichtet; Fehler → null
+export function ladeModell(id) {
+    const d = MODELLE[id]; if (!d) return Promise.resolve(null);
+    if (!CACHE.has(id)) CACHE.set(id, new Promise(ok => lader.load(d.datei, gltf => ok(gltf.scene), undefined, () => ok(null))));
+    return CACHE.get(id).then(szene => szene ? normalizeAsset(szene.clone(true), d.groesse, d.vorwaerts, { ...d, quelle: 'glb' }) : null);
+}
+
+// Platzhalter: steht sofort mit dem Code-Modell (oder einer Rahmenbox) da; sobald die .glb-Datei geladen ist, wird getauscht.
+// fertig(modell, quelle) wird danach aufgerufen; quelle = 'glb' oder 'code'.
+export function platzhalter(id, codeModell, fertig) {
+    const d = MODELLE[id] || {}, slot = new THREE.Group(); slot.name = 'platzhalter:' + id; slot.userData.quelle = 'code';
+    const ersatz = codeModell ? normalizeAsset(codeModell, d.groesse, '+z', d) : rahmenBox(d.groesse || [1, 1, 1]);
+    slot.add(ersatz); slot.userData.kollision = ersatz.userData.kollision;
+    ladeModell(id).then(m => { if (m) { slot.clear(); slot.add(m); slot.userData.quelle = 'glb'; slot.userData.kollision = m.userData.kollision; } fertig && fertig(slot, slot.userData.quelle); });
+    return slot;
+}
+function rahmenBox([x, y, z]) {
+    const g = new THREE.Group(), e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(x, y, z)), new THREE.LineBasicMaterial({ color: 0xeaa81b }));
+    e.position.y = y / 2; g.add(e); g.userData.masse = [x, y, z]; g.userData.kollision = [{ art: 'box', x0: -x / 2, z0: -z / 2, x1: x / 2, z1: z / 2 }]; return g;
+}

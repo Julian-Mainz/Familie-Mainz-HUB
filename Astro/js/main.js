@@ -14,6 +14,8 @@ import { Drones } from './drones.js';
 import { UI, fmt } from './ui.js';
 import { Sound } from './audio.js';
 import * as Save from './save.js';
+import { pruefe as pruefeVertrag } from './kern/vertrag.js';
+import { RAEUME, TUEREN } from './daten/raeume.js';
 
 const $ = id => document.getElementById(id);
 const IS_EXE = /JMainzAstro/.test(navigator.userAgent) || location.protocol === 'app:';
@@ -312,6 +314,7 @@ G.step = (sec, h = 1 / 30) => { for (let t = 0; t < sec; t += h) tick(h); };
 async function boot() {
     setupRenderer();
     await cloudReady();
+    { const f = pruefeVertrag({ sectors: SECTORS, ships: SHIPS, tools: TOOLS, kinds: KINDS, raeume: RAEUME, tueren: TUEREN }); if (f.length) console.warn('Schnittstellen-Vertrag:', f); }
     const saved = Save.load();
     const st = saved || Save.fresh();
     newGame(st);

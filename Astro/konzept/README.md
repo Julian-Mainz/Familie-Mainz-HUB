@@ -24,3 +24,5 @@ Vorlagen von Julian für alles, was im Spiel sichtbar ist. Gesamtkonzept: Claude
 | 18-mf40-bauplan.jpg | Müllfrachter MF-40: Ansichten, Maße | Schiffe |
 | 19-marke-styleguide.jpg | Logos, Farbpalette, Schriften, Design-Regeln | Marke |
 | 20-schiffe-daten.jpg | Kurzdaten der Schiffe für den 3D-Nachbau | Schiffe |
+
+Der Schnittstellen-Vertrag (feste IDs, Spielstand-Version, Regeln für .glb-Modelle) steht in [VERTRAG.md](VERTRAG.md).

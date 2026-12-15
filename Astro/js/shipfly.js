@@ -94,7 +94,7 @@ export class Flight {
     update(dt, mouse) {
         const G = this.G, st = G.state, P = G.player, k = P.keys, d = this.def; if (!d) return;
         // Lenken: Schiff folgt der Mausrichtung mit begrenzter Drehrate
-        const agi = d.id === 'mf40' ? 0.9 : d.id === 'b7' ? 1.5 : 2.3, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+        const agi = d.id === 'mf40' ? 0.9 : d.id === 'b1' ? 1.5 : 2.3, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
         const dy = wrap(P.yaw - this.yaw), dp = P.pitch - this.pitch, step = agi * dt;
         this.yaw += Math.max(-step, Math.min(step, dy * Math.min(1, dt * 6))); this.pitch += Math.max(-step, Math.min(step, dp * Math.min(1, dt * 6)));
         this.roll += (Math.max(-0.6, Math.min(0.6, -dy * 1.2)) - this.roll) * Math.min(1, dt * 3);
@@ -105,7 +105,7 @@ export class Flight {
         this.boost = (k.has('ShiftLeft') || k.has('ShiftRight')) && f > 0;
         const wish = V().addScaledVector(this.fwd, f).addScaledVector(this.right, r * 0.6).addScaledVector(this.up, u * 0.6); if (wish.lengthSq() > 1) wish.normalize();
         this.thrust += ((wish.lengthSq() > 0.01 ? (this.boost ? 1 : 0.6) : 0.08) - this.thrust) * Math.min(1, dt * 4);
-        const acc = d.id === 'mf40' ? 0.6 : d.id === 'b7' ? 0.9 : 1.3; P.vel.lerp(wish.multiplyScalar(d.speed * (this.boost ? 1.8 : 1)), 1 - Math.exp(-acc * dt));
+        const acc = d.id === 'mf40' ? 0.6 : d.id === 'b1' ? 0.9 : 1.3; P.vel.lerp(wish.multiplyScalar(d.speed * (this.boost ? 1.8 : 1)), 1 - Math.exp(-acc * dt));
         P.pos.addScaledVector(P.vel, dt);
         G.station.collide(P.pos, P.vel, this.radius);
         const dp2 = P.pos.clone().sub(EARTH_C), dl = dp2.length(); if (dl < EARTH_R + 250) P.pos.copy(EARTH_C).addScaledVector(dp2.normalize(), EARTH_R + 250);
