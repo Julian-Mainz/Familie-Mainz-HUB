@@ -203,12 +203,10 @@ function props(I, B, mat, block, keep) {
     for (let i = 0; i < 3; i++) { const z = 9.4 + i * 0.62; B.put(mat.blau, new RoundedBoxGeometry(0.55, 2.1, 0.6, 2, 0.03), -2.52, 1.05, z); B.put(mat.metall, new THREE.BoxGeometry(0.02, 0.18, 0.04), -2.235, 1.2, z + 0.18); for (let k = 0; k < 4; k++) B.put(mat.dunkel, new THREE.BoxGeometry(0.01, 0.02, 0.3), -2.24, 1.75 + k * 0.05, z); }
     block(-2.85, 9.0, -2.2, 10.9);
     // --- Werners Werkzeugwand, Rumms' Warnschild ---
-    { const pt = canvasTex(512, 200, (c, W, H) => { c.fillStyle = '#5b4a2e'; c.fillRect(0, 0, W, H); c.fillStyle = '#3d311e'; for (let y = 8; y < H; y += 14) for (let x = 8; x < W; x += 14) c.fillRect(x, y, 3, 3);
-            c.fillStyle = '#1f2937'; [[40, 40, 18, 120], [90, 30, 60, 14], [180, 50, 12, 110], [220, 40, 70, 70], [320, 30, 14, 130], [360, 60, 100, 18], [380, 110, 60, 50]].forEach(([x, y, w, h]) => c.fillRect(x, y, w, h)); });
-        mesh(new THREE.PlaneGeometry(6, 2.3), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.85 }), -33.83, 4.6, 23.5, Math.PI / 2);
+    {
         const wt = canvasTex(300, 200, (c, W, H) => { c.fillStyle = '#facc15'; c.fillRect(0, 0, W, H); c.fillStyle = '#111'; c.beginPath(); c.moveTo(W / 2, 20); c.lineTo(W / 2 + 60, 120); c.lineTo(W / 2 - 60, 120); c.closePath(); c.fill(); c.fillStyle = '#facc15'; c.font = FONT(700, 60); c.textAlign = 'center'; c.fillText('!', W / 2, 108);
             c.fillStyle = '#111'; c.font = FONT(700, 26); c.fillText('SPRENGSTOFF', W / 2, 155); c.font = FONT(500, 18); c.fillText('Abstand halten · Rauchen verboten', W / 2, 182); });
-        mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshStandardMaterial({ map: wt, roughness: 0.6 }), -33.83, 2.4, 34.2, Math.PI / 2); }
+        mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshStandardMaterial({ map: wt, roughness: 0.6 }), -33.83, 2.4, 40.9, Math.PI / 2); }
     // --- Werbetafeln (wechseln alle paar Sekunden) ---
     [[0, 6.2, 44 - 0.2, Math.PI, 'z', 44], [6.3, 6.4, 16 + 0.2, 0, 'z', 16], [-19.5, 6.2, 16 + 0.2, 0, 'z', 16]].forEach(([x, y, z, ry, ax, at], i) => {
         B.put(mat.dunkel, new THREE.BoxGeometry(5.2, 3, 0.06), x - Math.sin(ry) * 0.035, y, z - Math.cos(ry) * 0.035, 0, ry); keep(ax, at, x - 2.7, x + 2.7);
@@ -335,11 +333,6 @@ export class Life {
         // Flackernde Lampe im Gang
         this.flick = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.05, 1.6), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xfff1da, emissiveIntensity: 2.4 })); this.flick.position.set(0.9, 4.42, 12); S.add(this.flick);
         // Hangar: Kran mit Laufkatze, Dampf aus dem Bodengitter, Lauflichter an den Landefeldern
-        const kr = this.kran = new THREE.Group(); kr.position.set(48, 20.2, -20); S.add(kr);
-        kr.add(new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 71.4), M.warn)); this.katze = new THREE.Group(); kr.add(this.katze);
-        const kb = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.8, 1.3), mat.dunkel); kb.position.y = -0.6; this.katze.add(kb);
-        this.seil = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6), mat.metall); this.katze.add(this.seil);
-        this.haken = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.05, 8, 16, Math.PI * 1.4), mat.gelb); this.katze.add(this.haken);
         this.padLamps = I.dronePads.map(([x, z]) => { const l = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x4ade80, emissiveIntensity: 0 })); l.position.set(x + 1.9, 0.07, z + 1.9); S.add(l); return l; });
         const vent = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.04, 0.8), pbr('gitter', { color: 0x9aa3ad })); vent.position.set(17.2, 0.02, 13); S.add(vent);
         this.steam = Array.from({ length: 14 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTexture(0.9), color: 0xdfe6ee, transparent: true, depthWrite: false, opacity: 0 })); S.add(s); return { s, t: i / 14 * 3 }; });
@@ -395,7 +388,7 @@ export class Life {
         // Flackern
         const fl = Math.sin(t * 37) + Math.sin(t * 13.3) > 1.3 || (t % 7) < 0.25; this.flick.material.emissiveIntensity = fl ? 0.2 : 2.4;
         // Hangar
-        const kx = Math.sin(t * 0.06) * 30; this.katze.position.z = kx; const drop = 5 + Math.sin(t * 0.21) * 4; this.seil.scale.y = drop; this.seil.position.y = -1 - drop / 2; this.haken.position.y = -1 - drop;
+        
         this.padLamps.forEach((l, i) => { l.material.emissiveIntensity = ((t * 4 - i) % this.padLamps.length + this.padLamps.length) % this.padLamps.length < 1 ? 5 : 0.4; });
         this.steam.forEach(o => { o.t += dt; const k = (o.t % 3) / 3; o.s.position.set(17.2 + Math.sin(o.t * 3 + k * 6) * 0.3 * k, 0.1 + k * 3.2, 13 + Math.cos(o.t * 2) * 0.25 * k); o.s.scale.setScalar(0.4 + k * 2.2); o.s.material.opacity = Math.sin(k * Math.PI) * 0.18; });
         // Schleuse: Warnleuchten drehen, solange sie arbeitet

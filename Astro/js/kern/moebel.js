@@ -179,6 +179,101 @@ const BAU = {
         b.k(gross + 0.1, hoehe - 0.1, 0.05, 0, unten + hoehe / 2, 0.2, 'dunkel');
         b.box(-W / 2 - 0.15, 0, W / 2 + 0.15, 0.25); return b.fertig();
     },
+    // ---------- Läden ----------
+    // Ladentheke: Unterbau mit Paneelen, Metallplatte, Warnstreifen-Sockel (back = Ladenseite bei z = 0, Kundenseite +Z)
+    theke({ breite = 5.5, tiefe = 0.9, hoehe = 1.1, farbe = 0xd8dad3, warn = false }) {
+        const b = new Bau(), W = breite, m = warn ? 'warn' : lackFarbe(farbe);
+        b.k(W, hoehe - 0.08, tiefe, 0, (hoehe - 0.08) / 2, tiefe / 2, m);
+        const n = Math.max(2, Math.round(W / 1.6)); for (let i = 0; i < n; i++) b.k(W / n - 0.08, hoehe - 0.36, 0.02, -W / 2 + (i + 0.5) * W / n, 0.62, tiefe + 0.01, warn ? 'dunkel' : 'panzer');
+        b.k(W, 0.16, 0.02, 0, 0.1, tiefe + 0.015, 'warn');
+        b.k(W + 0.12, 0.07, tiefe + 0.2, 0, hoehe - 0.035, tiefe / 2 + 0.05, 'metall');
+        b.k(W - 0.2, 0.03, 0.03, 0, 0.26, tiefe + 0.03, leuchtMaterial(warn ? 0xf97316 : 0x38bdf8, 1.6));
+        b.box(-W / 2 - 0.06, 0, W / 2 + 0.06, tiefe + 0.15); return b.fertig();
+    },
+    // Lochwand mit gemalten Werkzeug-Umrissen, Haken und einem Brett mit Dosen
+    lochwand({ breite = 6, hoehe = 2.4, unten = 1.1 }) {
+        const b = new Bau(), W = breite;
+        const t = leinwand(Math.round(W * 110), Math.round(hoehe * 110), (c, Wp, Hp) => { c.fillStyle = '#6b7079'; c.fillRect(0, 0, Wp, Hp); c.fillStyle = '#3f444c'; for (let y = 9; y < Hp; y += 18) for (let x = 9; x < Wp; x += 18) { c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); }
+            c.fillStyle = 'rgba(234,168,27,.55)'; for (let i = 0; i < W * 2; i++) { const x = (i + 0.5) * Wp / (W * 2), r = (i * 37) % 5; c.fillRect(x - 6, Hp * (0.15 + (r % 3) * 0.1), 12, Hp * (0.3 + r * 0.05)); } });
+        b.k(W, hoehe, 0.04, 0, unten + hoehe / 2, 0.02, new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, metalness: 0.3 }));
+        b.k(W + 0.1, 0.06, 0.06, 0, unten + hoehe, 0.04, 'rahmen'); b.k(W + 0.1, 0.06, 0.06, 0, unten, 0.04, 'rahmen');
+        b.k(W, 0.04, 0.3, 0, unten + hoehe + 0.35, 0.15, 'metall');
+        for (let i = 0; i < Math.round(W * 1.5); i++) b.zyl(0.06, 0.06, 0.14 + (i % 3) * 0.04, -W / 2 + 0.25 + i * (W - 0.5) / Math.round(W * 1.5), unten + hoehe + 0.44 + (i % 3) * 0.02, 0.15, ['rotLack', 'gelb', 'blau', 'grau', 'weiss'][i % 5], 12);
+        return b.fertig();
+    },
+    // Laserregal: dunkle Rückwand, Schneidlaser auf Halterungen, Sprengladungen, orange Leuchtleiste
+    laserregal({ breite = 6, unten = 1.1, reihen = 3 }) {
+        const b = new Bau(), W = breite, glut = leuchtMaterial(0xf97316, 2.6, 0x1a0a00);
+        b.k(W, reihen * 0.75 + 0.4, 0.05, 0, unten + (reihen * 0.75 + 0.4) / 2, 0.025, 'rahmen');
+        b.k(W - 0.2, 0.05, 0.05, 0, unten + reihen * 0.75 + 0.3, 0.08, glut);
+        for (let r = 0; r < reihen; r++) for (let i = 0; i < 2; i++) { const y = unten + 0.4 + r * 0.75, x = (i - 0.5) * W * 0.5;
+            b.zyl(0.09, 0.11, 1.5, x, y, 0.22, 'metall', 16, [0, 0, Math.PI / 2]); b.k(1.1, 0.03, 0.03, x, y + 0.11, 0.3, glut); b.zyl(0.06, 0.06, 0.3, x + 0.85, y, 0.22, glut, 12, [0, 0, Math.PI / 2]); b.zyl(0.12, 0.12, 0.2, x - 0.4, y, 0.22, 'gelb', 12, [0, 0, Math.PI / 2]);
+            for (const dx of [-0.5, 0.4]) b.k(0.06, 0.18, 0.25, x + dx, y - 0.1, 0.12, 'metall'); }
+        for (let i = 0; i < 4; i++) { const x = -W / 2 + 0.4 + i * 0.35; b.zyl(0.13, 0.13, 0.34, x, unten - 0.83, 0.25, 'rotLack', 14); b.k(0.08, 0.05, 0.02, x, unten - 0.75, 0.385, glut); }
+        b.k(1.6, 0.06, 0.45, -W / 2 + 0.95, unten - 0.6, 0.22, 'metall'); b.koll.push({ art: 'box', x0: -W / 2, z0: 0, x1: -W / 2 + 1.8, z1: 0.5 });
+        return b.fertig();
+    },
+    // Warnlampe in Käfig (blinkt langsam)
+    warnlampe({ farbe = 0xf97316 }) {
+        const b = new Bau(), m = new THREE.MeshStandardMaterial({ color: 0x220a00, emissive: farbe, emissiveIntensity: 3 });
+        b.k(0.22, 0.3, 0.06, 0, 0, 0.03, 'dunkel'); const l = b.zyl(0.08, 0.08, 0.22, 0, 0, 0.13, m, 14); for (let i = 0; i < 4; i++) b.zyl(0.008, 0.008, 0.26, Math.cos(i * 1.57) * 0.1, 0, 0.13 + Math.sin(i * 1.57) * 0.1, 'dunkel', 4);
+        let t = Math.random() * 6; b.belebt = dt => { t += dt; m.emissiveIntensity = 1.2 + 2.4 * Math.max(0, Math.sin(t * 2.2)); }; return b.fertig();
+    },
+    gasflasche({ farbe = 0x9aa3ad, hoehe = 1.4 }) {
+        const b = new Bau(), m = lackFarbe(farbe); b.zyl(0.16, 0.16, hoehe - 0.2, 0, (hoehe - 0.2) / 2, 0, m, 18); b.k(0.32, 0.2, 0.32, 0, hoehe - 0.12, 0, m, 0.14);
+        b.zyl(0.05, 0.05, 0.12, 0, hoehe + 0.02, 0, 'metall', 10); b.zyl(0.165, 0.165, 0.05, 0, hoehe * 0.55, 0, 'gelb', 18);
+        b.koll.push({ art: 'kreis', x: 0, z: 0, r: 0.2 }); return b.fertig();
+    },
+    feuerloescher({}) {
+        const b = new Bau(); b.k(0.3, 0.06, 0.1, 0, 0.9, 0.05, 'dunkel'); b.zyl(0.09, 0.09, 0.55, 0, 0.72, 0.17, lackFarbe(0xc81e1e), 14); b.zyl(0.03, 0.04, 0.1, 0, 1.05, 0.17, 'dunkel', 8);
+        b.zyl(0.012, 0.012, 0.35, 0.08, 0.85, 0.24, 'dunkel', 4); return b.fertig();
+    },
+    // Gitterkorb mit Schrott
+    korb({ radius = 0.45, hoehe = 0.9 }) {
+        const b = new Bau(), R = radius;
+        for (const y of [0.04, hoehe / 2, hoehe]) { const r = new THREE.Mesh(new THREE.TorusGeometry(R, 0.018, 4, 24), material('dunkel')); r.rotation.x = Math.PI / 2; r.position.y = y; b.g.add(r); }
+        for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; b.zyl(0.012, 0.012, hoehe, Math.cos(a) * R, hoehe / 2, Math.sin(a) * R, 'dunkel', 4); }
+        for (let i = 0; i < 9; i++) { const a = i * 2.4, d = (i % 3) * R * 0.3; const o = b.k(0.18 + (i % 2) * 0.1, 0.12, 0.16, Math.cos(a) * d, 0.1 + i * 0.07, Math.sin(a) * d, ['rotLack', 'metall', 'lackO', 'gelb', 'grau'][i % 5]); o.rotation.set(i, i * 0.7, 0); }
+        b.koll.push({ art: 'kreis', x: 0, z: 0, r: R + 0.05 }); return b.fertig();
+    },
+    // ---------- Hangar ----------
+    // Frachtcontainer (Wellblech), Länge entlang x, Türen an der +x-Seite
+    container({ laenge = 6.06, hoehe = 2.6, tiefe = 2.44, farbe = MARKE.cargoBlue, aufschrift = '' }) {
+        const b = new Bau(), L = laenge, m = farbe === MARKE.rustOrange ? 'containerO' : farbe === MARKE.cargoBlue ? 'container' : eigen('cont' + farbe, () => pbr('container', { repeat: 0.5, ao: true, color: farbe, env: 0.7 }));
+        b.k(L, hoehe, tiefe, 0, hoehe / 2, tiefe / 2, m);
+        for (const sx of [-1, 1]) for (const sy of [0, 1]) for (const sz of [0, 1]) b.k(0.18, 0.16, 0.18, sx * (L / 2 - 0.09), 0.08 + sy * (hoehe - 0.16), 0.09 + sz * (tiefe - 0.18), 'rahmen');
+        for (const sz of [0.3, tiefe - 0.3]) for (const y of [0.4, hoehe - 0.4]) b.k(0.04, 0.06, 0.06, L / 2 + 0.02, y, sz, 'metall');
+        for (const z of [tiefe * 0.25, tiefe * 0.5, tiefe * 0.75]) b.zyl(0.025, 0.025, hoehe - 0.3, L / 2 + 0.04, hoehe / 2, z, 'metall', 6);
+        if (aufschrift) { const t = leinwand(512, 96, (c, W, H) => { c.font = FONT(700, 70); c.fillStyle = 'rgba(216,218,211,.85)'; c.textBaseline = 'middle'; c.fillText(aufschrift, 16, H / 2); });
+            b.flaeche(L * 0.5, L * 0.5 * 96 / 512, -L * 0.15, hoehe * 0.62, tiefe + 0.012, new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 })); }
+        b.box(-L / 2, 0, L / 2, tiefe); return b.fertig();
+    },
+    // Großes Hangartor an der Wand (geschlossen): zwei Flügel mit Rippen, Warnrahmen, Statuslampen
+    hangartor({ breite = 14, hoehe = 8.6 }) {
+        const b = new Bau(), W = breite, H = hoehe;
+        b.k(W + 1, H + 0.6, 0.3, 0, (H + 0.6) / 2, 0.15, 'warn');
+        for (const sx of [-1, 1]) { b.k(W / 2 - 0.05, H, 0.25, sx * W / 4, H / 2, 0.35, 'panzer');
+            for (let i = 1; i < 6; i++) b.k(W / 2 - 0.4, 0.12, 0.06, sx * W / 4, i * H / 6, 0.5, 'rahmen');
+            b.k(0.3, H, 0.08, sx * 0.15, H / 2, 0.5, 'rahmen'); }
+        for (const sx of [-1, 1]) b.k(0.25, 0.25, 0.08, sx * (W / 2 + 0.2), H + 0.1, 0.33, 'rot');
+        return b.fertig();
+    },
+    // Laufkran: Brücke quer durch die Halle (entlang x), fährt entlang z; Katze mit Seil, Haken und Container
+    laufkran({ spannweite = 70, hoehe = 17, bahn = 28 }) {
+        const b = new Bau(), S = spannweite, gelb = lackFarbe(MARKE.hazardYellow), bruecke = new THREE.Group(); b.g.add(bruecke);
+        const mk = (w, h, d, x, y, z, m, par = bruecke) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(m)); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
+        for (const sz of [-0.9, 0.9]) { mk(S, 0.9, 0.35, 0, hoehe, sz, gelb); mk(S, 0.12, 0.6, 0, hoehe + 0.5, sz, gelb); mk(S, 0.12, 0.6, 0, hoehe - 0.5, sz, gelb); }
+        for (let x = -S / 2 + 2; x < S / 2; x += 4) mk(0.12, 0.9, 1.8, x, hoehe, 0, gelb);
+        for (const sx of [-1, 1]) { mk(1.2, 1.4, 3.4, sx * (S / 2 - 0.6), hoehe + 0.2, 0, 'dunkel'); mk(0.3, 0.4, 3.4, sx * (S / 2 - 0.6), hoehe + 0.5, 0, 'warn'); }
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const o = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, bahn * 2 + 6), material('dunkel')); o.position.set(sx * (S / 2 - 0.6), hoehe + 1.1, 0); b.g.add(o); if (sz > 0) break; }
+        const katze = new THREE.Group(); bruecke.add(katze); mk(2.6, 1.2, 2.4, 0, hoehe - 0.9, 0, 'dunkel', katze); mk(2.7, 0.2, 2.5, 0, hoehe - 0.2, 0, gelb, katze);
+        const seil = mk(0.05, 1, 0.05, 0, 0, 0, 'metall', katze), haken = new THREE.Group(); katze.add(haken);
+        mk(1.2, 0.25, 0.6, 0, 0.2, 0, gelb, haken); mk(0.06, 0.6, 0.06, -0.4, -0.15, 0, 'metall', haken); mk(0.06, 0.6, 0.06, 0.4, -0.15, 0, 'metall', haken);
+        const last = moebel('container', { laenge: 4.2, hoehe: 2.2, tiefe: 2.2, farbe: MARKE.rustOrange }).objekt; last.position.set(0, -2.6, -1.1); haken.add(last);
+        let t = 0; b.belebt = dt => { t += dt; bruecke.position.z = Math.sin(t * 0.05) * bahn; katze.position.x = Math.sin(t * 0.09 + 1) * (S / 2 - 6);
+            const tief = 6 + Math.sin(t * 0.13) * 3; seil.scale.y = tief; seil.position.y = hoehe - 1.5 - tief / 2; haken.position.y = hoehe - 1.6 - tief; };
+        return b.fertig();
+    },
 };
 
 export const MOEBEL = Object.keys(BAU);

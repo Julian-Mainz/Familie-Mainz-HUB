@@ -19,7 +19,7 @@ import { platzhalter } from './kern/asset.js';
 // Räume aus den Daten: id → [x0, z0, x1, z1, Höhe]
 const ROOMS = Object.fromEntries(Object.entries(RAEUME).map(([id, r]) => [id, [...r.grundriss, r.hoehe]]));
 // Durchgänge: [Achse ('z' = Wand bei z = at, läuft in x), at, von, bis, Höhe]
-const OPEN = TUEREN.map(t => [t.achse, t.bei, t.von, t.bis, t.hoehe]);
+const OPEN = TUEREN.map(t => [t.achse, t.bei, t.von, t.bis, t.hoehe, null, t]);
 // Fenster mit Bereich (von–bis) an jeder Wand: werden wie Öffnungen behandelt, darunter Brüstung, darüber Wand
 const SEITE = (k, seite) => { const [x0, z0, x1, z1] = RAEUME[k].grundriss; return { x0: ['x', x0, 1], x1: ['x', x1, -1], z0: ['z', z0, 1], z1: ['z', z1, -1] }[seite]; };
 for (const [k, r] of Object.entries(RAEUME)) for (const f of r.fenster || []) if (f.von != null) { const [ax, at, dir] = SEITE(k, f.seite); OPEN.push([ax, at, f.von, f.bis, f.oben, { ...f, raum: k, dir }]); }
@@ -101,7 +101,7 @@ export class Interior {
                 this.segs.push({ ax, at, a: g.a, b: g.b, y0: g.y0, H: g.H, plus: g.plus, minus: g.minus });
                 if (g.y0 === 0) this.walls.push([ax, at, g.a, g.b]);
             });
-            ops.forEach(o => o[5] ? this.fensterBauen(ax, at, o[2], o[3], o[4], o[5]) : this.doorFrame(ax, at, o[2], o[3], o[4]));
+            ops.forEach(o => o[5] ? this.fensterBauen(ax, at, o[2], o[3], o[4], o[5]) : this.doorFrame(ax, at, o[2], o[3], o[4], o[6] && o[6].rahmen));
         }
         this.walls.forEach(([ax, at, a, b]) => ax === 'z' ? this.koll.box(a, at, b, at, 'wand') : this.koll.box(at, a, at, b, 'wand'));
     }
@@ -118,7 +118,7 @@ export class Interior {
     }
     // Baukasten: Boden und Türrahmen
     floor(x0, z0, x1, z1, m = this.M.boden, tile = 4) { setze(this.scene, null, 'boden', { breite: x1 - x0, tiefe: z1 - z0, kachel: tile, m }, x0, 0, z0); }
-    doorFrame(ax, at, a, b, h) { setze(this.scene, this.koll, 'rahmen', { breite: b - a, hoehe: h }, ax === 'z' ? a : at, 0, ax === 'z' ? at : a, ax === 'z' ? 0 : -Math.PI / 2, 'rahmen'); }
+    doorFrame(ax, at, a, b, h, m = 'metall') { setze(this.scene, this.koll, 'rahmen', { breite: b - a, hoehe: h, m, staerke: m === 'warn' ? 0.3 : 0.22 }, ax === 'z' ? a : at, 0, ax === 'z' ? at : a, ax === 'z' ? 0 : -Math.PI / 2, 'rahmen'); }
     // Schild: dunkle Platte mit hinterleuchteter Schrift (ry: Blickrichtung der Schrift)
     plate(text, color, x, y, z, ry, w, h, opt = {}) {
         const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; this.scene.add(g);
@@ -178,13 +178,6 @@ export class Interior {
             for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; add(new THREE.ConeGeometry(0.16, 1.6 + (i % 3) * 0.4, 6), new THREE.MeshStandardMaterial({ color: 0x2f7d3a + (i % 3) * 0x050a05, roughness: 0.7 }), [Math.cos(a) * 0.45, 0.8, Math.sin(a) * 0.45], [Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3], pl); }
             block(x - 1.1, z - 1.1, x + 1.1, z + 1.1); });
         // Werbebildschirme
-        // --- Werner: Theke, Regale, Werkzeugwand ---
-        this.counter(-29.6, 23.5, 10.7, 'lackO'); block(-30.3, 18, -28.9, 29); block(-34, 18, -33, 29);
-        this.shelf(-33.6, 23.5, 9, Math.PI / 2, ['net', 'vac', 'beam', 'nade']);
-        // --- Rumms: Theke mit Warnstreifen, Kisten mit Sprengladungen, Laser an der Wand ---
-        this.counter(-29.6, 36.5, 10.7, 'warn'); block(-30.3, 31, -28.9, 42);
-        for (let i = 0; i < 5; i++) { box(1.2, 0.9, 1, i % 2 ? M.lackO : M.warn, -33 + (i % 2) * 1.3, 0.45 + Math.floor(i / 2) * 0.9, 32.5 + (i % 3) * 0.1); }
-        for (let i = 0; i < 3; i++) { const l = new THREE.Group(); l.position.set(-33.8, 3 + i * 0.9, 38.5); l.rotation.y = Math.PI / 2; this.scene.add(l); add(new THREE.CylinderGeometry(0.09, 0.11, 1.4, 16), M.dunkel, [0, 0, 0], [0, 0, Math.PI / 2], l); add(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 12), M.rot, [0.8, 0, 0], [0, 0, Math.PI / 2], l); }
         // --- Schauraum: glänzender Boden, Drehscheiben mit Schiffen, Luxx ---
         const shine = new THREE.Mesh(new THREE.PlaneGeometry(75.6, 59.6), new THREE.MeshStandardMaterial({ color: 0x0b0f17, metalness: 0.5, roughness: 0.32, envMapIntensity: 1.1 })); shine.rotation.x = -Math.PI / 2; shine.position.set(62, 0.012, 46); this.scene.add(shine);
         this.shipSpots = []; const ringMat = new THREE.MeshStandardMaterial({ color: 0, emissive: 0xe9e2ff, emissiveIntensity: 2.2 });
@@ -226,11 +219,18 @@ export class Interior {
                 // Seitenwangen der Treppe
                 for (const sx of [-0.06, t.breite + 0.06]) { const L = t.stufen * (t.stufeT || 0.45), H = t.stufen * (t.stufeH || 0.3), w = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.25, Math.hypot(L, H) + 0.2), this.M.dunkel);
                     w.position.set(sx, H / 2 + 0.5, L / 2); w.rotation.x = -Math.atan2(H, L); o.add(w); } });
+            if (r.werkzeuge) this.werkzeugeZeigen(r.werkzeuge);
             if (r.lagekarte) { const k = r.lagekarte; this.mapScreen = this.screen(k.w, k.h, k.pos, [0, k.blick || 0, 0], () => {}); this.drawMap(); }
             (r.modelle || []).forEach(m => { const slot = platzhalter(m.modell, null, (sl, quelle) => { this.modelle[m.modell] = quelle; this.koll.entfernen('modell:' + m.modell); this.koll.uebernehmen(sl.userData.kollision, m.pos[0], m.pos[1], m.blick || 0, 'modell:' + m.modell); this.buildGrid(); });
                 slot.position.set(m.pos[0], 0, m.pos[1]); slot.rotation.y = m.blick || 0; slot.userData.raum = rid; this.scene.add(slot); this.slots.push(slot);
                 this.koll.uebernehmen(slot.userData.kollision, m.pos[0], m.pos[1], m.blick || 0, 'modell:' + m.modell); });
         }
+    }
+    // Echte Werkzeug-Modelle an der Lochwand (Werner)
+    werkzeugeZeigen({ pos: [x, z], blick = 0, ids, hoehe = 2.3, abstand = 1.5 }) {
+        const T = this.G.tools; if (!T) return;
+        ids.forEach((id, i) => { const m = T.models[id].clone(); m.visible = true; m.scale.setScalar(id === 'net' ? 1.6 : 2.2); const along = (i - (ids.length - 1) / 2) * abstand;
+            m.position.set(x + Math.cos(blick) * along + Math.sin(blick) * 0.25, hoehe, z - Math.sin(blick) * along + Math.cos(blick) * 0.25); m.rotation.set(0, blick, 0.25); this.scene.add(m); });
     }
     // Einrichtung aus den Daten: Möbel setzen, Kollision anmelden, Bildschirme, Sterne, Bewegung übernehmen
     einrichten(rid, e) {
@@ -248,7 +248,7 @@ export class Interior {
         setze(this.scene, null, 'boden', { breite: w, tiefe: d, kachel: 1, m: pbr('gitter', { ao: true, color: 0xc9ced6, env: 0.9 }) }, x0, h, z0);
         this.box(w, 0.1, d, M.dunkel, cx, h - 0.05, cz);
         for (const [kx, kz, kw, kd] of [[cx, z0, w, 0.04], [cx, z1, w, 0.04], [x0, cz, 0.04, d], [x1, cz, 0.04, d]]) this.box(kw + 0.02, 0.16, kd + 0.02, M.warn, kx, h - 0.1, kz);   // Warnkante
-        (e.gelaender || []).forEach(g => { const [ax, az] = g.von, [bx, bz] = g.bis; const o = setze(this.scene, null, 'gelaender', { laenge: Math.hypot(bx - ax, bz - az), abstand: 1.2 }, ax, h, az, -Math.atan2(bz - az, bx - ax)); });
+        (e.gelaender || []).forEach(g => { const [ax, az] = g.von, [bx, bz] = g.bis; setze(this.scene, this.koll, 'gelaender', { laenge: Math.hypot(bx - ax, bz - az), abstand: 1.2 }, ax, h, az, -Math.atan2(bz - az, bx - ax), 'gelaender'); });
         this.hoehen.push((x, z) => x > x0 && x < x1 && z > z0 && z < z1 ? h : 0);
         this.ebenen.push({ ...e, raum: rid });
     }

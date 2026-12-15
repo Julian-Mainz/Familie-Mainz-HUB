@@ -24,5 +24,12 @@ Vorlagen von Julian für alles, was im Spiel sichtbar ist. Gesamtkonzept: Claude
 | 18-mf40-bauplan.jpg | Müllfrachter MF-40: Ansichten, Maße | Schiffe |
 | 19-marke-styleguide.jpg | Logos, Farbpalette, Schriften, Design-Regeln | Marke |
 | 20-schiffe-daten.jpg | Kurzdaten der Schiffe für den 3D-Nachbau | Schiffe |
+| 21-innenraum-baukasten.jpg | Innenraum-Baukasten: Wände, Fenster, Säulen, Böden, Decken, Treppe, Geländer, Galerie-Boden, Terminal, Material-Slots, Beispielraum 8 × 8 × 4 m | Fundament, Station innen |
+| 22-station-bauplan-turnaround.jpg | Station Depot-01: Vorder-, Seiten-, Draufsicht, Rückansicht mit 6 Speichen, technische Daten | Station außen |
+| 23-aussichtsdeck-cafe.jpg | Aussichtsdeck mit Panoramafenster, Stufen, Fernrohren, Infotafeln, Wartebänken, Galerie und Café-Theke | Station innen |
+| 24-atrium-orbit-cafe.jpg | Atrium: Holo-Erde in vertiefter Mitte mit gelben Geländern, Laufschrift-Ring, Glasdach-Bögen, Kran, Galerien, Orbit-Café, Wegweiser | Station innen |
+| 25-schauraum-luxx.jpg | Luxx-Schauraum: K1 auf Drehscheibe, Holo-Katalog und Konfigurator, Beratungstheke mit Sitzecke, Fenster zum Hangar | Station innen |
+| 26-schrott-drohnen.jpg | Schrottarten (Kleinteile, Goldbolzen, Sternsplitter, Wrack-Segmente, Container) und Sammeldrohnen D-01 Sammler, D-02 Greifer, D-03 Scout | Schrott, Drohnen |
+| 27-hud-orbit.jpg | Anzeige im All: Sauerstoff, Batterie, Treibstoff, Kompass, Auftrag, Zielinfo, Rucksack nach Sorten, Werkzeugleiste, Meldungen, Radar-Kugel | HUD |
 
 Der Schnittstellen-Vertrag (feste IDs, Spielstand-Version, Regeln für .glb-Modelle) steht in [VERTRAG.md](VERTRAG.md).

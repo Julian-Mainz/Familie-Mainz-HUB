@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 15.12.2026 (9)
+
+### Astro räumt auf 1.8: Läden und Hangar nach den Konzeptbildern (Fahrplan Schritt 2, Teil 2)
+- Werners Werkzeug und Rumms Schrottbrecher nach Bild 09: offene Ladenfronten mit Theke in der Öffnung, große Schilder, Lochwand mit echten Werkzeugen, Laserregal, Warnlampen, Gasflaschen, Feuerlöscher, Gitterkörbe. Händler werden über die Theke angesprochen; die Läden sind nur für das Personal.
+- Hangar nach Bild 10: Fensterbänder an Süd- und Westwand, Galerie mit Treppe und Geländer, Laufkran mit Container (ersetzt den alten Kran), Hangartor, Container, Schilder, Bodenschrift.
+- Neue Einrichtung: Theke, Lochwand, Laserregal, Warnlampe, Gasflasche, Feuerlöscher, Korb, Container, Hangartor, Laufkran. Türrahmen können einen Warnrahmen bekommen.
+- Behoben: Geländer auf Galerien hatten keine eigene Kollision.
+- Neue Konzeptbilder 21 bis 27 im Projekt (Innenraum-Baukasten, Außen-Bauplan, Aussichtsdeck mit Café, Atrium mit Orbit-Café, Luxx-Schauraum, Schrott und Drohnen, Anzeige im All).
+- Windows-Programm des Spiels 1.8.0.
+- Geänderte Dateien: Astro/js/kern/moebel.js, Astro/js/kern/vertrag.js, Astro/js/daten/raeume.js, Astro/js/interior.js, Astro/js/deko.js, Astro/konzept/* (neu: 21–27, README.md), Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 15.12.2026 (8)
 
 ### Astro räumt auf 1.7: Quartier und Leitstelle nach den Konzeptbildern (Fahrplan Schritt 2, Teil 1)
