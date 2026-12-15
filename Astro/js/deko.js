@@ -1,0 +1,373 @@
+// Astro räumt auf – Ausstattung und Leben in der Station: Wandverkleidung (Sockel, Leitstreifen, Pfeiler, Rohre, Gesimse),
+// Deckenträger, Bodenmarkierungen, Schablonen-Beschriftung, Möbel und Geräte, dazu alles, was sich bewegt
+// (Putzroboter, Wartungsdrohnen, Laufschrift, wechselnde Werbung, Staub im Licht, Kran, Dampf, Warnleuchten).
+import * as THREE from '../three.module.min.js';
+import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
+import { pbr } from './gfx.js';
+import { dotTexture } from './world.js';
+import { SECTORS } from './data.js';
+
+// Raumstil: Wandfarbe, Leitfarbe (Streifen, Lichter), Boden, Deckenfarbe
+export const STYLE = {
+    A: { wall: 0xb4bac2, acc: 0xf97316, floor: 'gitter', ftile: 1, fcol: 0xc9ced6, ceil: 0x7d838c },
+    C: { wall: 0xbfc4cb, acc: 0xf97316, floor: 'gitter', ftile: 1, fcol: 0xc9ced6, ceil: 0x7d838c },
+    P: { wall: 0xdcd8d0, acc: 0x2dd4bf, floor: 'boden', ftile: 4, fcol: 0xc4c9d0, ceil: 0x9aa0a8 },
+    W: { wall: 0xd3c7a6, acc: 0xf59e0b, floor: 'boden', ftile: 4, fcol: 0xb8b2a4, ceil: 0x8a8476 },
+    R: { wall: 0xbca7a2, acc: 0xef4444, floor: 'boden', ftile: 4, fcol: 0xa79c9a, ceil: 0x84797a },
+    S: { wall: 0xeceef2, acc: 0xa78bfa, floor: 'boden', ftile: 4, fcol: 0x7c8594, ceil: 0xa5a9b2 },
+    L: { wall: 0xa9b7c8, acc: 0x60a5fa, floor: 'boden', ftile: 4, fcol: 0x7d8696, ceil: 0x737c88 },
+    O: { wall: 0x8f99a6, acc: 0x67e8f9, floor: 'boden', ftile: 4, fcol: 0x8b93a0, ceil: 0x6c737d },
+    Q: { wall: 0xd2c3b0, acc: 0xfbbf24, floor: 'boden', ftile: 4, fcol: 0xb3a998, ceil: 0x8a8173 },
+    H: { wall: 0x9ea99e, acc: 0x4ade80, floor: 'hangarboden', ftile: 4, fcol: 0xd8dcd8, ceil: 0x7b827b },
+};
+const PILLARS = ['P', 'S', 'H', 'O'], PIPES = ['P', 'S', 'H', 'O', 'L', 'C', 'A'];
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// Würfel mit Weltkoordinaten als Texturkoordinaten (Kacheln laufen über Stöße hinweg weiter)
+export function wboxGeo(w, h, d, x, y, z, tile = 4) {
+    const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z);
+    const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv;
+    for (let i = 0; i < u.count; i++) { const nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i)), X = p.getX(i), Y = p.getY(i), Z = p.getZ(i);
+        if (nx > 0.5) u.setXY(i, Z / tile, Y / tile); else if (ny > 0.5) u.setXY(i, X / tile, Z / tile); else u.setXY(i, X / tile, Y / tile); }
+    return g;
+}
+// Zusammenfassen vieler kleiner Teile je Material zu einem Körper (wenige Zeichenaufrufe)
+class Batch {
+    constructor() { this.m = new Map(); this.mat = new THREE.Matrix4(); }
+    put(mat, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+        if (x || y || z || rx || ry || rz) geo.applyMatrix4(this.mat.compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1)));
+        geo = geo.index ? geo.toNonIndexed() : geo; Object.keys(geo.attributes).forEach(a => { if (!['position', 'normal', 'uv'].includes(a)) geo.deleteAttribute(a); });
+        if (!this.m.has(mat)) this.m.set(mat, []); this.m.get(mat).push(geo);
+    }
+    flush(scene) { for (const [mat, list] of this.m) { const g = mergeGeometries(list); g.computeBoundingSphere(); const o = new THREE.Mesh(g, mat); o.receiveShadow = true; scene.add(o); } this.m.clear(); }
+}
+function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.canvas = c; t.userData.draw = draw; return t; }
+const FONT = (w, s) => `${w} ${s}px "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif`;
+const hex = c => '#' + c.toString(16).padStart(6, '0');
+
+// ======================================================================================
+export function dress(I, ROOMS) {
+    const M = I.M, B = new Batch(), S = I.scene, block = (x0, z0, x1, z1) => I.blocks.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]);
+    const keeps = I.keeps = I.keeps || [];                                 // Wandstellen ohne Pfeiler: [Achse, Linie, von, bis]
+    const keep = (ax, at, a0, a1) => keeps.push([ax, at, a0, a1]);
+    const mat = {
+        sockel: pbr('sockel', { ao: true, env: 0.8 }), pfeiler: pbr('metall', { color: 0x4a515b, env: 1 }), gesims: pbr('metall', { color: 0x3a4048, env: 0.9 }),
+        rohrG: pbr('lack', { repeat: 0.5, color: 0xc9a227, env: 0.8 }), rohr: pbr('metall', { color: 0x8c949e, env: 1.1 }), traeger: pbr('metall', { color: 0x30353c, env: 0.8 }),
+        rot: pbr('lack', { repeat: 0.5, color: 0xb91c1c, env: 0.8 }), weiss: pbr('lack', { repeat: 0.5, color: 0xe5e7eb, env: 0.8 }), blau: pbr('lack', { repeat: 0.5, color: 0x1d4ed8, env: 0.8 }),
+        gelb: pbr('lack', { repeat: 0.5, color: 0xeab308, env: 0.8 }), grau: pbr('lack', { repeat: 0.5, color: 0x4b5563, env: 0.8 }), samt: new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.9 }),
+        gold: pbr('metall', { color: 0xd4a84a, env: 1.3 }), dunkel: M.dunkel, metall: M.metall,
+    };
+    const acc = {}; const accMat = k => acc[k] || (acc[k] = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: STYLE[k].acc, emissiveIntensity: 0.9, roughness: 0.4 }));
+    const glowMat = {}; const glow = k => glowMat[k] || (glowMat[k] = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: STYLE[k].acc, emissiveIntensity: 1.8 }));
+    I.matsD = mat;
+
+    // ---------- Geräte und Möbel zuerst (sie melden Wandstellen ohne Pfeiler an) ----------
+    props(I, B, mat, block, keep);
+
+    // ---------- Wandverkleidung je Wandstück und Raumseite ----------
+    for (const g of I.segs) {
+        if (g.y0 !== 0) continue;
+        for (const [e, sd] of [[g.plus, 1], [g.minus, -1]]) {
+            if (!e) continue; const k = e.k, h = ROOMS[k][4], face = g.at + sd * 0.15, len = g.b - g.a, mid = (g.a + g.b) / 2;
+            const put = (m, along, off, y, w, hh, d, tile = 4) => { const c = face + sd * (off + d / 2); if (g.ax === 'x') B.put(m, wboxGeo(d, hh, w, c, y, along, tile)); else B.put(m, wboxGeo(w, hh, d, along, y, c, tile)); };
+            put(mat.sockel, mid, 0, 0.525, len, 1.05, 0.05, 2);
+            put(accMat(k), mid, 0, 1.12, len, 0.07, 0.035);
+            put(mat.gesims, mid, 0, h - 0.16, len, 0.32, 0.14);
+            if (PIPES.includes(k)) {
+                const cyl = (r, y, off, m) => { const c = face + sd * off, geo = new THREE.CylinderGeometry(r, r, len, 14, 1, true); if (g.ax === 'x') B.put(m, geo, c, y, mid, Math.PI / 2, 0, 0); else B.put(m, geo, mid, y, c, 0, 0, Math.PI / 2); };
+                const y1 = h - (h > 5 ? 0.62 : 0.5), y2 = h - (h > 5 ? 0.92 : 0.72);
+                cyl(0.07, y1, 0.24, mat.rohrG); cyl(0.1, y2, 0.36, mat.rohr);
+                for (let t = g.a + 1; t < g.b - 0.5; t += 2) put(mat.traeger, t, 0, (y1 + y2) / 2, 0.06, 0.55, 0.5);
+            }
+            if (PILLARS.includes(k) && len >= 1.4) {
+                const pos = [g.a + 0.35, g.b - 0.35], inner = Math.max(0, Math.round((len - 0.7) / 4.5) - 1);
+                for (let i = 1; i <= inner; i++) pos.push(g.a + 0.35 + (len - 0.7) * i / (inner + 1));
+                pos.forEach((p, i) => {
+                    if (keeps.some(([ax, at, a0, a1]) => ax === g.ax && Math.abs(at - g.at) < 0.6 && p + 0.3 > a0 && p - 0.3 < a1)) return;
+                    put(mat.pfeiler, p, 0, h / 2, 0.46, h, 0.17); put(mat.traeger, p, 0, 0.2, 0.56, 0.4, 0.22); put(mat.traeger, p, 0, h - 0.5, 0.56, 0.3, 0.22);
+                    if (i % 2 === 0 || inner === 0) put(glow(k), p, 0.17, h / 2 + 0.3, 0.07, Math.max(1, h - 3.4), 0.02);
+                });
+            }
+        }
+    }
+    // ---------- Deckenträger ----------
+    for (const k of ['P', 'S', 'H']) {
+        const [x0, z0, x1, z1, h] = ROOMS[k];
+        for (let z = z0 + 4; z < z1 - 1; z += 4) B.put(mat.traeger, wboxGeo(x1 - x0 - 0.3, 0.45, 0.32, (x0 + x1) / 2, h - 0.25, z));
+        if (k !== 'P') for (let x = x0 + 6; x < x1 - 1; x += 6) B.put(mat.traeger, wboxGeo(0.32, 0.3, z1 - z0 - 0.3, x, h - 0.6, (z0 + z1) / 2));
+    }
+    // Kabelrinne im Gang und in der Schleuse
+    B.put(mat.traeger, wboxGeo(0.6, 0.08, 9.6, -1.4, 3.75, 11)); for (let i = 0; i < 3; i++) B.put(i % 2 ? mat.rohrG : mat.grau, new THREE.CylinderGeometry(0.035, 0.035, 9.6, 8), -1.6 + i * 0.18, 3.82, 11, Math.PI / 2);
+    B.flush(S);
+
+    // ---------- Bodenmarkierungen ----------
+    floorMarks(I, ROOMS);
+    // ---------- Schablonen an den Wänden ----------
+    [['x', -24, 1, 17.4, 'P-01'], ['x', -24, 1, 42.6, 'P-02'], ['x', 24, -1, 18.4, 'P-03'], ['x', 24, -1, 42.6, 'P-04'], ['z', 44, -1, -20.6, 'P-05'], ['z', 16, 1, -9.4, 'P-06'], ['z', 16, 1, 21.5, 'P-07'],
+        ['x', 6, 1, -12.8, 'H-01'], ['x', 6, 1, 9.5, 'H-02'], ['z', -14, 1, 16, 'H-03'], ['x', 62, -1, 22, 'S-01'], ['x', 62, -1, 46, 'S-02'],
+        ['x', -2.5, 1, 7.6, 'DRUCKSCHOTT 07'], ['x', 2.5, -1, 14.4, 'C-01'], ['x', -3, 1, 4.6, 'SCHLEUSE 1']].forEach(([ax, at, sd, along, text]) => stencil(I, ax, at, sd, along, 2.15, text));
+}
+
+// Schablonen-Schrift direkt auf der Wand
+function stencil(I, ax, at, sd, along, y, text) {
+    const w = 0.22 * text.length + 0.3, h = 0.42, t = canvasTex(Math.round(w * 200), Math.round(h * 200), (c, W, H) => {
+        c.clearRect(0, 0, W, H); c.font = FONT(700, H * 0.78); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(30,34,40,.82)'; c.fillText(text, W / 2, H * 0.54);
+        c.fillStyle = 'rgba(234,179,8,.85)'; c.fillRect(0, 0, H * 0.18, H); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }));
+    const c = at + sd * 0.152; if (ax === 'x') { m.position.set(c, y, along); m.rotation.y = sd > 0 ? Math.PI / 2 : -Math.PI / 2; } else { m.position.set(along, y, c); m.rotation.y = sd > 0 ? 0 : Math.PI; }
+    I.scene.add(m);
+}
+
+// Bodenmarkierungen als ein durchsichtiges Bild je Raum
+function decal(I, x0, z0, x1, z1, ppm, draw) {
+    const w = x1 - x0, d = z1 - z0, t = canvasTex(Math.min(4096, Math.round(w * ppm)), Math.min(4096, Math.round(d * ppm)), (c, W, H) => { c.clearRect(0, 0, W, H); draw(c, W / w, (x, z) => [(x - x0) * W / w, (z - z0) * H / d]); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0.004, (z0 + z1) / 2); I.scene.add(m);
+}
+function label(c, s, [x, y], text, dir, size, color = 'rgba(226,232,240,.8)') {
+    c.save(); c.translate(x, y); c.rotate(Math.atan2(dir[0], -dir[1])); c.font = FONT(700, size * s); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color; c.fillText(text, 0, 0); c.restore();
+}
+function arrow(c, s, [x, y], dir, len, color) {
+    c.save(); c.translate(x, y); c.rotate(Math.atan2(dir[0], -dir[1])); c.fillStyle = color; c.beginPath();
+    const L = len * s, W = 0.28 * s; c.moveTo(0, -L / 2); c.lineTo(W * 1.6, -L / 2 + W * 2); c.lineTo(W * 0.5, -L / 2 + W * 2); c.lineTo(W * 0.5, L / 2); c.lineTo(-W * 0.5, L / 2); c.lineTo(-W * 0.5, -L / 2 + W * 2); c.lineTo(-W * 1.6, -L / 2 + W * 2); c.closePath(); c.fill(); c.restore();
+}
+function floorMarks(I, ROOMS) {
+    const teal = 'rgba(45,212,191,.75)', yel = 'rgba(234,179,8,.85)', wht = 'rgba(226,232,240,.75)';
+    // Promenade: Laufbereich, Kreis um die Holo-Erde, Wegweiser
+    let [x0, z0, x1, z1] = ROOMS.P;
+    decal(I, x0, z0, x1, z1, 48, (c, s, P) => {
+        c.strokeStyle = 'rgba(226,232,240,.32)'; c.lineWidth = 0.08 * s; c.setLineDash([0.9 * s, 0.6 * s]);
+        const a = P(x0 + 1.3, z0 + 1.3), b = P(x1 - 1.3, z1 - 1.3); c.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); c.setLineDash([]);
+        c.strokeStyle = teal; c.lineWidth = 0.12 * s; const h = P(0, 30); c.beginPath(); c.arc(h[0], h[1], 4.3 * s, 0, Math.PI * 2); c.stroke(); c.lineWidth = 0.05 * s; c.beginPath(); c.arc(h[0], h[1], 4.6 * s, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = teal; c.lineWidth = 0.1 * s; c.beginPath(); let q = P(0, 16.4); c.moveTo(q[0], q[1]); q = P(0, 25.5); c.lineTo(q[0], q[1]); c.stroke();
+        [[[-15, 26], [-1, 0], '◄ WERKZEUG · SCHROTT-WAFFEN'], [[15, 30], [1, 0], 'SCHIFFE ►'], [[-12, 40.6], [0, 1], 'LEITSTELLE'], [[14, 40.6], [0, 1], 'AUSSICHTSDECK'], [[-13, 19.6], [0, -1], 'QUARTIER'], [[13, 19.6], [0, -1], 'HANGAR']].forEach(([p, d, t]) => {
+            const sp = P(p[0] + d[0] * -1.8, p[1] + d[1] * -1.8); if (t.length < 14) arrow(c, s, sp, d, 1.6, teal); label(c, s, P(...p), t, d, t.length > 14 ? 0.5 : 0.62, wht); });
+        label(c, s, P(0, 18.2), 'WERTSTOFFHOF ORBIT 1', [0, 1], 0.7, 'rgba(226,232,240,.5)');
+    });
+    // Hangar: Landefelder, gelbe Fahrlinien, Gefahrenstreifen am Kraftfeld
+    [x0, z0, x1, z1] = ROOMS.H;
+    decal(I, x0, z0, x1, z1, 40, (c, s, P) => {
+        I.dronePads.forEach(([x, z], i) => { const p = P(x, z); c.strokeStyle = yel; c.lineWidth = 0.1 * s; c.strokeRect(p[0] - 1.9 * s, p[1] - 1.9 * s, 3.8 * s, 3.8 * s); label(c, s, P(x, z + 1.65), 'H-' + String(i + 1).padStart(2, '0'), [0, -1], 0.34, yel); });
+        c.strokeStyle = yel; c.lineWidth = 0.14 * s; c.setLineDash([1.2 * s, 0.8 * s]); let a = P(8.6, 16), b = P(8.6, -13.5); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.setLineDash([]);
+        const f0 = P(28.4, -12), f1 = P(29.8, 14); c.save(); c.beginPath(); c.rect(f0[0], f0[1], f1[0] - f0[0], f1[1] - f0[1]); c.clip(); for (let y = f0[1] - 100; y < f1[1]; y += 0.8 * s) { c.fillStyle = 'rgba(234,179,8,.85)'; c.beginPath(); c.moveTo(f0[0], y); c.lineTo(f1[0], y + 0.6 * s); c.lineTo(f1[0], y + 1.0 * s); c.lineTo(f0[0], y + 0.4 * s); c.fill(); } c.restore();
+        label(c, s, P(27.2, 1), 'ACHTUNG · KRAFTFELD', [1, 0], 0.55, yel);
+    });
+    // Schleuse und Gang
+    decal(I, -3, 0, 3, 16, 60, (c, s, P) => {
+        c.save(); const a = P(-2.7, 0.3), b = P(2.7, 5.6); c.lineWidth = 0.22 * s; c.strokeStyle = yel; c.setLineDash([0.35 * s, 0.35 * s]); c.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); c.restore();
+        label(c, s, P(0, 2.2), 'SCHLEUSE 1', [0, 1], 0.5, yel); label(c, s, P(0, 3.3), 'ANZUG GESCHLOSSEN HALTEN', [0, 1], 0.24, wht);
+        c.strokeStyle = 'rgba(249,115,22,.75)'; c.lineWidth = 0.06 * s; [-1.2, 1.2].forEach(x => { const p = P(x, 6.3), q = P(x, 15.8); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); });
+        arrow(c, s, P(0, 11), [0, 1], 1.4, 'rgba(249,115,22,.7)');
+    });
+}
+
+// ======================================================================================
+// Geräte, Möbel, Kleinkram
+function props(I, B, mat, block, keep) {
+    const S = I.scene, M = I.M;
+    const mesh = (geo, m, x, y, z, ry = 0, parent = S) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; parent.add(o); return o; };
+    const screenMat = (w, h, draw) => { const t = canvasTex(w, h, draw); return { t, m: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1, roughness: 0.6, metalness: 0 }) }; };
+    const life = I.lifeObj = { screens: [], ads: [] };
+    // --- Getränkeautomat „Schrottbar“ an der Südwand der Promenade ---
+    { const x = -7, z = 16.15 + 0.42; B.put(mat.grau, new RoundedBoxGeometry(1.3, 2.3, 0.8, 3, 0.05), x, 1.15, z); keep('z', 16, x - 0.7, x + 0.7); block(x - 0.7, 16, x + 0.7, z + 0.45);
+        const sc = screenMat(260, 420, (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0f172a'); g.addColorStop(1, '#1e293b'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+            c.fillStyle = '#22d3ee'; c.font = FONT(700, 34); c.textAlign = 'center'; c.fillText('SCHROTTBAR', W / 2, 44); c.font = FONT(500, 17); c.fillStyle = '#94a3b8'; c.fillText('Kühles für Roboter', W / 2, 70);
+            const cols = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#e5e7eb']; for (let r = 0; r < 4; r++) for (let k = 0; k < 3; k++) { const xx = 30 + k * 72, yy = 96 + r * 64; c.fillStyle = '#0b1220'; c.fillRect(xx, yy, 60, 54); c.fillStyle = cols[(r * 3 + k) % 6]; c.fillRect(xx + 18, yy + 6, 24, 40); c.fillStyle = '#e2e8f0'; c.font = FONT(500, 11); c.fillText(['ÖL', 'KÜHLM.', 'STROM'][k] + ' ' + (r + 1), xx + 30, yy + 52); }
+            c.fillStyle = '#facc15'; c.font = FONT(700, 20); c.fillText('3 ★', W / 2, H - 22); });
+        mesh(new THREE.PlaneGeometry(1.08, 1.75), sc.m, x - 0.04, 1.35, z + 0.402); mesh(new THREE.BoxGeometry(0.16, 0.2, 0.04), M.strip, x + 0.48, 0.95, z + 0.41); }
+    // --- Infosäule bei der Promenade ---
+    { const x = 19.5, z = 18.6; B.put(mat.dunkel, new THREE.CylinderGeometry(0.22, 0.32, 1.1, 20), x, 0.55, z); B.put(mat.dunkel, new THREE.BoxGeometry(1.0, 0.7, 0.08), x, 1.35, z, -0.45); block(x - 0.5, z - 0.4, x + 0.5, z + 0.4);
+        const sc = screenMat(320, 220, () => {}); const m = mesh(new THREE.PlaneGeometry(0.92, 0.62), sc.m, x, 1.355, z + 0.045); m.rotation.x = -0.45; life.kiosk = sc.t; drawKiosk(sc.t, I.G); }
+    // --- Wertstofftonnen (Metall, Kabel, Rest) an der Westwand ---
+    [[mat.blau, 'METALL'], [mat.gelb, 'KABEL'], [mat.grau, 'REST']].forEach(([m, t], i) => { const x = -23.5, z = 29.4 + i * 0.62;
+        B.put(mat.dunkel, new THREE.CylinderGeometry(0.27, 0.24, 0.95, 18), x, 0.48, z); B.put(m, new THREE.CylinderGeometry(0.29, 0.29, 0.07, 18), x, 0.99, z);
+        const lt = canvasTex(128, 64, (c, W, H) => { c.fillStyle = '#111827'; c.fillRect(0, 0, W, H); c.fillStyle = '#e5e7eb'; c.font = FONT(700, 22); c.textAlign = 'center'; c.fillText(t, W / 2, 40); });
+        mesh(new THREE.PlaneGeometry(0.3, 0.15), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.6 }), x + 0.265, 0.7, z, Math.PI / 2); });
+    keep('x', -24, 29, 31); block(-23.85, 29, -23.15, 31.2);
+    // --- Feuerlöscher-Kästen ---
+    [['z', 16, 1, 3.5], ['x', 24, -1, 19.4], ['x', 6, 1, 4], ['z', 44, -1, 23.1], ['x', -24, 1, 43.2], ['x', 62, -1, 30]].forEach(([ax, at, sd, along]) => {
+        const c = at + sd * (0.15 + 0.1); const g = new THREE.Group(); if (ax === 'x') { g.position.set(c, 1.55, along); g.rotation.y = sd > 0 ? Math.PI / 2 : -Math.PI / 2; } else { g.position.set(along, 1.55, c); g.rotation.y = sd > 0 ? 0 : Math.PI; } S.add(g);
+        mesh(new THREE.BoxGeometry(0.42, 0.72, 0.2), mat.rot, 0, 0, 0, 0, g); mesh(new THREE.BoxGeometry(0.34, 0.5, 0.01), new THREE.MeshPhysicalMaterial({ color: 0xaac4dd, transparent: true, opacity: 0.25, roughness: 0.05 }), 0, 0.04, 0.105, 0, g);
+        mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.42, 14), mat.rot, 0, 0.0, 0.02, 0, g); mesh(new THREE.BoxGeometry(0.3, 0.08, 0.01), M.strip, 0, -0.29, 0.105, 0, g); keep(ax, at, along - 0.25, along + 0.25); });
+    // --- Absperrpfosten mit Samtseil um die Schiffe ---
+    for (const s of I.shipSpots || []) {
+        const n = 12, R = s.r + 0.6, posts = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; posts.push([s.x + Math.cos(a) * R, s.z + Math.sin(a) * R]); }
+        posts.forEach(([x, z], i) => { if (i === 3) return; B.put(mat.gold, new THREE.CylinderGeometry(0.035, 0.05, 0.95, 10), x, 0.475, z); B.put(mat.gold, new THREE.SphereGeometry(0.06, 10, 8), x, 0.97, z); B.put(mat.dunkel, new THREE.CylinderGeometry(0.16, 0.18, 0.04, 16), x, 0.02, z);
+            const [x2, z2] = posts[(i + 1) % n]; if ((i + 1) % n === 3) return; const curve = new THREE.QuadraticBezierCurve3(V(x, 0.9, z), V((x + x2) / 2, 0.68, (z + z2) / 2), V(x2, 0.9, z2)); B.put(mat.samt, new THREE.TubeGeometry(curve, 8, 0.022, 6)); });
+        I.blocks.push([s.x - R - 0.1, s.z - R - 0.1, s.x + R + 0.1, s.z + R + 0.1]); I.blocks = I.blocks.filter(b => !(b[0] === s.x - s.r && b[1] === s.z - s.r));
+    }
+    // --- Hangar: Treibstofftanks, Werkzeugwagen, Schlauch ---
+    [-10.5, -6.6].forEach(z => { B.put(mat.weiss, new THREE.CapsuleGeometry(0.75, 2.2, 8, 20), 7.3, 1.05, z, Math.PI / 2); B.put(mat.gelb, new THREE.CylinderGeometry(0.77, 0.77, 0.2, 20), 7.3, 1.05, z, Math.PI / 2);
+        for (const dz of [-0.9, 0.9]) B.put(mat.traeger, new THREE.BoxGeometry(1.4, 0.35, 0.2), 7.3, 0.18, z + dz); });
+    keep('x', 6, -12.5, -4.5); block(6.15, -12.4, 8.2, -4.7);
+    B.put(mat.rot, new RoundedBoxGeometry(1.2, 0.9, 0.7, 2, 0.04), 21.5, 0.75, 6.2); B.put(mat.dunkel, new THREE.BoxGeometry(1.25, 0.05, 0.75), 21.5, 1.22, 6.2); for (const [dx, dz] of [[-0.5, -0.28], [0.5, -0.28], [-0.5, 0.28], [0.5, 0.28]]) B.put(mat.dunkel, new THREE.CylinderGeometry(0.08, 0.08, 0.06, 12), 21.5 + dx, 0.12, 6.2 + dz, 0, 0, Math.PI / 2);
+    block(20.8, 5.75, 22.2, 6.65);
+    B.put(mat.dunkel, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(8.1, 0.6, -6.6), V(8.8, 0.06, -5.5), V(9.6, 0.06, -3.5), V(10.5, 0.06, -2.6), V(11, 0.4, -3.5)]), 40, 0.05, 8));
+    // --- Gang: Spinde ---
+    for (let i = 0; i < 5; i++) { const z = 8.2 + i * 0.62; B.put(i % 2 ? mat.grau : mat.blau, new RoundedBoxGeometry(0.55, 2.1, 0.6, 2, 0.03), -2.05, 1.05, z); B.put(mat.metall, new THREE.BoxGeometry(0.02, 0.18, 0.04), -1.77, 1.2, z + 0.18); for (let k = 0; k < 4; k++) B.put(mat.dunkel, new THREE.BoxGeometry(0.01, 0.02, 0.3), -1.775, 1.75 + k * 0.05, z); }
+    block(-2.5, 7.9, -1.75, 11.3);
+    // --- Leitstelle: Wandkonsolen mit Bildschirmen ---
+    [[-19.45, 49.5, Math.PI / 2], [-4.55, 49.5, -Math.PI / 2]].forEach(([x, z, ry]) => {
+        B.put(mat.dunkel, new THREE.BoxGeometry(0.8, 1.0, 4), x, 0.5, z); B.put(mat.metall, new THREE.BoxGeometry(0.9, 0.06, 4.1), x, 1.03, z); block(x - 0.45, z - 2.05, x + 0.45, z + 2.05);
+        for (let i = 0; i < 2; i++) { const sc = screenMat(256, 150, () => {}); const m = mesh(new THREE.PlaneGeometry(1.5, 0.88), sc.m, x - Math.sin(ry) * 0.25, 1.75, z - 1 + i * 2, ry); m.rotation.x = 0; life.screens.push({ t: sc.t, kind: i ? 'radar' : 'welle', seed: Math.random() * 10 });
+            B.put(mat.dunkel, new THREE.BoxGeometry(0.06, 0.96, 1.6), x - Math.sin(ry) * 0.29, 1.75, z - 1 + i * 2); } });
+    // --- Quartier: Teppich, Poster, Lampe ---
+    { const rug = canvasTex(256, 256, (c, W, H) => { c.fillStyle = '#334155'; c.fillRect(0, 0, W, H); c.strokeStyle = '#fbbf24'; c.lineWidth = 6; c.strokeRect(14, 14, W - 28, H - 28); c.strokeStyle = '#64748b'; c.lineWidth = 2; for (let i = 30; i < W - 30; i += 16) { c.beginPath(); c.moveTo(i, 30); c.lineTo(i, H - 30); c.stroke(); } });
+        const m = mesh(new THREE.PlaneGeometry(3, 2.2), new THREE.MeshStandardMaterial({ map: rug, roughness: 1 }), -14.5, 0.006, 10); m.rotation.x = -Math.PI / 2;
+        const po = canvasTex(300, 420, (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1020'); g.addColorStop(1, '#1e1b4b'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.fillStyle = '#3b82f6'; c.beginPath(); c.arc(W / 2, H * 0.42, 90, 0, 7); c.fill(); c.fillStyle = '#22c55e'; c.beginPath(); c.ellipse(W / 2 - 20, H * 0.4, 40, 25, 0.4, 0, 7); c.fill();
+            c.fillStyle = '#facc15'; c.font = FONT(700, 30); c.textAlign = 'center'; c.fillText('HAUSMEISTER', W / 2, H * 0.78); c.fillText('DES MONATS', W / 2, H * 0.86); c.fillStyle = '#94a3b8'; c.font = FONT(500, 16); c.fillText('Wertstoffhof Orbit 1', W / 2, H * 0.94); });
+        mesh(new THREE.PlaneGeometry(0.9, 1.26), new THREE.MeshStandardMaterial({ map: po, roughness: 0.7 }), -6.18, 2.3, 11, -Math.PI / 2);
+        B.put(mat.dunkel, new THREE.CylinderGeometry(0.03, 0.12, 1.5, 12), -7, 0.75, 14.6); mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.26, 18, 1, true), new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffd8a0, emissiveIntensity: 1.4, side: THREE.DoubleSide }), -7, 1.6, 14.6); block(-7.3, 14.3, -6.7, 14.9); }
+    // --- Werners Werkzeugwand, Rumms' Warnschild ---
+    { const pt = canvasTex(512, 200, (c, W, H) => { c.fillStyle = '#5b4a2e'; c.fillRect(0, 0, W, H); c.fillStyle = '#3d311e'; for (let y = 8; y < H; y += 14) for (let x = 8; x < W; x += 14) c.fillRect(x, y, 3, 3);
+            c.fillStyle = '#1f2937'; [[40, 40, 18, 120], [90, 30, 60, 14], [180, 50, 12, 110], [220, 40, 70, 70], [320, 30, 14, 130], [360, 60, 100, 18], [380, 110, 60, 50]].forEach(([x, y, w, h]) => c.fillRect(x, y, w, h)); });
+        mesh(new THREE.PlaneGeometry(6, 2.3), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.85 }), -33.83, 4.6, 23.5, Math.PI / 2);
+        const wt = canvasTex(300, 200, (c, W, H) => { c.fillStyle = '#facc15'; c.fillRect(0, 0, W, H); c.fillStyle = '#111'; c.beginPath(); c.moveTo(W / 2, 20); c.lineTo(W / 2 + 60, 120); c.lineTo(W / 2 - 60, 120); c.closePath(); c.fill(); c.fillStyle = '#facc15'; c.font = FONT(700, 60); c.textAlign = 'center'; c.fillText('!', W / 2, 108);
+            c.fillStyle = '#111'; c.font = FONT(700, 26); c.fillText('SPRENGSTOFF', W / 2, 155); c.font = FONT(500, 18); c.fillText('Abstand halten · Rauchen verboten', W / 2, 182); });
+        mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshStandardMaterial({ map: wt, roughness: 0.6 }), -33.83, 2.4, 34.2, Math.PI / 2); }
+    // --- Werbetafeln (wechseln alle paar Sekunden) ---
+    [[0, 6.2, 44 - 0.2, Math.PI, 'z', 44], [6.3, 6.4, 16 + 0.2, 0, 'z', 16], [-19.5, 6.2, 16 + 0.2, 0, 'z', 16]].forEach(([x, y, z, ry, ax, at], i) => {
+        B.put(mat.dunkel, new THREE.BoxGeometry(5.2, 3, 0.06), x - Math.sin(ry) * 0.035, y, z - Math.cos(ry) * 0.035, 0, ry); keep(ax, at, x - 2.7, x + 2.7);
+        const sc = screenMat(800, 448, () => {}); mesh(new THREE.PlaneGeometry(5, 2.8), sc.m, x, y, z, ry); life.ads.push({ t: sc.t, k: i, n: i }); drawAd(sc.t, i); });
+}
+
+// Werbung: wechselnde Motive
+const ADS = [
+    [['SAUGI 3000', 110, 0.32], ['Jetzt mit 25 % mehr Saugkraft.', 46, 0.55], ['Bei Werner – links vorne.', 40, 0.8], ['#7c2d12', '#ea580c'], '#fff7ed'],
+    [['KEHRFIX K1', 110, 0.32], ['Nie wieder Rucksack.', 46, 0.55], ['Bald bei Luxx im Schauraum.', 40, 0.8], ['#1e1b4b', '#6d28d9'], '#ede9fe'],
+    [['RUMMS!', 130, 0.36], ['Wracks zerlegen wie ein Profi.', 46, 0.6], ['Schrottbrecher – links hinten.', 40, 0.82], ['#450a0a', '#b91c1c'], '#fee2e2'],
+    [['SCHROTTBAR', 100, 0.32], ['Öl, Kühlmittel, frischer Strom.', 46, 0.55], ['Gleich hier an der Südwand.', 40, 0.8], ['#083344', '#0e7490'], '#ecfeff'],
+    [['HANK SAGT:', 90, 0.3], ['Mehr Drohnen = mehr Feierabend.', 44, 0.55], ['Hangar – durch die grüne Tür.', 40, 0.8], ['#052e16', '#15803d'], '#f0fdf4'],
+    [['ORBIT 1', 120, 0.34], ['Gemeinsam für einen sauberen Himmel.', 42, 0.58], ['Ihre Leitstelle · Kowalski', 38, 0.82], ['#0f172a', '#1d4ed8'], '#e0e7ff'],
+];
+function drawAd(t, n) {
+    const c = t.userData.canvas, x = c.getContext('2d'), W = c.width, H = c.height, a = ADS[n % ADS.length];
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, a[3][0]); g.addColorStop(1, a[3][1]); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.globalAlpha = 0.12; x.fillStyle = '#fff'; for (let i = -H; i < W; i += 60) { x.beginPath(); x.moveTo(i, H); x.lineTo(i + H * 0.6, 0); x.lineTo(i + H * 0.6 + 22, 0); x.lineTo(i + 22, H); x.fill(); } x.globalAlpha = 1;
+    x.fillStyle = a[4]; x.textAlign = 'left'; [a[0], a[1], a[2]].forEach(([s, sz, yy]) => { x.font = FONT(700, sz); x.fillText(s, 40, H * yy); });
+    t.needsUpdate = true;
+}
+function drawKiosk(t, G) {
+    const c = t.userData.canvas, x = c.getContext('2d'), W = c.width, H = c.height; x.fillStyle = '#04121a'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#2dd4bf'; x.font = FONT(700, 24); x.fillText('WILLKOMMEN AUF ORBIT 1', 14, 34); x.fillStyle = '#94a3b8'; x.font = FONT(500, 15);
+    ['◄ Werner, Rumms (Westseite)', '► Luxx · Schiffe (Ostseite)', '▲ Leitstelle, Aussichtsdeck', '▼ Quartier, Hangar, Schleuse'].forEach((s, i) => x.fillText(s, 14, 68 + i * 26));
+    const st = G && G.state; if (st) { x.fillStyle = '#facc15'; x.font = FONT(700, 18); x.fillText(`Orbit gereinigt: ${(st.total / 10000).toLocaleString('de-DE', { maximumFractionDigits: 2 })} %`, 14, 196); }
+    t.needsUpdate = true;
+}
+
+// ======================================================================================
+// Bewegte Dinge
+export class Life {
+    constructor(I) {
+        this.I = I; this.t = 0; const S = I.scene, M = I.M, L = I.lifeObj; this.L = L; this.adT = 9; this.scrT = 0; this.kioskT = 0;
+        const mat = I.matsD;
+        // Putzroboter „Putzi“
+        const p = this.putzi = new THREE.Group(); S.add(p);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.32, 28), mat.gelb); body.position.y = 0.22; p.add(body);
+        const top = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat.grau); top.position.y = 0.38; p.add(top);
+        this.beacon = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xf97316, emissiveIntensity: 4 })); this.beacon.position.y = 0.7; p.add(this.beacon);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.32), mat.metall); pole.position.y = 0.53; p.add(pole);
+        this.brushes = [-0.28, 0.28].map(x => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.04, 12), mat.blau); b.position.set(x, 0.04, 0.32); p.add(b); return b; });
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.02), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x67e8f9, emissiveIntensity: 3 })); eye.position.set(0, 0.3, 0.41); p.add(eye);
+        this.path = [V(-13.5, 0, 21), V(13.5, 0, 21), V(13.5, 0, 39.5), V(-13.5, 0, 39.5)]; this.pi = 1; p.position.copy(this.path[0]);
+        // Wartungsdrohnen
+        this.drones = [[0, 6.2, 30, 15, 9, 0.11, 0.17], [6, 5.4, 34, 10, 6, 0.14, 0.09], [18, 7, 0, 6, 10, 0.1, 0.15], [42, 8, 33, 12, 12, 0.08, 0.12]].map(([cx, cy, cz, ax, az, fa, fb], i) => {
+            const g = new THREE.Group(); S.add(g); g.add(new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.16, 0.5, 2, 0.05), mat.weiss));
+            for (const [dx, dz] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.015, 6, 20), mat.dunkel); r.rotation.x = Math.PI / 2; r.position.set(dx, 0.04, dz); g.add(r); const arm = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.45), mat.dunkel); arm.position.set(dx / 2, 0.02, dz / 2); arm.lookAt(dx, 0.02, dz); g.add(arm); }
+            const l = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshStandardMaterial({ color: 0, emissive: i % 2 ? 0xef4444 : 0x22c55e, emissiveIntensity: 4 })); l.position.y = -0.1; g.add(l);
+            return { g, l, cx, cy, cz, ax, az, fa, fb, ph: i * 1.7 };
+        });
+        // Laufschrift-Ring über der Holo-Erde
+        const rc = canvasTex(2048, 64, () => {}); rc.wrapS = THREE.RepeatWrapping; this.ringTex = rc;
+        this.ring = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.3, 0.55, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: rc, emissiveIntensity: 1.2, side: THREE.DoubleSide, transparent: true, alphaMap: null }));
+        this.ring.position.set(0, 7.3, 30); S.add(this.ring);
+        const rb = new THREE.Mesh(new THREE.CylinderGeometry(4.36, 4.36, 0.7, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.8, roughness: 0.4, side: THREE.BackSide })); rb.position.copy(this.ring.position); S.add(rb);
+        for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4, c = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.4, 6), mat.metall); c.position.set(Math.cos(a) * 4.3, 8.3, 30 + Math.sin(a) * 4.3); S.add(c); }
+        this.drawRing();
+        // Holo-Erde: Umlaufbahnen mit kleinen Satelliten, Abtastring
+        const hg = this.holoRings = new THREE.Group(); hg.position.set(0, 4.2, 30); S.add(hg);
+        const hm = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
+        this.orbits = [[2.8, 0.4, 0.6], [3.2, -0.5, 0.4], [2.6, 1.2, 0.9]].map(([r, tilt, sp]) => { const o = new THREE.Group(); o.rotation.set(tilt, 0, tilt * 0.6); hg.add(o); const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.008, 4, 96), hm); ring.rotation.x = Math.PI / 2; o.add(ring);
+            const sat = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfde68a })); sat.position.x = r; const pv = new THREE.Group(); pv.add(sat); o.add(pv); return { pv, sp }; });
+        this.scan = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.012, 4, 96), new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })); this.scan.rotation.x = Math.PI / 2; hg.add(this.scan);
+        // Staub im Licht (Promenade und Schauraum)
+        const N = 700, pos = new Float32Array(N * 3), seed = new Float32Array(N);
+        for (let i = 0; i < N; i++) { const inS = i > 480; pos.set(inS ? [25 + Math.random() * 36, 0.5 + Math.random() * 10, 17 + Math.random() * 34] : [-23 + Math.random() * 46, 0.4 + Math.random() * 8.2, 16.5 + Math.random() * 27], i * 3); seed[i] = Math.random() * 100; }
+        const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); dg.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+        this.dustU = { t: { value: 0 }, map: { value: dotTexture(0.6) } };
+        this.dust = new THREE.Points(dg, new THREE.ShaderMaterial({ uniforms: this.dustU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+            vertexShader: 'attribute float seed; uniform float t; varying float vA; void main(){ vec3 p = position + vec3(sin(t*.11+seed)*.6, sin(t*.07+seed*1.3)*.4, cos(t*.09+seed*.7)*.6); vec4 mv = modelViewMatrix*vec4(p,1.); gl_PointSize = 26. / -mv.z; vA = .25 + .25*sin(t*.5+seed); gl_Position = projectionMatrix*mv; }',
+            fragmentShader: 'uniform sampler2D map; varying float vA; void main(){ float a = texture2D(map, gl_PointCoord).a; gl_FragColor = vec4(vec3(1., .97, .9)*a*vA*.5, a*vA*.5); }' }));
+        this.dust.frustumCulled = false; S.add(this.dust);
+        // Flackernde Lampe im Gang
+        this.flick = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.05, 1.6), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xfff1da, emissiveIntensity: 2.4 })); this.flick.position.set(1.4, 4.15, 9.5); S.add(this.flick);
+        // Hangar: Kran mit Laufkatze, Dampf aus dem Bodengitter, Lauflichter an den Landefeldern
+        const kr = this.kran = new THREE.Group(); kr.position.set(18, 10.6, 0); S.add(kr);
+        kr.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 29.4), M.warn), {})); this.katze = new THREE.Group(); kr.add(this.katze);
+        const kb = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.8, 1.3), mat.dunkel); kb.position.y = -0.6; this.katze.add(kb);
+        this.seil = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6), mat.metall); this.katze.add(this.seil);
+        this.haken = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.05, 8, 16, Math.PI * 1.4), mat.gelb); this.katze.add(this.haken);
+        this.padLamps = I.dronePads.map(([x, z]) => { const l = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x4ade80, emissiveIntensity: 0 })); l.position.set(x + 1.9, 0.07, z + 1.9); S.add(l); return l; });
+        const vent = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.04, 0.8), pbr('gitter', { color: 0x9aa3ad })); vent.position.set(9, 0.02, 12); S.add(vent);
+        this.steam = Array.from({ length: 14 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTexture(0.9), color: 0xdfe6ee, transparent: true, depthWrite: false, opacity: 0 })); S.add(s); return { s, t: i / 14 * 3 }; });
+        // Warnleuchten in der Schleuse
+        this.beacons = [[-2.75, 3.9, 1.2], [2.75, 3.9, 4.8]].map(([x, y, z]) => { const g = new THREE.Group(); g.position.set(x, y, z); S.add(g);
+            g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.12, 14), mat.dunkel)); const dome = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3a1a05, emissive: 0xf97316, emissiveIntensity: 0.3, transparent: true, opacity: 0.85 })); dome.position.y = 0.06; g.add(dome);
+            const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.2), new THREE.MeshBasicMaterial({ color: 0xffb070, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })); fl.position.y = 0.12; g.add(fl); return { g, dome, fl }; });
+        this.alLight = new THREE.PointLight(0xf97316, 0, 9, 1.6); this.alLight.position.set(0, 3.6, 3); S.add(this.alLight);
+    }
+    drawRing() {
+        const t = this.ringTex, c = t.userData.canvas, x = c.getContext('2d'), W = c.width, H = c.height, st = this.I.G.state;
+        x.fillStyle = '#020617'; x.fillRect(0, 0, W, H);
+        const items = st ? [`ORBIT GEREINIGT ${(st.total / 10000).toLocaleString('de-DE', { maximumFractionDigits: 2 })} %`, `${Math.floor(st.total).toLocaleString('de-DE')} TEILE`, `DROHNEN IM EINSATZ: ${st.up.drones}`,
+            `SEKTOREN OFFEN: ${st.unlocked} / ${SECTORS.length}`, `STERNSPLITTER: ${st.found.length} / 8`, 'RUMMS: LADUNGEN IM ANGEBOT', 'SCHROTTBAR AN DER SÜDWAND', 'BITTE NICHT AUF DIE HOLO-ERDE KLETTERN'] : ['WERTSTOFFHOF ORBIT 1'];
+        x.font = FONT(700, 40); x.textBaseline = 'middle'; let px = 20; let i = 0;
+        while (px < W) { const s = items[i++ % items.length]; x.fillStyle = i % 2 ? '#5eead4' : '#fde68a'; x.fillText(s, px, H / 2 + 2); px += x.measureText(s).width + 30; x.fillStyle = '#f97316'; x.fillText('◆', px, H / 2); px += 60; }
+        // LED-Raster
+        x.fillStyle = 'rgba(0,0,0,.35)'; for (let yy = 0; yy < H; yy += 4) x.fillRect(0, yy, W, 1);
+        t.needsUpdate = true;
+    }
+    drawScreen(s, t) {
+        const c = s.t.userData.canvas, x = c.getContext('2d'), W = c.width, H = c.height; x.fillStyle = '#020617'; x.fillRect(0, 0, W, H);
+        x.strokeStyle = 'rgba(96,165,250,.2)'; x.lineWidth = 1; for (let i = 0; i < W; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
+        if (s.kind === 'welle') { ['#60a5fa', '#22d3ee', '#a78bfa'].forEach((col, k) => { x.strokeStyle = col; x.lineWidth = 2; x.beginPath(); for (let i = 0; i <= W; i += 4) { const y = H * (0.3 + k * 0.2) + Math.sin(i * 0.05 + t * (2 + k) + s.seed) * 12 * Math.sin(t * 0.7 + k); i ? x.lineTo(i, y) : x.moveTo(i, y); } x.stroke(); }); }
+        else { const cx = W / 2, cy = H / 2, r = H * 0.42; x.strokeStyle = '#22c55e'; x.lineWidth = 1.5; [1, 0.66, 0.33].forEach(f => { x.beginPath(); x.arc(cx, cy, r * f, 0, 7); x.stroke(); });
+            const a = t * 1.6 + s.seed; x.strokeStyle = '#4ade80'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); x.stroke();
+            x.fillStyle = '#facc15'; for (let k = 0; k < 6; k++) { const b = s.seed * 3 + k * 1.1, d = r * (0.3 + (k % 3) * 0.22); x.globalAlpha = 0.4 + 0.6 * Math.max(0, Math.cos(a - b)); x.fillRect(cx + Math.cos(b) * d - 3, cy + Math.sin(b) * d - 3, 6, 6); } x.globalAlpha = 1; }
+        x.fillStyle = '#94a3b8'; x.font = FONT(500, 14); x.fillText(s.kind === 'welle' ? 'FUNK · SEKTOREN' : 'RADAR · NAHBEREICH', 8, 18);
+        s.t.needsUpdate = true;
+    }
+    update(dt) {
+        const I = this.I, t = this.t += dt;
+        // Putzi fährt seine Runde und weicht Astro aus
+        const p = this.putzi, to = this.path[this.pi], d = to.clone().sub(p.position); d.y = 0; const L = d.length();
+        const near = Math.hypot(I.pos.x - p.position.x, I.pos.z - p.position.z) < 1.3;
+        if (L < 0.1) this.pi = (this.pi + 1) % this.path.length; else if (!near) { const want = Math.atan2(d.x, d.z); let dr = want - p.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); p.rotation.y += Math.max(-dt * 1.5, Math.min(dt * 1.5, dr)); if (Math.abs(dr) < 0.4) p.position.addScaledVector(d.normalize(), Math.min(L, dt * 0.9)); }
+        this.brushes.forEach((b, i) => b.rotation.y += dt * (near ? 0 : 14) * (i ? 1 : -1)); this.beacon.material.emissiveIntensity = (t % 1) < 0.15 ? 6 : 0.4;
+        if (near && !this.hupT) { this.hupT = 2.5; I.G.sound && I.G.sound.tone(880, 0.08, 'square', 0.04, 1, 0); setTimeout(() => I.G.sound && I.G.sound.tone(660, 0.1, 'square', 0.04, 1, 0), 110); }
+        this.hupT = Math.max(0, (this.hupT || 0) - dt); if (this.hupT === 0) this.hupT = undefined;
+        const pd = Math.hypot(I.pos.x - p.position.x, I.pos.z - p.position.z); if (pd < 0.75 && pd > 1e-3) { const k = (0.75 - pd) / pd; const nx = I.pos.x + (I.pos.x - p.position.x) * k, nz = I.pos.z + (I.pos.z - p.position.z) * k; if (I.free(nx, nz)) { I.pos.x = nx; I.pos.z = nz; } }
+        // Drohnen
+        for (const dr of this.drones) { const a = t * dr.fa + dr.ph, b = t * dr.fb + dr.ph; const nx = dr.cx + Math.sin(a) * dr.ax, nz = dr.cz + Math.sin(b) * dr.az, ny = dr.cy + Math.sin(t * 0.5 + dr.ph) * 0.4;
+            const dx = nx - dr.g.position.x, dz = nz - dr.g.position.z; dr.g.position.set(nx, ny, nz); if (dx * dx + dz * dz > 1e-8) dr.g.rotation.set(dz * 3, Math.atan2(dx, dz), -dx * 3); dr.l.material.emissiveIntensity = (t * 2 + dr.ph) % 1 < 0.12 ? 6 : 0.3; }
+        // Ring, Holo, Staub
+        this.ring.rotation.y -= dt * 0.12; this.orbits.forEach(o => o.pv.rotation.y += dt * o.sp); this.scan.position.y = Math.sin(t * 0.8) * 2; this.scan.scale.setScalar(Math.sqrt(Math.max(0.02, 1 - (this.scan.position.y / 2.25) ** 2)));
+        this.dustU.t.value = t;
+        if ((this.ringT = (this.ringT || 0) - dt) <= 0) { this.ringT = 12; this.drawRing(); }
+        // Werbung wechseln, Bildschirme
+        if ((this.adT -= dt) <= 0) { this.adT = 9; this.L.ads.forEach(a => { a.n += 3; drawAd(a.t, a.n); }); }
+        if ((this.scrT -= dt) <= 0) { this.scrT = 0.12; const inL = I.pos.z > 43 && I.pos.x < -3; if (inL) this.L.screens.forEach(s => this.drawScreen(s, t)); }
+        if ((this.kioskT -= dt) <= 0) { this.kioskT = 5; if (this.L.kiosk) drawKiosk(this.L.kiosk, I.G); }
+        // Flackern
+        const fl = Math.sin(t * 37) + Math.sin(t * 13.3) > 1.3 || (t % 7) < 0.25; this.flick.material.emissiveIntensity = fl ? 0.2 : 2.4;
+        // Hangar
+        const kx = Math.sin(t * 0.08) * 11; this.katze.position.z = kx; const drop = 3 + Math.sin(t * 0.21) * 2.5; this.seil.scale.y = drop; this.seil.position.y = -1 - drop / 2; this.haken.position.y = -1 - drop;
+        this.padLamps.forEach((l, i) => { l.material.emissiveIntensity = ((t * 4 - i) % this.padLamps.length + this.padLamps.length) % this.padLamps.length < 1 ? 5 : 0.4; });
+        this.steam.forEach(o => { o.t += dt; const k = (o.t % 3) / 3; o.s.position.set(9 + Math.sin(o.t * 3 + k * 6) * 0.3 * k, 0.1 + k * 3.2, 12 + Math.cos(o.t * 2) * 0.25 * k); o.s.scale.setScalar(0.4 + k * 2.2); o.s.material.opacity = Math.sin(k * Math.PI) * 0.18; });
+        // Schleuse: Warnleuchten drehen, solange sie arbeitet
+        const busy = I.airlock && I.airlock.state !== 'idle';
+        this.beacons.forEach((b, i) => { b.fl.rotation.y += dt * 9; b.fl.material.opacity = busy ? 0.9 : 0; b.dome.material.emissiveIntensity = busy ? 3 : 0.3; });
+        this.alLight.intensity = busy ? 4 + Math.sin(t * 9) * 3 : 0;
+    }
+}

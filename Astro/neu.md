@@ -1,8 +1,9 @@
-**Station aufgeräumt (1.2.1)**
+**Mehr Leben in der Station (1.3)**
 
-- Schilder über den Läden, der Leitstelle, dem Aussichtsdeck, dem Quartier und dem Hangar sind jetzt beleuchtete Tafeln, die genau über die Durchgänge passen
-- Werbetafeln hängen nicht mehr über Türen und Rahmen
-- Wände zwischen zwei Räumen gibt es nur noch einmal – keine Wandstücke mehr, die ineinander stecken
-- Geländer am Aussichtsdeck, die Roboter, die Theken und Regale haben jetzt eine Kollision
-
-**Die große Station (1.2)** – Wertstoffhof Orbit 1 ist eine richtige Raumstation zum Reingehen: Abgabeports, Luftschleuse, Promenade, Roboter-Händler (Werner, Rumms, Luxx, Kowalski, Hank), Schauraum mit drei Schiffen, Aussichtsdeck, Quartier, Hangar. Neu: Wracks mit Schneidlaser (5) und Sprengladung (6) zerlegen.
+- **Neue Oberflächen:** Wandpaneele mit Fugen, Schrauben, Lüftungsband, Beschriftungsschildern und Schmutzläufern; Sockel mit Stoßschutz; Deckenkassetten; Gitterboden im Gang; Hangarboden mit Ölflecken und Reifenspuren
+- **Jeder Raum hat seine Farbe:** Leitstreifen und Pfeilerlichter (Promenade türkis, Werner gelb, Rumms rot, Luxx violett, Leitstelle blau, Hangar grün)
+- **Mehr Bauteile:** Pfeiler, Rohrleitungen, Deckenträger, Kabelrinnen, Feuerlöscher, Spinde, Wandkonsolen, Absperrseile um die Schiffe
+- **Bodenmarkierungen und Wegweiser**, Abschnittsnummern an den Wänden
+- **Neu in der Promenade:** Getränkeautomat „Schrottbar“, Infosäule, Wertstofftonnen, Laufschrift-Ring über der Holo-Erde mit deinem Fortschritt, Werbung, die wechselt
+- **Es bewegt sich was:** Putzroboter fährt seine Runden (und hupt, wenn du im Weg stehst), Wartungsdrohnen fliegen herum, Kran im Hangar, Dampf aus dem Bodengitter, Lauflichter an den Landefeldern, Warnleuchten in der Schleuse, Staub im Licht, flackernde Lampe im Gang
+- **Schauraum größer**, damit die Schiffe Platz haben

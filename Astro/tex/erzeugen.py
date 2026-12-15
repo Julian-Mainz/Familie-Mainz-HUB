@@ -268,8 +268,164 @@ def wand(n=1024):
     save('wand', albedo, h, 2.5, rough, metal, ao)
 
 
+# ---------- Hilfen für Paneele ----------
+def panel_layer(n, rects, bevel_px=6):
+    """rects: Liste (x0, y0, x1, y1) in Pixeln. Ergebnis: Höhe (Fase zum Rand), Nut-Maske, Kantenmaske, Index je Pixel"""
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    h = np.zeros((n, n), np.float32); seam = np.ones((n, n), np.float32); edge = np.zeros((n, n), np.float32); idx = np.full((n, n), -1, np.int32)
+    for i, (x0, y0, x1, y1) in enumerate(rects):
+        inside = (x >= x0 + 2) & (x < x1 - 2) & (y >= y0 + 2) & (y < y1 - 2)
+        d = np.minimum(np.minimum(x - x0, x1 - 1 - x), np.minimum(y - y0, y1 - 1 - y))
+        b = np.clip(d / bevel_px, 0, 1)
+        h = np.where(inside, b, h); seam = np.where(inside, 0, seam); idx = np.where(inside, i, idx)
+        edge = np.where(inside & (d < bevel_px * 1.6), 1, edge)
+    return h, seam, edge, idx
+
+
+def bolts(n, pts, r=5):
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32); out = np.zeros((n, n), np.float32)
+    for (px, py) in pts:
+        d = np.sqrt((x - px) ** 2 + (y - py) ** 2); out = np.maximum(out, np.clip(1 - d / r, 0, 1) ** 0.5)
+    return out
+
+
+def streaks(n, src, seed, length=120):
+    """Schmutzläufer: von Kanten (src=1) nach unten auslaufend"""
+    r = np.random.default_rng(seed); col = r.random(n).astype(np.float32) ** 3
+    out = np.zeros((n, n), np.float32); cur = np.zeros(n, np.float32)
+    for yy in range(n):
+        cur = np.maximum(cur * (1 - 1.0 / length), src[yy] * col)
+        out[yy] = cur
+    return blur(out, 2)
+
+
+# ---------- 12. Wandpaneele wie in großen Raumstationen (Kachel = 4 × 4 m, unten = Boden) ----------
+def paneel(n=1024):
+    M = n / 4                                         # Pixel je Meter
+    Y = lambda m: int(round(n - m * M))               # Höhe in Metern → Bildzeile
+    rects = []
+    xs_main = [0, 1, 2, 3.2, 4]                        # Hauptfelder (1,35 – 2,9 m)
+    for a, b in zip(xs_main[:-1], xs_main[1:]): rects.append((a * M, Y(2.9), b * M, Y(1.35)))
+    for a, b in [(0, 2), (2, 4)]: rects.append((a * M, Y(1.3), b * M, Y(0)))           # unten (meist unter dem Sockel)
+    for a, b in [(0, 1.2), (1.2, 2.8), (2.8, 4)]: rects.append((a * M, Y(4), b * M, Y(3.25)))   # oben
+    h, seam, edge, idx = panel_layer(n, rects, 7)
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    # Lüftungsband 2,95 – 3,2 m mit Lamellen
+    band = (y >= Y(3.2)) & (y < Y(2.95))
+    lam = band & (((y - Y(3.2)) % 9) < 4) & ((x % (M * 2)) > M * 0.15) & ((x % (M * 2)) < M * 1.85)
+    h = np.where(band, 0.35, h) - lam * 0.5; seam = np.where(band, 0, seam)
+    # eingelassene Innenfelder auf manchen Hauptfeldern
+    inset = np.zeros((n, n), np.float32)
+    for i in [1, 3]:
+        x0, y0, x1, y1 = rects[i]; m = (x > x0 + M * 0.12) & (x < x1 - M * 0.12) & (y > y0 + M * 0.15) & (y < y1 - M * 0.15)
+        inset = np.maximum(inset, m)
+    inset_edge = blur(inset.astype(np.float32), 2)
+    h = h - inset_edge * 0.25
+    # Schrauben an den Ecken
+    pts = []
+    for (x0, y0, x1, y1) in rects:
+        for (px, py) in [(x0 + 14, y0 + 14), (x1 - 14, y0 + 14), (x0 + 14, y1 - 14), (x1 - 14, y1 - 14)]: pts.append((px, py))
+    bl = bolts(n, pts, 5)
+    h = h + bl * 0.4
+    # Beschriftungsschilder (dunkle Plättchen mit hellen Strichen)
+    lab = np.zeros((n, n), np.float32); txt = np.zeros((n, n), np.float32)
+    for (lx, ly, lw, lh) in [(0.15, 2.65, 0.32, 0.12), (2.15, 2.65, 0.45, 0.1), (3.3, 3.85, 0.3, 0.1), (1.35, 1.95, 0.18, 0.18)]:
+        x0, x1, y0, y1 = lx * M, (lx + lw) * M, Y(ly), Y(ly - lh)
+        m = (x >= x0) & (x < x1) & (y >= y0) & (y < y1); lab = np.maximum(lab, m)
+        t = m & (((y - y0) % 7) < 2) & ((x - x0) > 4) & ((x - x0) < (x1 - x0) * (0.4 + 0.5 * ((y - y0) % 13 < 7))); txt = np.maximum(txt, t)
+    # Schmutz, Läufer unter Kanten, Abrieb an Kanten
+    dirt = tile_noise(n, 3, 5, 201); fine = tile_noise(n, 40, 3, 202)
+    srcs = np.zeros((n, n), np.float32); srcs[np.roll(seam, -2, 0) > 0.5] = 1
+    st = streaks(n, srcs * (dirt > 0.45), 203, 90)
+    worn = edge * (tile_noise(n, 24, 3, 204) > 0.62)
+    low = np.clip((y / n - 0.55) * 2.2, 0, 1)            # unten etwas schmutziger
+    # Farbe je Feld leicht anders
+    var = np.zeros((n, n), np.float32); r = np.random.default_rng(205)
+    for i in range(len(rects)): var = np.where(idx == i, r.uniform(-0.04, 0.04), var)
+    g = 0.74 + var + fine * 0.05 - dirt * 0.08 - st * 0.18 - low * 0.05 - seam * 0.45 - band * 0.25 - lam * 0.2
+    g = g - bl * 0.12
+    g = np.where(lab > 0, 0.16 + txt * 0.55, g)
+    albedo = gray3(g); albedo[..., 0] += 0.01; albedo[..., 2] -= 0.01
+    albedo = np.where(worn[..., None] > 0, albedo * 0.6 + 0.28, albedo)
+    rough = 0.42 + dirt * 0.18 + st * 0.2 + seam * 0.4 - worn * 0.15 + lab * 0.1
+    metal = 0.08 + worn * 0.75 + bl * 0.6 + band * 0.4
+    ao = 1 - seam * 0.6 - lam * 0.4 - (1 - np.clip(h, 0, 1)) * 0.1
+    save('paneel', albedo, h + fine * 0.05, 3.0, rough, metal, ao)
+
+
+# ---------- 13. Sockel (Tritt- und Stoßschutz unten an der Wand, Kachel 2 × 2 m) ----------
+def sockel(n=512):
+    M = n / 2; y, x = np.mgrid[0:n, 0:n].astype(np.float32); hm = (n - y) / M     # Höhe in m
+    ribs = (hm > 0.32) & (hm < 1.0) & (((hm - 0.32) * 100 % 12) < 3)
+    rubber = hm < 0.12
+    seam = ((x % M) < 3) | (np.abs(hm - 0.3) < 0.008) | (np.abs(hm - 1.04) < 0.01)
+    scuff = (tile_noise(n, 30, 3, 211) > 0.7) & (hm < 0.6)
+    scr = np.zeros((n, n), np.float32); r = np.random.default_rng(212)
+    for _ in range(70):
+        x0, y0, L, a = r.uniform(0, n), r.uniform(n * 0.55, n), r.uniform(10, 60), r.uniform(-0.3, 0.3)
+        t = np.linspace(0, 1, 80); xx = ((x0 + np.cos(a) * L * t) % n).astype(int); yy = np.clip(y0 + np.sin(a) * L * t, 0, n - 1).astype(int); scr[yy, xx] = 1
+    scr = blur(scr, 1) > 0.2
+    pts = [(xx, n - 0.2 * M) for xx in np.arange(M * 0.1, n, M * 0.5)] + [(xx, n - 1.0 * M) for xx in np.arange(M * 0.1, n, M * 0.5)]
+    bl = bolts(n, pts, 4)
+    dirt = tile_noise(n, 4, 4, 213)
+    h = ribs * 0.5 - seam * 0.8 + bl * 0.5 + rubber * 0.2
+    g = 0.2 + dirt * 0.06 - seam * 0.08 + ribs * 0.04 + scr * 0.1 + scuff * 0.05
+    g = np.where(rubber, 0.06 + dirt * 0.03, g)
+    albedo = gray3(g); albedo[..., 2] += 0.012
+    rough = np.where(rubber, 0.9, 0.5 + dirt * 0.2 - scr * 0.2)
+    metal = np.where(rubber, 0, 0.3 + scr * 0.6 + bl * 0.5)
+    save('sockel', albedo, h, 2.5, rough, metal, 1 - seam * 0.5)
+
+
+# ---------- 14. Decke (Kassetten, Träger, Lüftungsgitter, Kachel 4 × 4 m) ----------
+def rippen(n=1024):
+    M = n / 4; y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    beam = ((x % (M * 2)) < M * 0.18) | ((y % (M * 2)) < M * 0.18)
+    sub = ((x % M) < 3) | ((y % M) < 3)
+    ventm = ((x % (M * 2)) > M * 0.6) & ((x % (M * 2)) < M * 1.4) & ((y % (M * 2)) > M * 0.75) & ((y % (M * 2)) < M * 1.25)
+    vent = ventm & ((x % 8) < 3)
+    dirt = tile_noise(n, 3, 4, 221)
+    h = beam * 0.8 - sub * 0.3 - vent * 0.6 + ventm * -0.2
+    g = 0.34 + dirt * 0.08 - beam * 0.1 - sub * 0.12 - vent * 0.2
+    pts = [(xx + M * 0.09, yy + M * 0.09) for xx in np.arange(0, n, M) for yy in np.arange(0, n, M)]
+    bl = bolts(n, pts, 5)
+    albedo = gray3(g)
+    save('rippen', albedo, h + bl * 0.3, 2.5, 0.55 + dirt * 0.2, 0.2 + beam * 0.5 + bl * 0.4, 1 - sub * 0.4 - vent * 0.4)
+
+
+# ---------- 15. Gitterrost (Laufstege, Kachel 1 × 1 m) ----------
+def gitter(n=512):
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    barx = (x % 32) < 11; bary = (y % 64) < 8; frame = (x % n < 6) | (y % n < 6) | (x % n > n - 7) | (y % n > n - 7)
+    solid = barx | bary | frame
+    dirt = tile_noise(n, 6, 4, 231)
+    h = solid * 1.0 + barx * ((y % 6) < 2) * 0.2
+    g = np.where(solid, 0.36 + dirt * 0.1, 0.02)
+    albedo = gray3(g)
+    save('gitter', albedo, h, 4.0, np.where(solid, 0.45 + dirt * 0.2, 1), np.where(solid, 0.85, 0), np.where(solid, 1, 0.2))
+
+
+# ---------- 16. Hangarboden (große Platten, Ölflecken, Reifenspuren, Kachel 4 × 4 m) ----------
+def hangarboden(n=1024):
+    M = n / 4; y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    seam = (((x % (M * 2)) < 4) | ((y % (M * 2)) < 4)).astype(np.float32)
+    pts = [(xx + 18, yy + 18) for xx in np.arange(0, n, M * 2) for yy in np.arange(0, n, M * 2)] + [(xx - 18, yy - 18) for xx in np.arange(M * 2, n + 1, M * 2) for yy in np.arange(M * 2, n + 1, M * 2)]
+    bl = bolts(n, pts, 7)
+    oil = np.clip((tile_noise(n, 5, 5, 241) - 0.62) * 5, 0, 1)
+    tracks = np.zeros((n, n), np.float32)
+    for off in [0.3, 0.38, 0.7]:
+        c = n * off + np.sin(y / n * np.pi * 2) * 40; tracks = np.maximum(tracks, np.clip(1 - np.abs(x - c) / 10, 0, 1) * tile_noise(n, 20, 3, 242))
+    fine = tile_noise(n, 60, 3, 243); dirt = tile_noise(n, 3, 5, 244)
+    h = -seam * 0.8 + bl * 0.4 + fine * 0.15
+    g = 0.36 + dirt * 0.1 + fine * 0.05 - oil * 0.22 - tracks * 0.12 - seam * 0.15
+    albedo = gray3(g); albedo[..., 0] += 0.01
+    rough = 0.6 + dirt * 0.15 - oil * 0.45 + seam * 0.2
+    metal = 0.35 + bl * 0.5 - oil * 0.2
+    save('hangarboden', albedo, h, 2.0, rough, metal, 1 - seam * 0.5)
+
+
 if __name__ == '__main__':
     import sys
     only = sys.argv[1:]
-    for f in [metall, lack, folie, solar, kabel, haut, kuehler, netz, warn, boden, wand]:
+    for f in [metall, lack, folie, solar, kabel, haut, kuehler, netz, warn, boden, wand, paneel, sockel, rippen, gitter, hangarboden]:
         if not only or f.__name__ in only: f()

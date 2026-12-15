@@ -8,16 +8,17 @@ import { pbr, tex, SUN_DIR } from './gfx.js';
 import { Robot } from './robots.js';
 import { buildShip, SHIPS } from './ships.js';
 import { VENDORS, SECTORS } from './data.js';
+import { dress, Life, STYLE, wboxGeo } from './deko.js';
 
 // Räume: [x0, z0, x1, z1, Höhe]
 const ROOMS = {
     A: [-3, 0, 3, 6, 4.2], C: [-2.5, 6, 2.5, 16, 4.2], P: [-24, 16, 24, 44, 9], W: [-34, 18, -24, 29, 6], R: [-34, 31, -24, 42, 6],
-    S: [24, 16, 52, 46, 12], L: [-20, 44, -4, 56, 6], O: [4, 44, 24, 60, 8], Q: [-20, 5, -6, 16, 4.2], H: [6, -14, 30, 16, 12],
+    S: [24, 16, 62, 56, 12], L: [-20, 44, -4, 56, 6], O: [4, 44, 24, 60, 8], Q: [-20, 5, -6, 16, 4.2], H: [6, -14, 30, 16, 12],
 };
 // Durchgänge: [Achse ('z' = Wand bei z = at, läuft in x), at, von, bis, Höhe]
 const OPEN = [['z', 6, -1.6, 1.6, 3.4], ['z', 16, -2.5, 2.5, 4.2], ['x', -24, 19, 28, 5.5], ['x', -24, 32, 41, 5.5], ['x', 24, 21, 41, 8], ['z', 44, -18, -6, 4.5], ['z', 44, 6, 22, 6], ['z', 16, -15, -11, 3.2], ['z', 16, 10, 16, 4]];
 const MAP_ROT = Math.atan2(new THREE.Vector2(SUN_DIR.x, SUN_DIR.z).normalize().x, new THREE.Vector2(SUN_DIR.x, SUN_DIR.z).normalize().y);   // Norden (Aussichtsdeck) schaut zur Sonnenseite der Erde
-const BX = [-37, 55], BZ = [-17, 63], CELL = 0.2;
+const BX = [-37, 65], BZ = [-17, 63], CELL = 0.2;
 
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.canvas = c; return t; }
 
@@ -36,9 +37,10 @@ export class Interior {
             strip: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x9fd8ff, emissiveIntensity: 2.2 }), stripW: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xfff1da, emissiveIntensity: 2.6 }),
             rot: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xef4444, emissiveIntensity: 3 }), gruen: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x4ade80, emissiveIntensity: 3 }),
         };
-        this.buildRooms(); this.buildProps(); this.buildLights(); this.buildGrid();
+        this.buildRooms(); this.buildProps(); dress(this, ROOMS); this.buildLights(); this.buildGrid(); this.life = new Life(this);
         this.airlock = { state: 'idle', t: 0, inner: 0, innerWant: 0 };
     }
+    wallMat(k) { this._wm = this._wm || {}; return this._wm[k] || (this._wm[k] = pbr('paneel', { ao: true, color: STYLE[k].wall, env: 0.8 })); }
     add(geo, m, p, r, parent = this.scene, cast = false) { const o = new THREE.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o; }
     box(w, h, d, m, x, y, z, ry = 0) { const g = new THREE.BoxGeometry(w, h, d); const u = g.attributes.uv, n = g.attributes.normal; for (let i = 0; i < u.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)); const sx = ax > 0.5 ? d : w, sy = ay > 0.5 ? d : h; u.setXY(i, u.getX(i) * sx / 4, u.getY(i) * sy / 4); } return this.add(g, m, [x, y, z], [0, ry, 0]); }
     // ---------- Räume: Böden, Decken, Lichtleisten; Wände je Linie nur einmal (gemeinsame Wände mittig, je Seite eigenes Material) ----------
@@ -46,11 +48,12 @@ export class Interior {
         this.walls = []; const T = 0.3, M = this.M, R = Object.entries(ROOMS), edges = [];
         R.forEach(([k, [x0, z0, x1, z1, h]]) => {
             const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-            if (k === 'O') { const fz = z0 + d * 0.45; this.floor(x0, z0, x1, fz); this.add(new THREE.PlaneGeometry(w, z1 - fz), M.glas, [cx, 0.01, (fz + z1) / 2], [-Math.PI / 2, 0, 0]); this.glassFloor = [x0, fz, x1, z1];
+            const st = STYLE[k], fm = pbr(st.floor, { ao: true, color: st.fcol, env: 0.9 });
+            if (k === 'O') { const fz = z0 + d * 0.45; this.floor(x0, z0, x1, fz, fm, st.ftile); this.add(new THREE.PlaneGeometry(w, z1 - fz), M.glas, [cx, 0.01, (fz + z1) / 2], [-Math.PI / 2, 0, 0]); this.glassFloor = [x0, fz, x1, z1];
                 for (let x = x0 + 2; x < x1; x += 4) this.box(0.12, 0.1, z1 - fz, M.dunkel, x, 0.05, (fz + z1) / 2); }
-            else this.floor(x0, z0, x1, z1);
+            else this.floor(x0, z0, x1, z1, fm, st.ftile);
             const ceil = new THREE.PlaneGeometry(w, d); const cu = ceil.attributes.uv; for (let i = 0; i < cu.count; i++) cu.setXY(i, cu.getX(i) * w / 4, cu.getY(i) * d / 4);
-            this.add(ceil, M.decke, [cx, h, cz], [Math.PI / 2, 0, 0]);
+            this.add(ceil, pbr('rippen', { ao: true, color: st.ceil, env: 0.6 }), [cx, h, cz], [Math.PI / 2, 0, 0]);
             const strips = Math.max(1, Math.round(w / 5)); for (let i = 0; i < strips; i++) this.box(0.35, 0.06, d - 1.2, k === 'P' || k === 'S' ? M.stripW : M.strip, x0 + (i + 0.5) * w / strips, h - 0.04, cz);
             // dir: auf welcher Seite der Linie der Raum liegt
             edges.push({ ax: 'z', at: z0, a: x0, b: x1, k, h, dir: 1 }, { ax: 'z', at: z1, a: x0, b: x1, k, h, dir: -1 }, { ax: 'x', at: x0, a: z0, b: z1, k, h, dir: 1 }, { ax: 'x', at: x1, a: z0, b: z1, k, h, dir: -1 });
@@ -66,7 +69,7 @@ export class Interior {
         const special = e => (e.k === 'O' && e.ax === 'z' && e.at === oz1) || (e.k === 'H' && e.ax === 'x' && e.at === hx1);
         // Linien sammeln
         const lines = new Map(); edges.filter(e => !special(e)).forEach(e => { const key = e.ax + e.at; if (!lines.has(key)) lines.set(key, []); lines.get(key).push(e); });
-        const mat = k => !k ? M.wandD : (k === 'P' || k === 'S' ? M.wand : M.wandD);
+        const mat = k => !k ? M.dunkel : this.wallMat(k); this.segs = [];
         for (const list of lines.values()) {
             const { ax, at } = list[0], ops = OPEN.filter(o => o[0] === ax && Math.abs(o[1] - at) < 1e-6);
             const pts = [...new Set(list.flatMap(e => [e.a, e.b]).concat(ops.flatMap(o => [o[2], o[3]])))].sort((p, q) => p - q);
@@ -82,17 +85,15 @@ export class Interior {
             segs.forEach(g => {
                 const len = g.b - g.a, mid = (g.a + g.b) / 2, hh = g.H - g.y0, yc = (g.y0 + g.H) / 2, mp = mat(g.plus && g.plus.k), mm = mat(g.minus && g.minus.k), d = M.dunkel;
                 // Materialreihenfolge der Box: +x, -x, +y, -y, +z, -z
-                if (ax === 'x') this.box(T, hh, len, [mp, mm, d, d, d, d], at, yc, mid); else this.box(len, hh, T, [d, d, d, d, mp, mm], mid, yc, at);
-                if (g.y0 === 0) {
-                    this.walls.push([ax, at, g.a, g.b]);
-                    [[g.plus, 1], [g.minus, -1]].forEach(([e, sd]) => { if (!e) return; const o = at + sd * (T / 2 + 0.04), o2 = at + sd * (T / 2 + 0.05);
-                        if (ax === 'x') { this.box(0.08, 0.25, len, d, o, 0.125, mid); this.box(0.05, 0.05, len, M.strip, o2, 0.27, mid); } else { this.box(len, 0.25, 0.08, d, mid, 0.125, o); this.box(len, 0.05, 0.05, M.strip, mid, 0.27, o2); } });
-                }
+                const geo = ax === 'x' ? wboxGeo(T, hh, len, at, yc, mid) : wboxGeo(len, hh, T, mid, yc, at);
+                this.add(geo, ax === 'x' ? [mp, mm, d, d, d, d] : [d, d, d, d, mp, mm]);
+                this.segs.push({ ax, at, a: g.a, b: g.b, y0: g.y0, H: g.H, plus: g.plus, minus: g.minus });
+                if (g.y0 === 0) this.walls.push([ax, at, g.a, g.b]);
             });
             ops.forEach(o => this.doorFrame(ax, at, o[2], o[3], o[4]));
         }
     }
-    floor(x0, z0, x1, z1) { const w = x1 - x0, d = z1 - z0, g = new THREE.PlaneGeometry(w, d); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / 4, u.getY(i) * d / 4); this.add(g, this.M.boden, [(x0 + x1) / 2, 0, (z0 + z1) / 2], [-Math.PI / 2, 0, 0]); }
+    floor(x0, z0, x1, z1, m = this.M.boden, tile = 4) { const w = x1 - x0, d = z1 - z0, g = new THREE.PlaneGeometry(w, d); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / tile, u.getY(i) * d / tile); this.add(g, m, [(x0 + x1) / 2, 0, (z0 + z1) / 2], [-Math.PI / 2, 0, 0]); }
     doorFrame(ax, at, a, b, h) {
         const m = this.M.metall, f = (w, hh, d, x, y, z) => this.box(w, hh, d, m, x, y, z), W = 0.22, D = 0.42;
         if (ax === 'z') { f(W, h, D, a + W / 2, h / 2, at); f(W, h, D, b - W / 2, h / 2, at); f(b - a, W, D, (a + b) / 2, h - W / 2, at); }
@@ -142,13 +143,6 @@ export class Interior {
             for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; add(new THREE.ConeGeometry(0.16, 1.6 + (i % 3) * 0.4, 6), new THREE.MeshStandardMaterial({ color: 0x2f7d3a + (i % 3) * 0x050a05, roughness: 0.7 }), [Math.cos(a) * 0.45, 0.8, Math.sin(a) * 0.45], [Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3], pl); }
             block(x - 1.1, z - 1.1, x + 1.1, z + 1.1); });
         // Werbebildschirme
-        const adBack = (x, y, z, ry) => this.add(new THREE.BoxGeometry(5.2, 3, 0.06), M.dunkel, [x - Math.sin(ry) * 0.035, y, z - Math.cos(ry) * 0.035], [0, ry, 0]);
-        [[0, 6.2, 43.78, Math.PI], [6.3, 6.4, 16.22, 0], [-19.5, 6.2, 16.22, 0]].forEach(a => adBack(...a));
-        const ad = (lines, bg, fg, x, y, z, ry) => this.screen(5, 2.8, [x, y, z], [0, ry, 0], (c, w, h) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, bg[0]); g.addColorStop(1, bg[1]); c.fillStyle = g; c.fillRect(0, 0, w, h);
-            c.fillStyle = fg; c.textAlign = 'left'; lines.forEach(([t, s, yy]) => { c.font = `700 ${s}px Bahnschrift, Arial`; c.fillText(t, 40, h * yy); }); });
-        ad([['SAUGI 3000', 110, 0.32], ['Jetzt mit 25 % mehr Saugkraft.', 46, 0.55], ['Bei Werner – links vorne.', 40, 0.8]], ['#7c2d12', '#ea580c'], '#fff7ed', 0, 6.2, 43.78, Math.PI);
-        ad([['KEHRFIX K1', 110, 0.32], ['Nie wieder Rucksack.', 46, 0.55], ['Bald bei Luxx im Schauraum.', 40, 0.8]], ['#1e1b4b', '#6d28d9'], '#ede9fe', 6.3, 6.4, 16.22, 0);
-        ad([['RUMMS!', 130, 0.36], ['Wracks zerlegen wie ein Profi.', 46, 0.6], ['Schrottbrecher – links hinten.', 40, 0.82]], ['#450a0a', '#b91c1c'], '#fee2e2', -19.5, 6.2, 16.22, 0);
         // Schilder über den Läden
         const F = 0.15 + 0.05;                                                   // Wandoberfläche + Abstand
         this.plate('WERNERS WERKZEUG', '#fbbf24', -24 + F, 7.1, 23.5, Math.PI / 2, 7.4, 1.25, { sub: 'Werkzeug · Ausrüstung' });
@@ -168,14 +162,15 @@ export class Interior {
         for (let i = 0; i < 3; i++) { const l = new THREE.Group(); l.position.set(-33.8, 3 + i * 0.9, 38.5); l.rotation.y = Math.PI / 2; this.scene.add(l); add(new THREE.CylinderGeometry(0.09, 0.11, 1.4, 16), M.dunkel, [0, 0, 0], [0, 0, Math.PI / 2], l); add(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 12), M.rot, [0.8, 0, 0], [0, 0, Math.PI / 2], l); }
         this.robot('rumms', -32, 36.5, Math.PI / 2); this.inter.push({ x: -28.6, z: 36.5, r: 2.4, label: 'Mit Rumms sprechen (Schrott-Waffen)', act: () => this.G.openVendor('rumms') });
         // --- Schauraum: glänzender Boden, Drehscheiben mit Schiffen, Luxx ---
-        const shine = new THREE.Mesh(new THREE.PlaneGeometry(27.6, 29.6), new THREE.MeshStandardMaterial({ color: 0x0b0f17, metalness: 0.6, roughness: 0.12, envMapIntensity: 1.4 })); shine.rotation.x = -Math.PI / 2; shine.position.set(38, 0.012, 31); this.scene.add(shine);
-        [['k1', 33, 22.5, 0.6, 7], ['b7', 45, 26, -0.7, 8], ['mf40', 39, 39.5, Math.PI / 2 + 0.25, 11]].forEach(([id, x, z, ry, r], k) => {
+        const shine = new THREE.Mesh(new THREE.PlaneGeometry(37.6, 39.6), new THREE.MeshStandardMaterial({ color: 0x0b0f17, metalness: 0.6, roughness: 0.12, envMapIntensity: 1.4 })); shine.rotation.x = -Math.PI / 2; shine.position.set(43, 0.012, 36); this.scene.add(shine);
+        this.shipSpots = [];
+        [['k1', 33, 27, 0.6, 6.5], ['b7', 52, 25, -0.7, 7.5], ['mf40', 45, 44, Math.PI / 2 + 0.25, 9.6]].forEach(([id, x, z, ry, r], k) => { this.shipSpots.push({ x, z, r });
             add(new THREE.CylinderGeometry(r, r + 0.3, 0.4, 64), M.dunkel, [x, 0.2, z]); add(new THREE.TorusGeometry(r + 0.05, 0.05, 8, 96), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xc4b5fd, emissiveIntensity: 3 }), [x, 0.41, z], [Math.PI / 2, 0, 0]);
             const ship = buildShip(id); ship.position.set(x, 0.45 + (id === 'mf40' ? 0.2 : 0.8), z); ship.rotation.y = ry; this.scene.add(ship); this.shipObjs.push(ship);
             const S = SHIPS[k], sy = id === 'mf40' ? 9 : 8; this.plate(S.name.toUpperCase(), '#ddd6fe', x, sy, z, -Math.PI / 2, 5.5, 0.7, { hang: 12 - sy - 0.35 });
             block(x - r, z - r, x + r, z + r); this.inter.push({ x, z, r: r + 1.8, label: `${S.name} ansehen`, act: () => this.G.showShips(k) });
         });
-        this.robot('luxx', 27.5, 31, -Math.PI / 2); this.inter.push({ x: 26, z: 31, r: 2.4, label: 'Mit Luxx sprechen (Schiffe)', act: () => this.G.showShips(-1) });
+        this.robot('luxx', 27.5, 36, -Math.PI / 2); this.inter.push({ x: 26, z: 36, r: 2.4, label: 'Mit Luxx sprechen (Schiffe)', act: () => this.G.showShips(-1) });
         // --- Leitstelle: Schreibtisch mit Bildschirmen, große Lagekarte ---
         box(8, 1, 1.4, M.dunkel, -12, 0.5, 51.5); box(8.2, 0.08, 1.6, M.metall, -12, 1.04, 51.5); block(-16.1, 50.7, -7.9, 52.3);
         for (let i = 0; i < 3; i++) this.screen(1.6, 0.9, [-14.5 + i * 2.5, 1.65, 51.2], [-0.15, 0, 0], (c, w, h) => { c.fillStyle = '#020617'; c.fillRect(0, 0, w, h); c.strokeStyle = '#60a5fa'; c.lineWidth = 3; for (let k = 0; k < 6; k++) { c.beginPath(); c.moveTo(0, h * (0.3 + k * 0.1)); for (let x = 0; x < w; x += 20) c.lineTo(x, h * (0.3 + k * 0.1) + Math.sin(x * 0.05 + i + k) * 8); c.stroke(); } });
@@ -200,7 +195,7 @@ export class Interior {
         for (let i = 0; i < 12; i++) { const x = 11 + (i % 4) * 4.5, z = -9 + Math.floor(i / 4) * 5.5; add(new THREE.CylinderGeometry(1.4, 1.4, 0.06, 32), M.dunkel, [x, 0.03, z]); add(new THREE.TorusGeometry(1.35, 0.04, 6, 40), M.strip, [x, 0.07, z], [Math.PI / 2, 0, 0]); this.dronePads.push([x, z]); }
         for (let i = 0; i < 6; i++) box(1.6, 1.4, 1.6, i % 3 ? M.lack : M.lackO, 27.5 - (i % 2) * 1.7, 0.7 + Math.floor(i / 4) * 1.4, 12 - (i % 3) * 1.8);
         block(25.8, 7.5, 29.6, 13);
-        box(24, 0.6, 0.6, M.warn, 18, 10.5, -2); box(1.2, 1, 1.2, M.dunkel, 16, 10, -2); add(new THREE.CylinderGeometry(0.03, 0.03, 6, 6), M.metall, [16, 7, -2]);
+        
         this.robot('hank', 12, 8.5, Math.PI); this.inter.push({ x: 12, z: 7, r: 2.6, label: 'Mit Hank sprechen (Drohnen)', act: () => this.G.openVendor('hank') });
         this.droneGroup = new THREE.Group(); this.scene.add(this.droneGroup);
     }
@@ -230,7 +225,7 @@ export class Interior {
         const s = this.scene;
         s.add(new THREE.HemisphereLight(0xc8d4ec, 0x2a2c32, 1.2)); s.add(new THREE.AmbientLight(0x505868, 0.6));
         [[0, 3.6, 3, 0x9fd8ff, 14, 10], [0, 3.8, 11, 0xfff1da, 14, 10], [-12, 8, 24, 0xfff1da, 40, 26], [12, 8, 24, 0xfff1da, 40, 26], [-12, 8, 38, 0xfff1da, 40, 26], [12, 8, 38, 0xfff1da, 40, 26], [0, 6, 30, 0x60a5fa, 18, 14],
-            [-29, 5, 23.5, 0xffd59a, 28, 12], [-29, 5, 36.5, 0xffb0a0, 28, 12], [33, 10, 22, 0xe9e2ff, 70, 22], [45, 10, 27, 0xe9e2ff, 70, 22], [39, 10, 40, 0xe9e2ff, 70, 24], [-12, 5, 50, 0xbfdcff, 25, 12], [14, 7, 50, 0xbff6ff, 18, 14], [-13, 3.8, 10, 0xffe4c4, 14, 10], [18, 10, 0, 0xe0ffe6, 60, 26]]
+            [-29, 5, 23.5, 0xffd59a, 28, 12], [-29, 5, 36.5, 0xffb0a0, 28, 12], [33, 10, 27, 0xe9e2ff, 70, 22], [52, 10, 25, 0xe9e2ff, 70, 22], [45, 10, 44, 0xe9e2ff, 70, 24], [-12, 5, 50, 0xbfdcff, 25, 12], [14, 7, 50, 0xbff6ff, 18, 14], [-13, 3.8, 10, 0xffe4c4, 14, 10], [18, 10, 0, 0xe0ffe6, 60, 26]]
             .forEach(([x, y, z, c, i, d]) => { const l = new THREE.PointLight(c, i * 2.8, d * 1.4, 1.4); l.position.set(x, y, z); s.add(l); });
     }
     // Umgebungsbild für Spiegelungen (einmal, nach dem Aufbau)
@@ -271,7 +266,7 @@ export class Interior {
         else if (al.state === 'cycleOut') { al.t -= dt; this.lamp('rot'); if (al.t <= 0) { al.state = 'idle'; G.exitStation(); return; } }
         else this.lamp('gruen');
         // Laufen
-        P.look();
+        P.look(); this.life.update(dt);
         const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0), r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
         const sprint = k.has('ShiftLeft') || k.has('ShiftRight'), sp = (sprint ? 6.5 : 3.8) * (al.state === 'cycleOut' ? 0 : 1);
         const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);

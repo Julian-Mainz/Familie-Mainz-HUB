@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 15.12.2026 (4)
+
+### Astro räumt auf 1.3: mehr Leben in der Station
+- Neue Oberflächen im Inneren: Wandpaneele (Fugen, Schrauben, Lüftungsband, Schilder, Schmutzläufer), Sockel, Deckenkassetten, Gitterboden, Hangarboden.
+- Jeder Raum mit eigener Wand- und Leitfarbe; Pfeiler mit Leitlicht, Rohrleitungen, Deckenträger, Kabelrinnen, Feuerlöscher, Spinde, Wandkonsolen, Absperrseile.
+- Bodenmarkierungen, Wegweiser und Abschnittsnummern.
+- Promenade: Getränkeautomat, Infosäule, Wertstofftonnen, Laufschrift-Ring mit dem eigenen Fortschritt, wechselnde Werbung.
+- Bewegung: Putzroboter, Wartungsdrohnen, Kran, Dampf, Lauflichter, Warnleuchten in der Schleuse, Staub im Licht.
+- Schauraum vergrößert. Windows-Programm des Spiels 1.3.0.
+- Geänderte Dateien: Astro/js/interior.js, Astro/js/deko.js (neu), Astro/tex/* (neu: paneel, sockel, rippen, gitter, hangarboden), Astro/tex/erzeugen.py, Astro/neu.md, Astro/exe/package.json, Astro/Vorschau.jpg, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 15.12.2026 (3)
 
 ### Astro räumt auf 1.2.1: Station nachgebessert
