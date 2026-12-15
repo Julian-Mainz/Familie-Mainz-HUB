@@ -181,13 +181,13 @@ const BAU = {
     },
     // ---------- Läden ----------
     // Ladentheke: Unterbau mit Paneelen, Metallplatte, Warnstreifen-Sockel (back = Ladenseite bei z = 0, Kundenseite +Z)
-    theke({ breite = 5.5, tiefe = 0.9, hoehe = 1.1, farbe = 0xd8dad3, warn = false }) {
+    theke({ breite = 5.5, tiefe = 0.9, hoehe = 1.1, farbe = 0xd8dad3, warn = false, kante }) {
         const b = new Bau(), W = breite, m = warn ? 'warn' : lackFarbe(farbe);
         b.k(W, hoehe - 0.08, tiefe, 0, (hoehe - 0.08) / 2, tiefe / 2, m);
         const n = Math.max(2, Math.round(W / 1.6)); for (let i = 0; i < n; i++) b.k(W / n - 0.08, hoehe - 0.36, 0.02, -W / 2 + (i + 0.5) * W / n, 0.62, tiefe + 0.01, warn ? 'dunkel' : 'panzer');
         b.k(W, 0.16, 0.02, 0, 0.1, tiefe + 0.015, 'warn');
         b.k(W + 0.12, 0.07, tiefe + 0.2, 0, hoehe - 0.035, tiefe / 2 + 0.05, 'metall');
-        b.k(W - 0.2, 0.03, 0.03, 0, 0.26, tiefe + 0.03, leuchtMaterial(warn ? 0xf97316 : 0x38bdf8, 1.6));
+        b.k(W - 0.2, 0.03, 0.03, 0, 0.26, tiefe + 0.03, leuchtMaterial(kante || (warn ? 0xf97316 : 0x38bdf8), 1.6));
         b.box(-W / 2 - 0.06, 0, W / 2 + 0.06, tiefe + 0.15); return b.fertig();
     },
     // Lochwand mit gemalten Werkzeug-Umrissen, Haken und einem Brett mit Dosen
@@ -259,7 +259,7 @@ const BAU = {
         return b.fertig();
     },
     // Laufkran: Brücke quer durch die Halle (entlang x), fährt entlang z; Katze mit Seil, Haken und Container
-    laufkran({ spannweite = 70, hoehe = 17, bahn = 28 }) {
+    laufkran({ spannweite = 70, hoehe = 17, bahn = 28, seil = 6, hub = 3 }) {
         const b = new Bau(), S = spannweite, gelb = lackFarbe(MARKE.hazardYellow), bruecke = new THREE.Group(); b.g.add(bruecke);
         const mk = (w, h, d, x, y, z, m, par = bruecke) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(m)); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
         for (const sz of [-0.9, 0.9]) { mk(S, 0.9, 0.35, 0, hoehe, sz, gelb); mk(S, 0.12, 0.6, 0, hoehe + 0.5, sz, gelb); mk(S, 0.12, 0.6, 0, hoehe - 0.5, sz, gelb); }
@@ -267,11 +267,87 @@ const BAU = {
         for (const sx of [-1, 1]) { mk(1.2, 1.4, 3.4, sx * (S / 2 - 0.6), hoehe + 0.2, 0, 'dunkel'); mk(0.3, 0.4, 3.4, sx * (S / 2 - 0.6), hoehe + 0.5, 0, 'warn'); }
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const o = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, bahn * 2 + 6), material('dunkel')); o.position.set(sx * (S / 2 - 0.6), hoehe + 1.1, 0); b.g.add(o); if (sz > 0) break; }
         const katze = new THREE.Group(); bruecke.add(katze); mk(2.6, 1.2, 2.4, 0, hoehe - 0.9, 0, 'dunkel', katze); mk(2.7, 0.2, 2.5, 0, hoehe - 0.2, 0, gelb, katze);
-        const seil = mk(0.05, 1, 0.05, 0, 0, 0, 'metall', katze), haken = new THREE.Group(); katze.add(haken);
+        const seilM = mk(0.05, 1, 0.05, 0, 0, 0, 'metall', katze), haken = new THREE.Group(); katze.add(haken);
         mk(1.2, 0.25, 0.6, 0, 0.2, 0, gelb, haken); mk(0.06, 0.6, 0.06, -0.4, -0.15, 0, 'metall', haken); mk(0.06, 0.6, 0.06, 0.4, -0.15, 0, 'metall', haken);
         const last = moebel('container', { laenge: 4.2, hoehe: 2.2, tiefe: 2.2, farbe: MARKE.rustOrange }).objekt; last.position.set(0, -2.6, -1.1); haken.add(last);
         let t = 0; b.belebt = dt => { t += dt; bruecke.position.z = Math.sin(t * 0.05) * bahn; katze.position.x = Math.sin(t * 0.09 + 1) * (S / 2 - 6);
-            const tief = 6 + Math.sin(t * 0.13) * 3; seil.scale.y = tief; seil.position.y = hoehe - 1.5 - tief / 2; haken.position.y = hoehe - 1.6 - tief; };
+            const tief = seil + Math.sin(t * 0.13) * hub; seilM.scale.y = tief; seilM.position.y = hoehe - 1.5 - tief / 2; haken.position.y = hoehe - 1.6 - tief; };
+        return b.fertig();
+    },
+    // ---------- Café, Aussichtsdeck, Schauraum ----------
+    // Café-Theke (Bild 24): Rückwand mit Regalen und Menütafel, Kaffeemaschinen, Theke mit Leuchtkante, Vordach mit Schild
+    cafetheke({ breite = 8, name = 'ORBIT-CAFÉ', sub = 'Kaffee · Snacks · Robo-Öl' }) {
+        const b = new Bau(), W = breite, blau = lackFarbe(0x1c3d5a);
+        b.k(W, 3.2, 0.12, 0, 1.6, 0.06, 'panzer');
+        for (const y of [1.6, 2.1]) b.k(W * 0.45, 0.04, 0.3, -W * 0.22, y, 0.25, 'metall');
+        for (let i = 0; i < 10; i++) b.zyl(0.05, 0.05, 0.16, -W * 0.42 + i * W * 0.04, 1.72 + (i % 2) * 0.5, 0.25, ['weiss', 'gelb', 'rotLack', 'blau'][i % 4], 10);
+        b.schirm(1.6, 0.9, W * 0.22, 1.95, 0.13, (c, Wp, Hp) => { c.fillStyle = '#10161f'; c.fillRect(0, 0, Wp, Hp); c.fillStyle = '#eaa81b'; c.font = FONT(700, Hp * 0.16); c.fillText('KARTE', Wp * 0.06, Hp * 0.2);
+            c.fillStyle = '#e2e8f0'; c.font = FONT(500, Hp * 0.11); ['Kaffee schwarz ........ 3 ★', 'Orbit-Latte ............ 5 ★', 'Schraubenbrezel ....... 4 ★', 'Robo-Öl (warm) ........ 2 ★'].forEach((t, i) => c.fillText(t, Wp * 0.06, Hp * (0.38 + i * 0.16))); });
+        for (const x of [-W * 0.42, -W * 0.3]) { b.k(0.55, 0.7, 0.5, x, 1.35, 0.4, 'metall', 0.04); b.k(0.4, 0.06, 0.3, x, 1.0, 0.5, 'dunkel'); b.k(0.12, 0.12, 0.02, x, 1.5, 0.66, 'gruen'); }
+        b.k(W, 1.05, 0.7, 0, 0.525, 1.75, blau); b.k(W + 0.1, 0.06, 0.85, 0, 1.08, 1.75, 'metall'); b.k(W - 0.2, 0.04, 0.03, 0, 0.95, 2.11, leuchtMaterial(0x38bdf8, 2));
+        b.k(W + 0.4, 0.5, 1.4, 0, 3.45, 0.75, blau); b.k(W + 0.42, 0.08, 1.42, 0, 3.2, 0.75, 'warn');
+        const t = leinwand(1024, 160, (c, Wp, Hp) => { c.fillStyle = '#0d1520'; c.fillRect(0, 0, Wp, Hp); c.fillStyle = '#f8fafc'; c.font = FONT(700, 74); c.textAlign = 'center'; c.fillText(name, Wp / 2, 78); c.fillStyle = '#eaa81b'; c.font = FONT(500, 34); c.fillText(sub, Wp / 2, 132); });
+        b.flaeche(3.6, 0.56, 0, 3.47, 1.46, new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.2 }));
+        b.box(-W / 2, 0, W / 2, 2.2); return b.fertig();
+    },
+    hocker({ farbe = 0x1c3d5a }) { const b = new Bau(); b.zyl(0.22, 0.26, 0.04, 0, 0.02, 0, 'dunkel', 16); b.zyl(0.035, 0.035, 0.7, 0, 0.37, 0, 'metall', 8); b.zyl(0.2, 0.2, 0.08, 0, 0.75, 0, lackFarbe(farbe), 16); b.koll.push({ art: 'kreis', x: 0, z: 0, r: 0.22 }); return b.fertig(); },
+    // Sitzecke: zwei Polsterbänke mit Tisch dazwischen
+    sitzecke({ breite = 1.8, farbe = 0x6b4f3a }) {
+        const b = new Bau(), m = eigen('leder' + farbe, () => new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.65 }));
+        for (const s of [-1, 1]) { b.k(breite, 0.45, 0.6, 0, 0.225, s * 0.95, m, 0.06); b.k(breite, 0.7, 0.18, 0, 0.7, s * 1.25, m, 0.06); }
+        b.zyl(0.06, 0.08, 0.7, 0, 0.35, 0, 'metall', 10); b.k(breite - 0.3, 0.05, 0.8, 0, 0.72, 0, 'dunkel', 0.02);
+        b.zyl(0.05, 0.04, 0.1, -0.3, 0.8, 0.1, 'weiss', 10); b.zyl(0.05, 0.04, 0.1, 0.35, 0.8, -0.15, 'weiss', 10);
+        b.box(-breite / 2, -1.35, breite / 2, 1.35); return b.fertig();
+    },
+    // Lounge-Sofa (Schauraum)
+    sofa({ breite = 2.4, farbe = 0x8a8f96 }) {
+        const b = new Bau(), m = eigen('stoff' + farbe, () => new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.9 }));
+        b.k(breite, 0.42, 0.85, 0, 0.21, 0.45, m, 0.08); b.k(breite, 0.5, 0.2, 0, 0.62, 0.1, m, 0.08); for (const s of [-1, 1]) b.k(0.2, 0.62, 0.85, s * (breite / 2 - 0.1), 0.31, 0.45, m, 0.08);
+        b.box(-breite / 2, 0, breite / 2, 0.9); return b.fertig();
+    },
+    tisch({ breite = 1.2, tiefe = 0.7, hoehe = 0.42 }) { const b = new Bau(); b.k(breite, 0.05, tiefe, 0, hoehe, 0, 'dunkel', 0.02); b.k(breite - 0.2, hoehe - 0.05, 0.06, 0, (hoehe - 0.05) / 2, 0, 'metall'); b.box(-breite / 2, -tiefe / 2, breite / 2, tiefe / 2); return b.fertig(); },
+    // Pflanzwand (vertikaler Garten) mit Leuchtleiste
+    pflanzwand({ breite = 2, hoehe = 2.8 }) {
+        const b = new Bau(), t = leinwand(256, 360, (c, Wp, Hp) => { c.fillStyle = '#132016'; c.fillRect(0, 0, Wp, Hp); for (let i = 0; i < 420; i++) { const x = (i * 97) % Wp, y = (i * 53 + (i % 7) * 11) % Hp; c.fillStyle = ['#2f7d3a', '#3f9a4a', '#25602e', '#5bb35f', '#1f4d28'][i % 5]; c.beginPath(); c.ellipse(x, y, 9, 5, i, 0, 7); c.fill(); } });
+        b.k(breite + 0.12, hoehe + 0.12, 0.12, 0, hoehe / 2 + 0.3, 0.06, 'rahmen'); b.flaeche(breite, hoehe, 0, hoehe / 2 + 0.3, 0.125, new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }));
+        b.k(breite, 0.05, 0.08, 0, hoehe + 0.34, 0.16, leuchtMaterial(0xe9ffe0, 1.8)); b.k(breite + 0.12, 0.3, 0.3, 0, 0.15, 0.15, 'rahmen');
+        b.box(-breite / 2 - 0.06, 0, breite / 2 + 0.06, 0.32); return b.fertig();
+    },
+    // langer Pflanzkübel
+    pflanzkuebel({ breite = 1.8 }) {
+        const b = new Bau(); b.k(breite, 0.55, 0.6, 0, 0.275, 0.3, 'panzer', 0.03); b.k(breite - 0.1, 0.05, 0.5, 0, 0.53, 0.3, eigen('erde', () => new THREE.MeshStandardMaterial({ color: 0x2b2118, roughness: 1 })));
+        for (let i = 0; i < Math.round(breite * 5); i++) { const o = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.45 + (i % 3) * 0.15, 5), eigen('blatt' + (i % 3), () => new THREE.MeshStandardMaterial({ color: [0x2f7d3a, 0x3f9a4a, 0x25602e][i % 3], roughness: 0.7 }))); o.position.set(-breite / 2 + 0.12 + i * (breite - 0.24) / Math.max(1, Math.round(breite * 5) - 1), 0.75, 0.3 + ((i % 2) - 0.5) * 0.2); o.rotation.set((i % 2 - 0.5) * 0.4, i, (i % 3 - 1) * 0.3); b.g.add(o); }
+        b.box(-breite / 2, 0, breite / 2, 0.6); return b.fertig();
+    },
+    // Fernrohr auf Säule (zeigt nach +Z)
+    fernrohr({}) {
+        const b = new Bau(); b.zyl(0.28, 0.32, 0.08, 0, 0.04, 0, 'rahmen', 16); b.zyl(0.06, 0.08, 1.15, 0, 0.6, 0, 'metall', 12); b.k(0.2, 0.14, 0.2, 0, 1.2, 0, 'dunkel');
+        const r = b.zyl(0.09, 0.12, 0.9, 0, 1.35, 0.1, 'weiss', 16); r.rotation.x = Math.PI / 2 - 0.25; b.zyl(0.13, 0.13, 0.08, 0, 1.46, 0.53, 'dunkel', 16).rotation.x = Math.PI / 2 - 0.25;
+        b.koll.push({ art: 'kreis', x: 0, z: 0, r: 0.3 }); return b.fertig();
+    },
+    // Infotafel auf Ständer (schräger Bildschirm)
+    infotafel({ titel = 'INFO', zeilen = [] }) {
+        const b = new Bau(); b.k(0.1, 0.95, 0.1, 0, 0.475, 0, 'rahmen'); b.k(0.5, 0.05, 0.4, 0, 0.02, 0, 'rahmen');
+        const s = b.schirm(0.9, 0.55, 0, 1.15, 0.05, STATUS(titel, zeilen, '#38bdf8')); s.rotation.x = -0.5; b.k(0.98, 0.62, 0.04, 0, 1.13, 0.02, 'dunkel').rotation.x = -0.5;
+        b.koll.push({ art: 'kreis', x: 0, z: 0, r: 0.3 }); return b.fertig();
+    },
+    // Holo-Tafel (Schauraum): Sockel mit schwebender, durchscheinender Anzeige
+    holotafel({ titel = 'SCHIFFSKATALOG', zeilen = [] }) {
+        const b = new Bau(); b.k(0.6, 1.0, 0.45, 0, 0.5, 0, 'panzer', 0.03); b.k(0.5, 0.04, 0.35, 0, 1.02, 0, leuchtMaterial(0x38bdf8, 2.4, 0));
+        const t = leinwand(512, 400, (c, Wp, Hp) => { c.clearRect(0, 0, Wp, Hp); c.fillStyle = 'rgba(56,189,248,.12)'; c.fillRect(0, 0, Wp, Hp); c.strokeStyle = 'rgba(125,211,252,.8)'; c.lineWidth = 4; c.strokeRect(6, 6, Wp - 12, Hp - 12);
+            c.fillStyle = '#e0f2fe'; c.font = FONT(700, 44); c.fillText(titel, 24, 62); c.font = FONT(500, 30); c.fillStyle = '#bae6fd'; zeilen.forEach((z, i) => c.fillText(z, 24, 130 + i * 46));
+            c.strokeStyle = 'rgba(125,211,252,.6)'; c.lineWidth = 2; c.beginPath(); c.ellipse(Wp * 0.7, Hp * 0.7, 90, 40, 0, 0, 7); c.moveTo(Wp * 0.55, Hp * 0.7); c.lineTo(Wp * 0.85, Hp * 0.7); c.stroke(); });
+        const p = b.flaeche(1.3, 1.0, 0, 1.75, 0, new THREE.MeshBasicMaterial({ map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+        let tt = Math.random() * 5; b.belebt = dt => { tt += dt; p.position.y = 1.75 + Math.sin(tt * 1.3) * 0.03; p.material.opacity = 0.85 + Math.sin(tt * 3) * 0.1; };
+        b.box(-0.3, -0.25, 0.3, 0.25); return b.fertig();
+    },
+    // Werbeposter (beleuchteter Rahmen) – Bild eines Schiffs aus Linien
+    poster({ breite = 2, hoehe = 1.3, titel = 'LUXX', sub = '' }) {
+        const b = new Bau(); b.k(breite + 0.12, hoehe + 0.12, 0.08, 0, 0, 0.04, 'rahmen');
+        b.schirm(breite, hoehe, 0, 0, 0.085, (c, Wp, Hp) => { const g = c.createLinearGradient(0, 0, 0, Hp); g.addColorStop(0, '#0b1220'); g.addColorStop(1, '#1c3d5a'); c.fillStyle = g; c.fillRect(0, 0, Wp, Hp);
+            c.strokeStyle = '#eaa81b'; c.lineWidth = 3; c.beginPath(); c.moveTo(Wp * 0.2, Hp * 0.55); c.lineTo(Wp * 0.55, Hp * 0.4); c.lineTo(Wp * 0.85, Hp * 0.5); c.lineTo(Wp * 0.55, Hp * 0.62); c.closePath(); c.stroke();
+            c.fillStyle = '#7cc4ff'; c.beginPath(); c.arc(Wp * 0.2, Hp * 0.55, 10, 0, 7); c.fill();
+            c.fillStyle = '#f8fafc'; c.font = FONT(700, Hp * 0.13); c.fillText(titel, Wp * 0.06, Hp * 0.18); c.fillStyle = '#cbd5e1'; c.font = FONT(500, Hp * 0.08); c.fillText(sub, Wp * 0.06, Hp * 0.9); });
         return b.fertig();
     },
 };

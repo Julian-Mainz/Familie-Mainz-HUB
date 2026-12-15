@@ -1,6 +1,7 @@
-**Läden und Hangar nach den Konzeptbildern (1.8)**
+**Atrium mit Orbit-Café, Aussichtsdeck und Schauraum (1.9)**
 
-- **Werners Werkzeug:** offene Ladenfront mit Theke, großem Schild „Ausrüstung & Recycling-Tools“, Lochwand mit den Werkzeugen, Regalen und „Tool Bay 01“ – Werner bedient dich über die Theke
-- **Rumms Schrottbrecher:** Ladenfront mit gelb-schwarzem Warnrahmen, dunkle Theke, Laserregal mit leuchtenden Schneidlasern und Sprengladungen, blinkende Warnlampen, Gasflaschen und Feuerlöscher davor
-- **Hangar:** hohe Fensterbänder mit Blick ins All, begehbare Galerie mit Treppe und Geländer, Laufkran mit hängendem Container, großes Hangartor, Frachtcontainer, Schilder „Hangar – Hank & Drohnen“ und „Schrottdepot“
-- **Geländer:** halten jetzt auf allen Galerien zuverlässig
+- **Atrium:** die Holo-Erde steht jetzt in einer vertieften Mitte – Stufen hinunter, gelbe Geländer am Rand, Laufkran unter dem Glasdach
+- **Orbit-Café:** Theke mit Kaffeemaschinen, Karte und Leuchtdach, Barhocker, zwei Sitzecken, Säulen mit grünem Licht, Pflanzwand und Info-Terminal
+- **Aussichtsdeck:** Fernrohre, Infotafeln zu Erde und Station, Pflanzkübel, Bodenschrift „Observation Deck“
+- **Luxx Schiffe:** hängendes Schild „Schiffsverkauf · Neubestellung · Upgrades“, Beratungstheke mit Luxx, Poster, Lounge, schwebende Holo-Tafeln „Schiffskatalog“ und „Luxx Konfigurator“
+- **Baukasten wie im neuen Bauplan:** gelbe Geländer überall, Säule mit Leuchtstreifen, Wand-Konsole

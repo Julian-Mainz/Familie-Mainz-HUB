@@ -31,8 +31,8 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Figuren | `werner`, `rumms`, `luxx`, `kowalski`, `hank` |
 | Räume (gebaut) | `schleuse`, `gang`, `atrium`, `werner`, `rumms`, `schauraum`, `leitstelle`, `aussichtsdeck`, `quartier`, `hangar` |
 | Räume (geplant) | `cafe`, `werkstatt`, `krankenstation`, `lager`, `wohnring` |
-| Baukasten-Teile | `wand`, `wand-tuer`, `fenster`, `rahmen`, `boden`, `decke`, `treppe`, `gelaender` |
-| Einrichtung | `koje`, `spind`, `schreibtisch`, `regal`, `trophaeen`, `vitrine`, `kiste`, `griff`, `bodentext`, `konsole`, `stuhl`, `holotisch`, `bildschirmwand`, `theke`, `lochwand`, `laserregal`, `warnlampe`, `gasflasche`, `feuerloescher`, `korb`, `container`, `hangartor`, `laufkran` |
+| Baukasten-Teile | `wand`, `wand-tuer`, `fenster`, `rahmen`, `boden`, `decke`, `treppe`, `gelaender`, `saeule`, `terminal` |
+| Einrichtung | `koje`, `spind`, `schreibtisch`, `regal`, `trophaeen`, `vitrine`, `kiste`, `griff`, `bodentext`, `konsole`, `stuhl`, `holotisch`, `bildschirmwand`, `theke`, `lochwand`, `laserregal`, `warnlampe`, `gasflasche`, `feuerloescher`, `korb`, `container`, `hangartor`, `laufkran`, `cafetheke`, `hocker`, `sitzecke`, `sofa`, `tisch`, `pflanzwand`, `pflanzkuebel`, `fernrohr`, `infotafel`, `holotafel`, `poster` |
 | Modelle (.glb in `Astro/modelle/`) | `test-kiste`, `k1`, `b1`, `mf40` |
 | Aktionen in Interaktionszonen | `schleuse-raus`, `haendler:<figur>`, `schiffe`, `schiff:<schiff>`, `erfolge`, `landefeld` |
 

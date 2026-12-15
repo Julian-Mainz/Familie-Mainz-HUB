@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 15.12.2026 (10)
+
+### Astro räumt auf 1.9: Atrium mit Orbit-Café, Aussichtsdeck und Schauraum (Fahrplan Schritt 2, Teil 3)
+- Baukasten nach Bild 21: Geländer mit gelbem Handlauf und Warnfuß, neue Teile Säule (grüner Leuchtstreifen) und Wand-Konsole.
+- Atrium nach Bild 24: vertiefte Holo-Mitte mit Stufen hinunter, Boden mit Aussparung, gelbe Geländer mit vier Zugängen, Laufkran. Orbit-Café mit Theke, Hockern, Sitzecken, Säulen, Pflanzwand und Terminal.
+- Aussichtsdeck nach Bild 23: Fernrohre, Infotafeln, Pflanzkübel, Bodenschrift.
+- Luxx-Schauraum nach Bild 25: hängendes Schild, Beratungstheke (Luxx steht jetzt dort), Poster, Lounge, Holo-Tafeln.
+- Neue Einrichtung: Café-Theke, Hocker, Sitzecke, Sofa, Tisch, Pflanzwand, Pflanzkübel, Fernrohr, Infotafel, Holo-Tafel, Poster. Schilder können hängen, der Laufkran ist einstellbar.
+- Spielstand: die Umwandlung alter Spielstände bleibt für die Sitzung vermerkt.
+- Windows-Programm des Spiels 1.9.0.
+- Geänderte Dateien: Astro/js/kern/baukasten.js, Astro/js/kern/moebel.js, Astro/js/kern/vertrag.js, Astro/js/daten/raeume.js, Astro/js/interior.js, Astro/js/save.js, Astro/konzept/VERTRAG.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 15.12.2026 (9)
 
 ### Astro räumt auf 1.8: Läden und Hangar nach den Konzeptbildern (Fahrplan Schritt 2, Teil 2)

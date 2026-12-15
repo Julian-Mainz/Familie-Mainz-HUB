@@ -7,7 +7,7 @@ const UMWANDELN = {
     1: o => { const neu = id => SCHIFFE_ALT[id] || id;                     // 1 → 2: Schiff „b7“ heißt jetzt „b1“
         o.ships = (Array.isArray(o.ships) ? o.ships : []).map(neu); if (o.shipSel) o.shipSel = neu(o.shipSel); o.v = 2; return o; },
 };
-export let umgewandelt = 0;                                                  // von welcher Version zuletzt umgewandelt wurde (0 = nicht)
+export let umgewandelt = 0;                                                  // von welcher Version in dieser Sitzung umgewandelt wurde (0 = nicht)
 export function umwandeln(o) {
     let v = Number(o.v) || 1; o.vorher = o.vorher || v;
     while (v < SPIELSTAND_VERSION && UMWANDELN[v]) { o = UMWANDELN[v](o); v = o.v; }
@@ -21,7 +21,7 @@ export function fresh() {
 }
 export function load() {
     try {
-        let o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!o || typeof o !== 'object') return null; o = umwandeln(o); umgewandelt = o.vorher < SPIELSTAND_VERSION ? o.vorher : 0;
+        let o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!o || typeof o !== 'object') return null; o = umwandeln(o); if (o.vorher < SPIELSTAND_VERSION) umgewandelt = o.vorher;   // bleibt für die Sitzung gesetzt
         // neuere Spielstände (aus einer späteren Version) werden mit allen Feldern übernommen, nichts geht verloren
         const s = fresh(); Object.assign(s, o); s.up = Object.assign(fresh().up, o.up || {}); s.stat = Object.assign(fresh().stat, o.stat || {});
         s.sec = SECTORS.map((_, i) => Object.assign({ a: '', done: 0, cur: 0 }, (o.sec || [])[i] || {})); s.found = Array.isArray(o.found) ? o.found : []; s.ach = Array.isArray(o.ach) ? o.ach : []; s.wrecks = Array.isArray(o.wrecks) ? o.wrecks : []; s.ships = Array.isArray(o.ships) ? o.ships : []; s.cargo = Object.assign({ n: 0, value: 0 }, o.cargo || {}); delete s.vorher;

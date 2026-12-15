@@ -26,7 +26,7 @@ export const RAEUME = {
         stil: { wand: 0xdcd8d0, akzent: 0x2dd4bf, boden: 'boden', kachel: 4, bodenFarbe: 0xc4c9d0, decke: 0x9aa0a8, licht: 'warm' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'quer' },
         oberlicht: [-12, 22, 12, 38],
-        podest: { mitte: [0, 30], stufen: [[5.5, 0.9], [6.3, 0.6], [7.1, 0.3]] },
+        grube: { mitte: [0, 30], stufen: [[7.4, -0.3], [6.6, -0.6], [5.8, -0.9], [5.0, -1.2]] },   // vertiefte Mitte (Bild 24), von außen nach innen
         schilder: [
             { text: 'WERNERS WERKZEUG', farbe: '#eaa81b', pos: [-23.8, 5.1, 23.5], blick: PI / 2, w: 6.8, h: 1.5, sub: 'AUSRÜSTUNG & RECYCLING-TOOLS' },
             { text: 'RUMMS SCHROTTBRECHER', farbe: '#f87171', pos: [-23.8, 5.1, 36.5], blick: PI / 2, w: 6.8, h: 1.5, sub: 'SCHNEIDLASER · SPRENGLADUNGEN' },
@@ -43,6 +43,14 @@ export const RAEUME = {
             { teil: 'feuerloescher', pos: [-23.85, 32.4], blick: PI / 2 },
             { teil: 'gasflasche', pos: [-23.4, 41.2] }, { teil: 'gasflasche', pos: [-22.95, 41.55], farbe: 0x2f5fa8 }, { teil: 'gasflasche', pos: [-23.4, 41.9], farbe: 0xeaa81b },
             { teil: 'kiste', pos: [-22.6, 43.35], blick: PI, farbe: 0x3a4a5e, breite: 1, hoehe: 0.6, tiefe: 0.6 }, { teil: 'kiste', pos: [-22.6, 43.35], y: 0.6, blick: PI, farbe: 0x3a4a5e, breite: 0.8, hoehe: 0.45, tiefe: 0.5 },
+            // Orbit-Café an der Nordwand (Bild 24)
+            { teil: 'cafetheke', pos: [0, 43.85], blick: PI, breite: 8 },
+            { teil: 'hocker', pos: [-2.6, 41.15] }, { teil: 'hocker', pos: [-0.9, 41.15] }, { teil: 'hocker', pos: [0.9, 41.15] }, { teil: 'hocker', pos: [2.6, 41.15] },
+            { teil: 'saeule', pos: [-4.6, 43.45], hoehe: 4.4 }, { teil: 'saeule', pos: [4.6, 43.45], hoehe: 4.4 },
+            { teil: 'sitzecke', pos: [-7.2, 39.6] }, { teil: 'sitzecke', pos: [7.2, 39.6], farbe: 0x4a5560 },
+            { teil: 'pflanzwand', pos: [6.6, 16.15], breite: 2.4 },
+            { teil: 'terminal', pos: [-4.3, 16.15], text: 'STATION', zeilen: ['Leitstelle ▲ Nord', 'Läden ◄ West', 'Luxx ► Ost', 'Hangar ▼ Süd'] },
+            { teil: 'laufkran', pos: [0, 30], spannweite: 47.4, hoehe: 11.2, bahn: 10, seil: 1, hub: 0.5 },
         ],
         lichter: [[-12, 11.5, 24, 0xfff1da, 55, 30], [12, 11.5, 24, 0xfff1da, 55, 30], [-12, 11.5, 38, 0xfff1da, 55, 30], [12, 11.5, 38, 0xfff1da, 55, 30], [0, 7.5, 30, 0x60a5fa, 22, 16], [-18, 8, 30, 0xffe4c4, 20, 14], [18, 8, 30, 0xffe4c4, 20, 14]],
     },
@@ -83,8 +91,22 @@ export const RAEUME = {
         stil: { wand: 0x9aa1aa, akzent: 0xa78bfa, boden: 'boden', kachel: 4, bodenFarbe: 0x7c8594, decke: 0x4e545c, licht: 'warm' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         fenster: [{ seite: 'z1', bruestung: 1.2, teilung: 6 }, { seite: 'x1', bruestung: 1.2, teilung: 6 }],
-        figuren: [{ id: 'luxx', pos: [27.5, 36], blick: -PI / 2 }],
-        zonen: [{ pos: [26, 36], r: 2.4, text: 'Mit Luxx sprechen (Schiffe)', aktion: 'schiffe' }],
+        figuren: [{ id: 'luxx', pos: [25.2, 48], blick: PI / 2 }],
+        zonen: [{ pos: [28.4, 48], r: 2.6, text: 'Mit Luxx sprechen (Schiffe)', aktion: 'schiffe' }],
+        einrichtung: [                                     // nach Konzeptbild 25: Beratung, Lounge, Holo-Katalog
+            { teil: 'theke', pos: [26.2, 48], blick: PI / 2, breite: 5, farbe: 0xe9e6df, kante: 0xd4a84a },
+            { teil: 'poster', pos: [24.15, 42.6], y: 2.6, blick: PI / 2, titel: 'KEHRFIX K1', sub: 'Compact Salvage · 250.000 ★' },
+            { teil: 'poster', pos: [24.15, 53.6], y: 2.6, blick: PI / 2, titel: 'BERGUNGSSCHLEPPER B1', sub: 'Towing & Salvage · 1,2 Mio ★' },
+            { teil: 'sofa', pos: [29.2, 52.6], blick: PI }, { teil: 'tisch', pos: [29.2, 50.9] },
+            { teil: 'holotafel', pos: [30.4, 27], blick: -PI / 2, titel: 'SCHIFFSKATALOG', zeilen: ['K1 · 250.000 ★', 'B1 · 1,2 Mio ★', 'MF-40 · 5 Mio ★'] },
+            { teil: 'holotafel', pos: [30.4, 38.6], blick: -PI / 2, titel: 'LUXX KONFIGURATOR', zeilen: ['Farbe · Laderaum', 'Triebwerk · Laser', 'Ausbau folgt'] },
+            { teil: 'pflanzkuebel', pos: [24.15, 45.4], blick: PI / 2, breite: 1.2 },
+            { teil: 'bodentext', pos: [36, 46], blick: -PI / 2, text: 'LUXX SCHIFFE // VERTRIEBSZENTRUM DEPOT-01', breite: 8, hoehe: 0.6, farbe: 'rgba(226,232,240,.55)' },
+        ],
+        schilder: [
+            { text: 'LUXX SCHIFFE', farbe: '#f8fafc', pos: [26.5, 7.2, 31], blick: -PI / 2, w: 6.5, h: 1.4, sub: 'SCHIFFSVERKAUF · NEUBESTELLUNG · UPGRADES', haengen: 10 },
+            { text: 'LUXX BERATUNG', farbe: '#d4a84a', pos: [24.2, 3.5, 48], blick: PI / 2, w: 3.6, h: 0.6 },
+        ],
         // Ausstellungsplätze: rund (r) oder eckig (w × d)
         schiffe: [{ schiff: 'k1', pos: [40, 32], blick: 0.65, r: 8.5 }, { schiff: 'b1', pos: [70, 35], blick: -0.55, r: 18 }, { schiff: 'mf40', pos: [62, 63.5], blick: -PI / 2, w: 62, d: 18 }],
         lichter: [[40, 15, 32, 0xe9e2ff, 60, 26], [70, 15, 35, 0xe9e2ff, 80, 32], [62, 15, 63, 0xe9e2ff, 90, 36], [90, 15, 50, 0xe9e2ff, 50, 30]],
@@ -124,6 +146,13 @@ export const RAEUME = {
         glasboden: 0.45,                                   // ab diesem Anteil der Tiefe ist der Boden aus Glas
         gelaender: [{ von: [4, 50.5], bis: [24, 50.5], abstand: 2 }],
         schilder: [{ text: 'BLICK AUF DIE ERDE', farbe: '#a5f3fc', pos: [14, 0.75, 50.42], blick: PI, w: 1.6, h: 0.26 }],
+        einrichtung: [                                     // nach Konzeptbild 23
+            { teil: 'fernrohr', pos: [6.6, 49.5] }, { teil: 'fernrohr', pos: [21.4, 49.5] },
+            { teil: 'infotafel', pos: [11.3, 49.6], blick: PI, titel: 'ERDE', zeilen: ['Höhe 2.700 km', 'Umlauf 92 Minuten', 'Orbit 1 · 8 Sektoren'] },
+            { teil: 'infotafel', pos: [16.7, 49.6], blick: PI, titel: 'DEPOT-01', zeilen: ['Wertstoffhof Orbit 1', 'Ring 152 m', '4 Abgabeports'] },
+            { teil: 'pflanzkuebel', pos: [4.15, 47.2], blick: PI / 2, breite: 2.4 }, { teil: 'pflanzkuebel', pos: [23.85, 47.2], blick: -PI / 2, breite: 2.4 },
+            { teil: 'bodentext', pos: [14, 45.2], text: 'AUSSICHTSDECK // OBSERVATION DECK', breite: 7, hoehe: 0.5, farbe: 'rgba(103,232,249,.6)' },
+        ],
         lichter: [[14, 7, 50, 0xbff6ff, 18, 14]],
     },
     quartier: {                                            // nach Konzeptbild 12: kompakte Kabine

@@ -34,11 +34,12 @@ export const RAEUME = ['schleuse', 'gang', 'atrium', 'werner', 'rumms', 'schaura
 export const RAEUME_GEPLANT = ['cafe', 'werkstatt', 'krankenstation', 'lager', 'wohnring'];
 
 // Baukasten-Teile
-export const TEILE = ['wand', 'wand-tuer', 'fenster', 'rahmen', 'boden', 'decke', 'treppe', 'gelaender'];
+export const TEILE = ['wand', 'wand-tuer', 'fenster', 'rahmen', 'boden', 'decke', 'treppe', 'gelaender', 'saeule', 'terminal'];
 
 // Einrichtung (Möbel-Bausteine, kern/moebel.js)
 export const EINRICHTUNG = ['koje', 'spind', 'schreibtisch', 'regal', 'trophaeen', 'vitrine', 'kiste', 'griff', 'bodentext', 'konsole', 'stuhl', 'holotisch', 'bildschirmwand',
-    'theke', 'lochwand', 'laserregal', 'warnlampe', 'gasflasche', 'feuerloescher', 'korb', 'container', 'hangartor', 'laufkran'];
+    'theke', 'lochwand', 'laserregal', 'warnlampe', 'gasflasche', 'feuerloescher', 'korb', 'container', 'hangartor', 'laufkran',
+    'cafetheke', 'hocker', 'sitzecke', 'sofa', 'tisch', 'pflanzwand', 'pflanzkuebel', 'fernrohr', 'infotafel', 'holotafel', 'poster'];
 
 // Modelle, die als .glb-Datei kommen können (Ordner Astro/modelle/<id>.glb)
 export const MODELLE = ['test-kiste', 'k1', 'b1', 'mf40'];
@@ -56,7 +57,7 @@ export function pruefe({ sectors = [], ships = [], tools = [], kinds = [], raeum
         (r.figuren || []).forEach(n => hat(FIGUREN, n.id, 'Figur'));
         (r.zonen || []).forEach(z => hat(AKTIONEN, z.aktion.split(':')[0], 'Aktion'));
         (r.modelle || []).forEach(m => hat(MODELLE, m.modell, 'Modell'));
-        (r.einrichtung || []).forEach(e => hat(EINRICHTUNG, e.teil, 'Einrichtung'));
+        (r.einrichtung || []).forEach(e => hat([...EINRICHTUNG, ...TEILE], e.teil, 'Einrichtung'));
         (r.schiffe || []).forEach(s => hat(SCHIFFE, s.schiff, 'Schiff'));
     }
     tueren.forEach(t => (t.zwischen || []).forEach(id => hat(RAEUME, id, 'Raum')));

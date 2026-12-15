@@ -12,7 +12,7 @@ import { dress, Life, STYLE, wboxGeo } from './deko.js';
 import { RAEUME, TUEREN, grenzen, raumBei } from './daten/raeume.js';
 import { stationsMaterial, wandMaterial, material } from './kern/material.js';
 import { Kollision } from './kern/kollision.js';
-import { setze, teil } from './kern/baukasten.js';
+import { setze, teil, TEIL_INFO } from './kern/baukasten.js';
 import { moebel } from './kern/moebel.js';
 import { platzhalter } from './kern/asset.js';
 
@@ -48,6 +48,10 @@ export class Interior {
             const st = STYLE[k], R0 = RAEUME[k], fm = pbr(st.floor, { ao: true, color: st.fcol, env: 0.9 });
             if (R0.glasboden) { const fz = z0 + d * R0.glasboden; this.floor(x0, z0, x1, fz, fm, st.ftile); this.add(new THREE.PlaneGeometry(w, z1 - fz), M.glas, [cx, 0.01, (fz + z1) / 2], [-Math.PI / 2, 0, 0]); this.glassFloor = [x0, fz, x1, z1];
                 for (let x = x0 + 2; x < x1; x += 4) this.box(0.12, 0.1, z1 - fz, M.dunkel, x, 0.05, (fz + z1) / 2); }
+            else if (R0.grube) { const [gx, gz] = R0.grube.mitte, r = R0.grube.stufen[0][0], sh = new THREE.Shape([new THREE.Vector2(x0, -z0), new THREE.Vector2(x1, -z0), new THREE.Vector2(x1, -z1), new THREE.Vector2(x0, -z1)]);
+                sh.holes.push(new THREE.Path(Array.from({ length: 8 }, (_, k) => { const a = Math.PI / 8 + k * Math.PI / 4; return new THREE.Vector2(gx + Math.cos(a) * r, -(gz + Math.sin(a) * r)); })));
+                const g = new THREE.ShapeGeometry(sh), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / st.ftile, p.getY(i) / st.ftile);
+                this.add(g, fm, [0, 0, 0], [-Math.PI / 2, 0, 0]); }
             else this.floor(x0, z0, x1, z1, fm, st.ftile);
             const cm = pbr('rippen', { ao: true, color: st.ceil, env: 0.6 });
             const part = (a0, b0, a1, b1) => setze(this.scene, null, 'decke', { breite: a1 - a0, tiefe: b1 - b0, hoehe: h, m: cm }, a0, 0, b0);   // Baukasten: Decke
@@ -159,19 +163,25 @@ export class Interior {
         // --- Gang ---
         
         // --- Promenade ---
-        const holo = this.holo = new THREE.Group(); holo.position.set(0, 0.9, 30); this.scene.add(holo);
+        // Vertiefte Mitte nach Bild 24: Stufen hinunter zur Holo-Erde, gelbe Geländer am Rand (Öffnungen an vier Seiten)
+        const GR = RAEUME.atrium.grube, [gx, gz] = GR.mitte, tief = GR.stufen[GR.stufen.length - 1][1];
+        const holo = this.holo = new THREE.Group(); holo.position.set(gx, tief, gz); this.scene.add(holo);
         { const pm = pbr('boden', { ao: true, color: 0x8a919a, env: 0.9 }), em = new THREE.MeshStandardMaterial({ color: 0, emissive: 0x2dd4bf, emissiveIntensity: 1.4 });
-            [[7.2, 0.3], [6.4, 0.6], [5.6, 0.9]].forEach(([r, h]) => { const g = new THREE.CylinderGeometry(r, r, h, 8); const u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / 3, p.getZ(i) / 3); this.add(g, [M.dunkel, pm, M.dunkel], [0, h / 2, 30], [0, Math.PI / 8, 0]);
-                add(new THREE.TorusGeometry(r * 0.924, 0.03, 4, 8), em, [0, h + 0.01, 30], [Math.PI / 2, 0, Math.PI / 8]); });
-            for (let i = 0; i < 8; i++) { if (i % 2 === 1) continue; const a0 = i / 8 * Math.PI * 2 + Math.PI / 8, a1 = a0 + Math.PI / 4, R = 5.35, p0 = [Math.cos(a0) * R, Math.sin(a0) * R], p1 = [Math.cos(a1) * R, Math.sin(a1) * R];
-                for (const [px, pz] of [p0, p1]) box(0.08, 1.05, 0.08, M.metall, px, 0.9 + 0.52, 30 + pz);
-                const mx = (p0[0] + p1[0]) / 2, mz = (p0[1] + p1[1]) / 2, L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), ry = -Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
-                for (const y of [1.4, 1.95]) box(L, 0.06, 0.06, M.metall, mx, y, 30 + mz, ry); } }
+            // je Stufe: Ring als Trittfläche, Stufenkante (Setzstufe) nach innen, unten der Boden der Grube
+            const wand = M.dunkel.clone(); wand.side = THREE.DoubleSide; const uvXY = g => { const u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / 3, p.getY(i) / 3); return g; };
+            const S = GR.stufen; let oben = 0;
+            S.forEach(([r, h], i) => { const innen = i < S.length - 1 ? S[i + 1][0] : 0;
+                this.add(new THREE.CylinderGeometry(r, r, oben - h, 8, 1, true), wand, [gx, (oben + h) / 2, gz], [0, Math.PI / 8, 0]);                    // Kante von der Stufe darüber
+                this.add(uvXY(innen ? new THREE.RingGeometry(innen, r, 8, 1, Math.PI / 8) : new THREE.CircleGeometry(r, 8, Math.PI / 8)), pm, [gx, h, gz], [-Math.PI / 2, 0, 0]);
+                add(new THREE.TorusGeometry(r * 0.924, 0.03, 4, 8), em, [gx, h + 0.01, gz], [Math.PI / 2, 0, Math.PI / 8]); oben = h; });
+            const R = GR.stufen[0][0] - 0.12;
+            for (let i = 0; i < 8; i += 2) { const a0 = i / 8 * Math.PI * 2 + Math.PI / 8, a1 = a0 + Math.PI / 4, x0 = gx + Math.cos(a0) * R, z0 = gz + Math.sin(a0) * R, x1 = gx + Math.cos(a1) * R, z1 = gz + Math.sin(a1) * R;
+                setze(this.scene, this.koll, 'gelaender', { laenge: Math.hypot(x1 - x0, z1 - z0), abstand: 1.4 }, x0, 0, z0, -Math.atan2(z1 - z0, x1 - x0), 'grube'); } }
         add(new THREE.CylinderGeometry(3, 3.4, 0.8, 48), M.dunkel, [0, 0.4, 0], null, holo); add(new THREE.TorusGeometry(3.05, 0.06, 8, 64), M.strip, [0, 0.82, 0], [Math.PI / 2, 0, 0], holo);
         const earth = this.holoEarth = add(new THREE.SphereGeometry(2.2, 64, 32), new THREE.MeshStandardMaterial({ map: tex('erde-tag.jpg'), emissive: 0xffffff, emissiveMap: tex('erde-tag.jpg'), emissiveIntensity: 0.9, transparent: true, opacity: 0.85 }), [0, 4.2, 0], null, holo);
         add(new THREE.SphereGeometry(2.35, 48, 24), new THREE.MeshBasicMaterial({ color: 0x4f8fff, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false }), [0, 4.2, 0], null, holo);
         add(new THREE.CylinderGeometry(0.05, 2.6, 3, 48, 1, true), new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), [0, 2.4, 0], [Math.PI, 0, 0], holo);
-        block(-3.4, 26.6, 3.4, 33.4); [0, 2, 4, 6].forEach(i => { const a0 = i / 8 * Math.PI * 2 + Math.PI / 8, a1 = a0 + Math.PI / 4, R = 5.35; this.koll.kapsel(Math.cos(a0) * R, 30 + Math.sin(a0) * R, Math.cos(a1) * R, 30 + Math.sin(a1) * R, 0.15, 'podest'); });
+        block(gx - 3.4, gz - 3.4, gx + 3.4, gz + 3.4);
         // Bänke und Pflanzkübel
         [[-9, 24], [9, 24], [-9, 36], [9, 36]].forEach(([x, z]) => { box(3, 0.45, 0.9, M.polster, x, 0.5, z); box(3, 0.08, 0.95, M.metall, x, 0.25, z); block(x - 1.6, z - 0.6, x + 1.6, z + 0.6); });
         [[-18, 20], [18, 20], [-18, 40], [18, 40]].forEach(([x, z]) => { add(new THREE.CylinderGeometry(1, 0.8, 1, 24), M.lack, [x, 0.5, z]); const pl = new THREE.Group(); pl.position.set(x, 1, z); this.scene.add(pl);
@@ -209,7 +219,7 @@ export class Interior {
         for (const [rid, r] of Object.entries(RAEUME)) {
             (r.figuren || []).forEach(f => this.robot(f.id, f.pos[0], f.pos[1], f.blick));
             (r.zonen || []).forEach(z => this.inter.push(this.zone(z)));
-            (r.schilder || []).forEach(t => this.plate(t.text, t.farbe, ...t.pos, t.blick, t.w, t.h, t.sub ? { sub: t.sub } : {}));
+            (r.schilder || []).forEach(t => this.plate(t.text, t.farbe, ...t.pos, t.blick, t.w, t.h, { ...(t.sub ? { sub: t.sub } : {}), ...(t.haengen ? { hang: t.haengen } : {}) }));
             (r.gelaender || []).forEach(g => { const [ax, az] = g.von, [bx, bz] = g.bis; setze(this.scene, this.koll, 'gelaender', { laenge: Math.hypot(bx - ax, bz - az), abstand: g.abstand || 1 }, ax, 0, az, -Math.atan2(bz - az, bx - ax), 'gelaender'); });
             (r.einrichtung || []).forEach(e => this.einrichten(rid, e));
             (r.ebenen || []).forEach(e => this.ebeneBauen(rid, e));
@@ -234,7 +244,7 @@ export class Interior {
     }
     // Einrichtung aus den Daten: Möbel setzen, Kollision anmelden, Bildschirme, Sterne, Bewegung übernehmen
     einrichten(rid, e) {
-        const t = moebel(e.teil, e), [x, z] = e.pos, ry = e.blick || 0; t.objekt.position.set(x, e.y || 0, z); t.objekt.rotation.y = ry; t.objekt.userData.raum = rid; this.scene.add(t.objekt);
+        const t = TEIL_INFO[e.teil] ? { bildschirme: [], sterne: [], ...teil(e.teil, e) } : moebel(e.teil, e), [x, z] = e.pos, ry = e.blick || 0; t.objekt.position.set(x, e.y || 0, z); t.objekt.rotation.y = ry; t.objekt.userData.raum = rid; this.scene.add(t.objekt);
         if (t.kollision.length && !e.ohneKollision) this.koll.uebernehmen(t.kollision, x, z, ry, 'moebel:' + e.teil);
         t.bildschirme.forEach(b => this.lifeObj.screens.push({ ...b, raum: rid }));
         this.starSlots.push(...t.sterne); if (t.belebt) this.belebt.push({ raum: rid, f: t.belebt });
@@ -249,7 +259,7 @@ export class Interior {
         this.box(w, 0.1, d, M.dunkel, cx, h - 0.05, cz);
         for (const [kx, kz, kw, kd] of [[cx, z0, w, 0.04], [cx, z1, w, 0.04], [x0, cz, 0.04, d], [x1, cz, 0.04, d]]) this.box(kw + 0.02, 0.16, kd + 0.02, M.warn, kx, h - 0.1, kz);   // Warnkante
         (e.gelaender || []).forEach(g => { const [ax, az] = g.von, [bx, bz] = g.bis; setze(this.scene, this.koll, 'gelaender', { laenge: Math.hypot(bx - ax, bz - az), abstand: 1.2 }, ax, h, az, -Math.atan2(bz - az, bx - ax), 'gelaender'); });
-        this.hoehen.push((x, z) => x > x0 && x < x1 && z > z0 && z < z1 ? h : 0);
+        this.hoehen.push((x, z) => x > x0 && x < x1 && z > z0 && z < z1 ? h : null);
         this.ebenen.push({ ...e, raum: rid });
     }
     // Interaktionszone aus den Daten → Eintrag mit Text und Aktion
@@ -309,8 +319,8 @@ export class Interior {
         const { g, W, H } = this.koll.raster(BX, BZ, CELL, 0.45, innen); this.grid = g; this.GW = W; this.GH = H;
     }
     // Bodenhöhe (Stufen am Holo-Podest)
-    ground(x, z) { let g = 0; const P = RAEUME.atrium.podest, d = Math.hypot(x - P.mitte[0], z - P.mitte[1]); for (const [r, h] of P.stufen) if (d < r) { g = h; break; }
-        for (const f of this.hoehen) { const h = f(x, z); if (h > g) g = h; } return g; }
+    ground(x, z) { let g = 0; for (const r of Object.values(RAEUME)) if (r.grube) { const d = Math.hypot(x - r.grube.mitte[0], z - r.grube.mitte[1]); for (const [rr, h] of r.grube.stufen) if (d < rr) g = h; }   // Stufen von außen nach innen
+        for (const f of this.hoehen) { const h = f(x, z); if (h != null && h > g) g = h; } return g; }
     free(x, z) {
         if (!this.innerOpen && Math.abs(z - 6) < 0.5 && Math.abs(x) < 2.1) return false;          // innere Schleusentür zu
         const i = Math.floor((x - BX[0]) / CELL), j = Math.floor((z - BZ[0]) / CELL); if (i < 0 || j < 0 || i >= this.GW || j >= this.GH) return false; return this.grid[j * this.GW + i] === 1;
