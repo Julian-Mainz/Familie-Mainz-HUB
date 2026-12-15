@@ -15,7 +15,7 @@ export class Sound {
         // Rauschen
         const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; this.noiseBuf = nb;
         // Dauergeräusche: Sauger, Jetpack
-        this.vac = this.loopNoise('bandpass', 900, 0); this.jet = this.loopNoise('lowpass', 420, 0); this.beam = this.loopTone(110, 0);
+        this.vac = this.loopNoise('bandpass', 900, 0); this.jet = this.loopNoise('lowpass', 420, 0); this.beam = this.loopTone(110, 0); this.laser = this.loopNoise('highpass', 3200, 0); this.laserTone = this.loopTone(55, 0);
         this.startMusic();
     }
     setVol(sfx, music) { this.sfx = sfx; this.music = music; if (this.ctx) { this.fx.gain.value = sfx; this.mus.gain.value = music * 0.5; } }
@@ -43,6 +43,13 @@ export class Sound {
     star() { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => setTimeout(() => this.tone(f, 0.6, 'sine', 0.13, 1, 0.7), i * 90)); }
     ping(near) { this.tone(near ? 1600 : 1100, 0.12, 'sine', 0.12, 1, 0.5); }
     nade() { this.noise(0.4, 900, 0.2, 'lowpass', 0.3); this.tone(140, 0.3, 'sine', 0.2, 0.5, 0.2); }
+    // Luftschleuse: Zischen und Pumpen
+    hiss(dur = 2.5) { this.noise(dur, 1400, 0.14, 'bandpass', 0.35); this.tone(70, dur * 0.8, 'sine', 0.12, 0.7, 0.2); setTimeout(() => this.tone(140, 0.25, 'square', 0.06, 0.6, 0.3), dur * 1000); }
+    // Explosion (im All gedämpft, man „fühlt“ sie über den Anzug)
+    boom(big) { this.noise(big ? 2.2 : 1.1, big ? 260 : 420, big ? 0.55 : 0.35, 'lowpass', 0.25); this.tone(big ? 48 : 70, big ? 1.6 : 0.8, 'sine', big ? 0.45 : 0.3, 0.5, 0.5); this.noise(0.3, 3000, 0.08, 'highpass', 0.4); }
+    // Roboterstimme: kurze Pieptöne als „Sprache“
+    voice(pitch = 1, n = 6) { for (let i = 0; i < n; i++) setTimeout(() => this.tone((380 + Math.random() * 380) * pitch, 0.06 + Math.random() * 0.05, 'square', 0.035, 0.9 + Math.random() * 0.3, 0.15), i * 75 + Math.random() * 30); }
+    door() { this.noise(0.6, 600, 0.12, 'lowpass', 2); this.tone(90, 0.5, 'triangle', 0.08, 1.3, 0.2); }
     warp() { this.tone(200, 1.2, 'sawtooth', 0.08, 6, 0.6); this.noise(1.2, 300, 0.12, 'bandpass', 12); }
     // Musik: langsame Akkorde mit weichem Klang, ganz leise
     startMusic() {

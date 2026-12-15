@@ -1,9 +1,12 @@
 // Astro räumt auf – Hauptprogramm: Start, Spielschleife, Menüs, Verkaufen, Aufträge, Erfolge, Speichern.
 import * as THREE from '../three.module.min.js';
-import { SAVE_KEY, SECTORS, UP, TOOLS, MISSIONS, ACH, RADIO, KINDS, TOTAL } from './data.js';
+import { SAVE_KEY, SECTORS, UP, TOOLS, MISSIONS, ACH, RADIO, KINDS, TOTAL, VENDORS } from './data.js';
 import { World, U_TIME, encodeAlive, decodeAlive } from './world.js';
 import { Gfx, MANAGER } from './gfx.js';
-import { Station, SPAWN, REC_POS, GATE_POS } from './station.js';
+import { Station, SPAWN, PORTS, GATE_POS, AIRLOCK } from './station.js';
+import { Interior } from './interior.js';
+import { Wrecks } from './wrecks.js';
+import { SHIPS } from './ships.js';
 import { Player } from './player.js';
 import { Tools } from './tools.js';
 import { Drones } from './drones.js';
@@ -48,7 +51,7 @@ function newGame(state) {
     if (state.player) { G.player.pos.fromArray(state.player.p); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
     G.player.update(0, state);
-    G.tools = new Tools(G); G.drones = new Drones(G); G.ui = new UI(G);
+    G.tools = new Tools(G); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.interior = new Interior(G);
     G.world.update(G.camera.position, 0); G.drones.sync();
     // Offline-Arbeit der Drohnen
     const off = state.lastSave ? G.drones.offline((Date.now() - state.lastSave) / 1000) : null;
@@ -61,7 +64,8 @@ function syncSectors() { G.world.sectors.forEach((s, i) => { if (s.built) G.stat
 function save() {
     if (!G.state) return; const st = G.state; syncSectors();
     G.world.sectors.forEach((s, i) => { if (!s.built) return; st.sec[i].a = s.left === s.n ? '' : s.left === 0 ? '' : encodeAlive(s.alive); st.sec[i].cur = s.cursor; st.sec[i].done = s.done; });
-    st.player = { p: G.player.pos.toArray().map(v => Math.round(v * 100) / 100), yaw: G.player.yaw, pitch: G.player.pitch };
+    if (!G.inside) st.player = { p: G.player.pos.toArray().map(v => Math.round(v * 100) / 100), yaw: G.player.yaw, pitch: G.player.pitch };
+    st.inside = G.inside ? G.interior.save() : null;
     Save.store(st);
 }
 G.save = save;
@@ -97,7 +101,47 @@ G.jump = i => {
     const dir = s.center.clone().normalize(); G.player.pos.copy(s.center).addScaledVector(dir, -(s.def.r + 25)); G.player.vel.set(0, 0, 0);
     const to = s.center.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash(`Sprung nach Sektor ${i + 1}`, true); lock();
 };
-function homeJump() { if (!G.state.up.gate) return; G.sound.warp(); G.player.pos.copy(GATE_POS).add(new THREE.Vector3(0, 0, 0).subVectors(new THREE.Vector3(0, 6, 0), GATE_POS).normalize().multiplyScalar(-8)); G.player.vel.set(0, 0, 0); const to = REC_POS.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash('Zurück an der Station', true); }
+function homeJump() { if (!G.state.up.gate) return; G.sound.warp(); G.player.pos.copy(GATE_POS).add(new THREE.Vector3(0, 0, 0).subVectors(new THREE.Vector3(0, 6, 0), GATE_POS).normalize().multiplyScalar(-8)); G.player.vel.set(0, 0, 0); const to = AIRLOCK.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash('Zurück an der Station', true); }
+
+// ---------- Station betreten / verlassen ----------
+const fade = on => $('fade').classList.toggle('on', on);
+function startEnter() {
+    if (G.entering) return; G.entering = true; G.station.doorWant = 1; G.sound.door(); G.player.vel.set(0, 0, 0);
+    setTimeout(() => fade(true), 700); setTimeout(() => { enterStation(null); fade(false); G.station.doorWant = 0; G.entering = false; }, 1250);
+}
+function enterStation(saved) {
+    const st = G.state; G.inside = true; document.body.classList.add('inside');
+    G.interior.enter(saved); G.gfx.setInside(G.interior.scene, AIRLOCK.clone().add(new THREE.Vector3(0, 2, 0)), G.interior.farRot);
+    G.mouse.l = G.mouse.r = false; G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0);
+    if (!saved) { st.stat.inside = (st.stat.inside || 0) + 1; if (st.stat.inside === 1) setTimeout(() => G.radio('inside', 1, RADIO.inside[0]), 2800); }
+    G.ui.hud(1); check(); save();
+}
+G.exitStation = () => {
+    fade(true);
+    setTimeout(() => {
+        G.inside = false; document.body.classList.remove('inside'); G.gfx.setInside(null);
+        const out = AIRLOCK.clone().setY(0).normalize(); G.player.pos.copy(AIRLOCK).addScaledVector(out, 3); G.player.vel.copy(out).multiplyScalar(2);
+        G.player.yaw = Math.atan2(-out.x, -out.z); G.player.pitch = 0; G.camera.position.copy(G.player.pos);
+        G.station.doorOpen = 1; G.station.doorWant = 1; G.sound.door(); setTimeout(() => { G.station.doorWant = 0; }, 1400);
+        fade(false); G.tools.select(G.state.tool); save();
+    }, 450);
+};
+G.openVendor = id => {
+    const v = VENDORS[id]; if (!v) return; const r = G.interior.robots[id]; if (r) r.talk(1.6);
+    if (id !== 'quartier') G.sound.voice(id === 'rumms' ? 0.7 : id === 'luxx' ? 1.3 : id === 'hank' ? 1.1 : 0.9, 4);
+    openShop(v.tabs[0], v);
+};
+G.vendorHello = id => { const v = VENDORS[id]; if (!v || !v.hi.length) return; G.sound.voice(id === 'rumms' ? 0.7 : id === 'luxx' ? 1.3 : id === 'hank' ? 1.1 : 0.9, 6); G.ui.radio(pick(v.hi), { n: v.name, job: v.job.split(' – ')[0], id }); };
+G.showShips = k => {
+    const st = G.state; st.stat.showroom = Math.max(1, st.stat.showroom || 0); const r = G.interior.robots.luxx; if (r) r.talk(2);
+    const i = k < 0 ? 0 : k, S = SHIPS[i];
+    dialog(`<div class="ship-dlg"><small style="color:var(--mut);letter-spacing:1.5px;text-transform:uppercase">Luxx · Schiffe</small><h2 style="margin:0">${S.name}</h2>
+        <div class="ship-tabs">${SHIPS.map((x, j) => `<button type="button" class="btn${j === i ? ' pri' : ''}" data-ship="${j}" style="font-size:15px;padding:9px 12px;text-align:center">${x.name.split(' ')[0]}</button>`).join('')}</div>
+        <p style="margin:0">${S.text}</p><table>${S.specs.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+        <div class="price">${fmt(S.price)} ★</div><button type="button" class="btn" disabled style="opacity:.55;cursor:default">Bald lieferbar – Luxx nimmt schon Vormerkungen an</button>
+        <button type="button" class="btn pri" data-act="ok">Weiter ansehen</button></div>`);
+    G.sound.voice(1.3, 4);
+};
 
 // Scanner: Goldbolzen markieren, Sternsplitter „warm/kalt“
 function scan() {
@@ -132,25 +176,29 @@ document.addEventListener('pointerlockchange', () => {
 canvas.addEventListener('mousedown', e => { if (!G.playing) return; if (!G.player.locked) { lock(); return; } if (e.button === 0) G.mouse.l = true; if (e.button === 2) G.mouse.r = true; });
 addEventListener('mouseup', e => { if (e.button === 0) G.mouse.l = false; if (e.button === 2) G.mouse.r = false; });
 addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('wheel', e => { if (G.playing && G.player.locked) G.tools.cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+addEventListener('wheel', e => { if (G.playing && G.player.locked && !G.inside) G.tools.cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 addEventListener('keydown', e => {
     if (!G.playing) return;
     if (e.code === 'Escape' && G.shopOpen) { closeShop(); return; }
     if (G.paused && !G.shopOpen) return;
     if (e.code === 'KeyE' || (e.code === 'Escape' && G.shopOpen)) {
         if (G.shopOpen) { closeShop(); return; }
-        if (G.station.inGate(G.camera.position) && G.state.unlocked > 1) { openShop('sektoren'); return; }
-        if (G.camera.position.length() < 30) openShop(); else { G.ui.flash('Die Werkstatt ist an der Station'); }
+        if (G.inside) { G.interior.interact(); return; }
+        if (G.station.inGate(G.camera.position) && G.state.unlocked > 1) { openShop('sektoren', { name: 'Sprungtor', job: 'Sektoren anspringen', tabs: ['sektoren'] }); return; }
+        if (G.station.atAirlock(G.player.pos)) { startEnter(); return; }
+        G.ui.flash('Händler gibt es in der Station – rein über die Luftschleuse');
     }
+    if (G.inside) return;
     const t = TOOLS.find(x => x.key === e.key); if (t) { if (t.need(G.state)) G.tools.select(t.id); else { G.ui.flash(`${t.name} gibt es in der Werkstatt`); G.sound.deny(); } }
     if (e.code === 'KeyF') scan();
     if (e.code === 'KeyH') { if (G.state.up.gate) homeJump(); }
 });
-function openShop(tab) { G.shopOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); G.ui.openShop(tab); G.mouse.l = G.mouse.r = false; }
+function openShop(tab, vendor) { G.shopOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); G.ui.openShop(tab, vendor); G.mouse.l = G.mouse.r = false; }
 function closeShop(noLock) { G.shopOpen = false; $('shop').hidden = true; save(); if (!noLock) { $('clicktip').hidden = false; lock(); } }
 function showPause() { G.paused = true; $('pause').hidden = false; save(); }
 function dialog(html) { G.dialogOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); $('d-box').innerHTML = html; $('dialog').hidden = false; }
 document.body.addEventListener('click', e => {
+    const sb = e.target.closest('[data-ship]'); if (sb) { G.showShips(+sb.dataset.ship); return; }
     const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
     if (a === 'resume') { $('pause').hidden = true; lock(); }
     if (a === 'close') closeShop();
@@ -180,17 +228,23 @@ function frame(now) {
     if (!G.state) return;
     tick(dt);
     G.gfx.update(dt, U_TIME.value); if (G.playing) G.tools.render(G.renderer, G.camera.aspect, G.camera.fov);
-    G.gfx.showViewModel(G.playing);
+    G.gfx.showViewModel(G.playing && !G.inside);
     G.gfx.render();
-    if (G.playing) { G.ui.hud(dt); G.ui.drawMarkers(); }
+    if (G.playing) { G.ui.hud(dt); if (!G.inside) G.ui.drawMarkers(); }
 }
 // Spiellogik (ohne Zeichnen) – auch zum Testen in festen Schritten aufrufbar: ASTRO.step(sekunden)
 function tick(dt) {
     U_TIME.value += dt;
     const st = G.state, run = G.playing && !G.paused;
-    if (run) {
+    if (run && G.inside) {
+        st.stat.playMs += dt * 1000; G.interior.update(dt); G.drones.update(dt);
+        checkT += dt; if (checkT > 0.5) { checkT = 0; check(); }
+        saveT += dt; if (saveT > 15) { saveT = 0; save(); }
+    } else if (run) {
         st.stat.playMs += dt * 1000;
-        G.player.update(dt, st); G.station.collide(G.player.pos, G.player.vel); G.camera.position.copy(G.player.pos);
+        if (G.entering) { G.player.keys.clear(); G.player.vel.multiplyScalar(0.9); }
+        G.player.update(dt, st); G.station.collide(G.player.pos, G.player.vel); G.wrecks.update(dt, G.mouse.l, G.tools.cur); G.camera.position.copy(G.player.pos);
+        if (G.shake > 0) { G.camera.position.add(new THREE.Vector3((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(G.shake * 0.35)); G.shake = Math.max(0, G.shake - dt * 1.5); }
         G.tools.update(dt, G.mouse.l, G.mouse.r);
         if (G.station.inRecycler(G.player.pos) && st.bag.n) sell(false);
         G.drones.update(dt);
@@ -199,10 +253,11 @@ function tick(dt) {
         G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, G.player.moving ? (G.player.boosting ? 0.1 : 0.05) : 0, 0.15);
         checkT += dt; if (checkT > 0.5) { checkT = 0; check(); }
         saveT += dt; if (saveT > 15) { saveT = 0; save(); }
-    } else if (G.playing) { G.player.look(); G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0); G.tools.update(0, false, false); }
-    else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 95, 14 + Math.sin(menuT * 2) * 4, Math.sin(menuT) * 95); G.camera.lookAt(0, -14, 0); }
+    } else if (G.playing && G.inside) { G.player.look(); G.sound.level(G.sound.laser || { g: { gain: { setTargetAtTime() {} } } }, 0); }
+    else if (G.playing) { G.player.look(); if (G.sound.laser) G.sound.level(G.sound.laser, 0); G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0); G.tools.update(0, false, false); }
+    else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 175, 30 + Math.sin(menuT * 2) * 6, Math.sin(menuT) * 175); G.camera.lookAt(0, -30, 0); }
     if (!run && G.playing) G.drones.update(dt);
-    G.station.update(dt, st); G.world.update(G.camera.position, dt);
+    G.station.update(dt, st); G.world.update(G.inside ? G.player.pos : G.camera.position, dt);
 }
 G.step = (sec, h = 1 / 30) => { for (let t = 0; t < sec; t += h) tick(h); };
 
@@ -215,7 +270,8 @@ async function boot() {
     newGame(st);
     $('b-play').disabled = true; $('b-play').textContent = 'Lädt …';
     await texReady;
-    try { G.renderer.compile(G.gfx.far, G.gfx.farCam); G.renderer.compile(G.scene, G.camera); } catch (e) { /* egal */ }
+    G.interior.bakeEnv(G.renderer);
+    try { G.renderer.compile(G.gfx.far, G.gfx.farCam); G.renderer.compile(G.scene, G.camera); G.renderer.compile(G.interior.scene, G.camera); } catch (e) { /* egal */ }
     requestAnimationFrame(frame);
     $('b-play').disabled = false; $('b-play').textContent = saved ? 'Weiterspielen' : 'Spielen'; $('b-new').hidden = !saved;
     if (saved) $('save-info').textContent = `Spielstand: ${fmt(saved.total)} Teile · ${fmt(saved.credits)} ★ · ${saved.unlocked} ${saved.unlocked === 1 ? 'Sektor' : 'Sektoren'}`;
@@ -224,6 +280,7 @@ async function boot() {
         G.sound.init(); G.sound.setVol(G.settings.sfx, G.settings.music);
         G.playing = true; $('start').hidden = true; $('hud').hidden = false;
         G.player.update(0, G.state);
+        if (G.state.inside && !G.inside) enterStation(G.state.inside);
         if (!G.state.intro) { G.state.intro = true; setTimeout(() => G.radio('start', 1, RADIO.start[0]), 600); setTimeout(() => G.radio('start', 1, RADIO.start[1]), 6500); }
         if (G.pendingDialog) { dialog(G.pendingDialog); G.pendingDialog = null; } else lock();
         save();

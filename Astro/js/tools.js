@@ -3,6 +3,7 @@ import * as THREE from '../three.module.min.js';
 import { KINDS, UP, TOOLS } from './data.js';
 import { dotTexture } from './world.js';
 import { pbr, tex, SUN_DIR } from './gfx.js';
+import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 
 const V = () => new THREE.Vector3();
 
@@ -13,9 +14,9 @@ export class Tools {
         this.vs = new THREE.Scene(); this.vc = new THREE.PerspectiveCamera(60, 1, 0.01, 10);
         this.vs.add(new THREE.AmbientLight(0x1a2033, 0.4)); this.vSun = new THREE.DirectionalLight(0xfff1dc, 3.6); this.vEarth = new THREE.DirectionalLight(0x4f7dcc, 0.6); this.vs.add(this.vSun, this.vEarth);
         if (G.gfx) this.vs.environment = G.gfx.envTex;
-        this.models = { net: this.mkNet(), vac: this.mkVac(), beam: this.mkBeam(), nade: this.mkNade() };
+        this.models = { net: this.mkNet(), vac: this.mkVac(), beam: this.mkBeam(), nade: this.mkNade(), laser: this.mkLaser(), charge: this.mkCharge() };
         Object.values(this.models).forEach(m => { m.visible = false; m.scale.setScalar(0.85); this.vs.add(m); });
-        this.models.net.scale.setScalar(0.62); this.models.nade.scale.setScalar(0.55);
+        this.models.net.scale.setScalar(0.62); this.models.nade.scale.setScalar(0.55); this.models.charge.scale.setScalar(0.6);
         if (G.gfx) G.gfx.setViewModel(this.vs, this.vc);
         this.models[this.cur].visible = true;
         // Fliegende Teile (Pool)
@@ -88,6 +89,28 @@ export class Tools {
         this.nadeLamp = add(new THREE.SphereGeometry(0.012, 10, 8), M.lampe, [0, 0.108, 0]);
         g.userData.tip = new THREE.Vector3(0.36, -0.3, -0.9); return g;
     }
+    mkLaser() {
+        const M = this.mats(), g = new THREE.Group(), add = (geo, m, p, r) => { const o = new THREE.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); g.add(o); return o; };
+        add(new THREE.BoxGeometry(0.11, 0.12, 0.42), M.dunkel, [0, 0, 0]);
+        add(new THREE.BoxGeometry(0.115, 0.03, 0.3), M.orange, [0, 0.07, -0.02]);
+        add(new THREE.CylinderGeometry(0.035, 0.045, 0.3, 20), M.metall, [0, 0.01, -0.34], [Math.PI / 2, 0, 0]);
+        for (let i = 0; i < 5; i++) add(new THREE.TorusGeometry(0.048, 0.008, 8, 24), M.kupfer, [0, 0.01, -0.24 - i * 0.04]);
+        add(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 20), M.dunkel, [0, 0.01, -0.5], [Math.PI / 2, 0, 0]);
+        this.laserCore = add(new THREE.SphereGeometry(0.022, 14, 10), M.lampe.clone(), [0, 0.01, -0.52]);
+        add(new THREE.BoxGeometry(0.05, 0.13, 0.07), M.gummi, [0, -0.11, 0.1], [0.3, 0, 0]);
+        add(new THREE.CylinderGeometry(0.04, 0.04, 0.14, 16), M.weiss, [0.075, 0.0, 0.08], [Math.PI / 2, 0, 0]);
+        this.laserBar = add(new THREE.PlaneGeometry(0.06, 0.012), new THREE.MeshStandardMaterial({ color: 0x100500, emissive: 0xff7a1a, emissiveIntensity: 2 }), [0, 0.086, 0.06], [-Math.PI / 2, 0, 0]);
+        g.userData.tip = new THREE.Vector3(0.4, -0.31, -1.45); return g;
+    }
+    mkCharge() {
+        const M = this.mats(), g = new THREE.Group(), add = (geo, m, p, r) => { const o = new THREE.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); g.add(o); return o; };
+        add(new RoundedBoxGeometry(0.22, 0.12, 0.22, 3, 0.025), M.orange);
+        add(new THREE.BoxGeometry(0.226, 0.03, 0.226), M.dunkel, [0, -0.03, 0]);
+        for (let i = 0; i < 4; i++) add(new THREE.CylinderGeometry(0.018, 0.022, 0.03, 10), M.metall, [i % 2 ? 0.08 : -0.08, -0.06, i < 2 ? 0.08 : -0.08]);
+        add(new THREE.BoxGeometry(0.1, 0.012, 0.06), new THREE.MeshStandardMaterial({ color: 0x021006, emissive: 0xef4444, emissiveIntensity: 1.6 }), [0, 0.067, 0.03]);
+        this.chargeLamp = add(new THREE.SphereGeometry(0.016, 10, 8), M.lampe.clone(), [0.06, 0.075, -0.06]);
+        g.userData.tip = new THREE.Vector3(0.36, -0.3, -0.95); return g;
+    }
     // ---------- Wechseln ----------
     has(id) { const t = TOOLS.find(x => x.id === id); return t && t.need(this.G.state); }
     select(id) { if (!this.has(id) || id === this.cur) return; this.models[this.cur].visible = false; this.cur = id; this.G.state.tool = id; this.models[id].visible = true; this.swapT = 0; this.G.ui.hotbar(); this.G.sound.tone(700, 0.05, 'square', 0.04, 1, 0); }
@@ -117,6 +140,9 @@ export class Tools {
         const wantNade = (alt && st.up.nade) || (down && this.cur === 'nade');
         if (wantNade && this.nadeCool <= 0 && !this._nadeHeld) { this._nadeHeld = true; this.throwNade(); }
         if (!alt && !(down && this.cur === 'nade')) this._nadeHeld = false;
+        if (down && this.cur === 'charge' && !this._chargeHeld && G.wrecks) { this._chargeHeld = true; G.wrecks.placeCharge(); }
+        if (!down) this._chargeHeld = false;
+        this.firing = down && this.cur === 'laser';
         if (down && this.cur === 'net' && this.cool <= 0) {
             this.cool = 0.38; this.swingT = 0; G.sound.swing();
             if (this.room() <= 0) this.full(); else if (sec) this.grab(sec, sec.cone(cam.position, dir, UP.net.vals[st.up.net], Math.cos(0.75), 40 + st.up.net * 20), 18);
@@ -148,12 +174,15 @@ export class Tools {
         const iq = cam.quaternion.clone().invert(); this.vSun.position.copy(SUN_DIR).applyQuaternion(iq).multiplyScalar(5); this.vEarth.position.set(0, -1, 0.15).applyQuaternion(iq).multiplyScalar(5);
         if (this.nadeLamp) this.nadeLamp.material.emissiveIntensity = (performance.now() % 900) < 120 ? 8 : 0.3;
         // Werkzeug in der Hand: Schwung, Wackeln, Wechsel
-        const m = this.models[this.cur], base = { net: [0.34, -0.27, -0.62], vac: [0.4, -0.34, -0.95], beam: [0.4, -0.33, -0.95], nade: [0.42, -0.34, -0.85] }[this.cur];
+        const m = this.models[this.cur], base = { net: [0.34, -0.27, -0.62], vac: [0.4, -0.34, -0.95], beam: [0.4, -0.33, -0.95], nade: [0.42, -0.34, -0.85], laser: [0.38, -0.3, -0.8], charge: [0.36, -0.3, -0.7] }[this.cur];
         this.swingT = Math.min(1, this.swingT + dt * 3.2); this.swapT = Math.min(1, (this.swapT ?? 1) + dt * 4);
         const sw = Math.sin(Math.min(1, this.swingT) * Math.PI), t = performance.now() / 1000, mv = G.player.moving ? 1 : 0.3;
         m.position.set(base[0] + Math.sin(t * 2.1) * 0.006 * mv - sw * 0.18, base[1] + Math.cos(t * 4.2) * 0.005 * mv - (1 - this.swapT) * 0.3 + sw * 0.08, base[2] - sw * 0.12);
         m.rotation.set(-sw * 0.9 + (this.sucking ? Math.sin(t * 40) * 0.01 : 0), sw * 0.5, sw * 0.6);
         if (this.cur === 'nade') m.visible = this.nadeCool <= 0;
+        if (this.cur === 'charge') m.visible = (st.charges || 0) > 0;
+        if (this.laserCore) { const on = this.firing; this.laserCore.material.emissiveIntensity = on ? 9 + Math.sin(t * 60) * 3 : 1; if (on) m.position.x += (Math.random() - 0.5) * 0.004; }
+        if (this.chargeLamp) this.chargeLamp.material.emissiveIntensity = (performance.now() % 700) < 100 ? 8 : 0.4;
         if (this.vacTip) this.vacTip.material.emissiveIntensity = this.sucking && this.cur === 'vac' ? 5 + Math.sin(t * 30) * 2 : 1.2;
         if (this.beamCore) this.beamCore.scale.setScalar(this.sucking && this.cur === 'beam' ? 1.4 + Math.sin(t * 40) * 0.3 : 1);
         // Strahl / Saug-Effekt in der Welt

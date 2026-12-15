@@ -30,8 +30,9 @@
   </div>
   <div id="cross"><i></i></div>
   <div id="prompt" hidden></div>
+  <div id="wreckbar" class="wreck-bar" hidden></div>
   <div id="flash"></div>
-  <div id="radio" hidden><div class="r-av">K</div><div><small>Kowalski · Leitstelle</small><p id="r-text"></p></div></div>
+  <div id="radio" hidden><div class="r-av" id="r-av">K</div><div><small id="r-who">Kowalski · Leitstelle</small><p id="r-text"></p></div></div>
   <div id="hotbar"></div>
   <div id="markers"></div>
   <div id="scanfx"></div>
@@ -68,9 +69,9 @@
 <!-- Werkstatt -->
 <section id="shop" class="screen dim" hidden>
   <div class="panel shop">
-    <header><div><small>Wertstoffhof Orbit 1</small><h2>Werkstatt</h2></div><div class="money big"><span class="coin">★</span><b id="s-money">0</b></div><button type="button" class="x" data-act="close" aria-label="Schließen">✕</button></header>
+    <header><div><small id="s-sub">Wertstoffhof Orbit 1</small><h2 id="s-title">Werkstatt</h2></div><div class="money big"><span class="coin">★</span><b id="s-money">0</b></div><button type="button" class="x" data-act="close" aria-label="Schließen">✕</button></header>
     <div class="shop-body"><nav id="s-tabs"></nav><div id="s-main"></div></div>
-    <footer>Esc oder E schließt die Werkstatt</footer>
+    <footer>Esc oder E schließt den Laden</footer>
   </div>
 </section>
 
@@ -102,13 +103,13 @@
       <div><kbd>Umschalt</kbd><span>Boost</span></div>
       <div><kbd>Linke Maustaste</kbd><span>Werkzeug benutzen</span></div>
       <div><kbd>Rechte Maustaste</kbd><span>Netzgranate werfen</span></div>
-      <div><kbd>1</kbd>–<kbd>4</kbd><kbd>Mausrad</kbd><span>Werkzeug wechseln</span></div>
-      <div><kbd>E</kbd><span>Werkstatt (an der Station)</span></div>
+      <div><kbd>1</kbd>–<kbd>6</kbd><kbd>Mausrad</kbd><span>Werkzeug wechseln</span></div>
+      <div><kbd>E</kbd><span>Luftschleuse, Händler, Sprungtor</span></div>
       <div><kbd>F</kbd><span>Scanner</span></div>
       <div><kbd>H</kbd><span>zurück zur Station (mit Sprungtor)</span></div>
       <div><kbd>Esc</kbd><span>Pause</span></div>
     </div>
-    <p class="note">Den Schrott bringst du zur Station: einfach durch den grünen Recycler-Ring fliegen. Die Markierungen am Bildrand zeigen dir den Weg.</p>
+    <p class="note">Den Schrott bringst du zur Station: einfach durch einen der vier grünen Abgabeports fliegen. Durch die Luftschleuse (<kbd>E</kbd>) gehst du in die Station – dort verkaufen Werner, Rumms, Luxx, Kowalski und Hank. Drinnen läufst du mit <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, springst mit der Leertaste und sprichst mit <kbd>E</kbd>.</p>
     <div class="row"><span class="sp"></span><button type="button" class="btn pri" data-act="back">Verstanden</button></div>
   </div>
 </section>
@@ -116,6 +117,7 @@
 <!-- Meldung (offline, Ende, Bestätigung) -->
 <section id="dialog" class="screen dim" hidden><div class="panel small" id="d-box"></div></section>
 
+<div id="fade"></div>
 <div id="clicktip" hidden>Klicken zum Weiterspielen</div>
 <div id="err" hidden></div>
 

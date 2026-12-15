@@ -1,10 +1,9 @@
-**Neue Grafik** – realistischer Orbit statt bunter Klötzchen.
+**Die große Station** – Wertstoffhof Orbit 1 ist jetzt eine richtige Raumstation, in die man hineingehen kann.
 
-- **Erde** mit echten Satellitenbildern, Wolken, Meeresglanz, Stadtlichtern auf der Nachtseite und Atmosphäre
-- **Sternenhimmel** mit Milchstraße, **Sonne** mit Blendung und Glühen
-- **Schrott** mit echten Formen und Oberflächen: Schrauben mit Gewinde, Muttern, Winkel, zerrissene lackierte Bleche, Hüllenteile, zerknitterte Gold- und Silberfolie, Kabelknäuel, gebrochene Solarpaneele, kleine Satelliten
-- **Licht und Schatten**: harte Sonne, bläulicher Erdschein, Spiegelungen auf Metall, Schatten in der Nähe
-- **Station** neu gebaut: Module mit Schutzdecken, Gitterträger, Solarflügel zur Sonne, Kühler, Lagercontainer, Recycler mit Trichter und Presse
-- **Drohnen** und **Werkzeuge** neu modelliert
-- Detailstufen je Teil: nah fein, weiter weg einfacher – auch große Sektoren bleiben flüssig
-- Einstellungen → Grafik: Niedrig / Mittel / Hoch (Hoch braucht eine starke Grafikkarte)
+- **Außen:** vier **Abgabeports** zum Verkaufen, **Luftschleuse**, drehender Wohnring, Hangar für die Drohnen, Solarmasten und Kühler
+- **Innen** läufst du mit Schwerkraft durch die Station: Schleuse mit Druckausgleich, Gang, große **Promenade** mit Holo-Erde
+- **Händler sind Roboter:** Werner (Werkzeug & Ausrüstung), Rumms (Schrott-Waffen), Luxx (Schiffe), Kowalski (Leitstelle: Sektoren & Station), Hank (Hangar: Drohnen)
+- **Schauraum von Luxx** mit drei Schiffen: Kehrfix K1, Bergungsschlepper B7, Müllfrachter MF-40 (noch nicht lieferbar)
+- **Aussichtsdeck** mit Glasboden und Blick auf die Erde, **Quartier** mit Sternsplitter-Vitrine und Erfolgen
+- **Wracks:** große Brocken in jedem Sektor – mit **Schneidlaser** (Taste 5) und **Sprengladungen** (Taste 6) zerlegen, Bergungsprämie kassieren
+- 1 neuer Auftrag, 5 neue Erfolge

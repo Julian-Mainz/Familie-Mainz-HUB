@@ -1,7 +1,7 @@
 // Astro räumt auf – Oberfläche: Anzeige im Spiel, Markierungen, Werkstatt, Funksprüche.
 import * as THREE from '../three.module.min.js';
-import { UPGRADES, UP, TABS, TOOLS, SECTORS, MISSIONS, ACH, TOTAL, KINDS, UNLOCK_PCT } from './data.js';
-import { REC_POS, GATE_POS } from './station.js';
+import { UPGRADES, UP, TABS, TOOLS, SECTORS, MISSIONS, ACH, TOTAL, KINDS, UNLOCK_PCT, CHARGE_PRICE } from './data.js';
+import { PORTS, AIRLOCK, GATE_POS } from './station.js';
 
 const $ = id => document.getElementById(id);
 export const fmt = n => Math.floor(n).toLocaleString('de-DE');
@@ -23,6 +23,10 @@ export const ICON = {
     box: P('<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'),
     rec: P('<path d="M7 7l2-3h6l2 3"/><path d="M5 7h14l-1.5 13h-11z"/><path d="M10 11v6M14 11v6"/>'),
     gate: P('<path d="M12 2l8 5v10l-8 5-8-5V7z"/><circle cx="12" cy="12" r="4"/>'),
+    laser: P('<rect x="3" y="9" width="10" height="6" rx="1"/><path d="M13 12h3M18 12h3M6 15v4"/><path d="M19 9l2-2M19 15l2 2"/>'),
+    charge: P('<rect x="4" y="9" width="16" height="10" rx="2"/><path d="M8 9V6h8v3"/><circle cx="16" cy="14" r="1.5"/><path d="M7 14h5"/>'),
+    boom: P('<path d="M12 2l2 6 6-3-3 6 6 2-6 2 3 6-6-3-2 6-2-6-6 3 3-6-6-2 6-2-3-6 6 3z"/>'),
+    ship: P('<path d="M12 2c3 3 4 7 4 11l3 4h-4l-1 3h-4l-1-3H5l3-4c0-4 1-8 4-11z"/><circle cx="12" cy="10" r="2"/>'),
     lock: P('<rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
 };
 const coin = '<span class="coin">★</span>';
@@ -47,17 +51,23 @@ export class UI {
         const sp = $('h-speed'); sp.innerHTML = `<b>${Math.round(G.player.vel.length())}</b> m/s`; sp.classList.toggle('boost', G.player.boosting);
         const dr = $('h-drones'); if (st.up.drones) { const t = G.drones.target(); dr.hidden = false; dr.innerHTML = `Drohnen <b>${st.up.drones}</b> · ${t ? 'Einsatz: Sektor ' + (t.def.i + 1) : 'warten'}`; } else dr.hidden = true;
         // Hinweis in der Mitte
-        const pr = $('prompt'), d = G.camera.position.length();
-        if (G.station.inGate(G.camera.position) && st.unlocked > 1) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Sprungtor benutzen'; }
-        else if (d < 30) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Werkstatt öffnen'; }
-        else if (st.bag.n >= cap) { pr.hidden = false; pr.innerHTML = 'Rucksack voll – zurück zum Recycler'; }
+        const pr = $('prompt');
+        if (G.inside) { const n = G.interior.near; pr.hidden = !n || G.interior.airlock.state !== 'idle'; if (n) pr.innerHTML = `<kbd>E</kbd>${esc(n.label)}`;
+            if (G.interior.airlock.state !== 'idle') { pr.hidden = false; pr.innerHTML = 'Schleuse arbeitet …'; } }
+        else if (G.entering) { pr.hidden = false; pr.innerHTML = 'Schleuse öffnet …'; }
+        else if (G.station.inGate(G.camera.position) && st.unlocked > 1) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Sprungtor benutzen'; }
+        else if (G.station.atAirlock(G.player.pos)) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Luftschleuse – in die Station'; }
+        else if (st.bag.n >= cap) { pr.hidden = false; pr.innerHTML = 'Rucksack voll – zurück zu den Abgabeports'; }
         else pr.hidden = true;
+        // Wrack im Visier: Zustand anzeigen
+        const wb = $('wreckbar'), w = !G.inside && G.wrecks && G.wrecks.target;
+        if (w && (G.tools.cur === 'laser' || G.tools.cur === 'charge' || w.hp < w.max)) { wb.hidden = false; const html = `${esc(w.type.name)} · ${fmt(w.reward)} ★<div class="bar"><i style="width:${Math.max(0, w.hp / w.max * 100)}%"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } } else wb.hidden = true;
         const cr = $('cross'); cr.className = G.tools.cur === 'vac' ? 'ring' : G.tools.cur === 'beam' ? 'beam' : '';
         this.hotbarCd();
     }
     hotbar() {
         const st = this.G.state, cur = this.G.tools.cur;
-        $('hotbar').innerHTML = TOOLS.map(t => { const ok = t.need(st); return `<div class="slot${t.id === cur ? ' on' : ''}${ok ? '' : ' locked'}" data-t="${t.id}"><kbd>${t.key}</kbd>${ok ? ICON[t.id] : ICON.lock}<span>${t.name}</span>${t.id === 'nade' ? '<i class="cd"></i>' : ''}</div>`; }).join('');
+        $('hotbar').innerHTML = TOOLS.map(t => { const ok = t.need(st); return `<div class="slot${t.id === cur ? ' on' : ''}${ok ? '' : ' locked'}" data-t="${t.id}"><kbd>${t.key}</kbd>${ok ? ICON[t.id] : ICON.lock}<span>${t.name}${t.id === 'charge' && ok ? ` (${st.charges || 0})` : ''}</span>${t.id === 'nade' ? '<i class="cd"></i>' : ''}</div>`; }).join('');
     }
     hotbarCd() { const cd = document.querySelector('.slot[data-t="nade"] .cd'); if (cd) cd.style.transform = `scaleY(${Math.max(0, this.G.tools.nadeCool / 5)})`; }
     mission() {
@@ -67,7 +77,8 @@ export class UI {
     }
     missionDone() { const el = $('h-mission'); el.classList.remove('done'); void el.offsetWidth; el.classList.add('done'); }
     flash(msg, good) { const d = document.createElement('div'); d.textContent = msg; if (good) d.className = 'good'; $('flash').appendChild(d); setTimeout(() => d.remove(), 2700); while ($('flash').children.length > 3) $('flash').firstChild.remove(); }
-    radio(text) { const r = $('radio'); r.hidden = false; $('r-text').textContent = text; r.style.animation = 'none'; void r.offsetWidth; r.style.animation = ''; clearTimeout(this.rT); this.rT = setTimeout(() => { r.hidden = true; }, 5200 + text.length * 25); }
+    radio(text, who) { const r = $('radio'); r.hidden = false; $('r-text').textContent = text;
+        const w = who || { n: 'Kowalski', job: 'Leitstelle', id: 'kowalski' }; $('r-who').textContent = `${w.n} · ${w.job}`; const av = $('r-av'); av.textContent = w.n[0]; av.className = 'r-av v-' + w.id; r.style.animation = 'none'; void r.offsetWidth; r.style.animation = ''; clearTimeout(this.rT); this.rT = setTimeout(() => { r.hidden = true; }, 5200 + text.length * 25); }
     hitFx() { const c = $('cross'); c.classList.add('hit'); clearTimeout(this.hT); this.hT = setTimeout(() => c.classList.remove('hit'), 90); }
     scanFx() { const s = $('scanfx'); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); }
     // ---------- Markierungen am Bildschirm ----------
@@ -77,7 +88,8 @@ export class UI {
         this.markers.forEach(m => m.seen = false);
         const st = G.state, cp = cam.position;
         // Station
-        this.mark('st', REC_POS, 'Recycler', fmt(cp.distanceTo(REC_POS)) + ' m', 'st', st.bag.n >= G.cap() ? '#f87171' : '#4ade80', true);
+        const port = G.station.nearestPort(cp); this.mark('st', port, 'Abgabeport', fmt(cp.distanceTo(port)) + ' m', 'st', st.bag.n >= G.cap() ? '#f87171' : '#4ade80', true);
+        if (cp.distanceTo(AIRLOCK) < 250) this.mark('al', AIRLOCK, 'Luftschleuse', fmt(cp.distanceTo(AIRLOCK)) + ' m', 'st', '#facc15', false);
         if (st.up.gate) this.mark('gate', GATE_POS, 'Sprungtor', fmt(cp.distanceTo(GATE_POS)) + ' m', 'st', '#a78bfa', cp.distanceTo(GATE_POS) < 400);
         // Sektoren
         G.world.sectors.forEach((s, i) => { if (i >= st.unlocked || s.left <= 0) return; const d = cp.distanceTo(s.center); if (d < s.def.r * 0.9) return; this.mark('s' + i, s.center, `Sektor ${i + 1}`, fmt(d) + ' m', '', '#' + s.def.tint.toString(16).padStart(6, '0'), i === st.unlocked - 1 || d < 600); });
@@ -98,16 +110,21 @@ export class UI {
         }
     }
     // ---------- Werkstatt ----------
-    openShop(tab) { if (tab) this.tab = tab; $('shop').hidden = false; this.renderShop(); }
+    openShop(tab, vendor) {
+        this.vendor = vendor || null; const tabs = this.tabs(); if (tab && tabs.some(t => t[0] === tab)) this.tab = tab; else if (!tabs.some(t => t[0] === this.tab)) this.tab = tabs[0][0];
+        $('s-title').textContent = vendor ? vendor.name : 'Werkstatt'; $('s-sub').textContent = vendor ? vendor.job : 'Wertstoffhof Orbit 1';
+        $('shop').hidden = false; this.renderShop();
+    }
+    tabs() { return this.vendor ? TABS.filter(([id]) => this.vendor.tabs.includes(id)) : TABS; }
     renderShop() {
         const G = this.G, st = G.state; $('s-money').textContent = fmt(st.credits);
         const affordable = id => UPGRADES.filter(u => u.tab === id && (!u.req || u.req(st)) && st.up[u.id] < u.vals.length - 1 && st.credits >= u.costs[st.up[u.id]]).length;
         const secBuy = SECTORS.filter((s, i) => i === st.unlocked && this.canUnlock(i) && st.credits >= s.cost).length;
-        $('s-tabs').innerHTML = TABS.map(([id, n]) => { const c = id === 'sektoren' ? secBuy : id === 'erfolge' ? 0 : affordable(id); return `<button type="button" data-tab="${id}" class="${this.tab === id ? 'on' : ''}">${n}${c ? `<em>${c}</em>` : ''}</button>`; }).join('');
+        $('s-tabs').innerHTML = this.tabs().map(([id, n]) => { const c = id === 'sektoren' ? secBuy : id === 'erfolge' ? 0 : affordable(id); return `<button type="button" data-tab="${id}" class="${this.tab === id ? 'on' : ''}">${n}${c ? `<em>${c}</em>` : ''}</button>`; }).join('');
         const main = $('s-main'), keep = main.scrollTop;
         if (this.tab === 'sektoren') main.innerHTML = this.secHtml();
         else if (this.tab === 'erfolge') main.innerHTML = this.achHtml();
-        else main.innerHTML = `<div class="cards">${UPGRADES.filter(u => u.tab === this.tab && (!u.req || u.req(st))).map(u => this.card(u)).join('')}</div>`;
+        else main.innerHTML = `<div class="cards">${UPGRADES.filter(u => u.tab === this.tab && (!u.req || u.req(st))).map(u => this.card(u)).join('')}${this.tab === 'waffen' ? this.chargeCard() : ''}</div>`;
         main.scrollTop = keep;
     }
     card(u) {
@@ -116,6 +133,12 @@ export class UI {
         return `<div class="card${can ? ' can' : ''}${max ? ' max' : ''}"><div class="ch"><span class="ic">${ICON[u.icon] || ''}</span><div><h4>${esc(u.name)}</h4>${dots}</div></div>
             <div class="val">${esc(fmtV(u, u.vals[lv]))}${max ? '' : ` → <span>${esc(fmtV(u, u.vals[lv + 1]))}</span>`}</div><p>${esc(u.desc)}</p>
             <button type="button" class="buy" data-buy="${u.id}"${can ? '' : ' disabled'}>${max ? 'Voll ausgebaut' : `<span>${lv === 0 && u.vals[0] === 0 ? 'Kaufen' : 'Ausbauen'}</span><span class="c">${coin}${fmt(cost)}</span>`}</button></div>`;
+    }
+    chargeCard() {
+        const st = this.G.state, p = CHARGE_PRICE(st), ok = st.up.boom > 0, n = st.charges || 0;
+        const b = k => `<button type="button" class="buy" data-charge="${k}"${ok && st.credits >= p * k ? '' : ' disabled'}><span>${k}×</span><span class="c">${coin}${fmt(p * k)}</span></button>`;
+        return `<div class="card charge${ok && st.credits >= p ? ' can' : ''}"><div class="ch"><span class="ic">${ICON.charge}</span><div><h4>Sprengladungen kaufen</h4><div class="lv"><small style="color:var(--mut)">im Gepäck: ${n}</small></div></div></div>
+            <div class="val">${ok ? `${fmt(UP.boom.vals[st.up.boom])} Schaden je Ladung` : 'Erst die Sprengladung (oben) kaufen'}</div><p>Einzeln nachkaufen. Stärkere Ladungen kosten etwas mehr.</p><div class="row2">${b(1)}${b(5)}${b(20)}</div></div>`;
     }
     canUnlock(i) { const W = this.G.world, prev = W.sectors[i - 1]; return i > 0 && prev && prev.built && prev.done >= prev.n * UNLOCK_PCT; }
     secHtml() {
@@ -140,7 +163,7 @@ export class UI {
         return `<div class="h5">Statistik</div><div class="stats">
             <div><b>${fmt(st.total)}</b><small>Teile aus dem Orbit</small></div><div><b>${fmt(st.stat.earned)} ★</b><small>verdient</small></div>
             <div><b>${fmt(st.stat.caught)}</b><small>selbst gefangen</small></div><div><b>${fmt(st.stat.drone)}</b><small>von Drohnen</small></div>
-            <div><b>${fmt(st.stat.gold)}</b><small>Goldbolzen</small></div><div><b>${hours < 1 ? Math.round(hours * 60) + ' min' : hours.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' h'}</b><small>gespielt</small></div></div>
+            <div><b>${fmt(st.stat.gold)}</b><small>Goldbolzen</small></div><div><b>${fmt(st.stat.wrecks || 0)}</b><small>Wracks zerlegt</small></div><div><b>${hours < 1 ? Math.round(hours * 60) + ' min' : hours.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' h'}</b><small>gespielt</small></div></div>
             <div class="h5">Sternsplitter (${st.found.length} von 8)</div><div class="stars">${SECTORS.map((_, i) => `<span class="${st.found.includes(i) ? 'on' : ''}" title="Sektor ${i + 1}">⭐</span>`).join('')}</div>
             <div class="h5">Erfolge (${st.ach.length} von ${ACH.length})</div><div class="achs">${ACH.map(a => `<div class="ach${st.ach.includes(a.id) ? ' on' : ''}"><span class="e">${a.e}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)}</small></div></div>`).join('')}</div>`;
     }
@@ -151,6 +174,7 @@ export class UI {
         if (b.dataset.unlock) { const i = +b.dataset.unlock, d = SECTORS[i]; if (!this.canUnlock(i) || st.credits < d.cost) { G.sound.deny(); return; } st.credits -= d.cost; st.unlocked = i + 1; G.sound.buy(); G.radio('unlock'); G.afterBuy('sector'); this.renderShop(); return; }
         if (b.dataset.target) { const i = +b.dataset.target; st.droneTarget = i; G.sound.tone(800, 0.06, 'square', 0.05, 1, 0); this.renderShop(); return; }
         if (b.dataset.jump) { G.jump(+b.dataset.jump); return; }
+        if (b.dataset.charge) { const k = +b.dataset.charge, c = CHARGE_PRICE(st) * k; if (!st.up.boom || st.credits < c) { G.sound.deny(); return; } st.credits -= c; st.charges = (st.charges || 0) + k; G.sound.buy(); this.renderShop(); this.hotbar(); return; }
     }
 }
 export { KINDS };

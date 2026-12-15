@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 15.12.2026 (2)
+
+### Astro räumt auf 1.2: große Raumstation zum Reingehen
+- Der Recycler ist jetzt die große Station „Wertstoffhof Orbit 1“: vier Abgabeports zum Verkaufen, Luftschleuse, drehender Wohnring, Hangar (Drohnen starten und landen dort), Solarmasten, Kühler, Sprungtor.
+- Durch die Luftschleuse (Taste E, mit Druckausgleich) geht man hinein und läuft mit Schwerkraft: Gang, Promenade mit Holo-Erde, Läden, Leitstelle, Aussichtsdeck mit Glasboden und Blick auf die Erde, Quartier mit Sternsplitter-Vitrine und Erfolgen, Hangar.
+- Händler sind Roboter: Werner (Werkzeug & Ausrüstung), Rumms (Schrott-Waffen), Luxx (Schiffe), Kowalski (Sektoren & Station), Hank (Drohnen). Sie begrüßen einen und sprechen in Pieptönen.
+- Schauraum mit drei Schiffen (Kehrfix K1, Bergungsschlepper B7, Müllfrachter MF-40) – vorerst nur zum Ansehen.
+- Neu: Wracks in jedem Sektor, zerlegen mit Schneidlaser (Taste 5) oder Sprengladung (Taste 6) – mit Funken, Explosion, Trümmern und Bergungsprämie. Kein Kampf.
+- 1 neuer Auftrag, 5 neue Erfolge (auch im Game Center). Sektoren liegen etwas weiter draußen, weil die Station größer ist.
+- Windows-Programm des Spiels 1.2.0 (kommt über „Projekte“).
+- Geänderte Dateien: Astro/js/* (neu: interior.js, robots.js, ships.js, wrecks.js), Astro/tex/* (neu: boden, wand), Astro/index.html, Astro/style.css, Astro/KONZEPT.md, Astro/neu.md, Astro/exe/package.json, Astro/Vorschau.jpg, Spiele/index.html, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 15.12.2026 (1)
 
 ### Astro räumt auf 1.1: neue, realistische Grafik

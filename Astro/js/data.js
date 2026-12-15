@@ -13,14 +13,14 @@ export const KINDS = [
 
 // Sektoren: Teile insgesamt, sichtbare Stücke (Klumpen zählen mehrfach), Lage (Abstand, Winkel, Höhe), Radius, Freischaltung
 export const SECTORS = [
-    { name: 'Parkbucht am Wertstoffhof', parts: 2000, per: 1, dist: 62, ang: 0.35, y: -4, r: 13, cost: 0, tint: 0x60a5fa },
-    { name: 'Satelliten-Friedhof', parts: 8000, per: 1, dist: 150, ang: 1.3, y: 18, r: 22, cost: 300, tint: 0xa78bfa },
-    { name: 'Ring der Schrauben', parts: 20000, per: 1, dist: 270, ang: 2.35, y: -26, r: 32, cost: 2500, tint: 0x94a3b8 },
-    { name: 'Kabelsalat-Nebel', parts: 40000, per: 1, dist: 420, ang: 3.4, y: 30, r: 42, cost: 12000, tint: 0x4ade80 },
-    { name: 'Raketenstufen-Allee', parts: 80000, per: 1, dist: 600, ang: 4.45, y: -40, r: 54, cost: 50000, tint: 0xfb923c },
-    { name: 'Panel-Schwarm', parts: 150000, per: 2, dist: 820, ang: 5.5, y: 45, r: 64, cost: 180000, tint: 0x38bdf8 },
-    { name: 'Die Große Wolke', parts: 300000, per: 3, dist: 1080, ang: 0.9, y: -55, r: 76, cost: 600000, tint: 0xf472b6 },
-    { name: 'Kern des Chaos', parts: 400000, per: 4, dist: 1380, ang: 2.9, y: 60, r: 88, cost: 2000000, tint: 0xef4444 },
+    { name: 'Parkbucht am Wertstoffhof', parts: 2000, per: 1, dist: 147, ang: 0.35, y: -4, r: 13, cost: 0, tint: 0x60a5fa },
+    { name: 'Satelliten-Friedhof', parts: 8000, per: 1, dist: 235, ang: 1.3, y: 18, r: 22, cost: 300, tint: 0xa78bfa },
+    { name: 'Ring der Schrauben', parts: 20000, per: 1, dist: 355, ang: 2.35, y: -26, r: 32, cost: 2500, tint: 0x94a3b8 },
+    { name: 'Kabelsalat-Nebel', parts: 40000, per: 1, dist: 505, ang: 3.4, y: 30, r: 42, cost: 12000, tint: 0x4ade80 },
+    { name: 'Raketenstufen-Allee', parts: 80000, per: 1, dist: 685, ang: 4.45, y: -40, r: 54, cost: 50000, tint: 0xfb923c },
+    { name: 'Panel-Schwarm', parts: 150000, per: 2, dist: 905, ang: 5.5, y: 45, r: 64, cost: 180000, tint: 0x38bdf8 },
+    { name: 'Die Große Wolke', parts: 300000, per: 3, dist: 1165, ang: 0.9, y: -55, r: 76, cost: 600000, tint: 0xf472b6 },
+    { name: 'Kern des Chaos', parts: 400000, per: 4, dist: 1465, ang: 2.9, y: 60, r: 88, cost: 2000000, tint: 0xef4444 },
 ];
 SECTORS.forEach((s, i) => { s.i = i; s.count = Math.round(s.parts / s.per); s.cx = Math.cos(s.ang) * s.dist; s.cz = Math.sin(s.ang) * s.dist; s.cy = s.y; });
 export const UNLOCK_PCT = 0.5;
@@ -42,12 +42,26 @@ export const UPGRADES = [
     { id: 'drones', tab: 'automatik', icon: 'drone', name: 'Sammeldrohnen', unit: 'Drohnen', desc: 'Fliegen selbstständig ins Einsatzgebiet, sammeln und liefern ab. Arbeiten auch, wenn das Spiel zu ist (dann halb so schnell, höchstens 8 Stunden).', vals: Array.from({ length: 51 }, (_, i) => i), costs: geo(2000, 1.32, 50), fmt: v => v + (v === 1 ? ' Drohne' : ' Drohnen') },
     { id: 'dcap', tab: 'automatik', icon: 'box', name: 'Drohnen-Ladung', unit: 'Teile', desc: 'So viele Stücke bringt eine Drohne pro Flug.', vals: [5, 10, 20, 40, 80, 160], costs: [5000, 25000, 120000, 500000, 2000000], req: s => s.up.drones > 0 },
     { id: 'dspd', tab: 'automatik', icon: 'jet', name: 'Drohnen-Antrieb', unit: 'm/s', desc: 'Fluggeschwindigkeit der Drohnen.', vals: [10, 16, 25, 40, 65, 100], costs: [4000, 20000, 90000, 400000, 1500000], req: s => s.up.drones > 0 },
+    // Schrott-Waffen (für Wracks)
+    { id: 'laser', tab: 'waffen', icon: 'laser', name: 'Schneidlaser', unit: 'Schaden/s', desc: 'Taste 5: linke Maustaste halten, schneidet Wracks auf. Mehr Stufen = schneller und weiter.', vals: [0, 25, 60, 140, 320, 700], costs: [800, 6000, 30000, 140000, 600000], fmt: v => v ? v + ' Schaden/s' : 'nicht vorhanden', range: [0, 30, 38, 48, 60, 75] },
+    { id: 'boom', tab: 'waffen', icon: 'boom', name: 'Sprengladung', unit: 'Schaden', desc: 'Taste 6: an ein Wrack heften, nach drei Sekunden knallt es. Ladungen kaufst du einzeln dazu.', vals: [0, 600, 2000, 6000, 18000], costs: [2500, 15000, 70000, 300000], fmt: v => v ? v.toLocaleString('de-DE') + ' Schaden' : 'nicht vorhanden' },
     // Station
     { id: 'rec', tab: 'station', icon: 'rec', name: 'Recycler', unit: '×', desc: 'Mehr Sternmünzen für jedes abgegebene Teil.', vals: [1, 1.25, 1.5, 2, 3, 4.5], costs: [3000, 15000, 60000, 250000, 1000000], fmt: v => '× ' + String(v).replace('.', ',') },
     { id: 'gate', tab: 'station', icon: 'gate', name: 'Sprungtor', unit: '', desc: 'Schnellreise: in der Werkstatt unter „Sektoren“ in jeden freigeschalteten Sektor springen, mit Taste H zurück zur Station.', vals: [0, 1], costs: [5000], fmt: v => v ? 'gebaut' : 'nicht gebaut' },
 ];
 export const UP = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
-export const TABS = [['ausruestung', 'Ausrüstung'], ['werkzeuge', 'Werkzeuge'], ['automatik', 'Automatik'], ['station', 'Station'], ['sektoren', 'Sektoren'], ['erfolge', 'Erfolge']];
+export const TABS = [['ausruestung', 'Ausrüstung'], ['werkzeuge', 'Werkzeuge'], ['waffen', 'Schrott-Waffen'], ['automatik', 'Drohnen'], ['station', 'Station'], ['sektoren', 'Sektoren'], ['erfolge', 'Erfolge']];
+export const CHARGE_PRICE = s => 150 * (1 + s.up.boom);              // Preis je Sprengladung
+
+// Händler in der Station (Roboter) und was sie verkaufen
+export const VENDORS = {
+    werner: { name: 'Werner', job: 'Werkzeug & Ausrüstung', tabs: ['werkzeuge', 'ausruestung'], hi: ['Moin! Werner mein Name, Werkzeug mein Spiel.', 'Na, wieder was kaputtgekescht?', 'Für jeden Schrott das passende Werkzeug.'] },
+    rumms: { name: 'Rumms', job: 'Schrottbrecher – Schrott-Waffen', tabs: ['waffen'], hi: ['RUMMS! Äh, hallo. Wracks zerlegen? Bist hier richtig.', 'Laser an, Wrack auf. So einfach.', 'Vorsicht mit den Ladungen. Ich hab nur noch zwei Finger.'] },
+    luxx: { name: 'Luxx', job: 'Schiffe', tabs: [], ships: true, hi: ['Willkommen im Schauraum, Liebling.', 'Schau dich ruhig um. Ausliefern kann ich leider erst nächstes Quartal.', 'Diese Linien! Diese Triebwerke!'] },
+    kowalski: { name: 'Kowalski', job: 'Leitstelle – Sektoren & Station', tabs: ['sektoren', 'station'], hi: ['Da bist du ja. Kaffee? Ach nee, du trinkst ja nix.', 'Die Leitstelle. Hier läuft alles zusammen. Meistens.', 'Neue Sektoren gibt es bei mir.'] },
+    hank: { name: 'Hank', job: 'Hangar – Drohnen', tabs: ['automatik'], hi: ['Hey Boss! Die Drohnen laufen rund.', 'Mehr Drohnen? Ich hab noch Platz im Hangar.', 'Frisch geölt und startklar.'] },
+    quartier: { name: 'Quartier', job: 'Erfolge & Statistik', tabs: ['erfolge'], hi: [] },
+};
 
 // Werkzeuge in der Leiste
 export const TOOLS = [
@@ -55,23 +69,26 @@ export const TOOLS = [
     { id: 'vac', key: '2', name: 'Saugi 3000', need: s => s.up.vac > 0 },
     { id: 'beam', key: '3', name: 'Traktorstrahl', need: s => s.up.beam > 0 },
     { id: 'nade', key: '4', name: 'Netzgranate', need: s => s.up.nade > 0, alt: true },
+    { id: 'laser', key: '5', name: 'Schneidlaser', need: s => s.up.laser > 0 },
+    { id: 'charge', key: '6', name: 'Sprengladung', need: s => s.up.boom > 0 },
 ];
 
 // Aufträge (der Reihe nach). check(s) → erledigt; reward in ★
 export const MISSIONS = [
     { t: 'Fang 10 Teile', d: 'Fliege zum Schrott (Markierung) und fange ihn mit dem Kescher: Linksklick.', check: s => s.stat.caught >= 10, reward: 20 },
     { t: 'Ab zum Recycler', d: 'Fliege zurück zur Station und durch den leuchtenden Recycler-Ring.', check: s => s.stat.sold >= 10, reward: 30 },
-    { t: 'Mehr Platz', d: 'Taste E an der Station öffnet die Werkstatt. Kauf den größeren Rucksack.', check: s => s.up.bag >= 1, reward: 40 },
-    { t: 'Saugi 3000', d: 'Kauf den Staubsauger (Werkzeuge). Linke Maustaste halten saugt alles heran.', check: s => s.up.vac >= 1, reward: 80 },
+    { t: 'Mehr Platz', d: 'Flieg zur Luftschleuse der Station (Taste E) und kauf drinnen bei Werner den größeren Rucksack.', check: s => s.up.bag >= 1, reward: 40 },
+    { t: 'Saugi 3000', d: 'Kauf bei Werner den Staubsauger. Linke Maustaste halten saugt alles heran.', check: s => s.up.vac >= 1, reward: 80 },
     { t: 'Parkbucht halb sauber', d: 'Räume Sektor 1 zur Hälfte auf.', check: s => s.sec[0].done >= SECTORS[0].count * 0.5, reward: 150 },
-    { t: 'Neues Gebiet', d: 'Schalte in der Werkstatt unter „Sektoren“ den Satelliten-Friedhof frei.', check: s => s.unlocked >= 2, reward: 200 },
-    { t: 'Fleißige Helfer', d: 'Baue den Drohnenhangar und kaufe deine erste Drohne (Automatik).', check: s => s.up.drones >= 1, reward: 400 },
+    { t: 'Neues Gebiet', d: 'Schalte bei Kowalski in der Leitstelle den Satelliten-Friedhof frei.', check: s => s.unlocked >= 2, reward: 200 },
+    { t: 'Fleißige Helfer', d: 'Kauf bei Hank im Hangar deine erste Sammeldrohne.', check: s => s.up.drones >= 1, reward: 400 },
+    { t: 'Großschrott', d: 'Kauf bei Rumms (Schrottbrecher) den Schneidlaser und zerleg ein Wrack. Wracks sind die großen Brocken in den Sektoren.', check: s => (s.stat.wrecks || 0) >= 1, reward: 800 },
     { t: 'Die Nadel im Heuhaufen', d: 'In jedem Sektor versteckt sich ein Sternsplitter. Finde einen. Der Scanner (Taste F) hilft.', check: s => s.found.length >= 1, reward: 600 },
     { t: 'Parkbucht blitzblank', d: 'Räume Sektor 1 komplett auf.', check: s => s.sec[0].done >= SECTORS[0].count, reward: 800 },
-    { t: 'Besserer Recycler', d: 'Bau den Recycler aus (Station).', check: s => s.up.rec >= 1, reward: 1000 },
+    { t: 'Besserer Recycler', d: 'Lass bei Kowalski den Recycler ausbauen (Station).', check: s => s.up.rec >= 1, reward: 1000 },
     { t: 'Ring der Schrauben', d: 'Schalte Sektor 3 frei.', check: s => s.unlocked >= 3, reward: 1500 },
     { t: 'Drohnen-Staffel', d: 'Habe 5 Drohnen im Einsatz.', check: s => s.up.drones >= 5, reward: 3000 },
-    { t: 'Abkürzung', d: 'Bau das Sprungtor (Station).', check: s => s.up.gate >= 1, reward: 2500 },
+    { t: 'Abkürzung', d: 'Lass bei Kowalski das Sprungtor bauen.', check: s => s.up.gate >= 1, reward: 2500 },
     { t: '10.000 Teile', d: 'Insgesamt 10.000 Teile aus dem Orbit geholt.', check: s => s.total >= 10000, reward: 5000 },
     { t: 'Kabelsalat', d: 'Schalte Sektor 4 frei.', check: s => s.unlocked >= 4, reward: 8000 },
     { t: '100.000 Teile', d: 'Zehn Prozent des Orbits sind sauber.', check: s => s.total >= 100000, reward: 40000 },
@@ -99,6 +116,11 @@ export const ACH = [
     { id: 'n100', e: '🕸️', n: 'Volltreffer', d: 'Fange 100 Teile mit einer Netzgranate.', check: s => s.stat.bestNade >= 100 },
     { id: 'all', e: '🔧', n: 'Voll ausgestattet', d: 'Kaufe jedes Werkzeug.', check: s => s.up.vac > 0 && s.up.beam > 0 && s.up.nade > 0 },
     { id: 'gate', e: '🌀', n: 'Abkürzung', d: 'Bau das Sprungtor.', check: s => s.up.gate > 0 },
+    { id: 'in', e: '🚪', n: 'Willkommen an Bord', d: 'Geh durch die Luftschleuse in die Station.', check: s => (s.stat.inside || 0) >= 1 },
+    { id: 'ship', e: '🚀', n: 'Träumen erlaubt', d: 'Besuch den Schiffshändler.', check: s => (s.stat.showroom || 0) >= 1 },
+    { id: 'w1', e: '🔥', n: 'Abrissbirne', d: 'Zerleg dein erstes Wrack.', check: s => (s.stat.wrecks || 0) >= 1 },
+    { id: 'w20', e: '🏗️', n: 'Schrottbrecher', d: 'Zerleg 20 Wracks.', check: s => (s.stat.wrecks || 0) >= 20 },
+    { id: 'boom', e: '💥', n: 'Großer Knall', d: 'Zerleg ein Wrack mit einer Sprengladung.', check: s => (s.stat.boomKill || 0) >= 1 },
 ];
 
 // Funksprüche von Kowalski (Leitstelle)
@@ -110,5 +132,19 @@ export const RADIO = {
     star: ['Ein Sternsplitter! Du hast tatsächlich die Nadel im Heuhaufen gefunden.', 'Ich glaub es nicht. Noch ein Sternsplitter!'],
     sector: ['Sektor sauber. Ich bin fast ein bisschen gerührt.', 'Blitzblank. Weiter so.'],
     unlock: ['Neuer Sektor freigegeben. Pass auf, da draußen ist mehr los.', 'Freigabe erteilt. Viel Glück.'],
+    wreck: ['Sauber zerlegt. Die Bergungsprämie ist unterwegs.', 'Wieder ein Brocken weniger.', 'Das gab ordentlich Funken.'],
+    inside: ['Willkommen auf Orbit 1. Werner, Rumms, Luxx und Hank warten schon.', 'Schön, dass du reinschaust.'],
     drone: ['Drohne startklar. Die arbeitet auch, wenn du Feierabend machst.', 'Noch eine Drohne. Bald brauchen wir einen größeren Hangar.'],
 };
+
+// Wracks (Großschrott): je Sektor eine feste Zahl, mit Schneidlaser oder Sprengladung zerlegen
+export const WRECK_TYPES = [
+    { id: 'stufe', name: 'Raketenstufe', hp: 1, size: 1 },
+    { id: 'sat', name: 'Alter Satellit', hp: 0.7, size: 0.8 },
+    { id: 'kapsel', name: 'Rückkehrkapsel', hp: 0.6, size: 0.7 },
+    { id: 'tank', name: 'Treibstofftank', hp: 0.8, size: 0.75 },
+    { id: 'modul', name: 'Stationsmodul', hp: 1.6, size: 1.2 },
+];
+export const wreckCount = i => 4 + i * 2;
+export const wreckHp = (i, t) => Math.round(400 * Math.pow(i + 1, 1.7) * t.hp);
+export const wreckReward = (i, t) => Math.round(wreckHp(i, t) * 1.8);

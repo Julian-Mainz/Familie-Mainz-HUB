@@ -181,12 +181,14 @@ void main(){
         const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: this.q === 'high' ? 8 : 4 });
         const c = this.composer = new EffectComposer(r, rt);
         c.addPass(new RenderPass(this.far, this.farCam));
-        const near = new RenderPass(this.scene, this.camera); near.clear = false; near.clearDepth = true; c.addPass(near);
+        const near = this.nearPass = new RenderPass(this.scene, this.camera); near.clear = false; near.clearDepth = true; c.addPass(near);
         this.vmPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()); this.vmPass.clear = false; this.vmPass.clearDepth = true; c.addPass(this.vmPass);
-        const fp = new RenderPass(this.flareScene, this.flareCam); fp.clear = false; fp.clearDepth = true; c.addPass(fp);
+        const fp = this.flarePass = new RenderPass(this.flareScene, this.flareCam); fp.clear = false; fp.clearDepth = true; c.addPass(fp);
         this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.38, 0.5, 0.95); c.addPass(this.bloom);
         c.addPass(new OutputPass());
     }
+    // Drinnen: eigene Szene statt Weltraum; draußen (Fenster) sieht man den Blick von der Station aus
+    setInside(scene, farPos, farRot = 0) { this.inside = scene || null; this.farPos = farPos; this.farRot = farRot; if (this.nearPass) this.nearPass.scene = scene || this.scene; if (this.flarePass) this.flarePass.enabled = !scene; }
     showViewModel(on) { if (this.vmPass) this.vmPass.enabled = on; this.vmOn = on; }
     setViewModel(scene, cam) { this.vmScene = scene; this.vmCam = cam; if (this.vmPass) { this.vmPass.scene = scene; this.vmPass.camera = cam; } }
     resize() {
@@ -198,11 +200,12 @@ void main(){
     // Jedes Bild: ferne Kamera folgt der Drehung (Position mit), Schattenbereich folgt dem Spieler, Blendflecken
     update(dt, t) {
         const cam = this.camera; this.farCam.position.copy(cam.position); this.farCam.quaternion.copy(cam.quaternion);
+        if (this.inside) { this.farCam.position.copy(this.farPos); this.farCam.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.farRot).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.72)).multiply(cam.quaternion); }
         this.earthU.uTime.value = t; this.earth.rotation.y += dt * 0.0006; this.clouds.rotation.y += dt * 0.00068;
         this.sun.position.copy(cam.position).addScaledVector(SUN_DIR, 300); this.sun.target.position.copy(cam.position);
         // Sonne verdeckt (Erde)? → Blendung aus
         const ro = cam.position.clone().sub(EARTH_C), b = ro.dot(SUN_DIR), c = ro.lengthSq() - EARTH_R * EARTH_R * 1.02, hidden = b < 0 && b * b - c > 0;
-        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), sp = SUN_DIR.clone().multiplyScalar(40000).add(cam.position).project(this.farCam), on = !hidden && fwd.dot(SUN_DIR) > 0.2 && Math.abs(sp.x) < 1.3 && Math.abs(sp.y) < 1.3;
+        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.farCam.quaternion), sp = SUN_DIR.clone().multiplyScalar(40000).add(this.farCam.position).project(this.farCam), on = !this.inside && !hidden && fwd.dot(SUN_DIR) > 0.2 && Math.abs(sp.x) < 1.3 && Math.abs(sp.y) < 1.3;
         const fade = on ? Math.max(0, 1 - Math.hypot(sp.x, sp.y) / 1.6) : 0; this.sunVisible = !hidden;
         this.sunCore.visible = this.sunHalo.visible = this.sunRays.visible = !hidden; this.sunRays.material.rotation += dt * 0.01;
         const asp = this.camera.aspect;
@@ -210,7 +213,7 @@ void main(){
     }
     render() {
         if (this.composer) { this.composer.render(); return; }
-        const r = this.renderer; r.autoClear = true; r.render(this.far, this.farCam); r.autoClear = false; r.clearDepth(); r.render(this.scene, this.camera);
+        const r = this.renderer; r.autoClear = true; r.render(this.far, this.farCam); r.autoClear = false; r.clearDepth(); r.render(this.inside || this.scene, this.camera);
         if (this.vmScene && this.vmOn) { r.clearDepth(); r.render(this.vmScene, this.vmCam); } r.autoClear = true;
     }
 }

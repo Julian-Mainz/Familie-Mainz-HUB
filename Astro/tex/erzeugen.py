@@ -227,5 +227,49 @@ def warn(n=256):
     save('warn', alb, wear * 0.3, 1.0, 0.6 + wear * 0.2, np.zeros((n, n), np.float32))
 
 
+# ---------- 10. Bodenplatten (Station innen): Riffelblech-Kacheln mit Fugen und Abrieb ----------
+def boden(n=1024):
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    t = n / 4
+    u, v = (x % t) / t, (y % t) / t
+    seam = ((u < 0.012) | (v < 0.012) | (u > 0.988) | (v > 0.988)).astype(np.float32)
+    k = n / 64
+    a = ((x + y) % (k * 2)) < k * 0.35
+    b = ((x - y) % (k * 2)) < k * 0.35
+    dots = (((np.floor(x / k) + np.floor(y / k)) % 2) == 0)
+    diamond = np.where(dots, a, b).astype(np.float32)
+    wear = tile_noise(n, 6, 5, 81)
+    walk = np.clip((tile_noise(n, 2, 3, 82) - 0.45) * 3, 0, 1)                # abgelaufene Wege
+    h = diamond * 0.5 * (1 - walk * 0.6) - seam * 0.8 + tile_noise(n, 32, 2, 83) * 0.1
+    g = 0.24 + wear * 0.08 + walk * 0.1 - seam * 0.12 + diamond * 0.04
+    albedo = gray3(g); albedo[..., 2] += 0.015
+    rough = 0.55 - walk * 0.25 + wear * 0.1 + seam * 0.3
+    metal = np.clip(0.75 - seam, 0, 1)
+    ao = 1 - seam * 0.5
+    save('boden', albedo, h, 2.0, rough, metal, ao)
+
+
+# ---------- 11. Wandpaneele (Station innen) ----------
+def wand(n=1024):
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    pw, ph = n / 2, n / 4
+    u, v = (x % pw) / pw, (y % ph) / ph
+    seam = ((u < 0.006) | (v < 0.012)).astype(np.float32)
+    inset = ((u > 0.08) & (u < 0.92) & (v > 0.18) & (v < 0.82)).astype(np.float32)
+    edge = blur(inset, 3)
+    vent = ((u > 0.7) & (u < 0.86) & (v > 0.3) & (v < 0.7) & ((y % 8) < 3)).astype(np.float32)
+    dirt = tile_noise(n, 4, 5, 91)
+    h = edge * 0.5 - seam * 0.8 - vent * 0.6 + tile_noise(n, 48, 2, 92) * 0.08
+    g = 0.62 - dirt * 0.1 - seam * 0.3 - vent * 0.35 + (edge - inset) * 0.05
+    albedo = gray3(g)
+    rough = 0.5 + dirt * 0.2 + seam * 0.3
+    metal = np.full((n, n), 0.15, np.float32)
+    ao = 1 - seam * 0.5 - vent * 0.4
+    save('wand', albedo, h, 2.5, rough, metal, ao)
+
+
 if __name__ == '__main__':
-    metall(); lack(); folie(); solar(); kabel(); haut(); kuehler(); netz(); warn()
+    import sys
+    only = sys.argv[1:]
+    for f in [metall, lack, folie, solar, kabel, haut, kuehler, netz, warn, boden, wand]:
+        if not only or f.__name__ in only: f()
