@@ -3,14 +3,14 @@ import { SAVE_KEY, SECTORS, UPGRADES } from './data.js';
 
 export function fresh() {
     return { v: 1, credits: 0, total: 0, unlocked: 1, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), sec: SECTORS.map(() => ({ a: '', done: 0, cur: 0 })),
-        found: [], mission: 0, ach: [], stat: { caught: 0, sold: 0, gold: 0, earned: 0, bestNade: 0, playMs: 0, drone: 0, inside: 0, showroom: 0, wrecks: 0, boomKill: 0 }, droneTarget: -1, charges: 0, wrecks: [], inside: null,
+        found: [], mission: 0, ach: [], stat: { caught: 0, sold: 0, gold: 0, earned: 0, bestNade: 0, playMs: 0, drone: 0, inside: 0, showroom: 0, wrecks: 0, boomKill: 0, shipFlights: 0 }, droneTarget: -1, charges: 0, wrecks: [], inside: null, ships: [], shipSel: null, shipAt: 'hangar', shipPos: null, flying: false, cargo: { n: 0, value: 0 },
         player: null, bag: { n: 0, value: 0 }, tool: 'net', started: Date.now(), lastSave: 0, intro: false, finished: false };
 }
 export function load() {
     try {
         const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!o || o.v !== 1) return null;
         const s = fresh(); Object.assign(s, o); s.up = Object.assign(fresh().up, o.up || {}); s.stat = Object.assign(fresh().stat, o.stat || {});
-        s.sec = SECTORS.map((_, i) => Object.assign({ a: '', done: 0, cur: 0 }, (o.sec || [])[i] || {})); s.found = Array.isArray(o.found) ? o.found : []; s.ach = Array.isArray(o.ach) ? o.ach : []; s.wrecks = Array.isArray(o.wrecks) ? o.wrecks : [];
+        s.sec = SECTORS.map((_, i) => Object.assign({ a: '', done: 0, cur: 0 }, (o.sec || [])[i] || {})); s.found = Array.isArray(o.found) ? o.found : []; s.ach = Array.isArray(o.ach) ? o.ach : []; s.wrecks = Array.isArray(o.wrecks) ? o.wrecks : []; s.ships = Array.isArray(o.ships) ? o.ships : []; s.cargo = Object.assign({ n: 0, value: 0 }, o.cargo || {});
         return s;
     } catch (e) { return null; }
 }

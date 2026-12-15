@@ -13,12 +13,12 @@ import { dress, Life, STYLE, wboxGeo } from './deko.js';
 // Räume: [x0, z0, x1, z1, Höhe]
 const ROOMS = {
     A: [-3, 0, 3, 6, 4.2], C: [-2.5, 6, 2.5, 16, 4.2], P: [-24, 16, 24, 44, 9], W: [-34, 18, -24, 29, 6], R: [-34, 31, -24, 42, 6],
-    S: [24, 16, 62, 56, 12], L: [-20, 44, -4, 56, 6], O: [4, 44, 24, 60, 8], Q: [-20, 5, -6, 16, 4.2], H: [6, -14, 30, 16, 12],
+    S: [24, 16, 100, 76, 18], L: [-20, 44, -4, 56, 6], O: [4, 44, 24, 60, 8], Q: [-20, 5, -6, 16, 4.2], H: [6, -56, 80, 16, 22],
 };
 // Durchgänge: [Achse ('z' = Wand bei z = at, läuft in x), at, von, bis, Höhe]
 const OPEN = [['z', 6, -1.6, 1.6, 3.4], ['z', 16, -2.5, 2.5, 4.2], ['x', -24, 19, 28, 5.5], ['x', -24, 32, 41, 5.5], ['x', 24, 21, 41, 8], ['z', 44, -18, -6, 4.5], ['z', 44, 6, 22, 6], ['z', 16, -15, -11, 3.2], ['z', 16, 10, 16, 4]];
 const MAP_ROT = Math.atan2(new THREE.Vector2(SUN_DIR.x, SUN_DIR.z).normalize().x, new THREE.Vector2(SUN_DIR.x, SUN_DIR.z).normalize().y);   // Norden (Aussichtsdeck) schaut zur Sonnenseite der Erde
-const BX = [-37, 65], BZ = [-17, 63], CELL = 0.2;
+const BX = [-37, 103], BZ = [-59, 79], CELL = 0.2;
 
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.canvas = c; return t; }
 
@@ -59,14 +59,19 @@ export class Interior {
             edges.push({ ax: 'z', at: z0, a: x0, b: x1, k, h, dir: 1 }, { ax: 'z', at: z1, a: x0, b: x1, k, h, dir: -1 }, { ax: 'x', at: x0, a: z0, b: z1, k, h, dir: 1 }, { ax: 'x', at: x1, a: z0, b: z1, k, h, dir: -1 });
         });
         // Sonderwände: Glaswand am Aussichtsdeck, Kraftfeld im Hangar
-        const [ox0, , ox1, oz1, oh] = ROOMS.O, ocx = (ox0 + ox1) / 2;
-        this.add(new THREE.PlaneGeometry(ox1 - ox0, oh), M.glas, [ocx, oh / 2, oz1], [0, Math.PI, 0]); for (let x = ox0 + 2; x < ox1; x += 4) this.box(0.2, oh, 0.25, M.dunkel, x, oh / 2, oz1);
-        this.box(ox1 - ox0, 0.4, T, M.dunkel, ocx, oh - 0.2, oz1); this.walls.push(['z', oz1, ox0, ox1]);
+        const GLASS = [['O', 'z', 1], ['S', 'z', 1], ['S', 'x', 1]];             // Glaswände: Raum, Achse, obere Kante
+        const glassEdge = (k, ax) => { const [x0, z0, x1, z1, h] = ROOMS[k]; return ax === 'z' ? { at: z1, a: x0, b: x1, h } : { at: x1, a: z0, b: z1, h }; };
+        for (const [k, ax] of GLASS) { const { at, a, b, h } = glassEdge(k, ax), mid = (a + b) / 2, L = b - a, sill = k === 'S' ? 1.2 : 0;
+            const pane = this.add(new THREE.PlaneGeometry(L, h - sill), M.glas); if (ax === 'z') { pane.position.set(mid, sill + (h - sill) / 2, at); pane.rotation.y = Math.PI; } else { pane.position.set(at, sill + (h - sill) / 2, mid); pane.rotation.y = -Math.PI / 2; }
+            const step = k === 'S' ? 6 : 4; for (let t = a + step / 2; t < b; t += step) { if (ax === 'z') this.box(0.35, h, 0.4, M.dunkel, t, h / 2, at); else this.box(0.4, h, 0.35, M.dunkel, at, h / 2, t); }
+            if (ax === 'z') { this.box(L, 0.5, T, M.dunkel, mid, h - 0.25, at); if (sill) this.box(L, sill, 0.5, M.dunkel, mid, sill / 2, at); if (k === 'S') this.box(L, 0.3, 0.4, M.dunkel, mid, h * 0.55, at); }
+            else { this.box(T, 0.5, L, M.dunkel, at, h - 0.25, mid); if (sill) this.box(0.5, sill, L, M.dunkel, at, sill / 2, mid); if (k === 'S') this.box(0.4, 0.3, L, M.dunkel, at, h * 0.55, mid); }
+            this.walls.push([ax, at, a, b]); }
         const [, hz0, hx1, hz1, hh] = ROOMS.H, hcz = (hz0 + hz1) / 2;
         this.add(new THREE.PlaneGeometry(hz1 - hz0 - 4, hh - 3), new THREE.MeshStandardMaterial({ color: 0x0a1428, emissive: 0x3b82f6, emissiveIntensity: 0.25, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }), [hx1, (hh - 3) / 2 + 1.5, hcz], [0, -Math.PI / 2, 0]);
         this.box(T, 1.5, hz1 - hz0, M.wandD, hx1, 0.75, hcz); this.box(T, 1.5, hz1 - hz0, M.wandD, hx1, hh - 0.75, hcz); this.box(T, hh, 2, M.wandD, hx1, hh / 2, hz0 + 1); this.box(T, hh, 2, M.wandD, hx1, hh / 2, hz1 - 1);
         this.box(0.5, 0.5, hz1 - hz0 - 4, M.warn, hx1 - 0.1, 1.75, hcz); this.walls.push(['x', hx1, hz0, hz1]);
-        const special = e => (e.k === 'O' && e.ax === 'z' && e.at === oz1) || (e.k === 'H' && e.ax === 'x' && e.at === hx1);
+        const special = e => GLASS.some(([k, ax]) => e.k === k && e.ax === ax && e.at === glassEdge(k, ax).at) || (e.k === 'H' && e.ax === 'x' && e.at === hx1);
         // Linien sammeln
         const lines = new Map(); edges.filter(e => !special(e)).forEach(e => { const key = e.ax + e.at; if (!lines.has(key)) lines.set(key, []); lines.get(key).push(e); });
         const mat = k => !k ? M.dunkel : this.wallMat(k); this.segs = [];
@@ -117,6 +122,7 @@ export class Interior {
     }
     // ---------- Einrichtung ----------
     buildProps() {
+        const I = this;
         const M = this.M, add = this.add.bind(this), box = this.box.bind(this);
         this.blocks = [];                                                     // Hindernisse [x0, z0, x1, z1]
         const block = (x0, z0, x1, z1) => this.blocks.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]);
@@ -162,13 +168,15 @@ export class Interior {
         for (let i = 0; i < 3; i++) { const l = new THREE.Group(); l.position.set(-33.8, 3 + i * 0.9, 38.5); l.rotation.y = Math.PI / 2; this.scene.add(l); add(new THREE.CylinderGeometry(0.09, 0.11, 1.4, 16), M.dunkel, [0, 0, 0], [0, 0, Math.PI / 2], l); add(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 12), M.rot, [0.8, 0, 0], [0, 0, Math.PI / 2], l); }
         this.robot('rumms', -32, 36.5, Math.PI / 2); this.inter.push({ x: -28.6, z: 36.5, r: 2.4, label: 'Mit Rumms sprechen (Schrott-Waffen)', act: () => this.G.openVendor('rumms') });
         // --- Schauraum: glänzender Boden, Drehscheiben mit Schiffen, Luxx ---
-        const shine = new THREE.Mesh(new THREE.PlaneGeometry(37.6, 39.6), new THREE.MeshStandardMaterial({ color: 0x0b0f17, metalness: 0.6, roughness: 0.12, envMapIntensity: 1.4 })); shine.rotation.x = -Math.PI / 2; shine.position.set(43, 0.012, 36); this.scene.add(shine);
-        this.shipSpots = [];
-        [['k1', 33, 27, 0.6, 6.5], ['b7', 52, 25, -0.7, 7.5], ['mf40', 45, 44, Math.PI / 2 + 0.25, 9.6]].forEach(([id, x, z, ry, r], k) => { this.shipSpots.push({ x, z, r });
-            add(new THREE.CylinderGeometry(r, r + 0.3, 0.4, 64), M.dunkel, [x, 0.2, z]); add(new THREE.TorusGeometry(r + 0.05, 0.05, 8, 96), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xc4b5fd, emissiveIntensity: 3 }), [x, 0.41, z], [Math.PI / 2, 0, 0]);
-            const ship = buildShip(id); ship.position.set(x, 0.45 + (id === 'mf40' ? 0.2 : 0.8), z); ship.rotation.y = ry; this.scene.add(ship); this.shipObjs.push(ship);
-            const S = SHIPS[k], sy = id === 'mf40' ? 9 : 8; this.plate(S.name.toUpperCase(), '#ddd6fe', x, sy, z, -Math.PI / 2, 5.5, 0.7, { hang: 12 - sy - 0.35 });
-            block(x - r, z - r, x + r, z + r); this.inter.push({ x, z, r: r + 1.8, label: `${S.name} ansehen`, act: () => this.G.showShips(k) });
+        const shine = new THREE.Mesh(new THREE.PlaneGeometry(75.6, 59.6), new THREE.MeshStandardMaterial({ color: 0x0b0f17, metalness: 0.5, roughness: 0.32, envMapIntensity: 1.1 })); shine.rotation.x = -Math.PI / 2; shine.position.set(62, 0.012, 46); this.scene.add(shine);
+        this.shipSpots = []; const ringMat = new THREE.MeshStandardMaterial({ color: 0, emissive: 0xe9e2ff, emissiveIntensity: 2.2 });
+        [['k1', 40, 32, 0.65, 8.5], ['b7', 70, 35, -0.55, 18], ['mf40', 62, 63.5, -Math.PI / 2, 0, 62, 15]].forEach(([id, x, z, ry, r, w, d], k) => {
+            const platM = new THREE.MeshStandardMaterial({ color: 0x262a31, roughness: 0.55, metalness: 0.4 });
+            if (r) { this.shipSpots.push({ x, z, r }); add(new THREE.CylinderGeometry(r, r + 0.3, 0.4, 96), platM, [x, 0.2, z]); add(new THREE.TorusGeometry(r - 0.3, 0.07, 8, 160), ringMat, [x, 0.41, z], [Math.PI / 2, 0, 0]); block(x - r, z - r, x + r, z + r); }
+            else { this.shipSpots.push({ x, z, w, d }); box(w, 0.4, d, platM, x, 0.2, z); box(w - 1, 0.06, 0.12, ringMat, x, 0.42, z - d / 2 + 0.6); box(w - 1, 0.06, 0.12, ringMat, x, 0.42, z + d / 2 - 0.6); block(x - w / 2, z - d / 2, x + w / 2, z + d / 2); }
+            const ship = buildShip(id); ship.position.set(x, 0.42, z); ship.rotation.y = ry; this.scene.add(ship); this.shipObjs.push(ship);
+            const S = SHIPS[k], sy = 12.5; this.plate(`${S.name.toUpperCase()} – ${S.sub.toUpperCase()}`, '#facc15', r ? x : x, sy, r ? z - r * 0.3 : z - 2, -Math.PI / 2 + (r ? 0.5 : 0) * 0, 9, 1.4, { sub: 'Luxx Schiffe · ' + S.price.toLocaleString('de-DE') + ' ★', hang: 18 - sy - 0.7 });
+            this.inter.push(r ? { x, z, r: r + 2, label: `${S.name} ansehen`, act: () => this.G.showShips(k) } : { x, z: z - d / 2 - 3, r: 9, label: `${S.name} ansehen`, act: () => this.G.showShips(k) });
         });
         this.robot('luxx', 27.5, 36, -Math.PI / 2); this.inter.push({ x: 26, z: 36, r: 2.4, label: 'Mit Luxx sprechen (Schiffe)', act: () => this.G.showShips(-1) });
         // --- Leitstelle: Schreibtisch mit Bildschirmen, große Lagekarte ---
@@ -192,12 +200,17 @@ export class Interior {
         this.add(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshStandardMaterial({ map: canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#111827'; c.fillRect(0, 0, w, h); c.fillStyle = '#fbbf24'; c.font = '700 64px Bahnschrift, Arial'; c.textAlign = 'center'; c.fillText('ORBIT SAUBER', w / 2, h * 0.45); c.font = '36px Bahnschrift, Arial'; c.fillStyle = '#e5e7eb'; c.fillText('– irgendwann –', w / 2, h * 0.75); }), roughness: 0.8 }), [-19.8, 2.4, 11], [0, Math.PI / 2, 0]);
         // --- Hangar: Landefelder, Drohnen, Kisten, Kran, Hank ---
         this.dronePads = [];
-        for (let i = 0; i < 12; i++) { const x = 11 + (i % 4) * 4.5, z = -9 + Math.floor(i / 4) * 5.5; add(new THREE.CylinderGeometry(1.4, 1.4, 0.06, 32), M.dunkel, [x, 0.03, z]); add(new THREE.TorusGeometry(1.35, 0.04, 6, 40), M.strip, [x, 0.07, z], [Math.PI / 2, 0, 0]); this.dronePads.push([x, z]); }
+        for (let i = 0; i < 12; i++) { const x = 10 + (i % 2) * 4.5, z = 12 - Math.floor(i / 2) * 5.5; add(new THREE.CylinderGeometry(1.4, 1.4, 0.06, 32), M.dunkel, [x, 0.03, z]); add(new THREE.TorusGeometry(1.35, 0.04, 6, 40), M.strip, [x, 0.07, z], [Math.PI / 2, 0, 0]); this.dronePads.push([x, z]); }
         for (let i = 0; i < 6; i++) box(1.6, 1.4, 1.6, i % 3 ? M.lack : M.lackO, 27.5 - (i % 2) * 1.7, 0.7 + Math.floor(i / 4) * 1.4, 12 - (i % 3) * 1.8);
         block(25.8, 7.5, 29.6, 13);
         
-        this.robot('hank', 12, 8.5, Math.PI); this.inter.push({ x: 12, z: 7, r: 2.6, label: 'Mit Hank sprechen (Drohnen)', act: () => this.G.openVendor('hank') });
+        this.robot('hank', 19, 9, 0); this.inter.push({ x: 19, z: 10.6, r: 2.6, label: 'Mit Hank sprechen (Drohnen)', act: () => this.G.openVendor('hank') });
         this.droneGroup = new THREE.Group(); this.scene.add(this.droneGroup);
+        // Großes Landefeld für das eigene Schiff
+        const PAD = this.shipPad = { x: 48, z: -20, r: 30 };
+        add(new THREE.TorusGeometry(PAD.r - 0.2, 0.06, 8, 160), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x4ade80, emissiveIntensity: 1.2 }), [PAD.x, 0.13, PAD.z], [Math.PI / 2, 0, 0]);
+        this.hangarShip = new THREE.Group(); this.scene.add(this.hangarShip);
+        this.inter.push({ x: PAD.x, z: PAD.z, get r() { return I.padR || 12; }, get label() { return I.padLabel(); }, act: () => this.padAct() });
     }
     counter(x, z, len, mat) { const M = this.M; this.box(1.2, 1.1, len, M[mat] || M.lack, x, 0.55, z); this.box(1.4, 0.08, len + 0.2, M.metall, x, 1.14, z); this.box(0.06, 0.06, len, M.strip, x + 0.62, 0.3, z); }
     shelf(x, z, len, ry, tools) {
@@ -225,7 +238,7 @@ export class Interior {
         const s = this.scene;
         s.add(new THREE.HemisphereLight(0xc8d4ec, 0x2a2c32, 1.2)); s.add(new THREE.AmbientLight(0x505868, 0.6));
         [[0, 3.6, 3, 0x9fd8ff, 14, 10], [0, 3.8, 11, 0xfff1da, 14, 10], [-12, 8, 24, 0xfff1da, 40, 26], [12, 8, 24, 0xfff1da, 40, 26], [-12, 8, 38, 0xfff1da, 40, 26], [12, 8, 38, 0xfff1da, 40, 26], [0, 6, 30, 0x60a5fa, 18, 14],
-            [-29, 5, 23.5, 0xffd59a, 28, 12], [-29, 5, 36.5, 0xffb0a0, 28, 12], [33, 10, 27, 0xe9e2ff, 70, 22], [52, 10, 25, 0xe9e2ff, 70, 22], [45, 10, 44, 0xe9e2ff, 70, 24], [-12, 5, 50, 0xbfdcff, 25, 12], [14, 7, 50, 0xbff6ff, 18, 14], [-13, 3.8, 10, 0xffe4c4, 14, 10], [18, 10, 0, 0xe0ffe6, 60, 26]]
+            [-29, 5, 23.5, 0xffd59a, 28, 12], [-29, 5, 36.5, 0xffb0a0, 28, 12], [40, 15, 32, 0xe9e2ff, 60, 26], [70, 15, 35, 0xe9e2ff, 80, 32], [62, 15, 63, 0xe9e2ff, 90, 36], [90, 15, 50, 0xe9e2ff, 50, 30], [-12, 5, 50, 0xbfdcff, 25, 12], [14, 7, 50, 0xbff6ff, 18, 14], [-13, 3.8, 10, 0xffe4c4, 14, 10], [14, 14, 4, 0xe0ffe6, 70, 28], [48, 20, -20, 0xf0fff4, 220, 46], [14, 14, -30, 0xe0ffe6, 70, 28], [40, 18, 8, 0xe0ffe6, 80, 30], [70, 18, -45, 0xe0ffe6, 90, 34]]
             .forEach(([x, y, z, c, i, d]) => { const l = new THREE.PointLight(c, i * 2.8, d * 1.4, 1.4); l.position.set(x, y, z); s.add(l); });
     }
     // Umgebungsbild für Spiegelungen (einmal, nach dem Aufbau)
@@ -282,12 +295,25 @@ export class Interior {
         cam.position.set(this.pos.x, this.pos.y + 1.65 + (G.settings.bob ? Math.sin(this.bob) * 0.035 : 0), this.pos.z);
         // Roboter, Holo-Erde, Schiffe
         for (const [id, rb] of Object.entries(this.robots)) { rb.update(dt, cam.position); const d = rb.group.position.distanceTo(this.pos); if (d < 4.8 && !this.greeted[id]) { this.greeted[id] = true; rb.talk(2.6); G.vendorHello(id); } }
-        this.holoEarth.rotation.y += dt * 0.15; this.shipObjs.forEach((s, i) => { s.rotation.y += dt * 0.05 * (i % 2 ? -1 : 1); });
+        this.holoEarth.rotation.y += dt * 0.15; 
         this.mapT = (this.mapT || 0) - dt; if (this.mapT <= 0) { this.mapT = 2; this.drawMap(); }
         // Was ist in der Nähe?
         this.near = null; let best = 1e9;
-        for (const it of this.inter) { const d = Math.hypot(this.pos.x - it.x, this.pos.z - it.z); if (d < it.r && d < best) { best = d; this.near = it; } }
+        for (const it of this.inter) { const d = Math.hypot(this.pos.x - it.x, this.pos.z - it.z); if (d < it.r && d < best && it.label) { best = d; this.near = it; } }
         if (this.pos.x > 24 && this.pos.z > 16 && this.pos.z < 46) G.state.stat.showroom = (G.state.stat.showroom || 0) + (this.inShow ? 0 : 1), this.inShow = true; else this.inShow = false;
+    }
+    padLabel() {
+        const st = this.G.state; if (!st.shipSel) return null; const d = this.G.shipDef(st.shipSel);
+        return st.shipAt === 'hangar' ? `Mit ${d.name} starten` : `${d.name} zurückholen lassen (treibt draußen)`;
+    }
+    padAct() { const st = this.G.state; if (!st.shipSel) return; if (st.shipAt === 'hangar') this.G.launchShip(); else { st.shipAt = 'hangar'; st.shipPos = null; this.G.flight.setShip(null); this.setHangarShip(st.shipSel); this.G.vendorHello && this.G.ui.radio('Mach ich! Dein Schiff steht gleich wieder auf dem Landefeld.', { n: 'Hank', job: 'Hangar', id: 'hank' }); this.G.save(); } }
+    setHangarShip(id) {
+        this.hangarShip.clear(); this.blocks = this.blocks.filter(b => !b.ship);
+        if (id) { const P = this.shipPad, m = buildShip(id); m.position.set(P.x, 0.13, P.z); m.rotation.y = Math.PI / 2; this.hangarShip.add(m); m.updateMatrixWorld(true);
+            const bb = new THREE.Box3().setFromObject(m), b = [bb.min.x - 0.5, bb.min.z - 0.5, bb.max.x + 0.5, bb.max.z + 0.5]; b.ship = true; this.blocks.push(b);
+            this.padR = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 4; }
+        else this.padR = 12;
+        this.buildGrid();
     }
     lamp(c) { const m = c === 'rot' ? 0xef4444 : 0x4ade80; this.alLamp.material.emissive.setHex(m); this.alLamp2.material.emissive.setHex(m); }
     interact() { if (this.near) this.near.act(); }

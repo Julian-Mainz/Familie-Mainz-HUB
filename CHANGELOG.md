@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 15.12.2026 (5)
+
+### Astro räumt auf 1.4: eigene Schiffe und die Station nach dem Bauplan
+- Schiffe bei Luxx kaufen (Kehrfix K1, Bergungsschlepper B1, Müllfrachter MF-40), neu modelliert nach der Flottenübersicht in echter Größe.
+- Fliegen mit Cockpit- und Außenansicht (Taste V), Saugdüse mit Laderaum, Abgabe an den Ports oder am Hangar, Schneidlaser beim B1, Aussteigen und Einsteigen im All, Starten und Landen im Hangar.
+- Station außen neu nach dem Bauplan „Depot-01“: Hauptmodul mit Panzerplatten, vier Abgabeports, Schleuse, Gitterring, Mast, Streben, Kopfmodul mit Hangar, Heckkuppel, Frachtdeck mit Containern und Kränen, Solarflügel, Farbpalette des Bauplans.
+- Schauraum mit Glasfront, größerer Hangar mit Landefeld. Neue Oberflächen: Rumpfplatten, Container-Wellblech.
+- Neuer Auftrag „Kapitän“, Erfolge „Kapitän“ und „Flotte“ (auch im Game Center). Windows-Programm des Spiels 1.4.0.
+- Geänderte Dateien: Astro/js/ships.js, Astro/js/shipfly.js (neu), Astro/js/station.js, Astro/js/interior.js, Astro/js/deko.js, Astro/js/main.js, Astro/js/ui.js, Astro/js/wrecks.js, Astro/js/data.js, Astro/js/save.js, Astro/tex/* (neu: rumpf, container), Astro/tex/erzeugen.py, Astro/index.html, Astro/style.css, Astro/neu.md, Astro/exe/package.json, Astro/Vorschau.jpg, Spiele/index.html, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 15.12.2026 (4)
 
 ### Astro räumt auf 1.3: mehr Leben in der Station

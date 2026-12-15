@@ -1,7 +1,7 @@
 // Astro räumt auf – Oberfläche: Anzeige im Spiel, Markierungen, Werkstatt, Funksprüche.
 import * as THREE from '../three.module.min.js';
 import { UPGRADES, UP, TABS, TOOLS, SECTORS, MISSIONS, ACH, TOTAL, KINDS, UNLOCK_PCT, CHARGE_PRICE } from './data.js';
-import { PORTS, AIRLOCK, GATE_POS } from './station.js';
+import { PORTS, AIRLOCK, GATE_POS, DOCK } from './station.js';
 
 const $ = id => document.getElementById(id);
 export const fmt = n => Math.floor(n).toLocaleString('de-DE');
@@ -40,10 +40,10 @@ export class UI {
     // ---------- Anzeige im Spiel (10× pro Sekunde) ----------
     hud(dt) {
         this.t += dt; if (this.t < 0.1) return; this.t = 0;
-        const G = this.G, st = G.state, cap = G.cap();
-        $('h-money').textContent = fmt(st.credits);
-        $('h-bag').textContent = `${fmt(st.bag.n)} / ${fmt(cap)}`; $('h-bagbar').style.width = Math.min(100, st.bag.n / cap * 100) + '%';
-        document.querySelector('.bag').classList.toggle('full', st.bag.n >= cap);
+        const G = this.G, st = G.state, fly = G.flying, cap = fly ? G.flight.cap : G.cap(), bn = fly ? (st.cargo ? st.cargo.n : 0) : st.bag.n;
+        $('h-money').textContent = fmt(st.credits); $('h-baglbl').textContent = fly ? 'Laderaum' : 'Rucksack';
+        $('h-bag').textContent = `${fmt(bn)} / ${fmt(cap)}`; $('h-bagbar').style.width = Math.min(100, bn / cap * 100) + '%';
+        document.querySelector('.bag').classList.toggle('full', bn >= cap); $('shipbar').hidden = !fly;
         const pct = st.total / TOTAL * 100; $('h-pct').textContent = (pct < 1 ? pct.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : pct.toLocaleString('de-DE', { maximumFractionDigits: 1 })) + ' %';
         $('h-progbar').style.width = Math.max(pct, st.total ? 0.4 : 0) + '%'; $('h-total').textContent = `${fmt(st.total)} von 1.000.000 Teilen`;
         const sec = G.world.sectorAt(G.camera.position), tag = $('h-sector');
@@ -55,6 +55,8 @@ export class UI {
         if (G.inside) { const n = G.interior.near; pr.hidden = !n || G.interior.airlock.state !== 'idle'; if (n) pr.innerHTML = `<kbd>E</kbd>${esc(n.label)}`;
             if (G.interior.airlock.state !== 'idle') { pr.hidden = false; pr.innerHTML = 'Schleuse arbeitet …'; } }
         else if (G.entering) { pr.hidden = false; pr.innerHTML = 'Schleuse öffnet …'; }
+        else if (fly) { if (G.flight.canLand()) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Im Hangar landen'; } else if (bn >= cap) { pr.hidden = false; pr.innerHTML = 'Laderaum voll – ab zur Station'; } else pr.hidden = true; }
+        else if (G.flight.canEnter()) { pr.hidden = false; pr.innerHTML = `<kbd>E</kbd>In ${esc(G.flight.def.name)} einsteigen`; }
         else if (G.station.inGate(G.camera.position) && st.unlocked > 1) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Sprungtor benutzen'; }
         else if (G.station.atAirlock(G.player.pos)) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Luftschleuse – in die Station'; }
         else if (st.bag.n >= cap) { pr.hidden = false; pr.innerHTML = 'Rucksack voll – zurück zu den Abgabeports'; }
@@ -65,6 +67,7 @@ export class UI {
         const cr = $('cross'); cr.className = G.tools.cur === 'vac' ? 'ring' : G.tools.cur === 'beam' ? 'beam' : '';
         this.hotbarCd();
     }
+    shipbar() { const d = this.G.flight.def; if (!d) return; $('shipbar').innerHTML = `<b>${esc(d.name.toUpperCase())}</b><span><kbd>Linke Maus</kbd>Saugdüse</span>${d.laser ? '<span><kbd>Rechte Maus</kbd>Schneidlaser</span>' : ''}<span><kbd>Umschalt</kbd>Boost</span><span><kbd>V</kbd>Ansicht</span><span><kbd>E</kbd>Aussteigen · am Hangar landen</span>`; }
     hotbar() {
         const st = this.G.state, cur = this.G.tools.cur;
         $('hotbar').innerHTML = TOOLS.map(t => { const ok = t.need(st); return `<div class="slot${t.id === cur ? ' on' : ''}${ok ? '' : ' locked'}" data-t="${t.id}"><kbd>${t.key}</kbd>${ok ? ICON[t.id] : ICON.lock}<span>${t.name}${t.id === 'charge' && ok ? ` (${st.charges || 0})` : ''}</span>${t.id === 'nade' ? '<i class="cd"></i>' : ''}</div>`; }).join('');
@@ -89,7 +92,9 @@ export class UI {
         const st = G.state, cp = cam.position;
         // Station
         const port = G.station.nearestPort(cp); this.mark('st', port, 'Abgabeport', fmt(cp.distanceTo(port)) + ' m', 'st', st.bag.n >= G.cap() ? '#f87171' : '#4ade80', true);
-        if (cp.distanceTo(AIRLOCK) < 250) this.mark('al', AIRLOCK, 'Luftschleuse', fmt(cp.distanceTo(AIRLOCK)) + ' m', 'st', '#facc15', false);
+        if (G.flying) this.mark('dock', DOCK, 'Hangar', fmt(cp.distanceTo(DOCK)) + ' m', 'st', '#4ade80', cp.distanceTo(DOCK) < 600);
+        else if (st.shipAt === 'space' && G.flight.id && G.flight.holder.visible) this.mark('ship', G.flight.holder.position, G.flight.def.name, fmt(cp.distanceTo(G.flight.holder.position)) + ' m', 'st', '#67e8f9', true);
+        if (!G.flying && cp.distanceTo(AIRLOCK) < 250) this.mark('al', AIRLOCK, 'Luftschleuse', fmt(cp.distanceTo(AIRLOCK)) + ' m', 'st', '#facc15', false);
         if (st.up.gate) this.mark('gate', GATE_POS, 'Sprungtor', fmt(cp.distanceTo(GATE_POS)) + ' m', 'st', '#a78bfa', cp.distanceTo(GATE_POS) < 400);
         // Sektoren
         G.world.sectors.forEach((s, i) => { if (i >= st.unlocked || s.left <= 0) return; const d = cp.distanceTo(s.center); if (d < s.def.r * 0.9) return; this.mark('s' + i, s.center, `Sektor ${i + 1}`, fmt(d) + ' m', '', '#' + s.def.tint.toString(16).padStart(6, '0'), i === st.unlocked - 1 || d < 600); });

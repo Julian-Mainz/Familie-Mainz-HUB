@@ -7,6 +7,7 @@ import { Station, SPAWN, PORTS, GATE_POS, AIRLOCK } from './station.js';
 import { Interior } from './interior.js';
 import { Wrecks } from './wrecks.js';
 import { SHIPS } from './ships.js';
+import { Flight, shipDef } from './shipfly.js';
 import { Player } from './player.js';
 import { Tools } from './tools.js';
 import { Drones } from './drones.js';
@@ -51,7 +52,8 @@ function newGame(state) {
     if (state.player) { G.player.pos.fromArray(state.player.p); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
     G.player.update(0, state);
-    G.tools = new Tools(G); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.interior = new Interior(G);
+    G.tools = new Tools(G); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.interior = new Interior(G);
+    if (state.shipSel && state.shipAt === 'hangar') G.interior.setHangarShip(state.shipSel); else if (state.shipAt === 'space') G.flight.parkFromSave();
     G.world.update(G.camera.position, 0); G.drones.sync();
     // Offline-Arbeit der Drohnen
     const off = state.lastSave ? G.drones.offline((Date.now() - state.lastSave) / 1000) : null;
@@ -65,7 +67,8 @@ function save() {
     if (!G.state) return; const st = G.state; syncSectors();
     G.world.sectors.forEach((s, i) => { if (!s.built) return; st.sec[i].a = s.left === s.n ? '' : s.left === 0 ? '' : encodeAlive(s.alive); st.sec[i].cur = s.cursor; st.sec[i].done = s.done; });
     if (!G.inside) st.player = { p: G.player.pos.toArray().map(v => Math.round(v * 100) / 100), yaw: G.player.yaw, pitch: G.player.pitch };
-    st.inside = G.inside ? G.interior.save() : null;
+    st.inside = G.inside ? G.interior.save() : null; st.flying = !!G.flying;
+    if (st.shipAt === 'space' && G.flight.id) { const h = G.flight.holder.position; st.shipPos = [...h.toArray().map(v => Math.round(v * 100) / 100), G.flight.yaw, G.flight.pitch]; }
     Save.store(st);
 }
 G.save = save;
@@ -82,6 +85,7 @@ G.checkStar = () => {
 };
 G.droneDeliver = (parts, value) => { const v = Math.floor(value * UP.rec.vals[G.state.up.rec]); G.state.credits += v; G.state.stat.earned += v; };
 G.onDroneTake = (s, got, offline) => { const st = G.state; st.total += got * s.def.per; if (!offline) st.stat.drone += got * s.def.per; if (s.left <= 0 && !offline) sectorDone(s); };
+G.sectorDone = s => sectorDone(s);
 function sectorDone(s) { G.ui.flash(`Sektor ${s.def.i + 1} ist sauber!`, true); G.radio('sector', 1); }
 function sell(auto) {
     const st = G.state; if (!st.bag.n) return; const fee = auto ? 0.9 : 1, v = Math.floor(st.bag.value * UP.rec.vals[st.up.rec] * fee);
@@ -132,13 +136,40 @@ G.openVendor = id => {
     openShop(v.tabs[0], v);
 };
 G.vendorHello = id => { const v = VENDORS[id]; if (!v || !v.hi.length) return; G.sound.voice(id === 'rumms' ? 0.7 : id === 'luxx' ? 1.3 : id === 'hank' ? 1.1 : 0.9, 6); G.ui.radio(pick(v.hi), { n: v.name, job: v.job.split(' – ')[0], id }); };
+function shipButton(S) {
+    const st = G.state, own = (st.ships || []).includes(S.id), sel = st.shipSel === S.id;
+    if (own && sel) return `<button type="button" class="btn" disabled style="opacity:.6;cursor:default">✓ Dein Schiff – steht ${st.shipAt === 'hangar' ? 'im Hangar' : 'draußen'}</button>`;
+    if (own) return `<button type="button" class="btn" data-shipsel="${S.id}">In den Hangar stellen (statt ${shipDef(st.shipSel).name})</button>`;
+    const can = st.credits >= S.price;
+    return `<button type="button" class="btn${can ? ' pri' : ''}" data-shipbuy="${S.id}"${can ? '' : ' disabled style="opacity:.55;cursor:default"'}>${can ? `Kaufen für ${fmt(S.price)} ★` : `Dir fehlen noch ${fmt(S.price - st.credits)} ★`}</button>`;
+}
+function takeShip(id) {
+    const st = G.state; if (G.flight.id && st.shipAt === 'space') { G.flight.setShip(null); }
+    if (st.cargo && st.cargo.n) G.flight.sell(true);
+    st.shipSel = id; st.shipAt = 'hangar'; st.shipPos = null; G.interior.setHangarShip(id); save();
+}
+G.buyShip = id => {
+    const st = G.state, S = shipDef(id); if (!S || st.credits < S.price || (st.ships || []).includes(id)) { G.sound.deny(); return; }
+    st.credits -= S.price; st.ships = [...(st.ships || []), id]; G.sound.cash(); takeShip(id); check();
+    setTimeout(() => G.ui.radio(`Glückwunsch zum ${S.name}! Er steht schon auf dem Landefeld im Hangar. Einfach hingehen und E drücken.`, { n: 'Hank', job: 'Hangar', id: 'hank' }), 600);
+    G.showShips(SHIPS.indexOf(S));
+};
+G.launchShip = () => {
+    fade(true); G.sound.warp();
+    setTimeout(() => { G.inside = false; document.body.classList.remove('inside'); G.gfx.setInside(null); G.interior.setHangarShip(null); G.flight.camInit = false; G.flight.launch(); fade(false); save(); }, 500);
+};
+function landShip() {
+    const v = G.flight.sell(true); fade(true);
+    setTimeout(() => { const st = G.state; G.flying = false; st.flying = false; document.body.classList.remove('flying'); G.flight.holder.visible = false; G.flight.cone.visible = false; G.wrecks.beam(false); st.shipAt = 'hangar'; st.shipPos = null;
+        G.interior.setHangarShip(st.shipSel); enterStation({ x: 18, z: -14, yaw: -Math.PI / 2 }); fade(false); }, 500);
+}
 G.showShips = k => {
     const st = G.state; st.stat.showroom = Math.max(1, st.stat.showroom || 0); const r = G.interior.robots.luxx; if (r) r.talk(2);
     const i = k < 0 ? 0 : k, S = SHIPS[i];
     dialog(`<div class="ship-dlg"><small style="color:var(--mut);letter-spacing:1.5px;text-transform:uppercase">Luxx · Schiffe</small><h2 style="margin:0">${S.name}</h2>
         <div class="ship-tabs">${SHIPS.map((x, j) => `<button type="button" class="btn${j === i ? ' pri' : ''}" data-ship="${j}" style="font-size:15px;padding:9px 12px;text-align:center">${x.name.split(' ')[0]}</button>`).join('')}</div>
         <p style="margin:0">${S.text}</p><table>${S.specs.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
-        <div class="price">${fmt(S.price)} ★</div><button type="button" class="btn" disabled style="opacity:.55;cursor:default">Bald lieferbar – Luxx nimmt schon Vormerkungen an</button>
+        <div class="price">${fmt(S.price)} ★</div>${shipButton(S)}
         <button type="button" class="btn pri" data-act="ok">Weiter ansehen</button></div>`);
     G.sound.voice(1.3, 4);
 };
@@ -176,7 +207,7 @@ document.addEventListener('pointerlockchange', () => {
 canvas.addEventListener('mousedown', e => { if (!G.playing) return; if (!G.player.locked) { lock(); return; } if (e.button === 0) G.mouse.l = true; if (e.button === 2) G.mouse.r = true; });
 addEventListener('mouseup', e => { if (e.button === 0) G.mouse.l = false; if (e.button === 2) G.mouse.r = false; });
 addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('wheel', e => { if (G.playing && G.player.locked && !G.inside) G.tools.cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+addEventListener('wheel', e => { if (G.playing && G.player.locked && !G.inside && !G.flying) G.tools.cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 addEventListener('keydown', e => {
     if (!G.playing) return;
     if (e.code === 'Escape' && G.shopOpen) { closeShop(); return; }
@@ -184,11 +215,14 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyE' || (e.code === 'Escape' && G.shopOpen)) {
         if (G.shopOpen) { closeShop(); return; }
         if (G.inside) { G.interior.interact(); return; }
+        if (G.flying) { if (G.flight.canLand()) landShip(); else G.flight.exitEVA(); return; }
+        if (G.flight.canEnter()) { G.flight.enter(); return; }
         if (G.station.inGate(G.camera.position) && G.state.unlocked > 1) { openShop('sektoren', { name: 'Sprungtor', job: 'Sektoren anspringen', tabs: ['sektoren'] }); return; }
         if (G.station.atAirlock(G.player.pos)) { startEnter(); return; }
         G.ui.flash('Händler gibt es in der Station – rein über die Luftschleuse');
     }
     if (G.inside) return;
+    if (G.flying) { if (e.code === 'KeyV') G.flight.toggleView(); if (e.code === 'KeyF') scan(); if (e.code === 'KeyH' && G.state.up.gate) homeJump(); return; }
     const t = TOOLS.find(x => x.key === e.key); if (t) { if (t.need(G.state)) G.tools.select(t.id); else { G.ui.flash(`${t.name} gibt es in der Werkstatt`); G.sound.deny(); } }
     if (e.code === 'KeyF') scan();
     if (e.code === 'KeyH') { if (G.state.up.gate) homeJump(); }
@@ -199,6 +233,8 @@ function showPause() { G.paused = true; $('pause').hidden = false; save(); }
 function dialog(html) { G.dialogOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); $('d-box').innerHTML = html; $('dialog').hidden = false; }
 document.body.addEventListener('click', e => {
     const sb = e.target.closest('[data-ship]'); if (sb) { G.showShips(+sb.dataset.ship); return; }
+    const bb = e.target.closest('[data-shipbuy]'); if (bb) { G.buyShip(bb.dataset.shipbuy); return; }
+    const bs = e.target.closest('[data-shipsel]'); if (bs) { takeShip(bs.dataset.shipsel); G.showShips(SHIPS.findIndex(x => x.id === bs.dataset.shipsel)); return; }
     const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
     if (a === 'resume') { $('pause').hidden = true; lock(); }
     if (a === 'close') closeShop();
@@ -228,7 +264,9 @@ function frame(now) {
     if (!G.state) return;
     tick(dt);
     G.gfx.update(dt, U_TIME.value); if (G.playing) G.tools.render(G.renderer, G.camera.aspect, G.camera.fov);
-    G.gfx.showViewModel(G.playing && !G.inside);
+    const cock = G.flying && G.flight.view === 'cockpit', vm = cock ? 'cockpit' : 'tools';
+    if (G._vm !== vm) { G._vm = vm; if (cock) G.gfx.setViewModel(G.flight.cs, G.flight.cc); else G.gfx.setViewModel(G.tools.vs, G.tools.vc); }
+    G.gfx.showViewModel(G.playing && !G.inside && (!G.flying || cock));
     G.gfx.render();
     if (G.playing) { G.ui.hud(dt); if (!G.inside) G.ui.drawMarkers(); }
 }
@@ -238,6 +276,14 @@ function tick(dt) {
     const st = G.state, run = G.playing && !G.paused;
     if (run && G.inside) {
         st.stat.playMs += dt * 1000; G.interior.update(dt); G.drones.update(dt);
+        checkT += dt; if (checkT > 0.5) { checkT = 0; check(); }
+        saveT += dt; if (saveT > 15) { saveT = 0; save(); }
+    } else if (run && G.flying) {
+        st.stat.playMs += dt * 1000;
+        G.flight.update(dt, G.mouse); G.wrecks.update(dt, false, ''); G.flight.holder.position.copy(G.player.pos);
+        if (G.shake > 0) { G.camera.position.add(new THREE.Vector3((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(G.shake * 0.5)); G.shake = Math.max(0, G.shake - dt * 1.5); }
+        G.drones.update(dt);
+        G.scanT -= dt; G.scanMarks = G.scanMarks.filter(m => (m.t -= dt) > 0 && (!m.sec || m.sec.alive[m.i]));
         checkT += dt; if (checkT > 0.5) { checkT = 0; check(); }
         saveT += dt; if (saveT > 15) { saveT = 0; save(); }
     } else if (run) {
@@ -254,8 +300,9 @@ function tick(dt) {
         checkT += dt; if (checkT > 0.5) { checkT = 0; check(); }
         saveT += dt; if (saveT > 15) { saveT = 0; save(); }
     } else if (G.playing && G.inside) { G.player.look(); G.sound.level(G.sound.laser || { g: { gain: { setTargetAtTime() {} } } }, 0); }
+    else if (G.playing && G.flying) { G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0); G.sound.level(G.sound.vac || { g: { gain: { setTargetAtTime() {} } } }, 0); }
     else if (G.playing) { G.player.look(); if (G.sound.laser) G.sound.level(G.sound.laser, 0); G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0); G.tools.update(0, false, false); }
-    else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 175, 30 + Math.sin(menuT * 2) * 6, Math.sin(menuT) * 175); G.camera.lookAt(0, -30, 0); }
+    else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 250, 45 + Math.sin(menuT * 2) * 8, Math.sin(menuT) * 250); G.camera.lookAt(0, -35, 0); }
     if (!run && G.playing) G.drones.update(dt);
     G.station.update(dt, st); G.world.update(G.inside ? G.player.pos : G.camera.position, dt);
 }
@@ -281,6 +328,7 @@ async function boot() {
         G.playing = true; $('start').hidden = true; $('hud').hidden = false;
         G.player.update(0, G.state);
         if (G.state.inside && !G.inside) enterStation(G.state.inside);
+        else if (G.state.flying && G.state.shipAt === 'space' && G.flight.id && !G.flying) { G.flight.camInit = false; G.flight.board(); }
         if (!G.state.intro) { G.state.intro = true; setTimeout(() => G.radio('start', 1, RADIO.start[0]), 600); setTimeout(() => G.radio('start', 1, RADIO.start[1]), 6500); }
         if (G.pendingDialog) { dialog(G.pendingDialog); G.pendingDialog = null; } else lock();
         save();

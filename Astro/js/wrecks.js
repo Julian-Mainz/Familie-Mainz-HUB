@@ -54,7 +54,7 @@ export class Wrecks {
             vertexShader: 'attribute float life; varying float vL; void main(){ vL = life; vec4 mv = modelViewMatrix*vec4(position,1.); gl_PointSize = life > 0. ? (6. + life*14.) * (8. / -mv.z) : 0.; gl_Position = projectionMatrix*mv; }',
             fragmentShader: 'uniform sampler2D map; varying float vL; void main(){ vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(vec3(1., .55 + vL*.4, .2 + vL*.5) * 3. * t.a, t.a * min(vL*2., 1.)); }' }));
         this.sparkPts.frustumCulled = false; G.scene.add(this.sparkPts);
-        this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xff5a1f, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); this.beam.visible = false; G.scene.add(this.beam);
+        this.beam_ = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xff5a1f, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); this.beam_.visible = false; G.scene.add(this.beam_);
         this.beamGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xff3a00, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); this.beamGlow.visible = false; G.scene.add(this.beamGlow);
         this.hitGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.dot, color: 0xffa040, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); this.hitGlow.scale.set(2.2, 2.2, 1); this.hitGlow.visible = false; G.scene.add(this.hitGlow);
         this.charges = []; this.ray = new THREE.Ray(); this.tmp = new THREE.Vector3(); this.target = null;
@@ -112,6 +112,16 @@ export class Wrecks {
         hit.w.mesh.worldToLocal(m.position.copy(hit.point)); m.scale.setScalar(1 / hit.w.mesh.scale.x); hit.w.mesh.add(m);
         this.charges.push({ w: hit.w, mesh: m, lamp, t: 3 }); G.sound.tone(660, 0.08, 'square', 0.08, 1, 0); G.ui.flash('Ladung angebracht – Abstand halten!');
     }
+    // Strahl: von der Spitze aus sichtbar, Treffer entlang origin + dir
+    beam(on, tip, origin, dir, range, dps, dt) {
+        const G = this.G;
+        if (on) {
+            const hit = this.pick(origin, dir, range), end = hit ? hit.point : origin.clone().addScaledVector(dir, range);
+            [this.beam_, this.beamGlow].forEach((b, k) => { b.visible = true; b.position.copy(tip).lerp(end, 0.5); b.scale.set(G.flying ? 3 : 1, tip.distanceTo(end), G.flying ? 3 : 1); b.lookAt(end); b.rotateX(Math.PI / 2); b.material.opacity = (k ? 0.3 : 0.85) + Math.sin(performance.now() / 30) * 0.1; });
+            if (hit) { this.damage(hit.w, dps * dt); this.hitGlow.visible = true; this.hitGlow.position.copy(end); this.hitGlow.scale.setScalar((G.flying ? 3 : 1.6) + Math.random() * 0.8); for (let k = 0; k < 3; k++) this.spark(end, 7); } else this.hitGlow.visible = false;
+            G.sound.level(G.sound.laser || { g: { gain: { setTargetAtTime() {} } } }, hit ? 0.09 : 0.05, 0.05);
+        } else { this.beam_.visible = this.beamGlow.visible = this.hitGlow.visible = false; if (G.sound.laser) G.sound.level(G.sound.laser, 0, 0.05); }
+    }
     update(dt, firing, tool) {
         const G = this.G, st = G.state, cam = G.camera, dir = G.player.dir;
         this.ensure();
@@ -119,18 +129,13 @@ export class Wrecks {
         for (const w of this.list) {
             w.mesh.rotation.x += w.spin.x * dt; w.mesh.rotation.y += w.spin.y * dt; w.mesh.rotation.z += w.spin.z * dt;
             if (w.flash > 0) { w.flash = Math.max(0, w.flash - dt * 4); }
-            const d = G.player.pos.distanceTo(w.c), R = w.r * 0.75 + 1; if (d < R && d > 1e-3) { const n = G.player.pos.clone().sub(w.c).multiplyScalar(1 / d); G.player.pos.addScaledVector(n, R - d); const vn = G.player.vel.dot(n); if (vn < 0) G.player.vel.addScaledVector(n, -vn * 1.2); }
+            const d = G.player.pos.distanceTo(w.c), R = w.r * 0.75 + 1 + (G.flying && G.flight ? G.flight.radius : 0); if (d < R && d > 1e-3) { const n = G.player.pos.clone().sub(w.c).multiplyScalar(1 / d); G.player.pos.addScaledVector(n, R - d); const vn = G.player.vel.dot(n); if (vn < 0) G.player.vel.addScaledVector(n, -vn * 1.2); }
         }
         // Ziel (für die Anzeige): Wrack in Blickrichtung bis 90 m
         const look = this.pick(cam.position, dir, 90); this.target = look ? look.w : null;
-        // Schneidlaser
-        const lv = st.up.laser, on = firing && tool === 'laser' && lv > 0;
-        if (on) {
-            const range = UP.laser.range[lv], hit = this.pick(cam.position, dir, range), end = hit ? hit.point : cam.position.clone().addScaledVector(dir, range), tip = G.tools.tipWorld(new THREE.Vector3());
-            [this.beam, this.beamGlow].forEach((b, k) => { b.visible = true; b.position.copy(tip).lerp(end, 0.5); b.scale.set(1, tip.distanceTo(end), 1); b.lookAt(end); b.rotateX(Math.PI / 2); b.material.opacity = (k ? 0.3 : 0.85) + Math.sin(performance.now() / 30) * 0.1; });
-            if (hit) { this.damage(hit.w, UP.laser.vals[lv] * dt); this.hitGlow.visible = true; this.hitGlow.position.copy(end); this.hitGlow.scale.setScalar(1.6 + Math.random() * 0.8); for (let k = 0; k < 3; k++) this.spark(end, 7); } else this.hitGlow.visible = false;
-            G.sound.level(G.sound.laser || { g: { gain: { setTargetAtTime() {} } } }, hit ? 0.09 : 0.05, 0.05);
-        } else { this.beam.visible = this.beamGlow.visible = this.hitGlow.visible = false; if (G.sound.laser) G.sound.level(G.sound.laser, 0, 0.05); }
+        // Schneidlaser (zu Fuß; im Schiff steuert der Flug den Strahl)
+        const lv = st.up.laser;
+        if (!G.flying) this.beam(firing && tool === 'laser' && lv > 0, G.tools.tipWorld(new THREE.Vector3()), cam.position, dir, UP.laser.range[lv], UP.laser.vals[lv], dt);
         // Sprengladungen ticken
         for (let i = this.charges.length - 1; i >= 0; i--) { const c = this.charges[i]; c.t -= dt; c.lamp.material.emissiveIntensity = (c.t % 0.5) < 0.12 ? 8 : 0.5; if (c.t < 1 && Math.floor(c.t * 8) !== c.last) { c.last = Math.floor(c.t * 8); G.sound.tone(1200, 0.04, 'square', 0.05, 1, 0); }
             if (c.t <= 0) { const p = c.mesh.getWorldPosition(new THREE.Vector3()); c.mesh.parent && c.mesh.parent.remove(c.mesh); this.charges.splice(i, 1); this.boom(p, 3, false); this.damage(c.w, UP.boom.vals[st.up.boom], true); } }

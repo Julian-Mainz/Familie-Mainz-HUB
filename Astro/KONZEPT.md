@@ -41,6 +41,19 @@ Bänken, Pflanzen und Werbebildschirmen. Die Händler sind Roboter:
 Dazu das **Aussichtsdeck** (Glaswand und Glasboden, Blick auf die Erde) und Astros **Quartier** (Bett, Vitrine mit den Sternsplittern,
 Erfolge und Statistik).
 
+## Eigene Schiffe
+
+Bei Luxx (Schauraum) kauft man Schiffe; das gewählte Schiff steht im Hangar auf dem Landefeld.
+
+| Schiff | Länge | Laderaum | Besonderheit |
+|---|---|---|---|
+| Kehrfix K1 | ≈ 12 m | 2.500 Teile | Saugdüse mit Magnetring |
+| Bergungsschlepper B1 | ≈ 30 m | 8.000 Teile | Greifarme, Winde, Schneidlaser (rechte Maustaste) |
+| Müllfrachter MF-40 | ≈ 54 m | 120.000 Teile | breite Saugdüse, 16 Container |
+
+Starten im Hangar (E), Landen am Hangar (E), Aussteigen im All (E), Ansicht wechseln (V). Der Laderaum wird an den
+Abgabeports oder am Hangar automatisch verkauft. Selber Schiffe aus Blöcken bauen kommt später.
+
 ## Wracks (Großschrott)
 
 In jedem Sektor treiben große Wracks (Raketenstufe, alter Satellit, Rückkehrkapsel, Treibstofftank, Stationsmodul).

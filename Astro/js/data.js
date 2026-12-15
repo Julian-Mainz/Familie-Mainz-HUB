@@ -57,7 +57,7 @@ export const CHARGE_PRICE = s => 150 * (1 + s.up.boom);              // Preis je
 export const VENDORS = {
     werner: { name: 'Werner', job: 'Werkzeug & Ausrüstung', tabs: ['werkzeuge', 'ausruestung'], hi: ['Moin! Werner mein Name, Werkzeug mein Spiel.', 'Na, wieder was kaputtgekescht?', 'Für jeden Schrott das passende Werkzeug.'] },
     rumms: { name: 'Rumms', job: 'Schrottbrecher – Schrott-Waffen', tabs: ['waffen'], hi: ['RUMMS! Äh, hallo. Wracks zerlegen? Bist hier richtig.', 'Laser an, Wrack auf. So einfach.', 'Vorsicht mit den Ladungen. Ich hab nur noch zwei Finger.'] },
-    luxx: { name: 'Luxx', job: 'Schiffe', tabs: [], ships: true, hi: ['Willkommen im Schauraum, Liebling.', 'Schau dich ruhig um. Ausliefern kann ich leider erst nächstes Quartal.', 'Diese Linien! Diese Triebwerke!'] },
+    luxx: { name: 'Luxx', job: 'Schiffe', tabs: [], ships: true, hi: ['Willkommen im Schauraum, Liebling.', 'Alle drei sind sofort lieferbar. Hank stellt dir dein Schiff in den Hangar.', 'Diese Linien! Diese Triebwerke!'] },
     kowalski: { name: 'Kowalski', job: 'Leitstelle – Sektoren & Station', tabs: ['sektoren', 'station'], hi: ['Da bist du ja. Kaffee? Ach nee, du trinkst ja nix.', 'Die Leitstelle. Hier läuft alles zusammen. Meistens.', 'Neue Sektoren gibt es bei mir.'] },
     hank: { name: 'Hank', job: 'Hangar – Drohnen', tabs: ['automatik'], hi: ['Hey Boss! Die Drohnen laufen rund.', 'Mehr Drohnen? Ich hab noch Platz im Hangar.', 'Frisch geölt und startklar.'] },
     quartier: { name: 'Quartier', job: 'Erfolge & Statistik', tabs: ['erfolge'], hi: [] },
@@ -93,6 +93,7 @@ export const MISSIONS = [
     { t: 'Kabelsalat', d: 'Schalte Sektor 4 frei.', check: s => s.unlocked >= 4, reward: 8000 },
     { t: '100.000 Teile', d: 'Zehn Prozent des Orbits sind sauber.', check: s => s.total >= 100000, reward: 40000 },
     { t: 'Die Große Wolke', d: 'Schalte Sektor 7 frei.', check: s => s.unlocked >= 7, reward: 150000 },
+    { t: 'Kapitän', d: 'Kauf bei Luxx (Schauraum) dein erstes Schiff und starte es im Hangar.', check: s => (s.ships || []).length >= 1 && (s.stat.shipFlights || 0) >= 1, reward: 25000 },
     { t: 'Der ganze Orbit', d: 'Hol alle 1.000.000 Teile raus.', check: s => s.total >= TOTAL, reward: 1000000 },
 ];
 
@@ -120,6 +121,8 @@ export const ACH = [
     { id: 'ship', e: '🚀', n: 'Träumen erlaubt', d: 'Besuch den Schiffshändler.', check: s => (s.stat.showroom || 0) >= 1 },
     { id: 'w1', e: '🔥', n: 'Abrissbirne', d: 'Zerleg dein erstes Wrack.', check: s => (s.stat.wrecks || 0) >= 1 },
     { id: 'w20', e: '🏗️', n: 'Schrottbrecher', d: 'Zerleg 20 Wracks.', check: s => (s.stat.wrecks || 0) >= 20 },
+    { id: 'cap', e: '⚓', n: 'Kapitän', d: 'Kauf dein erstes Schiff.', check: s => (s.ships || []).length >= 1 },
+    { id: 'fleet', e: '🚢', n: 'Flotte', d: 'Besitze alle drei Schiffe.', check: s => (s.ships || []).length >= 3 },
     { id: 'boom', e: '💥', n: 'Großer Knall', d: 'Zerleg ein Wrack mit einer Sprengladung.', check: s => (s.stat.boomKill || 0) >= 1 },
 ];
 

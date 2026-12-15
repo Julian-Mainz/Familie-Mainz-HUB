@@ -424,8 +424,54 @@ def hangarboden(n=1024):
     save('hangarboden', albedo, h, 2.0, rough, metal, 1 - seam * 0.5)
 
 
+# ---------- 17. Container-Wellblech (Kachel 2 × 2 m, Rillen senkrecht) ----------
+def container(n=512):
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    wave = np.sin(x / n * np.pi * 2 * 7) * 0.5 + 0.5
+    dents = blur(tile_noise(n, 6, 3, 251), 2)
+    rust = np.clip((tile_noise(n, 8, 5, 252) - 0.6) * 4, 0, 1)
+    st = streaks(n, (np.abs(y - 6) < 3).astype(np.float32) * (tile_noise(n, 20, 2, 253) > 0.5), 254, 160)
+    chip = (tile_noise(n, 40, 3, 255) > 0.74).astype(np.float32)
+    h = wave * 0.7 + dents * 0.2 - chip * 0.1
+    g = 0.68 + wave * 0.08 - st * 0.25 - rust * 0.2
+    albedo = gray3(g)
+    albedo[..., 0] = np.where(rust > 0.2, albedo[..., 0] * 0.6 + rust * 0.25, albedo[..., 0])
+    albedo[..., 1] = np.where(rust > 0.2, albedo[..., 1] * 0.55 + rust * 0.1, albedo[..., 1])
+    albedo[..., 2] = np.where(rust > 0.2, albedo[..., 2] * 0.5, albedo[..., 2])
+    albedo = np.where(chip[..., None] > 0, albedo * 0.5 + 0.25, albedo)
+    save('container', albedo, h, 3.0, 0.55 + rust * 0.3 + st * 0.1, 0.25 + chip * 0.6, 1 - (1 - wave) * 0.25)
+
+
+# ---------- 18. Rumpfplatten (Schiffe und Station außen; Kachel 4 × 4 m, nahtlos) ----------
+def rumpf(n=1024):
+    r = np.random.default_rng(261); rects = []
+    def split(x0, y0, x1, y1, d):
+        w, h = x1 - x0, y1 - y0
+        if d > 3 or (w < n / 5 and h < n / 5) or (d > 1 and r.random() < 0.25): rects.append((x0, y0, x1, y1)); return
+        if w >= h: m = x0 + w * r.uniform(0.3, 0.7); split(x0, y0, m, y1, d + 1); split(m, y0, x1, y1, d + 1)
+        else: m = y0 + h * r.uniform(0.3, 0.7); split(x0, y0, x1, m, d + 1); split(x0, m, x1, y1, d + 1)
+    for gx in range(2):
+        for gy in range(2): split(gx * n / 2, gy * n / 2, (gx + 1) * n / 2, (gy + 1) * n / 2, 0)
+    h, seam, edge, idx = panel_layer(n, rects, 5)
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    pts = []
+    for (x0, y0, x1, y1) in rects:
+        for t in np.arange(x0 + 10, x1 - 8, 26): pts += [(t, y0 + 7), (t, y1 - 7)]
+    bl = bolts(n, pts[::2], 3.5)
+    var = np.zeros((n, n), np.float32)
+    for i in range(len(rects)): var = np.where(idx == i, r.uniform(-0.05, 0.05), var)
+    dirt = tile_noise(n, 3, 5, 262); fine = tile_noise(n, 48, 3, 263)
+    st = streaks(n, (np.roll(seam, -2, 0) > 0.5).astype(np.float32) * (dirt > 0.5), 264, 70)
+    worn = edge * (tile_noise(n, 28, 3, 265) > 0.6)
+    g = 0.78 + var + fine * 0.04 - dirt * 0.09 - st * 0.15 - seam * 0.5 - bl * 0.1
+    albedo = gray3(g); albedo = np.where(worn[..., None] > 0, albedo * 0.55 + 0.25, albedo)
+    rough = 0.48 + dirt * 0.15 + st * 0.15 + seam * 0.3 - worn * 0.15
+    metal = 0.15 + worn * 0.7 + bl * 0.5
+    save('rumpf', albedo, h + bl * 0.3 + fine * 0.04, 2.5, rough, metal, 1 - seam * 0.55)
+
+
 if __name__ == '__main__':
     import sys
     only = sys.argv[1:]
-    for f in [metall, lack, folie, solar, kabel, haut, kuehler, netz, warn, boden, wand, paneel, sockel, rippen, gitter, hangarboden]:
+    for f in [metall, lack, folie, solar, kabel, haut, kuehler, netz, warn, boden, wand, paneel, sockel, rippen, gitter, hangarboden, container, rumpf]:
         if not only or f.__name__ in only: f()
