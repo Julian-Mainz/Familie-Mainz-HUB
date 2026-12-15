@@ -12,11 +12,11 @@ import { dress, Life, STYLE, wboxGeo } from './deko.js';
 
 // Räume: [x0, z0, x1, z1, Höhe]
 const ROOMS = {
-    A: [-3, 0, 3, 6, 4.2], C: [-2.5, 6, 2.5, 16, 4.2], P: [-24, 16, 24, 44, 9], W: [-34, 18, -24, 29, 6], R: [-34, 31, -24, 42, 6],
+    A: [-3, 0, 3, 6, 4.5], C: [-3, 6, 3, 16, 4.5], P: [-24, 16, 24, 44, 13], W: [-34, 18, -24, 29, 6], R: [-34, 31, -24, 42, 6],
     S: [24, 16, 100, 76, 18], L: [-20, 44, -4, 56, 6], O: [4, 44, 24, 60, 8], Q: [-20, 5, -6, 16, 4.2], H: [6, -56, 80, 16, 22],
 };
 // Durchgänge: [Achse ('z' = Wand bei z = at, läuft in x), at, von, bis, Höhe]
-const OPEN = [['z', 6, -1.6, 1.6, 3.4], ['z', 16, -2.5, 2.5, 4.2], ['x', -24, 19, 28, 5.5], ['x', -24, 32, 41, 5.5], ['x', 24, 21, 41, 8], ['z', 44, -18, -6, 4.5], ['z', 44, 6, 22, 6], ['z', 16, -15, -11, 3.2], ['z', 16, 10, 16, 4]];
+const OPEN = [['z', 6, -1.9, 1.9, 3.6], ['z', 16, -3, 3, 4.5], ['x', -24, 19, 28, 5.5], ['x', -24, 32, 41, 5.5], ['x', 24, 21, 41, 8], ['z', 44, -18, -6, 4.5], ['z', 44, 6, 22, 6], ['z', 16, -15, -11, 3.2], ['z', 16, 10, 16, 4]];
 const MAP_ROT = Math.atan2(new THREE.Vector2(SUN_DIR.x, SUN_DIR.z).normalize().x, new THREE.Vector2(SUN_DIR.x, SUN_DIR.z).normalize().y);   // Norden (Aussichtsdeck) schaut zur Sonnenseite der Erde
 const BX = [-37, 103], BZ = [-59, 79], CELL = 0.2;
 
@@ -53,8 +53,17 @@ export class Interior {
                 for (let x = x0 + 2; x < x1; x += 4) this.box(0.12, 0.1, z1 - fz, M.dunkel, x, 0.05, (fz + z1) / 2); }
             else this.floor(x0, z0, x1, z1, fm, st.ftile);
             const ceil = new THREE.PlaneGeometry(w, d); const cu = ceil.attributes.uv; for (let i = 0; i < cu.count; i++) cu.setXY(i, cu.getX(i) * w / 4, cu.getY(i) * d / 4);
-            this.add(ceil, pbr('rippen', { ao: true, color: st.ceil, env: 0.6 }), [cx, h, cz], [Math.PI / 2, 0, 0]);
-            const strips = Math.max(1, Math.round(w / 5)); for (let i = 0; i < strips; i++) this.box(0.35, 0.06, d - 1.2, k === 'P' || k === 'S' ? M.stripW : M.strip, x0 + (i + 0.5) * w / strips, h - 0.04, cz);
+            const cm = pbr('rippen', { ao: true, color: st.ceil, env: 0.6 });
+            if (k === 'P') { const S = this.sky = [-12, 22, 12, 38];                         // Glasdach über dem Atrium
+                const part = (a0, b0, a1, b1) => { const pw = a1 - a0, pd = b1 - b0, gq = new THREE.PlaneGeometry(pw, pd), qu = gq.attributes.uv; for (let i = 0; i < qu.count; i++) qu.setXY(i, qu.getX(i) * pw / 4, qu.getY(i) * pd / 4); this.add(gq, cm, [(a0 + a1) / 2, h, (b0 + b1) / 2], [Math.PI / 2, 0, 0]); };
+                part(x0, z0, x1, S[1]); part(x0, S[3], x1, z1); part(x0, S[1], S[0], S[3]); part(S[2], S[1], x1, S[3]);
+                this.add(new THREE.PlaneGeometry(S[2] - S[0], S[3] - S[1]), new THREE.MeshPhysicalMaterial({ color: 0x9fb8d8, roughness: 0.05, transparent: true, opacity: 0.1, envMapIntensity: 0.25, depthWrite: false }), [0, h + 0.5, 30], [Math.PI / 2, 0, 0]);
+                for (let x = S[0]; x <= S[2] + 0.01; x += 4) this.box(0.4, 0.7, S[3] - S[1], M.dunkel, x, h + 0.15, 30); for (let z = S[1]; z <= S[3] + 0.01; z += 4) this.box(S[2] - S[0], 0.7, 0.4, M.dunkel, 0, h + 0.15, z);
+                for (let x = S[0] + 2; x < S[2]; x += 4) this.box(0.25, 0.4, S[3] - S[1], M.dunkel, x, h + 0.3, 30);
+                [[S[0] - 0.2, 0], [S[2] + 0.2, 0]].forEach(([x]) => this.box(0.4, 1.2, S[3] - S[1] + 0.4, M.dunkel, x, h + 0.4, 30)); [S[1] - 0.2, S[3] + 0.2].forEach(z => this.box(S[2] - S[0] + 0.4, 1.2, 0.4, M.dunkel, 0, h + 0.4, z));
+                this.add(new THREE.PlaneGeometry(S[2] - S[0] + 1, S[3] - S[1] + 1), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide }), [0, h + 1.05, 30], [Math.PI / 2, 0, 0]).visible = false;
+            } else this.add(ceil, cm, [cx, h, cz], [Math.PI / 2, 0, 0]);
+            const strips = Math.max(1, Math.round(w / 5)); for (let i = 0; i < strips; i++) { const sx = x0 + (i + 0.5) * w / strips; if (k === 'P' && Math.abs(sx) < 12.5) { for (const [za, zb] of [[z0 + 0.6, 22], [38, z1 - 0.6]]) this.box(0.35, 0.06, zb - za, M.stripW, sx, h - 0.04, (za + zb) / 2); continue; } this.box(0.35, 0.06, d - 1.2, k === 'P' || k === 'S' ? M.stripW : M.strip, sx, h - 0.04, cz); }
             // dir: auf welcher Seite der Linie der Raum liegt
             edges.push({ ax: 'z', at: z0, a: x0, b: x1, k, h, dir: 1 }, { ax: 'z', at: z1, a: x0, b: x1, k, h, dir: -1 }, { ax: 'x', at: x0, a: z0, b: z1, k, h, dir: 1 }, { ax: 'x', at: x1, a: z0, b: z1, k, h, dir: -1 });
         });
@@ -127,22 +136,38 @@ export class Interior {
         this.blocks = [];                                                     // Hindernisse [x0, z0, x1, z1]
         const block = (x0, z0, x1, z1) => this.blocks.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]);
         // --- Luftschleuse ---
-        box(5.6, 0.3, 0.12, M.warn, 0, 0.15, 0.22); box(3.4, 3.6, 0.1, M.lack, 0, 1.8, 0.2);                         // äußere Tür (geschlossen)
-        this.alLamp = add(new THREE.BoxGeometry(3.2, 0.12, 0.1), M.gruen.clone(), [0, 3.75, 0.27]);
-        this.innerL = box(1.6, 3.4, 0.2, M.lack, -0.8, 1.7, 6); this.innerR = box(1.6, 3.4, 0.2, M.lack, 0.8, 1.7, 6);
-        this.alLamp2 = add(new THREE.BoxGeometry(3.2, 0.12, 0.1), M.gruen.clone(), [0, 3.6, 5.75]);
+        // äußere Tür mit Bullauge (geschlossen)
+        { const dm = pbr('paneel', { ao: true, color: 0xb4bac2, env: 0.8 }); box(3.6, 3.8, 0.35, dm, 0, 1.9, 0.33); box(4.2, 0.4, 0.5, M.dunkel, 0, 3.95, 0.3); for (const sx of [-1, 1]) box(0.4, 4.1, 0.5, M.dunkel, sx * 2.0, 2.05, 0.3);
+            box(3.6, 0.28, 0.05, M.warn, 0, 0.45, 0.53); add(new THREE.TorusGeometry(0.42, 0.09, 10, 32), M.metall, [0, 2.2, 0.53]); add(new THREE.CircleGeometry(0.36, 32), new THREE.MeshStandardMaterial({ color: 0x0b1626, emissive: 0xbfdcff, emissiveIntensity: 1.3 }), [0, 2.2, 0.52]);
+            for (const sy of [-1, 1]) box(1.4, 0.12, 0.08, M.dunkel, 0, 2.2 + sy * 0.7, 0.53); }
+        this.alLamp = add(new THREE.BoxGeometry(3.2, 0.12, 0.1), M.gruen.clone(), [0, 4.25, 0.6]);
+        { const dt = canvasTex(1024, 512, (c, W, H) => { c.fillStyle = '#c9ccd0'; c.fillRect(0, 0, W, H); c.strokeStyle = 'rgba(40,44,50,.5)'; c.lineWidth = 4; for (const y of [H * 0.18, H * 0.62]) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+                c.fillStyle = '#f97316'; c.fillRect(0, H * 0.66, W, H * 0.05); c.fillStyle = '#2b3036'; c.font = '700 120px Bahnschrift, "Arial Narrow", Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SCHLEUSE 1', W / 2, H * 0.4);
+                for (let x = -40; x < W; x += 60) { c.fillStyle = '#facc15'; c.beginPath(); c.moveTo(x, H); c.lineTo(x + 30, H * 0.86); c.lineTo(x + 60, H * 0.86); c.lineTo(x + 30, H); c.fill(); } c.fillStyle = '#111'; c.fillRect(0, H * 0.84, W, 6); });
+            const dmat = new THREE.MeshStandardMaterial({ map: dt, roughness: 0.55, metalness: 0.4 }), half = (u0) => { const g = new THREE.BoxGeometry(1.9, 3.6, 0.35), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, u0 + uv.getX(i) * 0.5); return g; };
+            this.innerL = add(half(0), [dmat, dmat, M.dunkel, M.dunkel, dmat, dmat], [-0.95, 1.8, 6]); this.innerR = add(half(0.5), [dmat, dmat, M.dunkel, M.dunkel, dmat, dmat], [0.95, 1.8, 6]);
+            for (const sx of [-1, 1]) { box(0.5, 4.5, 0.7, M.dunkel, sx * 2.15, 2.25, 6); box(0.08, 3.6, 0.72, M.warn, sx * 1.92, 1.8, 6); } box(4.8, 0.6, 0.7, M.dunkel, 0, 4.2, 6);
+            [[0x22c55e, 2.6], [0xf59e0b, 2.3], [0xef4444, 2.0]].forEach(([c, y]) => add(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshStandardMaterial({ color: 0, emissive: c, emissiveIntensity: 3 }), [2.42, y, 6.36])); }
+        this.alLamp2 = add(new THREE.BoxGeometry(3.2, 0.12, 0.1), M.gruen.clone(), [0, 3.95, 5.6]);
         box(0.16, 1, 0.7, M.dunkel, 2.77, 1.4, 3); this.alScreen = this.screen(0.6, 0.45, [2.68, 1.5, 3], [0, -Math.PI / 2, 0], (x, w, h) => { x.fillStyle = '#04120a'; x.fillRect(0, 0, w, h); x.fillStyle = '#4ade80'; x.font = '700 44px Bahnschrift, Arial'; x.textAlign = 'center'; x.fillText('SCHLEUSE', w / 2, h * 0.42); x.font = '32px Bahnschrift, Arial'; x.fillText('E = nach draußen', w / 2, h * 0.75); });
-        for (let i = 0; i < 4; i++) box(0.1, 0.1, 5, M.metall, i < 2 ? -2.7 : 2.7, 1.1 + (i % 2) * 0.6, 3);
+        for (let i = 0; i < 4; i++) box(0.1, 0.1, 4.6, M.metall, i < 2 ? -2.55 : 2.55, 1.1 + (i % 2) * 0.6, 3.2);
         this.inter.push({ x: 0, z: 3, r: 2.6, label: 'Luftschleuse: nach draußen', act: () => this.startExit() });
         // --- Gang ---
-        this.plate('PROMENADE', '#9fd8ff', 0, 3.55, 13.5, Math.PI, 2.6, 0.45, { hang: 0.45 });
+        
         // --- Promenade ---
-        const holo = this.holo = new THREE.Group(); holo.position.set(0, 0, 30); this.scene.add(holo);
+        const holo = this.holo = new THREE.Group(); holo.position.set(0, 0.9, 30); this.scene.add(holo);
+        { const pm = pbr('boden', { ao: true, color: 0x8a919a, env: 0.9 }), em = new THREE.MeshStandardMaterial({ color: 0, emissive: 0x2dd4bf, emissiveIntensity: 1.4 });
+            [[7.2, 0.3], [6.4, 0.6], [5.6, 0.9]].forEach(([r, h]) => { const g = new THREE.CylinderGeometry(r, r, h, 8); const u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / 3, p.getZ(i) / 3); this.add(g, [M.dunkel, pm, M.dunkel], [0, h / 2, 30], [0, Math.PI / 8, 0]);
+                add(new THREE.TorusGeometry(r * 0.924, 0.03, 4, 8), em, [0, h + 0.01, 30], [Math.PI / 2, 0, Math.PI / 8]); });
+            for (let i = 0; i < 8; i++) { if (i % 2 === 1) continue; const a0 = i / 8 * Math.PI * 2 + Math.PI / 8, a1 = a0 + Math.PI / 4, R = 5.35, p0 = [Math.cos(a0) * R, Math.sin(a0) * R], p1 = [Math.cos(a1) * R, Math.sin(a1) * R];
+                for (const [px, pz] of [p0, p1]) box(0.08, 1.05, 0.08, M.metall, px, 0.9 + 0.52, 30 + pz);
+                const mx = (p0[0] + p1[0]) / 2, mz = (p0[1] + p1[1]) / 2, L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), ry = -Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+                for (const y of [1.4, 1.95]) box(L, 0.06, 0.06, M.metall, mx, y, 30 + mz, ry); } }
         add(new THREE.CylinderGeometry(3, 3.4, 0.8, 48), M.dunkel, [0, 0.4, 0], null, holo); add(new THREE.TorusGeometry(3.05, 0.06, 8, 64), M.strip, [0, 0.82, 0], [Math.PI / 2, 0, 0], holo);
         const earth = this.holoEarth = add(new THREE.SphereGeometry(2.2, 64, 32), new THREE.MeshStandardMaterial({ map: tex('erde-tag.jpg'), emissive: 0xffffff, emissiveMap: tex('erde-tag.jpg'), emissiveIntensity: 0.9, transparent: true, opacity: 0.85 }), [0, 4.2, 0], null, holo);
         add(new THREE.SphereGeometry(2.35, 48, 24), new THREE.MeshBasicMaterial({ color: 0x4f8fff, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false }), [0, 4.2, 0], null, holo);
         add(new THREE.CylinderGeometry(0.05, 2.6, 3, 48, 1, true), new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), [0, 2.4, 0], [Math.PI, 0, 0], holo);
-        block(-3.4, 26.6, 3.4, 33.4);
+        block(-3.4, 26.6, 3.4, 33.4); [0, 2, 4, 6].forEach(i => { const a0 = i / 8 * Math.PI * 2 + Math.PI / 8; for (let k = 0; k <= 6; k++) { const a = a0 + k / 6 * Math.PI / 4, x = Math.cos(a) * 5.3, z = 30 + Math.sin(a) * 5.3; block(x - 0.12, z - 0.12, x + 0.12, z + 0.12); } });
         // Bänke und Pflanzkübel
         [[-9, 24], [9, 24], [-9, 36], [9, 36]].forEach(([x, z]) => { box(3, 0.45, 0.9, M.polster, x, 0.5, z); box(3, 0.08, 0.95, M.metall, x, 0.25, z); block(x - 1.6, z - 0.6, x + 1.6, z + 0.6); });
         [[-18, 20], [18, 20], [-18, 40], [18, 40]].forEach(([x, z]) => { add(new THREE.CylinderGeometry(1, 0.8, 1, 24), M.lack, [x, 0.5, z]); const pl = new THREE.Group(); pl.position.set(x, 1, z); this.scene.add(pl);
@@ -170,7 +195,7 @@ export class Interior {
         // --- Schauraum: glänzender Boden, Drehscheiben mit Schiffen, Luxx ---
         const shine = new THREE.Mesh(new THREE.PlaneGeometry(75.6, 59.6), new THREE.MeshStandardMaterial({ color: 0x0b0f17, metalness: 0.5, roughness: 0.32, envMapIntensity: 1.1 })); shine.rotation.x = -Math.PI / 2; shine.position.set(62, 0.012, 46); this.scene.add(shine);
         this.shipSpots = []; const ringMat = new THREE.MeshStandardMaterial({ color: 0, emissive: 0xe9e2ff, emissiveIntensity: 2.2 });
-        [['k1', 40, 32, 0.65, 8.5], ['b7', 70, 35, -0.55, 18], ['mf40', 62, 63.5, -Math.PI / 2, 0, 62, 15]].forEach(([id, x, z, ry, r, w, d], k) => {
+        [['k1', 40, 32, 0.65, 8.5], ['b7', 70, 35, -0.55, 18], ['mf40', 62, 63.5, -Math.PI / 2, 0, 62, 18]].forEach(([id, x, z, ry, r, w, d], k) => {
             const platM = new THREE.MeshStandardMaterial({ color: 0x262a31, roughness: 0.55, metalness: 0.4 });
             if (r) { this.shipSpots.push({ x, z, r }); add(new THREE.CylinderGeometry(r, r + 0.3, 0.4, 96), platM, [x, 0.2, z]); add(new THREE.TorusGeometry(r - 0.3, 0.07, 8, 160), ringMat, [x, 0.41, z], [Math.PI / 2, 0, 0]); block(x - r, z - r, x + r, z + r); }
             else { this.shipSpots.push({ x, z, w, d }); box(w, 0.4, d, platM, x, 0.2, z); box(w - 1, 0.06, 0.12, ringMat, x, 0.42, z - d / 2 + 0.6); box(w - 1, 0.06, 0.12, ringMat, x, 0.42, z + d / 2 - 0.6); block(x - w / 2, z - d / 2, x + w / 2, z + d / 2); }
@@ -237,7 +262,7 @@ export class Interior {
     buildLights() {
         const s = this.scene;
         s.add(new THREE.HemisphereLight(0xc8d4ec, 0x2a2c32, 1.2)); s.add(new THREE.AmbientLight(0x505868, 0.6));
-        [[0, 3.6, 3, 0x9fd8ff, 14, 10], [0, 3.8, 11, 0xfff1da, 14, 10], [-12, 8, 24, 0xfff1da, 40, 26], [12, 8, 24, 0xfff1da, 40, 26], [-12, 8, 38, 0xfff1da, 40, 26], [12, 8, 38, 0xfff1da, 40, 26], [0, 6, 30, 0x60a5fa, 18, 14],
+        [[0, 3.9, 3, 0x9fd8ff, 14, 10], [0, 4.0, 9, 0xfff1da, 12, 9], [0, 4.0, 14, 0xffd8a8, 12, 9], [-12, 11.5, 24, 0xfff1da, 55, 30], [12, 11.5, 24, 0xfff1da, 55, 30], [-12, 11.5, 38, 0xfff1da, 55, 30], [12, 11.5, 38, 0xfff1da, 55, 30], [0, 7.5, 30, 0x60a5fa, 22, 16], [-18, 8, 30, 0xffe4c4, 20, 14], [18, 8, 30, 0xffe4c4, 20, 14],
             [-29, 5, 23.5, 0xffd59a, 28, 12], [-29, 5, 36.5, 0xffb0a0, 28, 12], [40, 15, 32, 0xe9e2ff, 60, 26], [70, 15, 35, 0xe9e2ff, 80, 32], [62, 15, 63, 0xe9e2ff, 90, 36], [90, 15, 50, 0xe9e2ff, 50, 30], [-12, 5, 50, 0xbfdcff, 25, 12], [14, 7, 50, 0xbff6ff, 18, 14], [-13, 3.8, 10, 0xffe4c4, 14, 10], [14, 14, 4, 0xe0ffe6, 70, 28], [48, 20, -20, 0xf0fff4, 220, 46], [14, 14, -30, 0xe0ffe6, 70, 28], [40, 18, 8, 0xe0ffe6, 80, 30], [70, 18, -45, 0xe0ffe6, 90, 34]]
             .forEach(([x, y, z, c, i, d]) => { const l = new THREE.PointLight(c, i * 2.8, d * 1.4, 1.4); l.position.set(x, y, z); s.add(l); });
     }
@@ -251,8 +276,10 @@ export class Interior {
         this.walls.forEach(([ax, at, a, b]) => ax === 'z' ? mark(a, at, b, at) : mark(at, a, at, b));
         this.blocks.forEach(b => mark(...b));
     }
+    // Bodenhöhe (Stufen am Holo-Podest)
+    ground(x, z) { const d = Math.hypot(x, z - 30); return d < 5.5 ? 0.9 : d < 6.3 ? 0.6 : d < 7.1 ? 0.3 : 0; }
     free(x, z) {
-        if (!this.innerOpen && Math.abs(z - 6) < 0.5 && Math.abs(x) < 1.8) return false;          // innere Schleusentür zu
+        if (!this.innerOpen && Math.abs(z - 6) < 0.5 && Math.abs(x) < 2.1) return false;          // innere Schleusentür zu
         const i = Math.floor((x - BX[0]) / CELL), j = Math.floor((z - BZ[0]) / CELL); if (i < 0 || j < 0 || i >= this.GW || j >= this.GH) return false; return this.grid[j * this.GW + i] === 1;
     }
     get innerOpen() { return this.airlock.inner > 0.85; }
@@ -274,7 +301,7 @@ export class Interior {
         const G = this.G, P = G.player, k = P.keys, cam = G.camera;
         // Schleuse
         const al = this.airlock; al.inner += (al.innerWant - al.inner) * Math.min(1, dt * 3);
-        this.innerL.position.x = -0.8 - al.inner * 1.6; this.innerR.position.x = 0.8 + al.inner * 1.6;
+        this.innerL.position.x = -0.95 - al.inner * 1.9; this.innerR.position.x = 0.95 + al.inner * 1.9;
         if (al.state === 'cycleIn') { al.t -= dt; this.lamp(al.t > 0.6 ? 'rot' : 'gruen'); if (al.t <= 0) { al.state = 'idle'; al.innerWant = 1; G.sound.tone(880, 0.15, 'sine', 0.1, 1, 0.3); } }
         else if (al.state === 'cycleOut') { al.t -= dt; this.lamp('rot'); if (al.t <= 0) { al.state = 'idle'; G.exitStation(); return; } }
         else this.lamp('gruen');
@@ -286,10 +313,12 @@ export class Interior {
         let wx = fx * f + rx * r, wz = fz * f + rz * r; const wl = Math.hypot(wx, wz); if (wl > 1) { wx /= wl; wz /= wl; }
         const a = 1 - Math.exp(-dt * 10); this.vel.x += (wx * sp - this.vel.x) * a; this.vel.z += (wz * sp - this.vel.z) * a;
         const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt;
-        if (this.free(nx, this.pos.z)) this.pos.x = nx; else this.vel.x = 0;
-        if (this.free(this.pos.x, nz)) this.pos.z = nz; else this.vel.z = 0;
+        const can = (x, z) => this.free(x, z) && this.ground(x, z) - this.pos.y <= 0.45;
+        if (can(nx, this.pos.z)) this.pos.x = nx; else this.vel.x = 0;
+        if (can(this.pos.x, nz)) this.pos.z = nz; else this.vel.z = 0;
+        const gy = this.ground(this.pos.x, this.pos.z); if (this.pos.y < gy) { this.pos.y = gy; this.vy = Math.max(0, this.vy); }
         if (k.has('Space') && this.onGround) { this.vy = 4.2; this.onGround = false; }
-        this.vy -= 9.81 * dt; this.pos.y += this.vy * dt; if (this.pos.y <= 0) { this.pos.y = 0; this.vy = 0; if (!this.onGround) G.sound.noise(0.08, 400, 0.12); this.onGround = true; }
+        this.vy -= 9.81 * dt; this.pos.y += this.vy * dt; if (this.pos.y <= gy) { this.pos.y = gy; this.vy = 0; if (!this.onGround) G.sound.noise(0.08, 400, 0.12); this.onGround = true; }
         const moving = Math.hypot(this.vel.x, this.vel.z) > 0.5 && this.onGround; this.bob += dt * (moving ? (sprint ? 11 : 8) : 0);
         if (moving && Math.floor(this.bob / Math.PI) !== this.step) { this.step = Math.floor(this.bob / Math.PI); G.sound.noise(0.05, 900 + Math.random() * 300, 0.05); }
         cam.position.set(this.pos.x, this.pos.y + 1.65 + (G.settings.bob ? Math.sin(this.bob) * 0.035 : 0), this.pos.z);

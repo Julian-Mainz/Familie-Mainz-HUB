@@ -1,6 +1,6 @@
 // Astro räumt auf – die Schiffe von Luxx (nach der Flottenübersicht „Luxx Schiffe – Entsorgung & Recycling“):
-// Kehrfix K1 (~12 m, Einsteiger mit Saugdüse), Bergungsschlepper B1 (~30 m, Greifarme, Winde, Schneidlaser),
-// Müllfrachter MF-40 (~54 m, Containerfrachter mit Gitterrücken). Nase zeigt nach +Z, Unterkante auf y = 0.
+// Maße nach dem 3D-Bauplan: Kehrfix K1 12,9 × 8,2 × 4,1 m, Bergungsschlepper B1 28 × 18,5 × 7,8 m,
+// Müllfrachter MF-40 56 × 16,4 × 11,2 m. Nase zeigt nach +Z, Unterkante auf y = 0.
 import * as THREE from '../three.module.min.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
@@ -8,14 +8,14 @@ import { pbr } from './gfx.js';
 
 export const SHIPS = [
     { id: 'k1', name: 'Kehrfix K1', sub: 'Compact Salvage', price: 250000, cargo: 2500, speed: 70, rate: 160, range: 32, cone: 0.5, laser: 0,
-        specs: [['Länge', '≈ 12 m'], ['Besatzung', '1'], ['Laderaum', '2.500 Teile'], ['Saugdüse', '160 Teile/s'], ['Tempo', '70 m/s']],
+        specs: [['Maße', '12,9 × 8,2 × 4,1 m'], ['Besatzung', '1'], ['Laderaum', '2.500 Teile'], ['Saugdüse', '160 Teile/s'], ['Tempo', '70 m/s']],
         text: 'Kompakter Abfallsammler und Einsteiger-Flitzer. Vorne die Saugdüse mit Magnetring, unten der Laderaum – nie wieder mit dem Rucksack zurückfliegen.' },
     { id: 'b7', name: 'Bergungsschlepper B1', sub: 'Towing & Salvage', price: 1200000, cargo: 8000, speed: 60, rate: 260, range: 38, cone: 0.5, laser: 2500, laserRange: 90,
-        specs: [['Länge', '≈ 30 m'], ['Besatzung', '2–3'], ['Laderaum', '8.000 Teile'], ['Greifarme', '2, magnetisch'], ['Schneidlaser', '2.500 Schaden/s'], ['Tempo', '60 m/s']],
+        specs: [['Maße', '28 × 18,5 × 7,8 m'], ['Besatzung', '2–3'], ['Laderaum', '8.000 Teile'], ['Greifarme', '2, magnetisch'], ['Schneidlaser', '2.500 Schaden/s'], ['Tempo', '60 m/s']],
         text: 'Schwerer Bergungsschlepper mit verstärkter Brücke, Suchscheinwerfern, Schleppwinde und zwei Greifarmen. Zerlegt Wracks, bevor du „Rumms“ sagen kannst.' },
     { id: 'mf40', name: 'Müllfrachter MF-40', sub: 'Heavy Cargo', price: 5000000, cargo: 120000, speed: 50, rate: 700, range: 55, cone: 0.62, laser: 0,
-        specs: [['Länge', '≈ 54 m'], ['Besatzung', '3–4'], ['Laderaum', '120.000 Teile'], ['Saugdüse', '700 Teile/s, breit'], ['Triebwerke', '4 Schwerlast'], ['Tempo', '50 m/s']],
-        text: 'Das Arbeitstier für Massengut: Gitterrücken mit sechzehn Containern, Hilfskran, Andockkragen und vier Schwerlast-Triebwerken. Null Kompromisse.' },
+        specs: [['Maße', '56 × 16,4 × 11,2 m'], ['Besatzung', '3–4'], ['Laderaum', '120.000 Teile'], ['Saugdüse', '700 Teile/s, breit'], ['Triebwerke', '4 Schwerlast'], ['Tempo', '50 m/s']],
+        text: 'Das Arbeitstier für Massengut: Gittermast-Träger mit 24 Containern, Hilfskran, Andockkragen und vier Schwerlast-Triebwerken. Null Kompromisse.' },
 ];
 
 let MAT = null;
@@ -77,112 +77,102 @@ class SB {
     }
 }
 
-// ---------- Kehrfix K1 ----------
+// ---------- Kehrfix K1 (12,9 × 8,2 × 4,1 m): Hauptzylinder, zwei Triebwerksgondeln, Saugdüse (Kegelstumpf + Ring),
+// Pyramiden-Kanzel, Frachtbehälter unten ----------
 function k1() {
-    const b = new SB();
-    for (const s of [-1, 1]) { b.cylZ('dunkel', 0.08, 0.08, 4.8, [s * 1.05, 0.08, -0.2], 10); b.box('dunkel', 0.14, 0.16, 0.3, [s * 1.05, 0.1, 2.25]); for (const z of [-1.6, 1.2]) b.box('dunkel', 0.13, 0.62, 0.13, [s * 1.05, 0.42, z], [0, 0, -s * 0.15]); }
-    // Laderaum (orange) mit Rahmen, Warnstreifen und Magnetklammern
-    b.add('cOrange', new RoundedBoxGeometry(2.3, 1.15, 3.8, 2, 0.12), [0, 1.27, -0.3]);
-    for (const z of [-2.2, 1.6]) b.box('dunkel', 2.45, 1.25, 0.16, [0, 1.27, z]);
-    b.box('warn', 2.34, 0.2, 3.84, [0, 0.8, -0.3], [0, 0, 0], 0);
-    for (const s of [-1, 1]) for (const z of [-1.5, 0.9]) { b.box('gelb', 0.3, 0.55, 0.45, [s * 1.25, 1.75, z]); b.box('dunkel', 0.34, 0.12, 0.5, [s * 1.27, 2.05, z]); }
-    // Rumpf, Unterseite, Rücken
-    b.box('weiss', 2.5, 2.1, 6.6, [0, 2.85, 0.3], [0, 0, 0], 0.35);
-    b.box('grau', 2.1, 0.4, 5.8, [0, 1.85, 0.4], [0, 0, 0], 0.15);
-    b.box('grau', 1.1, 0.45, 4.4, [0, 4.0, -1.1], [0, 0, 0], 0.15);
-    for (const s of [-1, 1]) { b.box('gelb', 0.05, 0.28, 3.2, [s * 1.27, 3.35, 0.4], [0, 0, 0], 0); b.box('dunkel', 0.04, 0.6, 0.8, [s * 1.27, 2.6, -1.6], [0, 0, 0], 0); for (let k = 0; k < 4; k++) b.box('dunkel', 0.05, 0.05, 0.6, [s * 1.28, 2.4 + k * 0.12, -1.6], [0, 0, 0], 0); }
-    // Kanzel (facettiert) mit Rahmen
-    b.add('glas', new THREE.CylinderGeometry(0.95, 1.15, 2.7, 6, 1), [0, 3.75, 2.25], [Math.PI / 2, 0, 0], [1, 1, 0.68]);
-    b.box('dunkel', 0.09, 0.09, 2.7, [0, 4.42, 2.25], [0, 0, 0], 0); for (const s of [-1, 1]) b.box('dunkel', 0.08, 0.08, 2.6, [s * 0.86, 3.95, 2.25], [0, 0, 0], 0);
-    b.box('dunkel', 2.0, 0.08, 0.08, [0, 4.05, 3.55], [0, 0, 0], 0);
-    // Nase und Saugdüse mit Magnetring
-    b.box('weiss', 2.1, 1.75, 1.5, [0, 2.6, 4.25], [0, 0, 0], 0.3);
-    for (const s of [-1, 1]) b.box('gelb', 0.05, 0.6, 1.2, [s * 1.06, 2.75, 4.2], [0, 0, 0], 0);
-    b.add('metall', new THREE.LatheGeometry([new THREE.Vector2(0.55, 0), new THREE.Vector2(0.62, 0.45), new THREE.Vector2(0.88, 0.95), new THREE.Vector2(1.15, 1.2), new THREE.Vector2(1.2, 1.25)], 32), [0, 2.2, 4.95], [Math.PI / 2, 0, 0]);
-    b.torusZ('dunkel', 1.2, 0.14, [0, 2.2, 6.2], 40);
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; b.box('gelb', 0.26, 0.2, 0.45, [Math.cos(a) * 1.32, 2.2 + Math.sin(a) * 1.32, 6.05], [0, 0, a], 0.04); }
-    b.own('kern', new THREE.CircleGeometry(0.58, 28), [0, 2.2, 5.0]); b.own('kern', new THREE.TorusGeometry(0.95, 0.04, 6, 40), [0, 2.2, 6.15]);
-    // Seitentriebwerke an Auslegern
-    for (const s of [-1, 1]) { b.box('grau', 1.2, 0.35, 1.7, [s * 1.6, 3.05, -2.4], [0, 0, 0], 0.1); b.engine(0.72, 3.6, [s * 2.45, 3.05, -2.6]); }
-    // Leitwerke mit orangen Spitzen
-    for (const s of [-1, 1]) { const rz = -s * 0.32; b.box('weiss', 0.14, 1.5, 1.4, [s * 0.75, 4.7, -3.0], [0.25, 0, rz], 0.05); b.box('orange', 0.16, 0.45, 1.0, [s * (0.75 + Math.sin(-rz) * 0.85), 4.7 + Math.cos(rz) * 0.85, -3.25], [0.25, 0, rz], 0.04); }
+    const b = new SB(), Y = 2.2;
+    for (const s of [-1, 1]) { b.cylZ('dunkel', 0.08, 0.08, 5.4, [s * 1.1, 0.08, 0], 10); b.box('dunkel', 0.14, 0.16, 0.3, [s * 1.1, 0.1, 2.75]); for (const z of [-1.8, 1.6]) b.box('dunkel', 0.13, 0.7, 0.13, [s * 1.1, 0.42, z], [0, 0, -s * 0.12]); }
+    // Frachtbehälter
+    b.add('cOrange', new RoundedBoxGeometry(2.4, 1.0, 4.2, 2, 0.12), [0, 1.05, -0.2]); for (const z of [-2.3, 1.9]) b.box('dunkel', 2.55, 1.1, 0.16, [0, 1.05, z]);
+    b.box('warn', 2.44, 0.18, 4.24, [0, 0.62, -0.2], [0, 0, 0], 0); for (const s of [-1, 1]) for (const z of [-1.3, 0.9]) b.box('gelb', 0.28, 0.45, 0.4, [s * 1.28, 1.35, z]);
+    // Hauptzylinder mit Bändern, Bug und Heck
+    b.cylZ('weiss', 1.25, 1.35, 9, [0, Y, 0.5], 28); for (const z of [-2.6, 0.6, 3.4]) b.torusZ('grau', 1.36, 0.06, [0, Y, z], 28);
+    b.add('grau', new THREE.SphereGeometry(1.25, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), [0, Y, -4.0], [-Math.PI / 2, 0, 0], [1, 1, 0.5]);
+    for (const s of [-1, 1]) { b.box('gelb', 0.05, 0.3, 4.2, [s * 1.33, Y + 0.35, 1.2], [0, 0, 0], 0); b.box('dunkel', 0.06, 0.7, 1.1, [s * 1.3, Y - 0.2, -1.6], [0, 0, 0], 0); }
+    // Kanzel als gestreckte Pyramide
+    b.add('glas', new THREE.CylinderGeometry(0.42, 1.0, 0.56, 4), [0, Y + 1.6, 2.4], [0, Math.PI / 4, 0], [1, 1, 2.4]);
+    b.add('dunkel', new THREE.CylinderGeometry(0.45, 1.04, 0.08, 4), [0, Y + 1.31, 2.4], [0, Math.PI / 4, 0], [1, 1, 2.45]);
+    // Saugdüse: Kegelstumpf mit Ring und Magnetklammern
+    b.add('metall', new THREE.CylinderGeometry(1.2, 0.8, 1.4, 32, 1, true), [0, Y - 0.2, 5.65], [Math.PI / 2, 0, 0]);
+    b.torusZ('dunkel', 1.22, 0.16, [0, Y - 0.2, 6.35], 40); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; b.box('gelb', 0.26, 0.2, 0.45, [Math.cos(a) * 1.36, Y - 0.2 + Math.sin(a) * 1.36, 6.2], [0, 0, a], 0.04); }
+    b.own('kern', new THREE.CircleGeometry(0.78, 28), [0, Y - 0.2, 5.0]); b.own('kern', new THREE.TorusGeometry(1.0, 0.04, 6, 40), [0, Y - 0.2, 6.3]);
+    // Triebwerksgondeln an Auslegern
+    for (const s of [-1, 1]) { b.box('grau', 2.2, 0.4, 1.8, [s * 2.2, Y + 0.1, -2.6], [0, 0, 0], 0.1); b.engine(0.85, 4.4, [s * 3.3, Y + 0.1, -3.2]); b.box('weiss', 1.4, 0.1, 1.1, [s * 3.3, Y + 0.95, -1.6], [0, 0, -s * 0.25], 0.03); }
+    // Heckflossen
+    for (const s of [-1, 1]) { const rz = -s * 0.35; b.box('weiss', 0.12, 0.95, 1.3, [s * 0.55, Y + 1.5, -3.3], [0.3, 0, rz], 0.04); b.box('orange', 0.14, 0.3, 0.8, [s * (0.55 + Math.sin(-rz) * 0.5), Y + 1.5 + Math.cos(rz) * 0.5, -3.45], [0.3, 0, rz], 0.03); }
     // Steuerdüsen, Lichter
-    for (const s of [-1, 1]) { b.box('dunkel', 0.3, 0.3, 0.3, [s * 1.15, 3.6, 4.6]); b.nav([s * 3.2, 3.05, -1.0], s > 0); }
-    b.own('licht', new THREE.CircleGeometry(0.16, 12), [0.7, 3.1, 5.01]); b.own('licht', new THREE.CircleGeometry(0.16, 12), [-0.7, 3.1, 5.01]);
+    for (const s of [-1, 1]) { b.box('dunkel', 0.3, 0.3, 0.3, [s * 1.25, Y + 0.8, 4.4]); b.nav([s * 4.15, Y + 0.1, -1.6], s > 0); }
+    b.own('licht', new THREE.CircleGeometry(0.15, 12), [0.75, Y + 0.6, 5.05]); b.own('licht', new THREE.CircleGeometry(0.15, 12), [-0.75, Y + 0.6, 5.05]);
     return b.done();
 }
 
-// ---------- Bergungsschlepper B1 ----------
+// ---------- Bergungsschlepper B1 (28 × 18,5 × 7,8 m): abgeschrägtes Zentral-Chassis, Brückenkabine, Doppeltriebwerke,
+// Greifarme mit Gelenken, Schleppwinden ----------
 function b1() {
     const b = new SB();
-    // Landebeine
-    for (const [x, z] of [[-3.4, -6], [3.4, -6], [-3.4, 6], [3.4, 6]]) { b.box('dunkel', 0.45, 2.6, 0.45, [x, 1.4, z], [0, 0, x > 0 ? -0.2 : 0.2]); b.box('dunkel', 1.3, 0.2, 1.6, [x + Math.sign(x) * 0.3, 0.1, z]); b.cylX('metall', 0.18, 0.6, [x, 2.5, z]); }
-    // Rumpf mit Panzerplatten
-    b.box('weiss', 7.5, 5.4, 17, [0, 5.3, -1], [0, 0, 0], 0.5);
-    b.box('grau', 6.8, 0.5, 14, [0, 8.2, -1.5], [0, 0, 0], 0.15);
-    for (const s of [-1, 1]) { for (const z of [-6.5, -1, 4.5]) b.box('grau', 0.3, 3.4, 5, [s * 3.85, 5.2, z], [0, 0, 0], 0.08); b.box('gelb', 0.12, 0.42, 15, [s * 3.88, 7.25, -1], [0, 0, 0], 0); b.box('warn', 0.1, 0.4, 6, [s * 3.95, 3.2, -6.5], [0, 0, 0], 0); }
-    b.box('dunkel', 6.2, 1.2, 15, [0, 2.4, -1], [0, 0, 0], 0.2);
-    // Brücke vorne (verstärkt), drei Scheiben, Suchscheinwerfer
-    b.box('weiss', 6.6, 4.4, 4.6, [0, 5.7, 9.6], [0, 0, 0], 0.45);
-    b.box('grau', 6.4, 2.3, 0.7, [0, 6.6, 11.85], [-0.45, 0, 0], 0.12);
-    [-2.1, 0, 2.1].forEach(x => { b.box('glas', 1.75, 1.15, 0.12, [x, 6.7, 12.05], [-0.45, 0, 0], 0.04); b.box('dunkel', 1.9, 0.12, 0.2, [x, 7.25, 11.85], [-0.45, 0, 0], 0); });
-    b.box('gelb', 6.65, 0.35, 0.1, [0, 4.8, 11.92], [0, 0, 0], 0);
-    for (const s of [-1, 1]) { b.cylZ('dunkel', 0.5, 0.5, 0.7, [s * 2.7, 4.2, 12.1], 16); b.own('licht', new THREE.CircleGeometry(0.42, 16), [s * 2.7, 4.2, 12.46]); }
-    b.cylZ('dunkel', 0.35, 0.35, 0.5, [0, 8.25, 11.4], 12); b.own('licht', new THREE.CircleGeometry(0.3, 12), [0, 8.25, 11.66]);
-    // Greifarme mit Magnetklauen
-    for (const s of [-1, 1]) { const x = s * 2.6;
-        b.box('dunkel', 1.3, 1.3, 1.3, [x, 3.0, 10.9]); b.cylX('metall', 0.45, 1.5, [x, 3.0, 10.9]);
-        b.box('gelb', 0.8, 0.8, 4.6, [x, 2.3, 13.1], [0.35, 0, 0], 0.1); b.cylX('dunkel', 0.4, 1.0, [x, 1.5, 15.2]);
-        b.box('gelb', 0.7, 0.7, 3.6, [x, 1.7, 16.9], [-0.35, 0, 0], 0.1); b.cylZ('dunkel', 0.5, 0.6, 0.6, [x, 2.3, 18.6], 16);
-        for (let f = 0; f < 3; f++) { const a = f / 3 * Math.PI * 2 + 0.5; b.box('dunkel', 0.22, 0.22, 1.7, [x + Math.cos(a) * 0.45, 2.3 + Math.sin(a) * 0.45, 19.6], [-Math.sin(a) * 0.35, Math.cos(a) * 0.35, 0], 0.05); } }
-    // Triebwerke hinten (zwei groß, zwei klein oben)
-    for (const s of [-1, 1]) { b.box('grau', 2.4, 1.3, 3.4, [s * 4.4, 5.6, -8.6], [0, 0, 0], 0.15); b.engine(1.7, 6, [s * 5.7, 5.6, -9.2]); b.box('grau', 1.2, 0.8, 2.4, [s * 2.4, 8.7, -9.6], [0, 0, 0], 0.1); b.engine(0.95, 4, [s * 2.4, 9.5, -10]); }
-    // Schleppwinde auf einem Gittergestell
-    for (const x of [-2.2, 2.2]) for (const z of [-4, -10]) b.box('metall', 0.22, 2.4, 0.22, [x, 9.6, z], [0, 0, 0], 0);
-    for (const x of [-2.2, 2.2]) b.box('metall', 0.22, 0.22, 6.2, [x, 10.8, -7], [0, 0, 0], 0);
-    b.cylX('gelb', 0.95, 3.6, [0, 10.4, -7], 24); for (let i = 0; i < 6; i++) b.add('dunkel', new THREE.TorusGeometry(0.97, 0.06, 6, 24), [-1.4 + i * 0.56, 10.4, -7], [0, Math.PI / 2, 0]);
-    b.rod('metall', [-2.2, 8.4, -4], [2.2, 10.8, -10], 0.08); b.rod('metall', [2.2, 8.4, -4], [-2.2, 10.8, -10], 0.08);
-    // Wartungsgang an den Seiten, Leiter
-    for (const s of [-1, 1]) { b.box('metall', 0.08, 0.08, 12, [s * 4.25, 8.6, -1], [0, 0, 0], 0); for (let z = -6.5; z <= 4.5; z += 2.2) b.box('metall', 0.06, 0.6, 0.06, [s * 4.25, 8.3, z], [0, 0, 0], 0); }
-    for (const s of [-1, 1]) b.box('metall', 0.08, 4.6, 0.08, [4.0, 2.5, 3.4 + s * 0.3], [0, 0, 0], 0); for (let y = 0.6; y < 4.8; y += 0.45) b.box('metall', 0.06, 0.06, 0.6, [4.0, y, 3.4], [0, 0, 0], 0);
-    b.nav([-3.9, 7.8, 7], false); b.nav([3.9, 7.8, 7], true);
+    for (const [x, z] of [[-3.2, -6], [3.2, -6], [-3.2, 4], [3.2, 4]]) { b.box('dunkel', 0.45, 1.6, 0.45, [x, 0.9, z], [0, 0, x > 0 ? -0.2 : 0.2]); b.box('dunkel', 1.3, 0.2, 1.6, [x + Math.sign(x) * 0.2, 0.1, z]); }
+    // Zentral-Chassis (abgeschrägt), Panzerplatten, Streifen
+    const ch = new THREE.CylinderGeometry(3.4, 4.2, 15.5, 8, 1); ch.rotateY(Math.PI / 8); b.add('weiss', ch, [0, 4.1, -1.2], [Math.PI / 2, 0, 0], [1, 1, 0.72]);
+    b.box('grau', 6.2, 0.45, 13, [0, 6.55, -1.5], [0, 0, 0], 0.12);
+    for (const s of [-1, 1]) { for (const z of [-6.5, -1.5, 3.5]) b.box('grau', 0.3, 2.6, 4.4, [s * 4.0, 4.0, z], [0, 0, s * 0.12], 0.08); b.box('gelb', 0.12, 0.38, 14, [s * 3.75, 5.5, -1.2], [0, 0, s * 0.35], 0); b.box('warn', 0.1, 0.35, 5, [s * 4.15, 2.6, -6.5], [0, 0, 0], 0); }
+    b.box('dunkel', 5.6, 1.1, 14, [0, 1.8, -1.2], [0, 0, 0], 0.2);
+    // Brückenkabine (vorn abgeschrägt) mit Scheiben und Scheinwerfern
+    b.box('weiss', 6.0, 3.6, 3.8, [0, 4.6, 8.3], [0, 0, 0], 0.4); b.box('grau', 5.8, 2.0, 0.7, [0, 5.4, 10.4], [-0.5, 0, 0], 0.12);
+    [-1.9, 0, 1.9].forEach(x => { b.box('glas', 1.6, 1.05, 0.12, [x, 5.5, 10.6], [-0.5, 0, 0], 0.04); b.box('dunkel', 1.75, 0.12, 0.2, [x, 6.0, 10.4], [-0.5, 0, 0], 0); });
+    b.box('gelb', 6.05, 0.3, 0.1, [0, 3.6, 10.22], [0, 0, 0], 0); b.cylY('dunkel', 0.5, 0.5, [0, 6.6, 8.3], 12);
+    for (const s of [-1, 1]) { b.cylZ('dunkel', 0.45, 0.45, 0.6, [s * 2.4, 3.2, 10.4], 16); b.own('licht', new THREE.CircleGeometry(0.38, 16), [s * 2.4, 3.2, 10.72]); }
+    // Greifarme: Schultergelenk, Ober- und Unterarm, Ellbogengelenk, Klaue
+    for (const s of [-1, 1]) { const x = s * 2.5;
+        b.cylX('dunkel', 0.55, 1.4, [x, 2.4, 9.8], 16); b.box('gelb', 0.75, 0.75, 4.2, [x, 1.9, 11.8], [0.25, 0, 0], 0.1); b.cylX('dunkel', 0.45, 1.1, [x, 1.35, 13.8], 16);
+        b.box('gelb', 0.65, 0.65, 3.4, [x, 1.4, 15.5], [-0.2, 0, 0], 0.1); b.cylZ('dunkel', 0.5, 0.55, 0.6, [x, 1.75, 17.2], 16);
+        for (let f = 0; f < 3; f++) { const a = f / 3 * Math.PI * 2 + 0.5; b.box('dunkel', 0.2, 0.2, 1.5, [x + Math.cos(a) * 0.42, 1.75 + Math.sin(a) * 0.42, 18.1], [-Math.sin(a) * 0.35, Math.cos(a) * 0.35, 0], 0.05); } }
+    // Doppeltriebwerke an Auslegern (Gesamtbreite 18,5 m)
+    for (const s of [-1, 1]) { b.box('grau', 3.6, 1.1, 3.4, [s * 5.3, 4.0, -7.0], [0, 0, 0], 0.15); b.rod('dunkel', [s * 3.8, 2.8, -5.8], [s * 6.8, 3.6, -6.2], 0.18); b.engine(1.75, 6.4, [s * 7.5, 4.0, -7.2]); }
+    // Schleppwinden (Zylindergruppen) auf dem Rücken
+    for (const x of [-1.6, 1.6]) { b.cylZ('gelb', 0.62, 0.62, 2.6, [x, 7.15, -5.5], 20); for (let i = 0; i < 4; i++) b.torusZ('dunkel', 0.64, 0.05, [x, 7.15, -6.6 + i * 0.72], 20); for (const z of [-7, -4]) b.box('dunkel', 0.3, 0.9, 0.3, [x, 6.75, z], [0, 0, 0], 0); }
+    b.box('metall', 4.4, 0.2, 0.2, [0, 7.0, -8.2], [0, 0, 0], 0); b.rod('metall', [-2.2, 6.8, -8.2], [-2.2, 4, -10.5], 0.08); b.rod('metall', [2.2, 6.8, -8.2], [2.2, 4, -10.5], 0.08);
+    // Wartungsgang, Leiter, Lichter
+    for (const s of [-1, 1]) { b.box('metall', 0.08, 0.08, 10, [s * 3.3, 7.25, -1.5], [0, 0, 0], 0); for (let z = -6; z <= 3; z += 2.2) b.box('metall', 0.06, 0.55, 0.06, [s * 3.3, 6.98, z], [0, 0, 0], 0); }
+    for (const s of [-1, 1]) b.box('metall', 0.08, 3.8, 0.08, [4.1, 2.0, 2.6 + s * 0.3], [0, 0, 0], 0); for (let y = 0.5; y < 3.9; y += 0.45) b.box('metall', 0.06, 0.06, 0.6, [4.1, y, 2.6], [0, 0, 0], 0);
+    b.nav([-9.25, 4.0, -6], false); b.nav([9.25, 4.0, -6], true);
     return b.done();
 }
 
-// ---------- Müllfrachter MF-40 ----------
+// ---------- Müllfrachter MF-40 (56 × 16,4 × 11,2 m): Kommando-Sektion, Gittermast-Träger, 6 × 2 × 2 Container,
+// Heck-Antriebs-Cluster (4 Zylinder), Docking-Knoten ----------
 function mf40() {
-    const b = new SB(), C = ['cBlau', 'cOrange', 'cGrau', 'cWeiss', 'cOrange', 'cBlau', 'cWeiss', 'cGrau'];
-    // Landebeine
-    for (const z of [-13, 0, 13]) for (const s of [-1, 1]) { b.box('dunkel', 0.5, 2.3, 0.5, [s * 3.6, 1.2, z], [0, 0, -s * 0.15]); b.box('dunkel', 1.4, 0.2, 1.8, [s * 3.8, 0.1, z]); }
-    // Gitterrücken: Hauptträger, Seitenholme, Streben
-    b.box('dunkel', 2.4, 2.4, 36, [0, 5.9, 0], [0, 0, 0], 0.1);
-    for (const s of [-1, 1]) for (const y of [2.5, 9.3]) b.box('metall', 0.35, 0.35, 36, [s * 4.2, y, 0], [0, 0, 0], 0);
-    for (let z = -16.5; z <= 16.5; z += 5.5) for (const s of [-1, 1]) { b.box('metall', 0.3, 7.1, 0.3, [s * 4.2, 5.9, z], [0, 0, 0], 0); if (z < 16) b.rod('metall', [s * 4.2, 2.5, z], [s * 4.2, 9.3, z + 5.5], 0.1); }
-    for (let z = -16.5; z <= 16.5; z += 5.5) { b.box('metall', 8.4, 0.3, 0.3, [0, 2.5, z], [0, 0, 0], 0); b.box('metall', 8.4, 0.3, 0.3, [0, 9.3, z], [0, 0, 0], 0); }
-    // Container: 4 Abschnitte × 2 Seiten × 2 Lagen, mit Eckpfosten
+    const b = new SB(), C = ['cBlau', 'cOrange', 'cGrau', 'cBlau', 'cGrau', 'cOrange'];
+    for (const z of [-14, 0, 14]) for (const s of [-1, 1]) { b.box('dunkel', 0.5, 1.6, 0.5, [s * 3.4, 0.85, z], [0, 0, -s * 0.15]); b.box('dunkel', 1.4, 0.2, 1.8, [s * 3.6, 0.1, z]); }
+    // Rückgrat unten, Container 6 × 2 × 2
+    b.box('dunkel', 6.0, 0.8, 38, [0, 1.9, -0.5], [0, 0, 0], 0.1); for (const s of [-1, 1]) b.box('gelb', 0.25, 0.4, 38, [s * 3.0, 1.6, -0.5], [0, 0, 0], 0.05);
     let i = 0;
-    for (let seg = 0; seg < 4; seg++) for (const s of [-1, 1]) for (const ly of [0, 1]) {
-        const z = -12.45 + seg * 8.3, x = s * 2.65, y = 4.55 + ly * 2.75;
-        b.add(C[i++ % C.length], new THREE.BoxGeometry(2.6, 2.65, 8.0), [x, y, z]);
-        for (const dx of [-1.25, 1.25]) for (const dz of [-3.95, 3.95]) b.box('dunkel', 0.14, 2.7, 0.14, [x + dx, y, z + dz], [0, 0, 0], 0);
+    for (let seg = 0; seg < 6; seg++) for (const s of [-1, 1]) for (const ly of [0, 1]) {
+        const z = -16.25 + seg * 6.25, x = s * 1.4, y = 3.65 + ly * 2.7;
+        b.add(C[(i++ + seg) % C.length], new THREE.BoxGeometry(2.7, 2.6, 5.9), [x, y, z]);
+        for (const dx of [-1.3, 1.3]) for (const dz of [-2.9, 2.9]) b.box('dunkel', 0.12, 2.64, 0.12, [x + dx, y, z + dz], [0, 0, 0], 0);
     }
-    // Brückenmodul vorne mit Fensterband
-    b.box('weiss', 7.4, 6.2, 7.6, [0, 5.4, 21.2], [0, 0, 0], 0.6);
-    b.box('weiss', 6.6, 3.8, 3.4, [0, 4.6, 26.0], [0.22, 0, 0], 0.5);
-    b.box('glas', 5.6, 0.95, 0.12, [0, 6.75, 25.2], [-0.5, 0, 0], 0.04); for (const s of [-1, 1]) b.box('glas', 0.1, 0.9, 2.2, [s * 3.72, 6.4, 22.6], [0, 0, 0], 0.03);
-    for (const s of [-1, 1]) { b.box('gelb', 0.08, 0.5, 6.8, [s * 3.72, 4.1, 21.2], [0, 0, 0], 0); b.cylZ('dunkel', 0.45, 0.45, 0.6, [s * 2.4, 3.2, 27.5], 14); b.own('licht', new THREE.CircleGeometry(0.38, 14), [s * 2.4, 3.2, 27.82]); }
-    b.box('warn', 7.45, 0.4, 0.1, [0, 2.6, 25.0], [0, 0, 0], 0);
-    // Saugdüse unter der Brücke
-    b.add('metall', new THREE.LatheGeometry([new THREE.Vector2(1.2, 0), new THREE.Vector2(1.3, 0.6), new THREE.Vector2(1.9, 1.4), new THREE.Vector2(2.2, 1.6)], 32), [0, 1.9, 26.4], [Math.PI / 2, 0, 0]); b.torusZ('dunkel', 2.2, 0.2, [0, 1.9, 28.0], 40); b.own('kern', new THREE.CircleGeometry(1.15, 28), [0, 1.9, 26.45]);
-    // Antriebsblock mit vier Schwerlast-Triebwerken
-    b.box('grau', 9.2, 8.2, 6.2, [0, 5.8, -21.1], [0, 0, 0], 0.5);
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { b.box('grau', 1.6, 1.6, 2.8, [sx * 4.6, 5.8 + sy * 2.4, -22], [0, 0, 0], 0.1); b.engine(1.75, 5.6, [sx * 5.9, 5.8 + sy * 2.45, -23.4]); }
-    // Seitentanks, Hilfskran, Andockkragen, Magnetschienen
-    for (const s of [-1, 1]) { b.add('weiss', new THREE.CapsuleGeometry(1.25, 11, 8, 20), [s * 5.6, 2.6, 4], [Math.PI / 2, 0, 0]); for (const z of [-1, 4, 9]) b.torusZ('gelb', 1.27, 0.08, [s * 5.6, 2.6, z], 24); b.box('gelb', 0.25, 0.4, 30, [s * 4.45, 1.4, 0], [0, 0, 0], 0.05); }
-    b.cylY('gelb', 0.7, 1.4, [0, 10.1, 9]); b.box('gelb', 0.5, 0.5, 9, [0, 11.6, 12.6], [-0.35, 0, 0], 0.08); b.box('gelb', 0.5, 2.2, 0.5, [0, 11, 9]); b.cylY('dunkel', 0.03, 3, [0, 10.6, 16.8], 6); b.add('dunkel', new THREE.TorusGeometry(0.3, 0.07, 6, 12, Math.PI * 1.4), [0, 9.0, 16.8]);
-    for (const z of [-14, 14]) { b.cylY('dunkel', 1.4, 0.8, [0, 9.9, z], 24); b.add('gelb', new THREE.TorusGeometry(1.4, 0.15, 8, 32), [0, 10.3, z], [Math.PI / 2, 0, 0]); }
-    b.nav([-4.6, 9.4, 24.5], false); b.nav([4.6, 9.4, 24.5], true); b.nav([0, 10.2, -24], false);
+    // Gittermast-Träger oben (Fachwerk)
+    const tY0 = 7.75, tY1 = 9.6;
+    for (const s of [-1, 1]) for (const y of [tY0, tY1]) b.box('metall', 0.3, 0.3, 38, [s * 1.1, y, -0.5], [0, 0, 0], 0);
+    for (let z = -19; z <= 18; z += 2.5) { for (const s of [-1, 1]) { b.box('metall', 0.2, tY1 - tY0, 0.2, [s * 1.1, (tY0 + tY1) / 2, z], [0, 0, 0], 0); if (z < 17.9) b.rod('metall', [s * 1.1, tY0, z], [s * 1.1, tY1, z + 2.5], 0.07); } b.box('metall', 2.4, 0.15, 0.15, [0, tY1, z], [0, 0, 0], 0); }
+    // Kommando-Sektion (Bug)
+    b.box('weiss', 7.6, 6.4, 7.0, [0, 4.6, 21.8], [0, 0, 0], 0.6); const nose = new THREE.CylinderGeometry(2.6, 3.8, 3.4, 8); nose.rotateY(Math.PI / 8); b.add('weiss', nose, [0, 4.1, 26.9], [Math.PI / 2, 0, 0], [1, 1, 0.7]);
+    b.box('glas', 5.4, 0.9, 0.12, [0, 6.5, 25.4], [-0.55, 0, 0], 0.04); for (const s of [-1, 1]) b.box('glas', 0.1, 0.85, 2.4, [s * 3.82, 6.0, 22.6], [0, 0, 0], 0.03);
+    for (const s of [-1, 1]) { b.box('gelb', 0.08, 0.45, 6.6, [s * 3.82, 3.6, 21.8], [0, 0, 0], 0); b.cylZ('dunkel', 0.4, 0.4, 0.5, [s * 2.0, 2.5, 28.4], 14); b.own('licht', new THREE.CircleGeometry(0.34, 14), [s * 2.0, 2.5, 28.67]); }
+    b.box('warn', 7.65, 0.4, 0.1, [0, 1.9, 25.31], [0, 0, 0], 0);
+    b.add('metall', new THREE.CylinderGeometry(1.8, 1.2, 1.4, 32, 1, true), [0, 2.0, 27.9], [Math.PI / 2, 0, 0]); b.torusZ('dunkel', 1.82, 0.16, [0, 2.0, 28.6], 40); b.own('kern', new THREE.CircleGeometry(1.15, 28), [0, 2.0, 27.25]);
+    // Heck-Antriebs-Cluster
+    b.box('grau', 9.0, 8.0, 5.0, [0, 5.4, -21.5], [0, 0, 0], 0.5);
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { b.box('grau', 2.4, 1.4, 2.6, [sx * 4.9, 5.4 + sy * 2.1, -22.4], [0, 0, 0], 0.1); b.engine(1.7, 5.4, [sx * 6.5, 5.4 + sy * 2.1, -24.6]); }
+    // Docking-Knoten, Seitentanks, Hilfskran
+    for (const z of [-12, 12]) { b.cylY('dunkel', 1.2, 1.4, [0, 10.4, z], 20); b.add('gelb', new THREE.TorusGeometry(1.25, 0.14, 8, 28), [0, 11.1, z], [Math.PI / 2, 0, 0]); }
+    for (const s of [-1, 1]) { b.cylX('dunkel', 1.0, 1.6, [s * 3.6, 9.0, 0], 18); b.add('gelb', new THREE.TorusGeometry(1.02, 0.1, 8, 18), [s * 4.45, 9.0, 0], [0, Math.PI / 2, 0]);
+        b.add('weiss', new THREE.CapsuleGeometry(0.9, 9, 8, 18), [s * 3.9, 1.4, 6], [Math.PI / 2, 0, 0]); for (const z of [2, 6, 10]) b.torusZ('gelb', 0.92, 0.07, [s * 3.9, 1.4, z], 20); }
+    b.cylY('gelb', 0.55, 1.2, [0, 10.2, 17.5]); b.box('gelb', 0.45, 0.45, 7, [0, 11.0, 20.4], [-0.25, 0, 0], 0.08); b.cylY('dunkel', 0.03, 2.5, [0, 10.0, 23.7], 6);
+    b.nav([-8.2, 5.4, -22], false); b.nav([8.2, 5.4, -22], true); b.nav([0, 11.2, 0], false);
     return b.done();
 }
 
-export function buildShip(id) { return id === 'k1' ? k1() : id === 'mf40' ? mf40() : b1(); }
+// genau auf die Maße des Bauplans bringen (L × B × H)
+const DIM = { k1: [12.9 / 12.0, 8.2 / 8.5, 4.1 / 4.4], b7: [28 / 29.5, 18.5 / 18.9, 1], mf40: [56 / 56.3, 16.4 / 16.8, 11.2 / 12.1] };
+export function buildShip(id) { const g = id === 'k1' ? k1() : id === 'mf40' ? mf40() : b1(), d = DIM[id] || DIM.b7, w = new THREE.Group(); g.scale.set(d[1], d[2], d[0]); w.add(g); return w; }

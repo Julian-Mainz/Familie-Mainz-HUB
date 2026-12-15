@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 15.12.2026 (6)
+
+### Astro räumt auf 1.5: Gang, Atrium und Schiffe nach den Bauplänen
+- Gang & Schleuse 1 nach dem Konzeptbild: U-Rahmen, Kabelrinnen, Rohre, Gitterboden mit Markierungen, schwere Schleusentür „SCHLEUSE 1“ mit Statuslampen, Spinde, Werkbank, Terminal, Anzeige.
+- Atrium: achteckiges Podest mit Stufen (begehbar) und Geländer, Galerie rundherum, Glasdach, höhere Halle, Frachtkisten und Wagen.
+- Schiffe exakt auf die Maße des 3D-Bauplans (K1 12,9 × 8,2 × 4,1 m, B1 28 × 18,5 × 7,8 m, MF-40 56 × 16,4 × 11,2 m) mit den dort genannten Bauteilen.
+- Station: Ring innen 66 / außen 76 m, vier Andockschleusen mit Leuchtkragen, Frachtplattform 6 × 3 Container.
+- Windows-Programm des Spiels 1.5.0.
+- Geänderte Dateien: Astro/js/interior.js, Astro/js/deko.js, Astro/js/ships.js, Astro/js/station.js, Astro/neu.md, Astro/exe/package.json, Astro/Vorschau.jpg, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 15.12.2026 (5)
 
 ### Astro räumt auf 1.4: eigene Schiffe und die Station nach dem Bauplan

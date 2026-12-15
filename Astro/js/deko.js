@@ -21,7 +21,7 @@ export const STYLE = {
     Q: { wall: 0xd2c3b0, acc: 0xfbbf24, floor: 'boden', ftile: 4, fcol: 0xb3a998, ceil: 0x8a8173 },
     H: { wall: 0x9ea99e, acc: 0x4ade80, floor: 'hangarboden', ftile: 4, fcol: 0xd8dcd8, ceil: 0x7b827b },
 };
-const PILLARS = ['P', 'S', 'H', 'O'], PIPES = ['P', 'S', 'H', 'O', 'L', 'C', 'A'];
+const PILLARS = ['P', 'S', 'H', 'O'], PIPES = ['P', 'S', 'H', 'O', 'L'];
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // Würfel mit Weltkoordinaten als Texturkoordinaten (Kacheln laufen über Stöße hinweg weiter)
@@ -53,9 +53,9 @@ export function dress(I, ROOMS) {
     const keep = (ax, at, a0, a1) => keeps.push([ax, at, a0, a1]);
     const mat = {
         sockel: pbr('sockel', { ao: true, env: 0.8 }), pfeiler: pbr('metall', { color: 0x4a515b, env: 1 }), gesims: pbr('metall', { color: 0x3a4048, env: 0.9 }),
-        rohrG: pbr('lack', { repeat: 0.5, color: 0xc9a227, env: 0.8 }), rohr: pbr('metall', { color: 0x8c949e, env: 1.1 }), traeger: pbr('metall', { color: 0x30353c, env: 0.8 }),
-        rot: pbr('lack', { repeat: 0.5, color: 0xb91c1c, env: 0.8 }), weiss: pbr('lack', { repeat: 0.5, color: 0xe5e7eb, env: 0.8 }), blau: pbr('lack', { repeat: 0.5, color: 0x1d4ed8, env: 0.8 }),
-        gelb: pbr('lack', { repeat: 0.5, color: 0xeab308, env: 0.8 }), grau: pbr('lack', { repeat: 0.5, color: 0x4b5563, env: 0.8 }), samt: new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.9 }),
+        rohrG: pbr('lack', { repeat: 2.5, color: 0xc9a227, env: 0.8 }), rohr: pbr('metall', { color: 0x8c949e, env: 1.1 }), traeger: pbr('metall', { color: 0x30353c, env: 0.8 }),
+        rot: pbr('lack', { repeat: 2.5, color: 0xb91c1c, env: 0.8 }), weiss: pbr('lack', { repeat: 2.5, color: 0xe5e7eb, env: 0.8 }), blau: pbr('metall', { repeat: 1, color: 0x3b6fd6, env: 0.9 }),
+        gelb: pbr('lack', { repeat: 2.5, color: 0xeab308, env: 0.8 }), grau: pbr('lack', { repeat: 2.5, color: 0x4b5563, env: 0.8 }), samt: new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.9 }),
         gold: pbr('metall', { color: 0xd4a84a, env: 1.3 }), dunkel: M.dunkel, metall: M.metall,
     };
     const acc = {}; const accMat = k => acc[k] || (acc[k] = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: STYLE[k].acc, emissiveIntensity: 0.9, roughness: 0.4 }));
@@ -63,7 +63,7 @@ export function dress(I, ROOMS) {
     I.matsD = mat;
 
     // ---------- Geräte und Möbel zuerst (sie melden Wandstellen ohne Pfeiler an) ----------
-    props(I, B, mat, block, keep);
+    props(I, B, mat, block, keep); atrium(I, B, mat, block);
 
     // ---------- Wandverkleidung je Wandstück und Raumseite ----------
     for (const g of I.segs) {
@@ -98,7 +98,7 @@ export function dress(I, ROOMS) {
         if (k !== 'P') for (let x = x0 + 6; x < x1 - 1; x += 6) B.put(mat.traeger, wboxGeo(0.32, 0.3, z1 - z0 - 0.3, x, h - 0.6, (z0 + z1) / 2));
     }
     // Kabelrinne im Gang und in der Schleuse
-    B.put(mat.traeger, wboxGeo(0.6, 0.08, 9.6, -1.4, 3.75, 11)); for (let i = 0; i < 3; i++) B.put(i % 2 ? mat.rohrG : mat.grau, new THREE.CylinderGeometry(0.035, 0.035, 9.6, 8), -1.6 + i * 0.18, 3.82, 11, Math.PI / 2);
+    corridor(I, B, mat, block);
     B.flush(S);
 
     // ---------- Bodenmarkierungen ----------
@@ -106,7 +106,7 @@ export function dress(I, ROOMS) {
     // ---------- Schablonen an den Wänden ----------
     [['x', -24, 1, 17.4, 'P-01'], ['x', -24, 1, 42.6, 'P-02'], ['x', 24, -1, 18.4, 'P-03'], ['x', 24, -1, 42.6, 'P-04'], ['z', 44, -1, -20.6, 'P-05'], ['z', 16, 1, -9.4, 'P-06'], ['z', 16, 1, 21.5, 'P-07'],
         ['x', 6, 1, -28, 'H-01'], ['x', 6, 1, 15, 'H-02'], ['z', -56, 1, 30, 'H-03'], ['z', 16, 1, 30, 'S-01'], ['z', 16, 1, 90, 'S-02'],
-        ['x', -2.5, 1, 7.6, 'DRUCKSCHOTT 07'], ['x', 2.5, -1, 14.4, 'C-01'], ['x', -3, 1, 4.6, 'SCHLEUSE 1']].forEach(([ax, at, sd, along, text]) => stencil(I, ax, at, sd, along, 2.15, text));
+        ['x', -3, 1, 8.1, 'DRUCKSCHOTT 07'], ['x', 3, -1, 14.4, 'C-01'], ['x', -3, 1, 4.6, 'SCHLEUSE 1']].forEach(([ax, at, sd, along, text]) => stencil(I, ax, at, sd, along, 2.15, text));
 }
 
 // Schablonen-Schrift direkt auf der Wand
@@ -139,8 +139,8 @@ function floorMarks(I, ROOMS) {
     decal(I, x0, z0, x1, z1, 48, (c, s, P) => {
         c.strokeStyle = 'rgba(226,232,240,.32)'; c.lineWidth = 0.08 * s; c.setLineDash([0.9 * s, 0.6 * s]);
         const a = P(x0 + 1.3, z0 + 1.3), b = P(x1 - 1.3, z1 - 1.3); c.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); c.setLineDash([]);
-        c.strokeStyle = teal; c.lineWidth = 0.12 * s; const h = P(0, 30); c.beginPath(); c.arc(h[0], h[1], 4.3 * s, 0, Math.PI * 2); c.stroke(); c.lineWidth = 0.05 * s; c.beginPath(); c.arc(h[0], h[1], 4.6 * s, 0, Math.PI * 2); c.stroke();
-        c.strokeStyle = teal; c.lineWidth = 0.1 * s; c.beginPath(); let q = P(0, 16.4); c.moveTo(q[0], q[1]); q = P(0, 25.5); c.lineTo(q[0], q[1]); c.stroke();
+        c.strokeStyle = teal; c.lineWidth = 0.12 * s; const h = P(0, 30); c.beginPath(); c.arc(h[0], h[1], 7.8 * s, 0, Math.PI * 2); c.stroke(); c.lineWidth = 0.05 * s; c.beginPath(); c.arc(h[0], h[1], 8.2 * s, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = teal; c.lineWidth = 0.1 * s; c.beginPath(); let q = P(0, 16.4); c.moveTo(q[0], q[1]); q = P(0, 21.8); c.lineTo(q[0], q[1]); c.stroke();
         [[[-15, 26], [-1, 0], '◄ WERKZEUG · SCHROTT-WAFFEN'], [[15, 30], [1, 0], 'SCHIFFE ►'], [[-12, 40.6], [0, 1], 'LEITSTELLE'], [[14, 40.6], [0, 1], 'AUSSICHTSDECK'], [[-13, 19.6], [0, -1], 'QUARTIER'], [[13, 19.6], [0, -1], 'HANGAR']].forEach(([p, d, t]) => {
             const sp = P(p[0] + d[0] * -1.8, p[1] + d[1] * -1.8); if (t.length < 14) arrow(c, s, sp, d, 1.6, teal); label(c, s, P(...p), t, d, t.length > 14 ? 0.5 : 0.62, wht); });
         label(c, s, P(0, 18.2), 'WERTSTOFFHOF ORBIT 1', [0, 1], 0.7, 'rgba(226,232,240,.5)');
@@ -158,9 +158,11 @@ function floorMarks(I, ROOMS) {
     // Schleuse und Gang
     decal(I, -3, 0, 3, 16, 60, (c, s, P) => {
         c.save(); const a = P(-2.7, 0.3), b = P(2.7, 5.6); c.lineWidth = 0.22 * s; c.strokeStyle = yel; c.setLineDash([0.35 * s, 0.35 * s]); c.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); c.restore();
-        label(c, s, P(0, 2.2), 'SCHLEUSE 1', [0, 1], 0.5, yel); label(c, s, P(0, 3.3), 'ANZUG GESCHLOSSEN HALTEN', [0, 1], 0.24, wht);
-        c.strokeStyle = 'rgba(249,115,22,.75)'; c.lineWidth = 0.06 * s; [-1.2, 1.2].forEach(x => { const p = P(x, 6.3), q = P(x, 15.8); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); });
-        arrow(c, s, P(0, 11), [0, 1], 1.4, 'rgba(249,115,22,.7)');
+        label(c, s, P(0, 2.2), 'SCHLEUSE 1', [0, 1], 0.5, yel); label(c, s, P(0, 3.3), 'DRUCKAUSGLEICH ABWARTEN', [0, 1], 0.24, wht);
+        c.strokeStyle = 'rgba(249,115,22,.85)'; c.lineWidth = 0.09 * s; [-1.6, 1.6].forEach(x => { const p = P(x, 6.4), q = P(x, 15.9); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); });
+        for (let z = 7; z < 16; z += 1.5) for (const x of [-2.4, 2.4]) { const p = P(x, z); c.fillStyle = 'rgba(234,179,8,.8)'; c.save(); c.translate(p[0], p[1]); c.rotate(x > 0 ? 0.5 : -0.5); c.fillRect(-0.25 * s, -0.08 * s, 0.5 * s, 0.16 * s); c.restore(); }
+        arrow(c, s, P(0, 9.5), [0, 1], 1.2, 'rgba(249,115,22,.8)'); arrow(c, s, P(-1.0, 13.6), [-1, 0], 0.9, 'rgba(249,115,22,.7)'); arrow(c, s, P(1.0, 13.6), [1, 0], 0.9, 'rgba(249,115,22,.7)');
+        label(c, s, P(0, 14.8), 'ANZUG GESCHLOSSEN HALTEN', [0, 1], 0.32, 'rgba(249,115,22,.85)');
     });
 }
 
@@ -179,7 +181,7 @@ function props(I, B, mat, block, keep) {
             c.fillStyle = '#facc15'; c.font = FONT(700, 20); c.fillText('3 ★', W / 2, H - 22); });
         mesh(new THREE.PlaneGeometry(1.08, 1.75), sc.m, x - 0.04, 1.35, z + 0.402); mesh(new THREE.BoxGeometry(0.16, 0.2, 0.04), M.strip, x + 0.48, 0.95, z + 0.41); }
     // --- Infosäule bei der Promenade ---
-    { const x = 19.5, z = 18.6; B.put(mat.dunkel, new THREE.CylinderGeometry(0.22, 0.32, 1.1, 20), x, 0.55, z); B.put(mat.dunkel, new THREE.BoxGeometry(1.0, 0.7, 0.08), x, 1.35, z, -0.45); block(x - 0.5, z - 0.4, x + 0.5, z + 0.4);
+    { const x = 16.5, z = 18.6; B.put(mat.dunkel, new THREE.CylinderGeometry(0.22, 0.32, 1.1, 20), x, 0.55, z); B.put(mat.dunkel, new THREE.BoxGeometry(1.0, 0.7, 0.08), x, 1.35, z, -0.45); block(x - 0.5, z - 0.4, x + 0.5, z + 0.4);
         const sc = screenMat(320, 220, () => {}); const m = mesh(new THREE.PlaneGeometry(0.92, 0.62), sc.m, x, 1.355, z + 0.045); m.rotation.x = -0.45; life.kiosk = sc.t; drawKiosk(sc.t, I.G); }
     // --- Wertstofftonnen (Metall, Kabel, Rest) an der Westwand ---
     [[mat.blau, 'METALL'], [mat.gelb, 'KABEL'], [mat.grau, 'REST']].forEach(([m, t], i) => { const x = -23.5, z = 29.4 + i * 0.62;
@@ -209,8 +211,8 @@ function props(I, B, mat, block, keep) {
     block(20.8, 5.75, 22.2, 6.65);
     B.put(mat.dunkel, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(15.6, 0.6, -48.2), V(16, 0.06, -46.5), V(17.2, 0.06, -44), V(19.5, 0.06, -41.5), V(21.5, 0.15, -40)]), 40, 0.05, 8));
     // --- Gang: Spinde ---
-    for (let i = 0; i < 5; i++) { const z = 8.2 + i * 0.62; B.put(i % 2 ? mat.grau : mat.blau, new RoundedBoxGeometry(0.55, 2.1, 0.6, 2, 0.03), -2.05, 1.05, z); B.put(mat.metall, new THREE.BoxGeometry(0.02, 0.18, 0.04), -1.77, 1.2, z + 0.18); for (let k = 0; k < 4; k++) B.put(mat.dunkel, new THREE.BoxGeometry(0.01, 0.02, 0.3), -1.775, 1.75 + k * 0.05, z); }
-    block(-2.5, 7.9, -1.75, 11.3);
+    for (let i = 0; i < 3; i++) { const z = 9.4 + i * 0.62; B.put(mat.blau, new RoundedBoxGeometry(0.55, 2.1, 0.6, 2, 0.03), -2.52, 1.05, z); B.put(mat.metall, new THREE.BoxGeometry(0.02, 0.18, 0.04), -2.235, 1.2, z + 0.18); for (let k = 0; k < 4; k++) B.put(mat.dunkel, new THREE.BoxGeometry(0.01, 0.02, 0.3), -2.24, 1.75 + k * 0.05, z); }
+    block(-2.85, 9.0, -2.2, 10.9);
     // --- Leitstelle: Wandkonsolen mit Bildschirmen ---
     [[-19.45, 49.5, Math.PI / 2], [-4.55, 49.5, -Math.PI / 2]].forEach(([x, z, ry]) => {
         B.put(mat.dunkel, new THREE.BoxGeometry(0.8, 1.0, 4), x, 0.5, z); B.put(mat.metall, new THREE.BoxGeometry(0.9, 0.06, 4.1), x, 1.03, z); block(x - 0.45, z - 2.05, x + 0.45, z + 2.05);
@@ -234,6 +236,55 @@ function props(I, B, mat, block, keep) {
     [[0, 6.2, 44 - 0.2, Math.PI, 'z', 44], [6.3, 6.4, 16 + 0.2, 0, 'z', 16], [-19.5, 6.2, 16 + 0.2, 0, 'z', 16]].forEach(([x, y, z, ry, ax, at], i) => {
         B.put(mat.dunkel, new THREE.BoxGeometry(5.2, 3, 0.06), x - Math.sin(ry) * 0.035, y, z - Math.cos(ry) * 0.035, 0, ry); keep(ax, at, x - 2.7, x + 2.7);
         const sc = screenMat(800, 448, () => {}); mesh(new THREE.PlaneGeometry(5, 2.8), sc.m, x, y, z, ry); life.ads.push({ t: sc.t, k: i, n: i }); drawAd(sc.t, i); });
+}
+
+// Gang und Schleuse: U-Rahmen, Kabelrinnen, Rohre, Terminals, Werkbank, Wandlampen
+function corridor(I, B, mat, block) {
+    const S = I.scene, M = I.M, h = 4.5;
+    for (const z of [1.2, 4.8, 7.2, 9.0, 11.2, 13.4, 15.4]) {
+        for (const sx of [-1, 1]) { B.put(mat.pfeiler, new THREE.BoxGeometry(0.3, h, 0.36), sx * 2.7, h / 2, z); B.put(mat.gelb, new THREE.BoxGeometry(0.31, 0.12, 0.37), sx * 2.7, 1.0, z);
+            B.put(mat.pfeiler, new THREE.BoxGeometry(0.3, 1.1, 0.36), sx * 2.25, h - 0.42, z, 0, 0, sx * 0.785); block(sx > 0 ? 2.5 : -2.9, z - 0.2, sx > 0 ? 2.9 : -2.5, z + 0.2); }
+        B.put(mat.pfeiler, new THREE.BoxGeometry(5.4, 0.3, 0.36), 0, h - 0.15, z);
+    }
+    // Decke: zwei Kabelrinnen, gelbe und rote Rohre, Lüftungsgitter
+    for (const sx of [-1, 1]) { B.put(mat.traeger, wboxGeo(0.7, 0.08, 15.6, sx * 1.15, 4.05, 8)); for (let i = 0; i < 3; i++) B.put(i === 1 ? mat.rot : mat.grau, new THREE.CylinderGeometry(0.04, 0.04, 15.6, 8), sx * (0.95 + i * 0.18), 4.13, 8, Math.PI / 2);
+        B.put(mat.rohrG, new THREE.CylinderGeometry(0.13, 0.13, 15.6, 14), sx * 2.3, 3.75, 8, Math.PI / 2); for (let z = 0.6; z < 16; z += 1.8) B.put(mat.traeger, new THREE.BoxGeometry(0.4, 0.06, 0.08), sx * 2.3, 3.62, z); }
+    for (let z = 2; z < 16; z += 4) B.put(mat.dunkel, wboxGeo(1.2, 0.04, 0.8, 0, 4.47, z));
+    // Wandlampen (schräg oben, warm)
+    const lm = new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffe2b0, emissiveIntensity: 2.4 });
+    for (const [x, z] of [[2.55, 8.1], [2.55, 12.3], [-2.55, 12.3]]) { B.put(mat.dunkel, new THREE.BoxGeometry(0.2, 0.2, 1.3), x, 3.1, z, 0, 0, x > 0 ? 0.6 : -0.6); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.2, 10), lm); l.rotation.x = Math.PI / 2; l.position.set(x - Math.sign(x) * 0.1, 3.0, z); S.add(l); }
+    // Terminal mit Status, Notfallkasten, Werkbank mit Regal
+    const scr = (w, h, draw) => { const c = document.createElement('canvas'); c.width = Math.round(w * 400); c.height = Math.round(h * 400); draw(c.getContext('2d'), c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1 }); };
+    B.put(mat.dunkel, new THREE.BoxGeometry(0.12, 1.0, 1.4), -2.79, 1.75, 12.3);
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.85), scr(1.25, 0.85, (c, W, H) => { c.fillStyle = '#1a0e02'; c.fillRect(0, 0, W, H); c.fillStyle = '#f59e0b'; c.font = '700 54px Bahnschrift, Arial'; c.fillText('SCHLEUSE 1', 26, 70); c.font = '500 34px Bahnschrift, Arial'; c.fillStyle = '#fde68a';
+        ['Druck innen   101,3 kPa', 'Druck außen     0,0 kPa', 'Dichtung        OK', 'Zyklus          bereit'].forEach((t, i) => c.fillText(t, 26, 130 + i * 48)); }));
+    st.position.set(-2.72, 1.75, 12.3); st.rotation.y = Math.PI / 2; S.add(st); B.put(mat.dunkel, new THREE.BoxGeometry(0.3, 0.12, 1.1), -2.65, 1.18, 12.3);
+    B.put(mat.rot, new THREE.BoxGeometry(0.12, 0.6, 0.45), -2.79, 1.6, 14.4);
+    B.put(mat.blau, new RoundedBoxGeometry(0.7, 0.95, 1.8, 2, 0.04), 2.45, 0.48, 10.1); B.put(mat.metall, new THREE.BoxGeometry(0.75, 0.05, 1.85), 2.45, 0.98, 10.1); block(2.05, 9.1, 2.9, 11.1);
+    for (let k = 0; k < 3; k++) B.put(mat.metall, new THREE.BoxGeometry(0.45, 0.04, 1.6), 2.6, 1.6 + k * 0.55, 10.1); B.put(mat.dunkel, new THREE.BoxGeometry(0.05, 1.7, 1.6), 2.83, 2.1, 10.1);
+    for (let k = 0; k < 5; k++) B.put([mat.rot, mat.gelb, mat.blau, mat.grau, mat.orange || mat.gelb][k], new THREE.BoxGeometry(0.25, 0.22, 0.25), 2.6, 1.74 + (k % 2) * 0.55, 9.6 + k * 0.25);
+    // hängende Statusanzeige
+    B.put(mat.dunkel, new THREE.BoxGeometry(2.4, 0.55, 0.14), 0, 3.6, 10.2); for (const sx of [-1, 1]) B.put(mat.metall, new THREE.CylinderGeometry(0.015, 0.015, 0.6, 5), sx * 1.0, 4.17, 10.2);
+    for (const [z, ry] of [[10.28, 0], [10.12, Math.PI]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.46), scr(2.3, 0.46, (c, W, H) => { c.fillStyle = '#120a02'; c.fillRect(0, 0, W, H); c.fillStyle = '#f59e0b'; c.font = '700 64px Bahnschrift, Arial'; c.fillText(ry ? '◄ SCHLEUSE 1 · DRUCK OK' : 'PROMENADE ► · HANGAR · LÄDEN', 24, 112); }));
+        m.position.set(0, 3.6, z); m.rotation.y = ry; S.add(m); }
+}
+// Atrium: Galerie mit Geländer, Kisten, Wagen
+function atrium(I, B, mat, block) {
+    const y = 9.2, D = 2.8, rail = (a, b) => { const A = V(...a), Bv = V(...b), L = A.distanceTo(Bv), n = Math.max(1, Math.round(L / 1.6));
+        for (let i = 0; i <= n; i++) { const p = A.clone().lerp(Bv, i / n); B.put(mat.metall, new THREE.CylinderGeometry(0.035, 0.035, 1.1, 6), p.x, y + 0.55, p.z); }
+        for (const yy of [0.55, 1.08]) { const g = new THREE.CylinderGeometry(0.03, 0.03, L, 6); g.applyMatrix4(new THREE.Matrix4().compose(A.clone().add(Bv).multiplyScalar(0.5).setY(y + yy), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), Bv.clone().sub(A).normalize()), V(1, 1, 1))); B.put(yy > 1 ? mat.gelb : mat.metall, g); } };
+    const lm = new THREE.MeshStandardMaterial({ color: 0, emissive: 0xfff1da, emissiveIntensity: 2 });
+    const slab = (x0, z0, x1, z1) => { const w = x1 - x0, d = z1 - z0; B.put(I.matsGitter || (I.matsGitter = pbr('gitter', { color: 0xb8bec6 })), wboxGeo(w, 0.12, d, (x0 + x1) / 2, y, (z0 + z1) / 2, 1)); B.put(mat.traeger, wboxGeo(w, 0.35, d, (x0 + x1) / 2, y - 0.25, (z0 + z1) / 2));
+        const lmesh = new THREE.Mesh(new THREE.BoxGeometry(w > d ? w - 1 : 0.12, 0.04, w > d ? 0.12 : d - 1), lm); lmesh.position.set((x0 + x1) / 2, y - 0.44, (z0 + z1) / 2); I.scene.add(lmesh); };
+    slab(-23.85, 44 - 0.15 - D, 23.85, 43.85); slab(-23.85, 16.15, -23.85 + D, 44 - 0.15 - D); slab(23.85 - D, 16.15, 23.85, 44 - 0.15 - D);
+    rail([-23.85 + D, y, 16.4], [-23.85 + D, y, 44 - 0.15 - D]); rail([-23.85 + D, y, 44 - 0.15 - D], [23.85 - D, y, 44 - 0.15 - D]); rail([23.85 - D, y, 44 - 0.15 - D], [23.85 - D, y, 16.4]);
+    // Konsolen unter der Galerie
+    for (let x = -20; x <= 20; x += 8) B.put(mat.traeger, new THREE.BoxGeometry(0.2, 0.2, 2.6), x, y - 1.0, 44 - 1.6, -0.55, 0, 0);
+    for (let z = 20; z <= 40; z += 8) for (const sx of [-1, 1]) B.put(mat.traeger, new THREE.BoxGeometry(2.6, 0.2, 0.2), sx * (24 - 1.6), y - 1.0, z, 0, 0, sx * 0.55);
+    // Frachtkisten (Ecke Süd-Ost) und Transportwagen (Ecke Nord-West)
+    [[21.4, 17.2, 0], [22.6, 17.2, 0], [21.4, 18.4, 0], [22.0, 17.6, 1]].forEach(([x, z, l]) => B.put(l ? mat.orange || mat.gelb : mat.grau, new RoundedBoxGeometry(1.1, 0.95, 1.1, 2, 0.05), x, 0.48 + l * 0.95, z)); block(20.8, 16.5, 23.2, 19.1);
+    B.put(mat.gelb, new RoundedBoxGeometry(1.4, 0.35, 2.2, 2, 0.05), -21.6, 0.42, 42.2); for (const [dx, dz] of [[-0.55, -0.8], [0.55, -0.8], [-0.55, 0.8], [0.55, 0.8]]) B.put(mat.dunkel, new THREE.CylinderGeometry(0.15, 0.15, 0.1, 12), -21.6 + dx, 0.15, 42.2 + dz, 0, 0, Math.PI / 2);
+    B.put(mat.grau, new RoundedBoxGeometry(1.1, 0.8, 1.6, 2, 0.05), -21.6, 1.0, 42.1); B.put(mat.blau, new RoundedBoxGeometry(0.9, 0.5, 0.9, 2, 0.05), -21.6, 1.65, 42.3); block(-22.4, 40.9, -20.8, 43.4);
 }
 
 // Werbung: wechselnde Motive
@@ -276,7 +327,7 @@ export class Life {
         const eye = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.02), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x67e8f9, emissiveIntensity: 3 })); eye.position.set(0, 0.3, 0.41); p.add(eye);
         this.path = [V(-13.5, 0, 21), V(13.5, 0, 21), V(13.5, 0, 39.5), V(-13.5, 0, 39.5)]; this.pi = 1; p.position.copy(this.path[0]);
         // Wartungsdrohnen
-        this.drones = [[0, 6.2, 30, 15, 9, 0.11, 0.17], [6, 5.4, 34, 10, 6, 0.14, 0.09], [24, 8, -6, 10, 14, 0.1, 0.15], [42, 8, 33, 12, 12, 0.08, 0.12]].map(([cx, cy, cz, ax, az, fa, fb], i) => {
+        this.drones = [[0, 11.3, 30, 15, 9, 0.11, 0.17], [6, 8.2, 34, 10, 6, 0.14, 0.09], [24, 8, -6, 10, 14, 0.1, 0.15], [42, 8, 33, 12, 12, 0.08, 0.12]].map(([cx, cy, cz, ax, az, fa, fb], i) => {
             const g = new THREE.Group(); S.add(g); g.add(new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.16, 0.5, 2, 0.05), mat.weiss));
             for (const [dx, dz] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.015, 6, 20), mat.dunkel); r.rotation.x = Math.PI / 2; r.position.set(dx, 0.04, dz); g.add(r); const arm = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.45), mat.dunkel); arm.position.set(dx / 2, 0.02, dz / 2); arm.lookAt(dx, 0.02, dz); g.add(arm); }
             const l = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshStandardMaterial({ color: 0, emissive: i % 2 ? 0xef4444 : 0x22c55e, emissiveIntensity: 4 })); l.position.y = -0.1; g.add(l);
@@ -285,19 +336,19 @@ export class Life {
         // Laufschrift-Ring über der Holo-Erde
         const rc = canvasTex(2048, 64, () => {}); rc.wrapS = THREE.RepeatWrapping; this.ringTex = rc;
         this.ring = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.3, 0.55, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: rc, emissiveIntensity: 1.2, side: THREE.DoubleSide, transparent: true, alphaMap: null }));
-        this.ring.position.set(0, 7.3, 30); S.add(this.ring);
+        this.ring.position.set(0, 9.6, 30); S.add(this.ring);
         const rb = new THREE.Mesh(new THREE.CylinderGeometry(4.36, 4.36, 0.7, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.8, roughness: 0.4, side: THREE.BackSide })); rb.position.copy(this.ring.position); S.add(rb);
-        for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4, c = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.4, 6), mat.metall); c.position.set(Math.cos(a) * 4.3, 8.3, 30 + Math.sin(a) * 4.3); S.add(c); }
+        for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4, c = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 3.1, 6), mat.metall); c.position.set(Math.cos(a) * 4.3, 11.45, 30 + Math.sin(a) * 4.3); S.add(c); }
         this.drawRing();
         // Holo-Erde: Umlaufbahnen mit kleinen Satelliten, Abtastring
-        const hg = this.holoRings = new THREE.Group(); hg.position.set(0, 4.2, 30); S.add(hg);
+        const hg = this.holoRings = new THREE.Group(); hg.position.set(0, 5.1, 30); S.add(hg);
         const hm = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
         this.orbits = [[2.8, 0.4, 0.6], [3.2, -0.5, 0.4], [2.6, 1.2, 0.9]].map(([r, tilt, sp]) => { const o = new THREE.Group(); o.rotation.set(tilt, 0, tilt * 0.6); hg.add(o); const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.008, 4, 96), hm); ring.rotation.x = Math.PI / 2; o.add(ring);
             const sat = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfde68a })); sat.position.x = r; const pv = new THREE.Group(); pv.add(sat); o.add(pv); return { pv, sp }; });
         this.scan = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.012, 4, 96), new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })); this.scan.rotation.x = Math.PI / 2; hg.add(this.scan);
         // Staub im Licht (Promenade und Schauraum)
         const N = 700, pos = new Float32Array(N * 3), seed = new Float32Array(N);
-        for (let i = 0; i < N; i++) { const inS = i > 480; pos.set(inS ? [25 + Math.random() * 36, 0.5 + Math.random() * 10, 17 + Math.random() * 34] : [-23 + Math.random() * 46, 0.4 + Math.random() * 8.2, 16.5 + Math.random() * 27], i * 3); seed[i] = Math.random() * 100; }
+        for (let i = 0; i < N; i++) { const inS = i > 480; pos.set(inS ? [25 + Math.random() * 36, 0.5 + Math.random() * 10, 17 + Math.random() * 34] : [-23 + Math.random() * 46, 0.4 + Math.random() * 12, 16.5 + Math.random() * 27], i * 3); seed[i] = Math.random() * 100; }
         const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); dg.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
         this.dustU = { t: { value: 0 }, map: { value: dotTexture(0.6) } };
         this.dust = new THREE.Points(dg, new THREE.ShaderMaterial({ uniforms: this.dustU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -305,7 +356,7 @@ export class Life {
             fragmentShader: 'uniform sampler2D map; varying float vA; void main(){ float a = texture2D(map, gl_PointCoord).a; gl_FragColor = vec4(vec3(1., .97, .9)*a*vA*.5, a*vA*.5); }' }));
         this.dust.frustumCulled = false; S.add(this.dust);
         // Flackernde Lampe im Gang
-        this.flick = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.05, 1.6), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xfff1da, emissiveIntensity: 2.4 })); this.flick.position.set(1.4, 4.15, 9.5); S.add(this.flick);
+        this.flick = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.05, 1.6), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xfff1da, emissiveIntensity: 2.4 })); this.flick.position.set(0.9, 4.42, 12); S.add(this.flick);
         // Hangar: Kran mit Laufkatze, Dampf aus dem Bodengitter, Lauflichter an den Landefeldern
         const kr = this.kran = new THREE.Group(); kr.position.set(48, 20.2, -20); S.add(kr);
         kr.add(new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 71.4), M.warn)); this.katze = new THREE.Group(); kr.add(this.katze);

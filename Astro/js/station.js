@@ -86,18 +86,18 @@ export class Station {
         const dish = new THREE.SphereGeometry(5, 32, 10, 0, Math.PI * 2, 0, 0.75); dish.rotateX(Math.PI / 2); dish.translate(0, 0, Z0 - 27); put('lack', dish); rod('metall', V3(0, 0, Z0 - 26), V3(0, 0, Z0 - 31), 0.2);
         navs.push([V3(0, 0, Z0 - 31.5), 0xffffff]);
         // ---- Großer Ring (Ø 152 m) als Gitterring mit Laufröhre ----
-        const RR = 76; this.ringR = RR; this.ringX = 0;
-        const tube = new THREE.TorusGeometry(RR, 3.2, 14, 220); tube.rotateY(Math.PI / 2); put('rumpf', uvs(tube, 120, 2));
+        const RR = 71, RT = 5; this.ringR = RR; this.ringX = 0;          // Ring: innen 66 m, außen 76 m
+        const tube = new THREE.TorusGeometry(RR, RT, 16, 220); tube.rotateY(Math.PI / 2); put('rumpf', uvs(tube, 120, 2));
         const gap = 0.16;                                                                   // an den Rumpfenden ist der Ring an den Modulen befestigt
-        for (const dr of [-4.2, 4.2]) for (const dx of [-2.2, 2.2]) for (const a0 of [gap, Math.PI + gap]) { const t = new THREE.TorusGeometry(RR + dr, 0.28, 6, 110, Math.PI - 2 * gap); t.rotateZ(a0); t.rotateY(Math.PI / 2); t.translate(dx, 0, 0); put('anthrazit', t); }
+        for (const dr of [-6.4, 6.4]) for (const dx of [-3.2, 3.2]) for (const a0 of [gap, Math.PI + gap]) { const t = new THREE.TorusGeometry(RR + dr, 0.28, 6, 110, Math.PI - 2 * gap); t.rotateZ(a0); t.rotateY(Math.PI / 2); t.translate(dx, 0, 0); put('anthrazit', t); }
         put('rumpfD', new THREE.BoxGeometry(9, 9, 8).translate(0, 0, -RR)); truss(V3(0, 0, Z0 - 4), V3(0, 0, -RR + 4), 3, 'anthrazit', 0.22);
-        for (let i = 0; i < 96; i++) { const a = i / 96 * Math.PI * 2, cy = Math.sin(a), cz = Math.cos(a); if (Math.abs(cz) > 0.985) continue; for (const dx of [-2.2, 2.2]) rod('anthrazit', V3(dx, cy * (RR - 4.2), cz * (RR - 4.2)), V3(dx, cy * (RR + 4.2), cz * (RR + 4.2)), 0.18, 5);
-            const b2 = i + 0.5, a2 = b2 / 96 * Math.PI * 2; rod('anthrazit', V3(-2.2, cy * (RR + 4.2), cz * (RR + 4.2)), V3(2.2, Math.sin(a2) * (RR + 4.2), Math.cos(a2) * (RR + 4.2)), 0.14, 5); }
+        for (let i = 0; i < 96; i++) { const a = i / 96 * Math.PI * 2, cy = Math.sin(a), cz = Math.cos(a); if (Math.abs(cz) > 0.985) continue; for (const dx of [-3.2, 3.2]) rod('anthrazit', V3(dx, cy * (RR - 6.4), cz * (RR - 6.4)), V3(dx, cy * (RR + 6.4), cz * (RR + 6.4)), 0.2, 5);
+            const b2 = i + 0.5, a2 = b2 / 96 * Math.PI * 2; rod('anthrazit', V3(-3.2, cy * (RR + 6.4), cz * (RR + 6.4)), V3(3.2, Math.sin(a2) * (RR + 6.4), Math.cos(a2) * (RR + 6.4)), 0.15, 5); rod('anthrazit', V3(-3.2, cy * (RR - 6.4), cz * (RR - 6.4)), V3(3.2, Math.sin(a2) * (RR - 6.4), Math.cos(a2) * (RR - 6.4)), 0.15, 5); }
         for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + Math.PI / 8, y = Math.sin(a) * RR, z = Math.cos(a) * RR, rot = new THREE.Euler(-a, 0, 0);
-            const m = new THREE.BoxGeometry(7, 5, 9); m.applyMatrix4(new THREE.Matrix4().compose(V3(0, y, z), new THREE.Quaternion().setFromEuler(rot), V3(1, 1, 1))); put('rumpfD', m); navs.push([V3(0, Math.sin(a) * (RR + 5.5), Math.cos(a) * (RR + 5.5)), i % 2 ? 0xef4444 : 0xffffff]); }
+            const m = new THREE.BoxGeometry(12, 12, 10); m.applyMatrix4(new THREE.Matrix4().compose(V3(0, y, z), new THREE.Quaternion().setFromEuler(rot), V3(1, 1, 1))); put('rumpfD', m); navs.push([V3(0, Math.sin(a) * (RR + 7), Math.cos(a) * (RR + 7)), i % 2 ? 0xef4444 : 0xffffff]); }
         // Mast oben und unten, Diagonalstreben zu den Rumpfenden
-        truss(V3(0, R, 0), V3(0, RR - 2.6, 0), 4.2, 'anthrazit', 0.3); truss(V3(0, -R, 0), V3(0, -RR + 2.6, 0), 4.2, 'anthrazit', 0.3);
-        const dg = Math.PI / 4; for (const sy of [-1, 1]) for (const sz of [-1, 1]) truss(V3(0, sy * R * 0.7, sz * 44), V3(0, sy * Math.sin(dg) * (RR - 3), sz * Math.cos(dg) * (RR - 3)), 3, 'anthrazit', 0.22);
+        truss(V3(0, R, 0), V3(0, RR - RT, 0), 4.2, 'anthrazit', 0.3); truss(V3(0, -R, 0), V3(0, -RR + RT, 0), 4.2, 'anthrazit', 0.3);
+        const dg = Math.PI / 4; for (const sy of [-1, 1]) for (const sz of [-1, 1]) truss(V3(0, sy * R * 0.7, sz * 44), V3(0, sy * Math.sin(dg) * (RR - RT), sz * Math.cos(dg) * (RR - RT)), 3, 'anthrazit', 0.22);
         this.caps.push([V3(0, R, 0), V3(0, RR, 0), 3.2], [V3(0, -R, 0), V3(0, -RR, 0), 3.2]);
         const lamp = new THREE.SphereGeometry(3.2, 24, 16); lamp.translate(0, R + 16, -12); put('lack', lamp); rod('metall', V3(0, R, -12), V3(0, R + 13, -12), 0.5);
         // ---- Solarflügel an Auslegern (zur Sonne geneigt) ----
@@ -143,14 +143,16 @@ export class Station {
         // ---- Frachtdeck oben mit Containern und Kränen ----
         bx('anthrazit', 18, 1.2, 42, 0, R + 0.4, 26); for (const s of [-1, 1]) bx('gelb', 0.4, 0.8, 42, s * 9, R + 1.3, 26);
         const CC = ['cBlau', 'cOrange', 'cGrau', 'cWeiss', 'cBlau', 'cOrange'];
-        let ci = 0; for (let row = 0; row < 4; row++) for (let col = 0; col < 3; col++) { const hgt = 1 + ((row * 7 + col * 3) % 3); for (let lv = 0; lv < hgt; lv++) { const c = new THREE.BoxGeometry(4.6, 2.6, 9.6); c.translate(-5 + col * 5, R + 2.4 + lv * 2.65, 10.5 + row * 10.2); put(CC[ci++ % CC.length], uvs(c, 2.4, 1.3)); } }
+        let ci = 0; for (let row = 0; row < 6; row++) for (let col = 0; col < 3; col++) { const hgt = 1 + ((row * 7 + col * 3) % 2); for (let lv = 0; lv < hgt; lv++) { const c = new THREE.BoxGeometry(4.6, 2.6, 6.2); c.translate(-5 + col * 5, R + 2.4 + lv * 2.65, 7.5 + row * 6.8); put(CC[ci++ % CC.length], uvs(c, 2.4, 1)); } }
         for (const [x, z, ry] of [[-7, 3, 0.6], [7, 49, -2.2]]) { const b0 = V3(x, R + 1, z); rod('gelb', b0, b0.clone().add(V3(0, 11, 0)), 0.5, 8); const top = b0.clone().add(V3(0, 11, 0)), tip = top.clone().add(V3(Math.sin(ry) * 14, 3, Math.cos(ry) * 14)); truss(top, tip, 1.1, 'gelb', 0.12); rod('metall', tip, tip.clone().add(V3(0, -6, 0)), 0.06, 4); navs.push([tip.clone(), 0xfacc15]); }
         this.caps.push([V3(0, R + 6, 8), V3(0, R + 6, 46), 8]);
         // Container unten
         for (let i = 0; i < 6; i++) { const c = new THREE.BoxGeometry(4.6, 2.6, 9.6); c.translate(-2.4 + (i % 2) * 4.8, -R - 1.6 - Math.floor(i / 4) * 2.65, 6 + (Math.floor(i / 2) % 2) * 10.2); put(CC[(i + 2) % CC.length], uvs(c, 2.4, 1.3)); }
         bx('anthrazit', 12, 0.8, 24, 0, -R - 0.1, 11);
         // Andockkragen oben (grün)
-        for (const z of [-44, -22]) { put('rumpfD', cyl(3.2, V3(0, R - 1, z), V3(0, R + 3, z), 24)); const t = new THREE.TorusGeometry(3.3, 0.3, 8, 40); t.rotateX(Math.PI / 2); t.translate(0, R + 3, z); this.portRings.push(own(t, M.gruen.clone(), false)); }
+        // Vier Andockschleusen (Rückseite, -x) mit leuchtenden Kragen
+        for (const z of [-36, -12, 12, 36]) { put('rumpfD', cyl(3.4, V3(-R + 1, 0, z), V3(-R - 8, 0, z), 28)); put('anthrazit', cyl(3.9, V3(-R - 7, 0, z), V3(-R - 8.4, 0, z), 28));
+            const t = new THREE.TorusGeometry(3.5, 0.35, 10, 40); t.rotateY(Math.PI / 2); t.translate(-R - 8.5, 0, z); this.portRings.push(own(t, M.gruen.clone(), false)); put('glas', new THREE.CircleGeometry(3.0, 28).rotateY(-Math.PI / 2).translate(-R - 8.45, 0, z)); this.caps.push([V3(-R, 0, z), V3(-R - 8.5, 0, z), 4]); }
         // ---- Sprungtor ----
         const gate = this.gate = new THREE.Group(); gate.position.copy(V3(38, 24, 112)); gate.lookAt(0, 0, 60); gate.visible = false; g.add(gate);
         for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, blk = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 1.6), M.dunkel); blk.position.set(Math.cos(a) * 6.4, Math.sin(a) * 6.4, 0); blk.rotation.z = a; blk.castShadow = true; gate.add(blk);
@@ -188,7 +190,7 @@ export class Station {
         const push = (nn, depth) => { lp.addScaledVector(nn, depth); const vn = lv.dot(nn); if (vn < 0) lv.addScaledVector(nn, -vn * 1.3); hit = true; };
         for (const [a, b, r] of this.caps) { ab.subVectors(b, a); ap.subVectors(lp, a); const t = Math.max(0, Math.min(1, ap.dot(ab) / ab.lengthSq())); q.copy(a).addScaledVector(ab, t); n.subVectors(lp, q); const d = n.length(); if (d < r + pad && d > 1e-4) push(n.multiplyScalar(1 / d), r + pad - d); }
         // Wohnring (Torus um die X-Achse bei x = ringX)
-        const rr = Math.hypot(lp.y, lp.z) || 1e-4; q.set(this.ringX, lp.y / rr * this.ringR, lp.z / rr * this.ringR); n.subVectors(lp, q); const d = n.length(); if (d < 5.2 + pad && d > 1e-4) push(n.multiplyScalar(1 / d), 5.2 + pad - d);
+        const rr = Math.hypot(lp.y, lp.z) || 1e-4; q.set(this.ringX, lp.y / rr * this.ringR, lp.z / rr * this.ringR); n.subVectors(lp, q); const d = n.length(); if (d < 7 + pad && d > 1e-4) push(n.multiplyScalar(1 / d), 7 + pad - d);
         if (hit) { p.copy(this.group.localToWorld(lp)); vel.copy(lv.applyQuaternion(ROT)); }
     }
     nearestPort(p) { let best = PORTS[0], bd = Infinity; for (const q of PORTS) { const d = p.distanceToSquared(q); if (d < bd) { bd = d; best = q; } } return best; }
