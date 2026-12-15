@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 15.12.2026 (8)
+
+### Astro räumt auf 1.7: Quartier und Leitstelle nach den Konzeptbildern (Fahrplan Schritt 2, Teil 1)
+- Einrichtung als Bausteine mit eigener Kollision: Koje, Spind, Schreibtisch, Regal, Trophäenregal, Vitrine, Kiste, Haltegriff, Bodenschrift, Konsole, Stuhl, Holo-Tisch, Bildschirmwand. Die Räume listen ihre Einrichtung in den Raumdaten.
+- Quartier nach Bild 12 als kompakte Kabine mit Fenster, Fortschrittstafel und Sternsplitter-Vitrine.
+- Leitstelle nach Bild 11: größer und höher, Holo-Tisch mit Laufschrift, Konsolen, Bildschirmwand mit Lagekarte, Fensterband, Galerie mit Treppe und Geländer.
+- Begehbare Ebenen und Treppen aus den Raumdaten; der Körper wird am Rand gegen Stufen geprüft.
+- Fenster mit Bereich an jeder Wand (Brüstung, Sturz, Sprossen). Blick ins All in alle Richtungen gleich geneigt, Fensterglas ohne Spiegelung.
+- Belebte Bildschirme im aktuellen Raum. Windows-Programm des Spiels 1.7.0.
+- Geänderte Dateien: Astro/js/kern/moebel.js (neu), Astro/js/kern/material.js, Astro/js/kern/vertrag.js, Astro/js/daten/raeume.js, Astro/js/interior.js, Astro/js/deko.js, Astro/js/gfx.js, Astro/konzept/VERTRAG.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 15.12.2026 (7)
 
 ### Astro räumt auf 1.6: Fundament für den Neuaufbau (Fahrplan Schritt 0 und 1)

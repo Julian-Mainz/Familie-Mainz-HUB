@@ -7,7 +7,7 @@ import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr } from './gfx.js';
 import { dotTexture } from './world.js';
 import { SECTORS } from './data.js';
-import { RAEUME } from './daten/raeume.js';
+import { RAEUME, raumBei } from './daten/raeume.js';
 import { material } from './kern/material.js';
 
 // Raumstil aus den Raumdaten: Wandfarbe, Leitfarbe (Streifen, Lichter), Boden, Deckenfarbe
@@ -161,7 +161,7 @@ function props(I, B, mat, block, keep) {
     const S = I.scene, M = I.M;
     const mesh = (geo, m, x, y, z, ry = 0, parent = S) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; parent.add(o); return o; };
     const screenMat = (w, h, draw) => { const t = canvasTex(w, h, draw); return { t, m: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1, roughness: 0.6, metalness: 0 }) }; };
-    const life = I.lifeObj = { screens: [], ads: [] };
+    const life = I.lifeObj = I.lifeObj || { screens: [], ads: [] };
     // --- Getränkeautomat „Schrottbar“ an der Südwand der Promenade ---
     { const x = -7, z = 16.15 + 0.42; B.put(mat.grau, new RoundedBoxGeometry(1.3, 2.3, 0.8, 3, 0.05), x, 1.15, z); keep('z', 16, x - 0.7, x + 0.7); block(x - 0.7, 16, x + 0.7, z + 0.45);
         const sc = screenMat(260, 420, (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0f172a'); g.addColorStop(1, '#1e293b'); c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -202,18 +202,6 @@ function props(I, B, mat, block, keep) {
     // --- Gang: Spinde ---
     for (let i = 0; i < 3; i++) { const z = 9.4 + i * 0.62; B.put(mat.blau, new RoundedBoxGeometry(0.55, 2.1, 0.6, 2, 0.03), -2.52, 1.05, z); B.put(mat.metall, new THREE.BoxGeometry(0.02, 0.18, 0.04), -2.235, 1.2, z + 0.18); for (let k = 0; k < 4; k++) B.put(mat.dunkel, new THREE.BoxGeometry(0.01, 0.02, 0.3), -2.24, 1.75 + k * 0.05, z); }
     block(-2.85, 9.0, -2.2, 10.9);
-    // --- Leitstelle: Wandkonsolen mit Bildschirmen ---
-    [[-19.45, 49.5, Math.PI / 2], [-4.55, 49.5, -Math.PI / 2]].forEach(([x, z, ry]) => {
-        B.put(mat.dunkel, new THREE.BoxGeometry(0.8, 1.0, 4), x, 0.5, z); B.put(mat.metall, new THREE.BoxGeometry(0.9, 0.06, 4.1), x, 1.03, z); block(x - 0.45, z - 2.05, x + 0.45, z + 2.05);
-        for (let i = 0; i < 2; i++) { const sc = screenMat(256, 150, () => {}); const m = mesh(new THREE.PlaneGeometry(1.5, 0.88), sc.m, x - Math.sin(ry) * 0.25, 1.75, z - 1 + i * 2, ry); m.rotation.x = 0; life.screens.push({ t: sc.t, kind: i ? 'radar' : 'welle', seed: Math.random() * 10 });
-            B.put(mat.dunkel, new THREE.BoxGeometry(0.06, 0.96, 1.6), x - Math.sin(ry) * 0.29, 1.75, z - 1 + i * 2); } });
-    // --- Quartier: Teppich, Poster, Lampe ---
-    { const rug = canvasTex(256, 256, (c, W, H) => { c.fillStyle = '#334155'; c.fillRect(0, 0, W, H); c.strokeStyle = '#fbbf24'; c.lineWidth = 6; c.strokeRect(14, 14, W - 28, H - 28); c.strokeStyle = '#64748b'; c.lineWidth = 2; for (let i = 30; i < W - 30; i += 16) { c.beginPath(); c.moveTo(i, 30); c.lineTo(i, H - 30); c.stroke(); } });
-        const m = mesh(new THREE.PlaneGeometry(3, 2.2), new THREE.MeshStandardMaterial({ map: rug, roughness: 1 }), -14.5, 0.006, 10); m.rotation.x = -Math.PI / 2;
-        const po = canvasTex(300, 420, (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1020'); g.addColorStop(1, '#1e1b4b'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.fillStyle = '#3b82f6'; c.beginPath(); c.arc(W / 2, H * 0.42, 90, 0, 7); c.fill(); c.fillStyle = '#22c55e'; c.beginPath(); c.ellipse(W / 2 - 20, H * 0.4, 40, 25, 0.4, 0, 7); c.fill();
-            c.fillStyle = '#facc15'; c.font = FONT(700, 30); c.textAlign = 'center'; c.fillText('HAUSMEISTER', W / 2, H * 0.78); c.fillText('DES MONATS', W / 2, H * 0.86); c.fillStyle = '#94a3b8'; c.font = FONT(500, 16); c.fillText('Wertstoffhof Orbit 1', W / 2, H * 0.94); });
-        mesh(new THREE.PlaneGeometry(0.9, 1.26), new THREE.MeshStandardMaterial({ map: po, roughness: 0.7 }), -6.18, 2.3, 11, -Math.PI / 2);
-        B.put(mat.dunkel, new THREE.CylinderGeometry(0.03, 0.12, 1.5, 12), -7, 0.75, 14.6); mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.26, 18, 1, true), new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffd8a0, emissiveIntensity: 1.4, side: THREE.DoubleSide }), -7, 1.6, 14.6); block(-7.3, 14.3, -6.7, 14.9); }
     // --- Werners Werkzeugwand, Rumms' Warnschild ---
     { const pt = canvasTex(512, 200, (c, W, H) => { c.fillStyle = '#5b4a2e'; c.fillRect(0, 0, W, H); c.fillStyle = '#3d311e'; for (let y = 8; y < H; y += 14) for (let x = 8; x < W; x += 14) c.fillRect(x, y, 3, 3);
             c.fillStyle = '#1f2937'; [[40, 40, 18, 120], [90, 30, 60, 14], [180, 50, 12, 110], [220, 40, 70, 70], [320, 30, 14, 130], [360, 60, 100, 18], [380, 110, 60, 50]].forEach(([x, y, w, h]) => c.fillRect(x, y, w, h)); });
@@ -401,7 +389,8 @@ export class Life {
         if ((this.ringT = (this.ringT || 0) - dt) <= 0) { this.ringT = 12; this.drawRing(); }
         // Werbung wechseln, Bildschirme
         if ((this.adT -= dt) <= 0) { this.adT = 9; this.L.ads.forEach(a => { a.n += 3; drawAd(a.t, a.n); }); }
-        if ((this.scrT -= dt) <= 0) { this.scrT = 0.12; const inL = I.pos.z > 43 && I.pos.x < -3; if (inL) this.L.screens.forEach(s => this.drawScreen(s, t)); }
+        if ((this.scrT -= dt) <= 0) { this.scrT = 0.12; const r = raumBei(I.pos.x, I.pos.z), hier = this.L.screens.filter(s => s.raum === r);   // je Takt höchstens 6 Bildschirme neu malen
+            for (let k = 0; k < Math.min(6, hier.length); k++) this.drawScreen(hier[(this.scrN = (this.scrN || 0) + 1) % hier.length], t); }
         if ((this.kioskT -= dt) <= 0) { this.kioskT = 5; if (this.L.kiosk) drawKiosk(this.L.kiosk, I.G); }
         // Flackern
         const fl = Math.sin(t * 37) + Math.sin(t * 13.3) > 1.3 || (t % 7) < 0.25; this.flick.material.emissiveIntensity = fl ? 0.2 : 2.4;

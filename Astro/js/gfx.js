@@ -200,7 +200,7 @@ void main(){
     // Jedes Bild: ferne Kamera folgt der Drehung (Position mit), Schattenbereich folgt dem Spieler, Blendflecken
     update(dt, t) {
         const cam = this.camera; this.farCam.position.copy(cam.position); this.farCam.quaternion.copy(cam.quaternion);
-        if (this.inside) { this.farCam.position.copy(this.farPos); this.farCam.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.farRot).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.72)).multiply(cam.quaternion); }
+        if (this.inside) { this.farCam.position.copy(this.farPos); this.farCam.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.farRot).multiply(cam.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.88)); }   // Blick ins All um 0,88 nach unten geneigt – in jede Richtung gleich (Fenster an allen Wänden)
         this.earthU.uTime.value = t; this.earth.rotation.y += dt * 0.0006; this.clouds.rotation.y += dt * 0.00068;
         this.sun.position.copy(cam.position).addScaledVector(SUN_DIR, 300); this.sun.target.position.copy(cam.position);
         // Sonne verdeckt (Erde)? → Blendung aus

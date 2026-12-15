@@ -32,6 +32,7 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Räume (gebaut) | `schleuse`, `gang`, `atrium`, `werner`, `rumms`, `schauraum`, `leitstelle`, `aussichtsdeck`, `quartier`, `hangar` |
 | Räume (geplant) | `cafe`, `werkstatt`, `krankenstation`, `lager`, `wohnring` |
 | Baukasten-Teile | `wand`, `wand-tuer`, `fenster`, `rahmen`, `boden`, `decke`, `treppe`, `gelaender` |
+| Einrichtung | `koje`, `spind`, `schreibtisch`, `regal`, `trophaeen`, `vitrine`, `kiste`, `griff`, `bodentext`, `konsole`, `stuhl`, `holotisch`, `bildschirmwand` |
 | Modelle (.glb in `Astro/modelle/`) | `test-kiste`, `k1`, `b1`, `mf40` |
 | Aktionen in Interaktionszonen | `schleuse-raus`, `haendler:<figur>`, `schiffe`, `schiff:<schiff>`, `erfolge`, `landefeld` |
 
@@ -42,6 +43,7 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | `Astro/js/kern/vertrag.js` | diese Liste und die Prüfung |
 | `Astro/js/daten/raeume.js` | die Station als Daten: Räume, Türen, Fenster, Figuren, Zonen, Schilder, Lichter, Modell-Plätze |
 | `Astro/js/kern/baukasten.js` | die 8 Baukasten-Teile, jedes mit eigener Kollisionsform |
+| `Astro/js/kern/moebel.js` | die Einrichtung (Möbel), jedes Stück mit eigener Kollisionsform |
 | `Astro/js/kern/kollision.js` | Kollisionsformen (Box, Kreis, Kapsel) und das Laufraster |
 | `Astro/js/kern/asset.js` | zentraler Modell-Lader mit `normalizeAsset` und Platzhaltern |
 | `Astro/js/kern/material.js` | Markenfarben und alle Oberflächen der Station |

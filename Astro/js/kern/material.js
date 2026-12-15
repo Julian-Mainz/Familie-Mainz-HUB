@@ -33,6 +33,7 @@ const BAUPLAN = {
     holz: () => pbr('lack', { repeat: 0.5, color: 0x8a5a3a }),
     polster: () => pbr('kabel', { repeat: 1, color: 0x334155, env: 0.3 }),
     glas: () => new THREE.MeshPhysicalMaterial({ color: 0x9fb8d8, metalness: 0, roughness: 0.04, transmission: 0, transparent: true, opacity: 0.16, envMapIntensity: 1.5, depthWrite: false }),
+    fensterglas: () => new THREE.MeshBasicMaterial({ color: 0x9fc0e8, transparent: true, opacity: 0.05, depthWrite: false }),   // ohne Spiegelung: Blick ins All bleibt klar
     // Ausstattung
     sockel: () => pbr('sockel', { ao: true, env: 0.8 }),
     pfeiler: () => pbr('metall', { color: 0x4a515b, env: 1 }),
