@@ -17,7 +17,7 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Was | Version |
 |---|---|
 | Vertrag | 1 |
-| Spielstand | 2 (1 = bis Astro 1.5; 2 = ab 1.6: Schiff „b7“ heißt „b1“) |
+| Spielstand | 3 (1 = bis Astro 1.5; 2 = ab 1.6: Schiff „b7“ heißt „b1“; 3 = ab 1.12: Schiffs-Ausbau „shipUp“ und Tankstand „shipFuel“) |
 | Speicher-Schlüssel | `astro-aufraeumen-v1` (bleibt fest, auch im Konto) |
 
 ## IDs
@@ -36,6 +36,7 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Einrichtung | `koje`, `spind`, `schreibtisch`, `regal`, `trophaeen`, `vitrine`, `kiste`, `griff`, `bodentext`, `konsole`, `stuhl`, `holotisch`, `bildschirmwand`, `theke`, `lochwand`, `laserregal`, `warnlampe`, `gasflasche`, `feuerloescher`, `korb`, `container`, `hangartor`, `laufkran`, `cafetheke`, `hocker`, `sitzecke`, `sofa`, `tisch`, `pflanzwand`, `pflanzkuebel`, `fernrohr`, `infotafel`, `holotafel`, `poster`, `medbett`, `medschrank`, `trennwand`, `hochregal`, `kabinentuer`, `bank`, `pinnwand` |
 | Modelle (.glb in `Astro/modelle/`) | `test-kiste`, `k1`, `b1`, `mf40` |
 | Außenteile (Bauplan) | `rumpf`, `kopfmodul`, `heckkuppel`, `ring`, `speiche` (6), `seitenmodul` (2: `schleusenmodul`, `antennenmodul`), `abgabeport` (4), `luftschleuse`, `andockschleuse` (4), `solarfluegel` (12), `frachtdeck`, `kran` (2), `schriftzug` |
+| Schiffs-Ausbau | `tank`, `lader`, `duese` (je 2 Stufen) |
 | Aktionen in Interaktionszonen | `schleuse-raus`, `haendler:<figur>`, `schiffe`, `schiff:<schiff>`, `erfolge`, `landefeld`, `info` |
 
 ## Wo was steht

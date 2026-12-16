@@ -5,7 +5,7 @@
 // Die gleiche Liste steht lesbar in Astro/konzept/VERTRAG.md.
 
 export const VERTRAG = 1;                  // Version dieses Vertrags
-export const SPIELSTAND_VERSION = 2;       // 1 = bis Astro 1.5, 2 = ab Fundament (Schiff „b7“ heißt „b1“)
+export const SPIELSTAND_VERSION = 3;       // 1 = bis Astro 1.5, 2 = ab Fundament (Schiff „b7“ heißt „b1“), 3 = ab 1.12 (Schiffs-Ausbau und Tankstand)
 
 // Maßstab und Achsen (gilt für Code-Modelle und .glb-Dateien)
 export const EINHEIT = 'm';                // 1 Einheit = 1 Meter
@@ -47,6 +47,9 @@ export const EINRICHTUNG = ['koje', 'spind', 'schreibtisch', 'regal', 'trophaeen
 
 // Modelle, die als .glb-Datei kommen können (Ordner Astro/modelle/<id>.glb)
 export const MODELLE = ['test-kiste', 'k1', 'b1', 'mf40'];
+
+// Schiffs-Ausbau (Spielstand „shipUp“ je Schiff, „shipFuel“ = Tankstand 0–1 je Schiff)
+export const SCHIFF_AUSBAU_IDS = ['tank', 'lader', 'duese'];
 
 // Aktionen in Interaktionszonen der Raumdaten: „art“ oder „art:ziel“
 export const AKTIONEN = ['schleuse-raus', 'haendler', 'schiffe', 'schiff', 'erfolge', 'landefeld', 'info'];

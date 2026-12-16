@@ -1,10 +1,11 @@
 // Astro räumt auf – eigene Schiffe fliegen: Steuerung (Maus lenkt, W/S/A/D/Leertaste/Strg schieben, Umschalt Boost),
-// Cockpit- und Außenansicht (Taste V), eingebaute Saugdüse (linke Maustaste), Schneidlaser beim B7 (rechte Maustaste),
+// Cockpit- und Außenansicht (Taste V), eingebaute Saugdüse (linke Maustaste), Schneidlaser beim B1 (rechte Maustaste),
 // Laderaum, Abgabe an der Station, Starten und Landen im Hangar, Aussteigen und Einsteigen im All.
+// Je Schiff ein eigenes Cockpit nach den Konzeptbildern 28–30, Treibstoff (Tank), Ausbaustufen und Kollisionskapsel.
 import * as THREE from '../three.module.min.js';
-import { SHIPS, buildShip } from './ships.js';
+import { SHIPS, buildShip, SCHIFF_AUSBAU, ausbauStufe } from './ships.js';
 import { KINDS, UP } from './data.js';
-import { DOCK, PORTS } from './station.js';
+import { DOCK, PORTS, AIRLOCK } from './station.js';
 import { EARTH_C, EARTH_R, SUN_DIR, pbr } from './gfx.js';
 import { dotTexture } from './world.js';
 
@@ -23,10 +24,16 @@ export class Flight {
         // Saugkegel
         this.coneMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
         this.cone = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.15, 1, 32, 1, true), this.coneMat); this.cone.visible = false; G.scene.add(this.cone);
-        this.buildCockpit();
+        this.cockpits = {}; this.cc = new THREE.PerspectiveCamera(70, 1, 0.01, 12); this.cs = new THREE.Scene();
     }
     get def() { return shipDef(this.id); }
-    get cap() { return this.def ? this.def.cargo : 0; }
+    // Werte mit Ausbaustufen
+    faktor(art) { const a = SCHIFF_AUSBAU.find(x => x.id === art); return 1 + a.faktor * ausbauStufe(this.G.state, this.id, art); }
+    get cap() { return this.def ? Math.round(this.def.cargo * this.faktor('lader')) : 0; }
+    get rate() { return this.def ? this.def.rate * this.faktor('duese') : 0; }
+    get tankSek() { return this.def ? this.def.tank * this.faktor('tank') : 1; }
+    get fuel() { const f = (this.G.state.shipFuel || {})[this.id]; return f == null ? 1 : f; }
+    set fuel(v) { const st = this.G.state; (st.shipFuel || (st.shipFuel = {}))[this.id] = Math.max(0, Math.min(1, v)); }
     // ---------- Modell ----------
     setShip(id) {
         if (!id) { this.id = null; this.holder.clear(); this.holder.visible = false; return; }
@@ -36,36 +43,102 @@ export class Flight {
         const box = new THREE.Box3().setFromObject(m), size = box.getSize(V()), c = box.getCenter(V());
         m.position.y -= c.y; box.translate(V(0, -c.y, 0));
         this.L = size.z; this.H = size.y; this.radius = Math.max(size.x, size.z, size.y) * 0.42;
-        this.nozzle = V(0, 0, box.min.z - 0.3); this.seat = V(0, box.max.y - size.y * 0.3, box.min.z + size.z * 0.22);
+        this.nozzle = V(0, 0, box.min.z - 0.3); this.seat = id === 'mf40' ? V(0, box.max.y + 2.2, box.max.z - 5) : V(0, box.max.y - size.y * 0.3, box.min.z + size.z * 0.22);   // MF-40: erhöhte Brücke mit Blick über das Frachtdeck
         // Triebwerksglühen: alle leuchtenden Düsenflächen
         this.glows = []; m.traverse(o => { if (o.isMesh && o.material.emissive && o.material.emissive.getHex() === 0x7cc4ff) { o.material = o.material.clone(); this.glows.push(o.material);
             const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTexture(0.4), color: 0x9fd8ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); o.add(sp); sp.position.z = 0.4; this.glowSprites = (this.glowSprites || []); this.glowSprites.push(sp); } });
         this.holder.quaternion.copy(q); this.holder.position.copy(p);
-        this.drawDash(true);
+        this.useCockpit(id); this.drawDash(true);
     }
-    // ---------- Cockpit (eigene kleine Szene, wird über die Welt gezeichnet) ----------
-    buildCockpit() {
-        const s = this.cs = new THREE.Scene(); this.cc = new THREE.PerspectiveCamera(70, 1, 0.01, 10);
-        s.add(new THREE.AmbientLight(0x2a3346, 0.8)); this.cSun = new THREE.DirectionalLight(0xfff1dc, 2.5); s.add(this.cSun);
-        const fr = pbr('metall', { color: 0x2b3038, env: 1 }), lack = pbr('lack', { repeat: 0.5, color: 0xd9dcdf, env: 0.8 }), glow = new THREE.MeshStandardMaterial({ color: 0, emissive: 0x67e8f9, emissiveIntensity: 0.6 });
-        if (this.G.gfx) s.environment = this.G.gfx.envTex;
+    // ---------- Cockpits (eigene kleine Szene je Schiff, wird über die Welt gezeichnet) – nach Bild 28 (K1), 29 (B1), 30 (MF-40) ----------
+    useCockpit(id) { if (!this.cockpits[id]) this.cockpits[id] = this.buildCockpit(id); const c = this.cockpits[id]; this.cs = c.scene; this.ck = c; this.G._vm = null; }
+    buildCockpit(id) {
+        const s = new THREE.Scene(), ck = { scene: s, id, schirme: {}, teile: {} };
+        s.add(new THREE.AmbientLight(0x2a3346, 0.9)); const sun = ck.sun = new THREE.DirectionalLight(0xfff1dc, 2.5); s.add(sun); if (this.G.gfx) s.environment = this.G.gfx.envTex;
+        const fr = pbr('metall', { color: 0x2b3038, env: 1 }), lack = pbr('lack', { repeat: 0.5, color: 0xd8dad3, env: 0.8 }), dunkel = pbr('metall', { color: 0x1d2127, env: 0.8 }), gelb = pbr('lack', { repeat: 0.5, color: 0xeaa81b, env: 0.8 }), warn = pbr('warn', { repeat: 1, env: 0.5 });
+        const em = (c, i = 2) => new THREE.MeshStandardMaterial({ color: 0, emissive: c, emissiveIntensity: i });
         const box = (w, h, d, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); s.add(o); return o; };
-        // Armaturenbrett, Rahmen der Kanzel
-        box(2.6, 0.5, 0.9, fr, 0, -0.6, -1.0, -0.35); box(2.6, 0.03, 0.06, glow, 0, -0.33, -0.62);
-        for (const sx of [-1, 1]) { box(0.08, 1.9, 0.1, fr, sx * 1.12, 0.05, -1.25, 0, 0, sx * 0.32); box(0.6, 1.2, 0.08, lack, sx * 1.55, -0.3, -0.9, 0, -sx * 0.9); }
-        box(3, 0.1, 0.12, fr, 0, 0.95, -1.15, 0.25); box(0.05, 0.9, 0.05, fr, 0, 0.55, -1.25, 0.25);
-        // Bildschirme
-        this.dash = []; [[-0.42, -0.4], [0.42, -0.4]].forEach(([x, y]) => { const c = document.createElement('canvas'); c.width = 320; c.height = 180; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-            const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.35), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1 })); m.position.set(x, y, -0.8); m.rotation.x = -0.35; m.scale.setScalar(0.85); s.add(m); this.dash.push(t); });
+        const zyl = (r1, r2, h, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 16), m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); s.add(o); return o; };
+        const schirm = (name, w, h, x, y, z, rx = -0.35, ry = 0, px = 340) => { const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+            box(w + 0.04, h + 0.04, 0.03, dunkel, x, y, z - 0.012, rx, ry); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1 })); m.position.set(x, y, z + 0.006); m.rotation.set(rx, ry, 0); s.add(m); ck.schirme[name] = t; };
+        const knueppel = (x, y, z) => { zyl(0.06, 0.08, 0.06, dunkel, x, y, z); zyl(0.018, 0.02, 0.22, fr, x, y + 0.12, z, 0.15); zyl(0.035, 0.03, 0.1, dunkel, x, y + 0.25, z + 0.02, 0.15); box(0.02, 0.02, 0.02, em(0xef4444), x, y + 0.31, z + 0.02); };
+        const schalter = (n, x0, y, z, w, rx = -0.35) => { for (let i = 0; i < n; i++) box(0.035, 0.02, 0.035, em([0x4ade80, 0xeaa81b, 0xef4444, 0x38bdf8][i % 4], 1.6), x0 + (i - (n - 1) / 2) * w / n, y, z, rx); };
+        // Kanzel: Rahmen, Streben, Dachkonsole – je Schiff etwas anders
+        const breit = id === 'k1' ? 1.1 : 1.6, hoch = id === 'mf40' ? 0.95 : 0.85;
+        for (const sx of [-1, 1]) { box(0.09, 1.9, 0.12, fr, sx * breit, 0.05, -1.25, 0, 0, sx * 0.3); box(0.7, 1.3, 0.08, lack, sx * (breit + 0.45), -0.2, -0.85, 0, -sx * 0.95); box(0.06, 1.7, 0.08, fr, sx * (breit + 0.7), 0.1, -0.5, 0, 0, sx * 0.15); }
+        box(breit * 2.6, 0.12, 0.14, fr, 0, hoch, -1.15, 0.25); box(breit * 1.2, 0.18, 0.5, lack, 0, hoch + 0.1, -0.75, 0.2); schalter(6, 0, hoch, -0.52, breit * 0.9, 0.2);
+        if (id !== 'b1') box(0.05, 0.9, 0.05, fr, 0, 0.5, -1.25, 0.25);
+        // Armaturenbrett
+        const W = id === 'k1' ? 2.2 : id === 'b1' ? 3.0 : 3.2;
+        box(W, 0.5, 0.9, lack, 0, -0.62, -1.0, -0.35); box(W, 0.03, 0.06, em(0x67e8f9, 0.6), 0, -0.34, -0.62); box(W - 0.2, 0.32, 0.5, dunkel, 0, -0.85, -0.65);
+        if (id === 'k1') {
+            // Bild 28: links Saugstatus, Mitte Laderaum, rechts 3D-Orbit-Radar; unten im Blick die grüne Bug-Saugdüse
+            schirm('saug', 0.5, 0.3, -0.62, -0.38, -0.8); schirm('lader', 0.48, 0.26, 0, -0.39, -0.82); schirm('radar', 0.5, 0.3, 0.62, -0.38, -0.8);
+            schalter(5, -0.3, -0.5, -0.62, 0.4); schalter(5, 0.32, -0.5, -0.62, 0.4);
+            const ring = ck.teile.duese = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 10, 40), em(0x00ff66, 1.2)); ring.position.set(0, -1.05, -2.6); ring.rotation.x = -1.1; s.add(ring);
+            zyl(0.42, 0.5, 0.35, dunkel, 0, -1.18, -2.66, -1.1 + Math.PI / 2);
+            knueppel(0.8, -0.72, -0.55); knueppel(-0.8, -0.72, -0.55);
+        } else if (id === 'b1') {
+            // Bild 29: Arbeitsbrücke, freie Sicht auf zwei Greifarme, Seilwinde links, Scheinwerfer-Schalter rechts, Wrack-Zielmonitor in der Mitte
+            schirm('winde', 0.46, 0.28, -0.95, -0.38, -0.78, -0.35, 0.25); schirm('ziel', 0.56, 0.36, 0, -0.36, -0.84); schirm('lader', 0.36, 0.22, -0.45, -0.4, -0.82); schirm('radar', 0.36, 0.22, 0.45, -0.4, -0.82); schirm('licht', 0.46, 0.28, 0.95, -0.38, -0.78, -0.35, -0.25);
+            zyl(0.12, 0.12, 0.3, dunkel, -1.25, -0.5, -0.55, 0, 0, Math.PI / 2); zyl(0.1, 0.1, 0.31, pbr('kabel', { color: 0x3b3b3b }), -1.25, -0.5, -0.55, 0, 0, Math.PI / 2);   // Seilwinde
+            schalter(8, 1.05, -0.55, -0.6, 0.5);
+            knueppel(0.55, -0.72, -0.5); knueppel(-0.55, -0.72, -0.5);
+            for (const sx of [-1, 1]) {                                                 // Greifarme vor den Seitenscheiben
+                const arm = new THREE.Group(); arm.position.set(sx * 1.9, -0.9, -1.8); s.add(arm); ck.teile['arm' + sx] = arm;
+                const seg = (L, r, m, par, z0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(r, r, L), m); o.position.z = z0 - L / 2; par.add(o); return o; };
+                seg(2.2, 0.32, lack, arm, 0); const ell = new THREE.Group(); ell.position.z = -2.2; arm.add(ell); const j = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.42, 16), dunkel); j.rotation.z = Math.PI / 2; ell.add(j);
+                seg(1.8, 0.24, lack, ell, 0); const w = seg(0.6, 0.34, warn, ell, -0.6); w.position.z = -0.9; ell.rotation.x = 0.35; ell.rotation.y = -sx * 0.25;
+                const kl = new THREE.Group(); kl.position.z = -1.9; ell.add(kl); for (const k of [-1, 1]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.5), gelb); f.position.set(k * 0.14, 0, -0.22); f.rotation.y = k * 0.4; kl.add(f); }
+                arm.rotation.set(0.1, sx * 0.35, 0);
+                box(0.16, 0.12, 0.16, em(0xfff2d6, 3), sx * 0.95, hoch + 0.05, -1.05);   // Scheinwerfer
+                const strahl = new THREE.Mesh(new THREE.ConeGeometry(0.9, 6, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2d6, transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+                strahl.position.set(sx * 0.95, hoch - 0.6, -4); strahl.rotation.x = -Math.PI / 2 + 0.12; s.add(strahl); }
+        } else {
+            // Bild 30: erhöhte Brücke, Blick über das Frachtdeck, Steuerhorn in der Mitte, seitliche Bildschirme für die Containerbelegung
+            schirm('container', 0.6, 0.36, -1.05, -0.36, -0.75, -0.35, 0.3); schirm('nav', 0.56, 0.3, 0, -0.37, -0.84); schirm('radar', 0.6, 0.36, 1.05, -0.36, -0.75, -0.35, -0.3);
+            schirm('lader', 0.36, 0.22, -0.48, -0.4, -0.82); schirm('kran', 0.36, 0.22, 0.48, -0.4, -0.82);
+            zyl(0.05, 0.07, 0.3, dunkel, 0, -0.62, -0.62, 0.4); const horn = ck.teile.horn = new THREE.Group(); horn.position.set(0, -0.5, -0.55); horn.rotation.x = 0.35; s.add(horn);
+            const hb = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 24, Math.PI), dunkel); hb.rotation.z = Math.PI; horn.add(hb); for (const sx of [-1, 1]) { const g = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 10), dunkel); g.position.set(sx * 0.2, 0.06, 0); horn.add(g); }
+            horn.add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.04), fr)); schalter(6, -1.0, -0.56, -0.56, 0.5); schalter(6, 1.0, -0.56, -0.56, 0.5);
+            zyl(0.035, 0.03, 0.09, pbr('lack', { color: 0xe5e7eb }), -0.75, -0.48, -0.55);           // Kaffeebecher
+        }
+        return ck;
     }
+    // Bildschirme im Cockpit (alle 0,2 s)
     drawDash(force) {
-        if (!this.def || !this.dash) return; const now = performance.now(); if (!force && now - (this.dashT || 0) < 200) return; this.dashT = now;
-        const st = this.G.state, cg = st.cargo || { n: 0 }, sp = Math.round(this.G.player.vel.length());
-        let c = this.dash[0].image.getContext('2d'); c.fillStyle = '#020617'; c.fillRect(0, 0, 320, 180); c.fillStyle = '#67e8f9'; c.font = FONT(700, 22); c.fillText(this.def.name.toUpperCase(), 14, 32);
-        c.font = FONT(700, 64); c.fillStyle = '#e2e8f0'; c.fillText(sp, 14, 112); c.font = FONT(500, 20); c.fillStyle = '#94a3b8'; c.fillText('m/s', 14 + c.measureText(String(sp)).width * 3.3, 112); c.fillText(this.boost ? 'BOOST' : 'Reisegeschwindigkeit', 14, 150); this.dash[0].needsUpdate = true;
-        c = this.dash[1].image.getContext('2d'); c.fillStyle = '#020617'; c.fillRect(0, 0, 320, 180); c.fillStyle = '#facc15'; c.font = FONT(700, 22); c.fillText('LADERAUM', 14, 32);
-        const f = Math.min(1, cg.n / this.cap); c.fillStyle = '#1e293b'; c.fillRect(14, 60, 292, 30); c.fillStyle = f >= 1 ? '#ef4444' : '#22c55e'; c.fillRect(14, 60, 292 * f, 30);
-        c.fillStyle = '#e2e8f0'; c.font = FONT(700, 26); c.fillText(`${Math.floor(cg.n).toLocaleString('de-DE')} / ${this.cap.toLocaleString('de-DE')}`, 14, 130); c.font = FONT(500, 18); c.fillStyle = '#94a3b8'; c.fillText(f >= 1 ? 'Voll – ab zur Station' : 'Teile an Bord', 14, 160); this.dash[1].needsUpdate = true;
+        if (!this.def || !this.ck) return; const now = performance.now(); if (!force && now - (this.dashT || 0) < 200) return; this.dashT = now;
+        const G = this.G, st = G.state, cg = st.cargo || { n: 0 }, sp = Math.round(G.player.vel.length()), S = this.ck.schirme, f = Math.min(1, cg.n / this.cap), fu = this.fuel;
+        const bg = (c, W, H, titel, farbe) => { c.fillStyle = '#04101c'; c.fillRect(0, 0, W, H); c.strokeStyle = farbe; c.globalAlpha = 0.45; c.strokeRect(3, 3, W - 6, H - 6); c.globalAlpha = 1; c.fillStyle = farbe; c.font = FONT(700, H * 0.12); c.fillText(titel, W * 0.05, H * 0.16); };
+        const bar = (c, x, y, w, h, v, farbe) => { c.fillStyle = '#1e293b'; c.fillRect(x, y, w, h); c.fillStyle = farbe; c.fillRect(x, y, w * Math.max(0, Math.min(1, v)), h); };
+        const draw = (name, fn) => { const t = S[name]; if (!t) return; const c = t.image.getContext('2d'); fn(c, t.image.width, t.image.height); t.needsUpdate = true; };
+        const tankFarbe = fu < 0.2 ? '#ef4444' : fu < 0.4 ? '#facc15' : '#22c55e';
+        draw('lader', (c, W, H) => { bg(c, W, H, 'LADERAUM / CARGO', '#facc15'); bar(c, W * 0.05, H * 0.3, W * 0.9, H * 0.16, f, f >= 1 ? '#ef4444' : '#22c55e');
+            c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.15); c.fillText(`${Math.floor(cg.n).toLocaleString('de-DE')} / ${this.cap.toLocaleString('de-DE')} TEILE`, W * 0.05, H * 0.66);
+            c.font = FONT(500, H * 0.1); c.fillStyle = tankFarbe; c.fillText(`TANK ${Math.round(fu * 100)} %`, W * 0.05, H * 0.86); bar(c, W * 0.4, H * 0.8, W * 0.55, H * 0.06, fu, tankFarbe); });
+        draw('saug', (c, W, H) => { bg(c, W, H, 'SAUGDÜSE / INTAKE', '#4ade80'); const an = G.mouse && G.mouse.l, cx = W * 0.3, cy = H * 0.58, r = H * 0.28;
+            c.strokeStyle = '#14532d'; c.lineWidth = 8; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); c.strokeStyle = an ? '#4ade80' : '#22c55e'; c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (an ? 0.9 : 0.25)); c.stroke();
+            c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.13); c.fillText(an ? 'AKTIV' : 'BEREIT', W * 0.58, H * 0.5); c.font = FONT(500, H * 0.1); c.fillStyle = '#94a3b8'; c.fillText(`${Math.round(this.rate)} Teile/s`, W * 0.58, H * 0.68); c.fillText(`${sp} m/s`, W * 0.58, H * 0.84); });
+        draw('radar', (c, W, H) => { bg(c, W, H, '3D ORBITAL RADAR', '#38bdf8'); const cx = W * 0.5, cy = H * 0.58, r = H * 0.34;
+            c.strokeStyle = 'rgba(56,189,248,.5)'; c.lineWidth = 1.5; [1, 0.6].forEach(k => { c.beginPath(); c.ellipse(cx, cy, r * k * 1.4, r * k * 0.6, 0, 0, 7); c.stroke(); });
+            const inv = this.holder.quaternion.clone().invert(), punkt = (p, farbe, rr) => { const d = p.clone().sub(G.player.pos).applyQuaternion(inv), dist = d.length(), k = Math.min(1, Math.log10(1 + dist) / 3.4), n = d.normalize();
+                c.fillStyle = farbe; c.beginPath(); c.arc(cx + n.x * r * 1.4 * k, cy + n.z * r * 0.6 * k - n.y * r * 0.4 * k, rr, 0, 7); c.fill(); };
+            punkt(AIRLOCK, '#4ade80', 5); if (G.world) G.world.sectors.forEach((sc, i) => { if (i < st.unlocked) punkt(sc.center, '#facc15', 3); });
+            c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx - 5, cy + 5); c.fill(); c.font = FONT(500, H * 0.09); c.fillStyle = '#94a3b8'; c.fillText('DEPOT-01 ●  SEKTOREN ●', W * 0.05, H * 0.95); });
+        draw('winde', (c, W, H) => { bg(c, W, H, 'WINDE / TETHER', '#eaa81b'); c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.13); c.fillText('SEILZUG 340 kN', W * 0.06, H * 0.42); c.font = FONT(500, H * 0.11); c.fillStyle = '#94a3b8'; c.fillText('STATUS: STRAFF', W * 0.06, H * 0.62);
+            c.fillStyle = tankFarbe; c.fillText(`TANK ${Math.round(fu * 100)} %`, W * 0.06, H * 0.84); bar(c, W * 0.5, H * 0.77, W * 0.44, H * 0.08, fu, tankFarbe); });
+        draw('ziel', (c, W, H) => { bg(c, W, H, 'WRACK-ZIEL', '#f97316'); const w = G.wrecks && G.wrecks.nearest ? G.wrecks.nearest(G.player.pos) : null, cx = W * 0.5, cy = H * 0.56;
+            c.strokeStyle = '#f97316'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, H * 0.22, 0, 7); c.moveTo(cx - H * 0.32, cy); c.lineTo(cx + H * 0.32, cy); c.moveTo(cx, cy - H * 0.32); c.lineTo(cx, cy + H * 0.32); c.stroke();
+            c.fillStyle = '#e2e8f0'; c.font = FONT(600, H * 0.1); c.fillText(w ? `ABSTAND ${Math.round(w.d)} m` : 'KEIN WRACK IN REICHWEITE', W * 0.05, H * 0.92); if (w) c.fillText(`HÜLLE ${Math.round(w.hp / w.max * 100)} %`, W * 0.62, H * 0.92); });
+        draw('licht', (c, W, H) => { bg(c, W, H, 'SCHEINWERFER 1–4', '#fde68a'); for (let i = 0; i < 4; i++) { c.fillStyle = '#22c55e'; c.fillRect(W * (0.06 + i * 0.23), H * 0.35, W * 0.18, H * 0.25); c.fillStyle = '#04101c'; c.font = FONT(700, H * 0.12); c.fillText('AN', W * (0.09 + i * 0.23), H * 0.53); }
+            c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.1); c.fillText(`${sp} m/s · ${this.boost ? 'BOOST' : 'REISE'}`, W * 0.06, H * 0.85); });
+        draw('container', (c, W, H) => { bg(c, W, H, 'CONTAINERBELEGUNG', '#38bdf8'); const voll = Math.round(f * 24);
+            for (let i = 0; i < 24; i++) { const x = W * 0.05 + (i % 8) * W * 0.112, y = H * 0.26 + Math.floor(i / 8) * H * 0.2; c.fillStyle = i < voll ? ['#1c3d5a', '#b34d22', '#2f5fa8'][i % 3] : '#1e293b'; c.fillRect(x, y, W * 0.1, H * 0.16); }
+            c.fillStyle = '#e2e8f0'; c.font = FONT(600, H * 0.1); c.fillText(`${Math.floor(cg.n).toLocaleString('de-DE')} / ${this.cap.toLocaleString('de-DE')} TEILE`, W * 0.05, H * 0.94); });
+        draw('nav', (c, W, H) => { bg(c, W, H, 'NAVIGATION MF-40', '#67e8f9'); c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.3); c.fillText(sp, W * 0.06, H * 0.58); c.font = FONT(500, H * 0.11); c.fillStyle = '#94a3b8'; c.fillText('m/s', W * 0.06 + c.measureText(String(sp)).width * 2.9, H * 0.58);
+            c.fillText(`DEPOT-01: ${Math.round(G.player.pos.distanceTo(AIRLOCK))} m`, W * 0.5, H * 0.45); c.fillStyle = tankFarbe; c.fillText(`TANK ${Math.round(fu * 100)} %`, W * 0.5, H * 0.65); bar(c, W * 0.06, H * 0.8, W * 0.88, H * 0.07, fu, tankFarbe); });
+        draw('kran', (c, W, H) => { bg(c, W, H, 'BORDKRAN', '#eaa81b'); c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.12); c.fillText('BEREIT · LAST 0 t', W * 0.06, H * 0.55); });
+        const sb = document.getElementById('fuel'); if (sb) { sb.textContent = `Tank ${Math.round(fu * 100)} %`; sb.classList.toggle('low', fu < 0.2); }
     }
     // ---------- Zustände ----------
     place(p, yaw, pitch = 0) { this.G.player.pos.copy(p); this.yaw = yaw; this.pitch = pitch; this.roll = 0; this.holder.position.copy(p); this.holder.rotation.set(pitch, yaw, 0, 'YXZ'); }
@@ -105,9 +178,18 @@ export class Flight {
         this.boost = (k.has('ShiftLeft') || k.has('ShiftRight')) && f > 0;
         const wish = V().addScaledVector(this.fwd, f).addScaledVector(this.right, r * 0.6).addScaledVector(this.up, u * 0.6); if (wish.lengthSq() > 1) wish.normalize();
         this.thrust += ((wish.lengthSq() > 0.01 ? (this.boost ? 1 : 0.6) : 0.08) - this.thrust) * Math.min(1, dt * 4);
-        const acc = d.id === 'mf40' ? 0.6 : d.id === 'b1' ? 0.9 : 1.3; P.vel.lerp(wish.multiplyScalar(d.speed * (this.boost ? 1.8 : 1)), 1 - Math.exp(-acc * dt));
+        // Treibstoff: Verbrauch nach Schub; leer = nur Restschub (Steuerdüsen), N = Hank schleppt ab
+        const leer = this.fuel <= 0; if (leer) this.boost = false;
+        this.fuel = this.fuel - (wish.lengthSq() > 0.01 ? (this.boost ? 2 : 1) : 0.03) * dt / this.tankSek;
+        if (this.fuel <= 0 && !this.leerGemeldet) { this.leerGemeldet = true; G.ui.flash(`Tank leer! Nur noch Steuerdüsen. Taste N: Hank schleppt dich ab (${this.schleppGebuehr().toLocaleString('de-DE')} ★)`); G.sound.deny(); }
+        else if (this.fuel > 0.2) this.leerGemeldet = false;
+        if (this.fuel > 0 && this.fuel < 0.2 && !this.knappGemeldet) { this.knappGemeldet = true; G.ui.flash('Treibstoff knapp – zurück zum Hangar tanken'); }
+        if (this.fuel >= 0.2) this.knappGemeldet = false;
+        const acc = d.id === 'mf40' ? 0.6 : d.id === 'b1' ? 0.9 : 1.3; P.vel.lerp(wish.multiplyScalar(d.speed * (leer ? 0.12 : this.boost ? 1.8 : 1)), 1 - Math.exp(-acc * dt));
         P.pos.addScaledVector(P.vel, dt);
-        G.station.collide(P.pos, P.vel, this.radius);
+        // Kollisionskapsel des Schiffs gegen die Station: Prüfpunkte entlang der Längsachse, höchstens einen Radius auseinander
+        const K = d.kollision, hl = Math.max(0, K.laenge / 2 - K.radius), nk = Math.max(1, Math.ceil(2 * hl / K.radius));
+        for (let i = 0; i <= nk; i++) { const q = P.pos.clone().addScaledVector(this.fwd, hl - 2 * hl * i / nk), q0 = q.clone(); G.station.collide(q, P.vel, K.radius); P.pos.add(q.sub(q0)); }
         const dp2 = P.pos.clone().sub(EARTH_C), dl = dp2.length(); if (dl < EARTH_R + 250) P.pos.copy(EARTH_C).addScaledVector(dp2.normalize(), EARTH_R + 250);
         const ol = P.pos.length(); if (ol > 2600) P.pos.multiplyScalar(2600 / ol);
         this.holder.position.copy(P.pos);
@@ -115,7 +197,7 @@ export class Flight {
         G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0.04 + this.thrust * 0.12, 0.2);
         // Kamera
         const cam = G.camera; this.holder.updateMatrixWorld(true);
-        if (this.view === 'cockpit') { cam.position.copy(this.seat).applyMatrix4(this.holder.matrixWorld); cam.quaternion.copy(this.holder.quaternion); this.holder.visible = false; }
+        if (this.view === 'cockpit') { cam.position.copy(this.seat).applyMatrix4(this.holder.matrixWorld); cam.quaternion.copy(this.holder.quaternion); this.holder.visible = d.id === 'mf40'; }   // MF-40: das Frachtdeck vor der Brücke bleibt sichtbar
         else {
             const want = P.pos.clone().addScaledVector(this.fwd, -(this.L * 0.75 + 5)).addScaledVector(this.up, this.H * 0.8 + 1.8);
             if (!this.camInit) { cam.position.copy(want); this.camInit = true; } else cam.position.lerp(want, 1 - Math.exp(-dt * 7));
@@ -130,7 +212,7 @@ export class Flight {
             this.coneMat.opacity = 0.05 + Math.sin(performance.now() / 60) * 0.02;
             if (cg.n >= this.cap) { if (performance.now() - this.fullT > 3000) { this.fullT = performance.now(); G.sound.full(); G.ui.flash('Laderaum voll – ab zur Station (Abgabeport oder Hangar)'); } this.budget = 0; }
             else if (sec) {
-                this.budget = Math.min(this.budget + d.rate * dt, d.rate * 0.3 + 1); const n = Math.floor(this.budget);
+                this.budget = Math.min(this.budget + this.rate * dt, this.rate * 0.3 + 1); const n = Math.floor(this.budget);
                 if (n > 0) { const list = sec.cone(noz, this.fwd, d.range, Math.cos(d.cone), Math.min(n, this.cap - cg.n)); let got = 0;
                     for (const i of list) { if (!sec.take(i)) continue; const kd = sec.kind[i], val = KINDS[kd].value * sec.def.per; cg.n++; cg.value += val; st.total += sec.def.per; st.stat.caught++; got++; if (kd === 4) st.stat.gold++;
                         if (this.flyers.length < this.FMAX) { const p = V().fromArray(sec.pos, i * 3); this.flyers.push({ p, from: p.clone(), t: 0, dur: Math.min(1.1, 0.2 + p.distanceTo(noz) / 40), s: sec.scl[i] / 0.22 * 0.7 }); } }
@@ -148,9 +230,14 @@ export class Flight {
         // Abgabe an der Station
         if (cg.n && (PORTS.some(q => q.distanceTo(P.pos) < 30 + this.radius) || P.pos.distanceTo(DOCK) < 50 + this.radius)) this.sell(true);
         this.drawDash(false);
-        // Cockpit-Licht nach der Sonne
-        const iq = cam.quaternion.clone().invert(); this.cSun.position.copy(SUN_DIR).applyQuaternion(iq).multiplyScalar(5);
+        // Cockpit: Licht nach der Sonne, Düse leuchtet beim Saugen, Steuerhorn dreht mit
+        const iq = cam.quaternion.clone().invert(); if (this.ck) { this.ck.sun.position.copy(SUN_DIR).applyQuaternion(iq).multiplyScalar(5); const T = this.ck.teile;
+            if (T.duese) T.duese.material.emissiveIntensity = sucking ? 3 + Math.sin(performance.now() / 70) : 1.2; if (T.horn) T.horn.rotation.z = -this.roll * 0.8; }
         this.cc.aspect = cam.aspect; this.cc.fov = cam.fov; this.cc.updateProjectionMatrix();
     }
+    schleppGebuehr() { return Math.round(this.def.price * 0.01); }
+    // Abschleppen durch Hank: Gebühr (so weit die Sternmünzen reichen), Schiff landet im Hangar und wird dort betankt
+    abschleppen() { const G = this.G, st = G.state, fee = Math.min(st.credits, this.schleppGebuehr()); st.credits -= fee; G.ui.radio(`Hab dich! Ich zieh dich rein. Macht ${fee.toLocaleString('de-DE')} ★ – Freundschaftspreis.`, { n: 'Hank', job: 'Hangar', id: 'hank' }); return fee; }
+    tanken() { if (this.id) this.fuel = 1; this.leerGemeldet = this.knappGemeldet = false; }
     toggleView() { this.view = this.view === 'cockpit' ? 'aussen' : 'cockpit'; this.camInit = false; this.G.ui.flash(this.view === 'cockpit' ? 'Ansicht: Cockpit' : 'Ansicht: außen'); }
 }

@@ -6,6 +6,7 @@ import { SPIELSTAND_VERSION, SCHIFFE_ALT } from './kern/vertrag.js';
 const UMWANDELN = {
     1: o => { const neu = id => SCHIFFE_ALT[id] || id;                     // 1 → 2: Schiff „b7“ heißt jetzt „b1“
         o.ships = (Array.isArray(o.ships) ? o.ships : []).map(neu); if (o.shipSel) o.shipSel = neu(o.shipSel); o.v = 2; return o; },
+    2: o => { o.shipUp = o.shipUp && typeof o.shipUp === 'object' ? o.shipUp : {}; o.shipFuel = o.shipFuel && typeof o.shipFuel === 'object' ? o.shipFuel : {}; o.v = 3; return o; },   // 2 → 3: Schiffs-Ausbau, Tankstand (voll)
 };
 export let umgewandelt = 0;                                                  // von welcher Version in dieser Sitzung umgewandelt wurde (0 = nicht)
 export function umwandeln(o) {
@@ -16,7 +17,7 @@ export function umwandeln(o) {
 
 export function fresh() {
     return { v: SPIELSTAND_VERSION, credits: 0, total: 0, unlocked: 1, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), sec: SECTORS.map(() => ({ a: '', done: 0, cur: 0 })),
-        found: [], mission: 0, ach: [], stat: { caught: 0, sold: 0, gold: 0, earned: 0, bestNade: 0, playMs: 0, drone: 0, inside: 0, showroom: 0, wrecks: 0, boomKill: 0, shipFlights: 0 }, droneTarget: -1, charges: 0, wrecks: [], inside: null, ships: [], shipSel: null, shipAt: 'hangar', shipPos: null, flying: false, cargo: { n: 0, value: 0 },
+        found: [], mission: 0, ach: [], stat: { caught: 0, sold: 0, gold: 0, earned: 0, bestNade: 0, playMs: 0, drone: 0, inside: 0, showroom: 0, wrecks: 0, boomKill: 0, shipFlights: 0 }, droneTarget: -1, charges: 0, wrecks: [], inside: null, ships: [], shipSel: null, shipAt: 'hangar', shipPos: null, flying: false, cargo: { n: 0, value: 0 }, shipUp: {}, shipFuel: {},
         player: null, bag: { n: 0, value: 0 }, tool: 'net', started: Date.now(), lastSave: 0, intro: false, finished: false };
 }
 export function load() {
