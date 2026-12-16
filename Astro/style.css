@@ -138,3 +138,5 @@ body.flying #hotbar { display: none !important; }
 #shipbar { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 14px; padding: 9px 16px; background: rgba(5, 8, 20, .72); border: 1px solid var(--line); border-top: 3px solid #67e8f9; font-size: 13.5px; white-space: nowrap; }
 #shipbar b { font-family: var(--head); font-size: 15px; color: #67e8f9; letter-spacing: 1px; margin-right: 4px; } #shipbar kbd { margin-right: 5px; }
 body.inside #shipbar { display: none !important; }
+#shipbar #fuel { color: #4ade80; font-weight: 700; } #shipbar #fuel.low { color: #ef4444; animation: fuelblink 0.8s steps(2) infinite; }
+@keyframes fuelblink { 50% { opacity: 0.35; } }

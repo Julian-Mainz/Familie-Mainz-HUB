@@ -74,6 +74,8 @@ export class Wrecks {
                 m.userData.wreck = w; this.G.scene.add(m); this.list.push(w);
             } });
     }
+    // nächstes Wrack (für den Zielmonitor im B1): { d, hp, max } oder null
+    nearest(p, max = 400) { let best = null; for (const w of this.list) { if (w.hp <= 0) continue; const d = Math.max(0, w.c.distanceTo(p) - w.r); if (d < max && (!best || d < best.d)) best = { d, hp: w.hp, max: w.max }; } return best; }
     // Strahl trifft Wrack? → { w, t, point }
     pick(origin, dir, range) {
         let best = null; for (const w of this.list) { const oc = this.tmp.copy(w.c).sub(origin), t = oc.dot(dir); if (t < 0 || t > range + w.r) continue; const d2 = oc.lengthSq() - t * t; if (d2 > w.r * w.r) continue;

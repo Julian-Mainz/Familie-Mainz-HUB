@@ -6,7 +6,7 @@ import { Gfx, MANAGER } from './gfx.js';
 import { Station, SPAWN, PORTS, GATE_POS, AIRLOCK } from './station.js';
 import { Interior } from './interior.js';
 import { Wrecks } from './wrecks.js';
-import { SHIPS } from './ships.js';
+import { SHIPS, SCHIFF_AUSBAU, ausbauStufe } from './ships.js';
 import { Flight, shipDef } from './shipfly.js';
 import { Player } from './player.js';
 import { Tools } from './tools.js';
@@ -145,6 +145,17 @@ function shipButton(S) {
     const can = st.credits >= S.price;
     return `<button type="button" class="btn${can ? ' pri' : ''}" data-shipbuy="${S.id}"${can ? '' : ' disabled style="opacity:.55;cursor:default"'}>${can ? `Kaufen für ${fmt(S.price)} ★` : `Dir fehlen noch ${fmt(S.price - st.credits)} ★`}</button>`;
 }
+// Ausbaustufen eines eigenen Schiffs (Tank, Laderaum, Saugdüse) – im Schiffsdialog bei Luxx
+function ausbauListe(S) {
+    const st = G.state; if (!(st.ships || []).includes(S.id)) return '';
+    return `<div class="ship-up"><b style="font-family:var(--head);letter-spacing:1px">AUSBAU</b>${SCHIFF_AUSBAU.map(a => { const lv = ausbauStufe(st, S.id, a.id), max = a.preis.length, p = lv < max ? Math.round(S.price * a.preis[lv]) : 0, can = lv < max && st.credits >= p;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px"><span>${a.name} <small style="color:var(--mut)">${a.wirkung} · Stufe ${lv}/${max}</small></span>${lv >= max ? '<small style="color:#4ade80">voll ausgebaut</small>' : `<button type="button" class="btn${can ? ' pri' : ''}" data-shipup="${S.id}:${a.id}" style="font-size:14px;padding:6px 10px"${can ? '' : ' disabled'}>${fmt(p)} ★</button>`}</div>`; }).join('')}</div>`;
+}
+G.buyShipUp = (id, art) => {
+    const st = G.state, S = shipDef(id), a = SCHIFF_AUSBAU.find(x => x.id === art); if (!S || !a || !(st.ships || []).includes(id)) return;
+    const lv = ausbauStufe(st, id, art); if (lv >= a.preis.length) return; const p = Math.round(S.price * a.preis[lv]); if (st.credits < p) { G.sound.deny(); return; }
+    st.credits -= p; st.shipUp = st.shipUp || {}; st.shipUp[id] = { ...(st.shipUp[id] || {}), [art]: lv + 1 }; G.sound.buy(); G.ui.flash(`${S.name}: ${a.name} Stufe ${lv + 1}`, true); G.flight.drawDash(true); save(); G.showShips(SHIPS.indexOf(S));
+};
 function takeShip(id) {
     const st = G.state; if (G.flight.id && st.shipAt === 'space') { G.flight.setShip(null); }
     if (st.cargo && st.cargo.n) G.flight.sell(true);
@@ -161,7 +172,7 @@ G.launchShip = () => {
     setTimeout(() => { G.inside = false; document.body.classList.remove('inside'); G.gfx.setInside(null); G.interior.setHangarShip(null); G.flight.camInit = false; G.flight.launch(); fade(false); save(); }, 500);
 };
 function landShip() {
-    const v = G.flight.sell(true); fade(true);
+    const v = G.flight.sell(true); G.flight.tanken(); fade(true);
     setTimeout(() => { const st = G.state; G.flying = false; st.flying = false; document.body.classList.remove('flying'); G.flight.holder.visible = false; G.flight.cone.visible = false; G.wrecks.beam(false); st.shipAt = 'hangar'; st.shipPos = null;
         G.interior.setHangarShip(st.shipSel); enterStation({ x: 18, z: -14, yaw: -Math.PI / 2 }); fade(false); }, 500);
 }
@@ -171,7 +182,7 @@ G.showShips = k => {
     dialog(`<div class="ship-dlg"><small style="color:var(--mut);letter-spacing:1.5px;text-transform:uppercase">Luxx · Schiffe</small><h2 style="margin:0">${S.name}</h2>
         <div class="ship-tabs">${SHIPS.map((x, j) => `<button type="button" class="btn${j === i ? ' pri' : ''}" data-ship="${j}" style="font-size:15px;padding:9px 12px;text-align:center">${x.name.split(' ')[0]}</button>`).join('')}</div>
         <p style="margin:0">${S.text}</p><table>${S.specs.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
-        <div class="price">${fmt(S.price)} ★</div>${shipButton(S)}
+        <div class="price">${fmt(S.price)} ★</div>${shipButton(S)}${ausbauListe(S)}
         <button type="button" class="btn pri" data-act="ok">Weiter ansehen</button></div>`);
     G.sound.voice(1.3, 4);
 };
@@ -224,7 +235,7 @@ addEventListener('keydown', e => {
         G.ui.flash('Händler gibt es in der Station – rein über die Luftschleuse');
     }
     if (G.inside) return;
-    if (G.flying) { if (e.code === 'KeyV') G.flight.toggleView(); if (e.code === 'KeyF') scan(); if (e.code === 'KeyH' && G.state.up.gate) homeJump(); return; }
+    if (G.flying) { if (e.code === 'KeyN' && G.flight.fuel <= 0) { G.flight.abschleppen(); landShip(); return; } if (e.code === 'KeyV') G.flight.toggleView(); if (e.code === 'KeyF') scan(); if (e.code === 'KeyH' && G.state.up.gate) homeJump(); return; }
     const t = TOOLS.find(x => x.key === e.key); if (t) { if (t.need(G.state)) G.tools.select(t.id); else { G.ui.flash(`${t.name} gibt es in der Werkstatt`); G.sound.deny(); } }
     if (e.code === 'KeyF') scan();
     if (e.code === 'KeyH') { if (G.state.up.gate) homeJump(); }
@@ -236,6 +247,7 @@ function dialog(html) { G.dialogOpen = true; G.paused = true; document.exitPoint
 document.body.addEventListener('click', e => {
     const sb = e.target.closest('[data-ship]'); if (sb) { G.showShips(+sb.dataset.ship); return; }
     const bb = e.target.closest('[data-shipbuy]'); if (bb) { G.buyShip(bb.dataset.shipbuy); return; }
+    const bu = e.target.closest('[data-shipup]'); if (bu) { const [id, art] = bu.dataset.shipup.split(':'); G.buyShipUp(id, art); return; }
     const bs = e.target.closest('[data-shipsel]'); if (bs) { takeShip(bs.dataset.shipsel); G.showShips(SHIPS.findIndex(x => x.id === bs.dataset.shipsel)); return; }
     const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
     if (a === 'resume') { $('pause').hidden = true; lock(); }
