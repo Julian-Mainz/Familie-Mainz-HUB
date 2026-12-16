@@ -222,6 +222,7 @@ export class Flight {
             }
             G.sound.level(G.sound.vac || { g: { gain: { setTargetAtTime() {} } } }, 0.2, 0.05);
         } else { this.budget = 0; G.sound.level(G.sound.vac || { g: { gain: { setTargetAtTime() {} } } }, 0, 0.05); }
+        if (G.funde) G.funde.schiff(noz, this.fwd, sucking, d);   // Netzpakete und Wracksegmente: Greifweite und Saugkegel
         // Fliegende Teile
         const o = this.o; let c = 0;
         for (let i = this.flyers.length - 1; i >= 0; i--) { const fl = this.flyers[i]; fl.t += dt; const t = Math.min(1, fl.t / fl.dur), e = t * t; o.position.copy(fl.from).lerp(noz, e); o.scale.setScalar(fl.s * (1 - e * 0.7)); o.rotation.set(fl.t * 7, fl.t * 5, 0); o.updateMatrix();

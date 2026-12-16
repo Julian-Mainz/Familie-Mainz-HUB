@@ -25,7 +25,7 @@ export class Player {
         this.look();
         const wish = new THREE.Vector3().addScaledVector(this.dir, f).addScaledVector(this.right, r); wish.y += u; if (wish.lengthSq() > 1) wish.normalize();
         this.boosting = (k.has('ShiftLeft') || k.has('ShiftRight')) && wish.lengthSq() > 0.01;
-        const speed = UP.jet.vals[state.up.jet] * (this.boosting ? 2 : 1); this.moving = wish.lengthSq() > 0.01;
+        const leer = (state.akku ?? 1) <= 0, speed = UP.jet.vals[state.up.jet] * (this.boosting && !leer ? 2 : 1) * (leer ? 0.2 : 1); this.moving = wish.lengthSq() > 0.01;
         const a = 1 - Math.exp(-(this.moving ? 3.2 : 1.6) * dt);   // ohne Eingabe gleitet man langsam aus (Weltraum)
         this.vel.lerp(wish.multiplyScalar(speed), a);
         this.pos.addScaledVector(this.vel, dt);

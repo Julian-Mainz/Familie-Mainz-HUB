@@ -17,7 +17,7 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Was | Version |
 |---|---|
 | Vertrag | 1 |
-| Spielstand | 3 (1 = bis Astro 1.5; 2 = ab 1.6: Schiff „b7“ heißt „b1“; 3 = ab 1.12: Schiffs-Ausbau „shipUp“ und Tankstand „shipFuel“) |
+| Spielstand | 4 (1 = bis Astro 1.5; 2 = ab 1.6: Schiff „b7“ heißt „b1“; 3 = ab 1.12: Schiffs-Ausbau „shipUp“ und Tankstand „shipFuel“; 4 = ab 1.13: Anzug-Akku „akku“, Fundstücke „funde“, geknackte Wracks „wreckOpen“) |
 | Speicher-Schlüssel | `astro-aufraeumen-v1` (bleibt fest, auch im Konto) |
 
 ## IDs
@@ -37,6 +37,8 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Modelle (.glb in `Astro/modelle/`) | `test-kiste`, `k1`, `b1`, `mf40` |
 | Außenteile (Bauplan) | `rumpf`, `kopfmodul`, `heckkuppel`, `ring`, `speiche` (6), `seitenmodul` (2: `schleusenmodul`, `antennenmodul`), `abgabeport` (4), `luftschleuse`, `andockschleuse` (4), `solarfluegel` (12), `frachtdeck`, `kran` (2), `schriftzug` |
 | Schiffs-Ausbau | `tank`, `lader`, `duese` (je 2 Stufen) |
+| Fundstücke | `paket` (Netzpaket der Netzgranate), `seg` (Wracksegment vom Schneidlaser) |
+| Ausbau Anzug | `akku` (Anzug-Akku, Upgrade bei Werner) |
 | Aktionen in Interaktionszonen | `schleuse-raus`, `haendler:<figur>`, `schiffe`, `schiff:<schiff>`, `erfolge`, `landefeld`, `info` |
 
 ## Wo was steht
