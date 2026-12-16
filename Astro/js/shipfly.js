@@ -43,7 +43,8 @@ export class Flight {
         const box = new THREE.Box3().setFromObject(m), size = box.getSize(V()), c = box.getCenter(V());
         m.position.y -= c.y; box.translate(V(0, -c.y, 0));
         this.L = size.z; this.H = size.y; this.radius = Math.max(size.x, size.z, size.y) * 0.42;
-        this.nozzle = V(0, 0, box.min.z - 0.3); this.seat = id === 'mf40' ? V(0, box.max.y + 2.2, box.max.z - 5) : V(0, box.max.y - size.y * 0.3, box.min.z + size.z * 0.22);   // MF-40: erhöhte Brücke mit Blick über das Frachtdeck
+        const P3 = (x, y, z) => new THREE.Vector3(x, y, z);                                 // (V() nimmt keine Zahlen – Düse und Sitz lagen bisher in der Schiffsmitte)
+        this.nozzle = P3(0, 0, box.min.z - 0.3); this.seat = id === 'mf40' ? P3(0, box.max.y + 4, box.max.z - 5) : P3(0, box.max.y - size.y * 0.3, box.min.z + size.z * 0.22);   // MF-40: erhöhte Brücke mit Blick über das Frachtdeck
         // Triebwerksglühen: alle leuchtenden Düsenflächen
         this.glows = []; m.traverse(o => { if (o.isMesh && o.material.emissive && o.material.emissive.getHex() === 0x7cc4ff) { o.material = o.material.clone(); this.glows.push(o.material);
             const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTexture(0.4), color: 0x9fd8ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); o.add(sp); sp.position.z = 0.4; this.glowSprites = (this.glowSprites || []); this.glowSprites.push(sp); } });
@@ -59,7 +60,7 @@ export class Flight {
         const em = (c, i = 2) => new THREE.MeshStandardMaterial({ color: 0, emissive: c, emissiveIntensity: i });
         const box = (w, h, d, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); s.add(o); return o; };
         const zyl = (r1, r2, h, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 16), m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); s.add(o); return o; };
-        const schirm = (name, w, h, x, y, z, rx = -0.35, ry = 0, px = 340) => { const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+        const schirm = (name, w, h, x, y, z, rx = -0.35, ry = 0, px = 340) => { y -= 0.08; z -= 0.14; rx += 0.12; const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
             box(w + 0.04, h + 0.04, 0.03, dunkel, x, y, z - 0.012, rx, ry); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1 })); m.position.set(x, y, z + 0.006); m.rotation.set(rx, ry, 0); s.add(m); ck.schirme[name] = t; };
         const knueppel = (x, y, z) => { zyl(0.06, 0.08, 0.06, dunkel, x, y, z); zyl(0.018, 0.02, 0.22, fr, x, y + 0.12, z, 0.15); zyl(0.035, 0.03, 0.1, dunkel, x, y + 0.25, z + 0.02, 0.15); box(0.02, 0.02, 0.02, em(0xef4444), x, y + 0.31, z + 0.02); };
         const schalter = (n, x0, y, z, w, rx = -0.35) => { for (let i = 0; i < n; i++) box(0.035, 0.02, 0.035, em([0x4ade80, 0xeaa81b, 0xef4444, 0x38bdf8][i % 4], 1.6), x0 + (i - (n - 1) / 2) * w / n, y, z, rx); };
@@ -70,19 +71,19 @@ export class Flight {
         if (id !== 'b1') box(0.05, 0.9, 0.05, fr, 0, 0.5, -1.25, 0.25);
         // Armaturenbrett
         const W = id === 'k1' ? 2.2 : id === 'b1' ? 3.0 : 3.2;
-        box(W, 0.5, 0.9, lack, 0, -0.62, -1.0, -0.35); box(W, 0.03, 0.06, em(0x67e8f9, 0.6), 0, -0.34, -0.62); box(W - 0.2, 0.32, 0.5, dunkel, 0, -0.85, -0.65);
+        box(W, 0.3, 0.9, lack, 0, -0.86, -1.02, -0.18); box(W, 0.03, 0.05, em(0x67e8f9, 0.6), 0, -0.7, -0.58); box(W - 0.2, 0.3, 0.5, dunkel, 0, -1.02, -0.62);
         if (id === 'k1') {
             // Bild 28: links Saugstatus, Mitte Laderaum, rechts 3D-Orbit-Radar; unten im Blick die grüne Bug-Saugdüse
             schirm('saug', 0.5, 0.3, -0.62, -0.38, -0.8); schirm('lader', 0.48, 0.26, 0, -0.39, -0.82); schirm('radar', 0.5, 0.3, 0.62, -0.38, -0.8);
-            schalter(5, -0.3, -0.5, -0.62, 0.4); schalter(5, 0.32, -0.5, -0.62, 0.4);
-            const ring = ck.teile.duese = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 10, 40), em(0x00ff66, 1.2)); ring.position.set(0, -1.05, -2.6); ring.rotation.x = -1.1; s.add(ring);
-            zyl(0.42, 0.5, 0.35, dunkel, 0, -1.18, -2.66, -1.1 + Math.PI / 2);
+            schalter(5, -0.3, -0.7, -0.66, 0.4, -0.18); schalter(5, 0.32, -0.7, -0.66, 0.4, -0.18);
+            const ring = ck.teile.duese = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 10, 40), em(0x00ff66, 1.2)); ring.position.set(0, -0.62, -2.6); ring.rotation.x = -1.1; s.add(ring);
+            zyl(0.42, 0.5, 0.35, dunkel, 0, -0.75, -2.66, -1.1 + Math.PI / 2);
             knueppel(0.8, -0.72, -0.55); knueppel(-0.8, -0.72, -0.55);
         } else if (id === 'b1') {
             // Bild 29: Arbeitsbrücke, freie Sicht auf zwei Greifarme, Seilwinde links, Scheinwerfer-Schalter rechts, Wrack-Zielmonitor in der Mitte
             schirm('winde', 0.46, 0.28, -0.95, -0.38, -0.78, -0.35, 0.25); schirm('ziel', 0.56, 0.36, 0, -0.36, -0.84); schirm('lader', 0.36, 0.22, -0.45, -0.4, -0.82); schirm('radar', 0.36, 0.22, 0.45, -0.4, -0.82); schirm('licht', 0.46, 0.28, 0.95, -0.38, -0.78, -0.35, -0.25);
             zyl(0.12, 0.12, 0.3, dunkel, -1.25, -0.5, -0.55, 0, 0, Math.PI / 2); zyl(0.1, 0.1, 0.31, pbr('kabel', { color: 0x3b3b3b }), -1.25, -0.5, -0.55, 0, 0, Math.PI / 2);   // Seilwinde
-            schalter(8, 1.05, -0.55, -0.6, 0.5);
+            schalter(8, 1.05, -0.7, -0.64, 0.5, -0.18);
             knueppel(0.55, -0.72, -0.5); knueppel(-0.55, -0.72, -0.5);
             for (const sx of [-1, 1]) {                                                 // Greifarme vor den Seitenscheiben
                 const arm = new THREE.Group(); arm.position.set(sx * 1.9, -0.9, -1.8); s.add(arm); ck.teile['arm' + sx] = arm;
@@ -100,7 +101,7 @@ export class Flight {
             schirm('lader', 0.36, 0.22, -0.48, -0.4, -0.82); schirm('kran', 0.36, 0.22, 0.48, -0.4, -0.82);
             zyl(0.05, 0.07, 0.3, dunkel, 0, -0.62, -0.62, 0.4); const horn = ck.teile.horn = new THREE.Group(); horn.position.set(0, -0.5, -0.55); horn.rotation.x = 0.35; s.add(horn);
             const hb = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 24, Math.PI), dunkel); hb.rotation.z = Math.PI; horn.add(hb); for (const sx of [-1, 1]) { const g = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 10), dunkel); g.position.set(sx * 0.2, 0.06, 0); horn.add(g); }
-            horn.add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.04), fr)); schalter(6, -1.0, -0.56, -0.56, 0.5); schalter(6, 1.0, -0.56, -0.56, 0.5);
+            horn.add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.04), fr)); schalter(6, -1.0, -0.7, -0.6, 0.5, -0.18); schalter(6, 1.0, -0.7, -0.6, 0.5, -0.18);
             zyl(0.035, 0.03, 0.09, pbr('lack', { color: 0xe5e7eb }), -0.75, -0.48, -0.55);           // Kaffeebecher
         }
         return ck;
@@ -197,7 +198,8 @@ export class Flight {
         G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0.04 + this.thrust * 0.12, 0.2);
         // Kamera
         const cam = G.camera; this.holder.updateMatrixWorld(true);
-        if (this.view === 'cockpit') { cam.position.copy(this.seat).applyMatrix4(this.holder.matrixWorld); cam.quaternion.copy(this.holder.quaternion); this.holder.visible = d.id === 'mf40'; }   // MF-40: das Frachtdeck vor der Brücke bleibt sichtbar
+        if (this.view === 'cockpit') { cam.position.copy(this.seat).applyMatrix4(this.holder.matrixWorld); cam.quaternion.copy(this.holder.quaternion); this.holder.visible = d.id === 'mf40';
+            if (d.id === 'mf40') cam.quaternion.multiply(this.tmpQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.22)); }   // MF-40: Blick von der erhöhten Brücke leicht nach unten aufs Frachtdeck   // MF-40: das Frachtdeck vor der Brücke bleibt sichtbar
         else {
             const want = P.pos.clone().addScaledVector(this.fwd, -(this.L * 0.75 + 5)).addScaledVector(this.up, this.H * 0.8 + 1.8);
             if (!this.camInit) { cam.position.copy(want); this.camInit = true; } else cam.position.lerp(want, 1 - Math.exp(-dt * 7));

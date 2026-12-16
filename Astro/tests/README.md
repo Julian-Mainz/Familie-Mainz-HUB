@@ -1,0 +1,20 @@
+# Tests – Astro räumt auf
+
+Browser-Tests mit Playwright (Chromium, WebGL über SwiftShader). Sie laden das Spiel von einem lokalen Server und prüfen es im echten Ablauf.
+
+| Datei | Prüft |
+|---|---|
+| `tfund.cjs` | Fundament: Vertrag, Spielstand-Umwandlung (1 → 2 → 3), Station aus Daten, Erreichbarkeit aller Räume, Baukasten, .glb-Lader, Speichern |
+| `traeume.cjs` | Station innen: Quartier, Leitstelle mit Galerie, Läden, Hangar, Atrium, Schauraum, Wohnflügel, Bewohner (Wege frei, kein Hängenbleiben, Warten) |
+| `taussen.cjs` | Station außen: Teile laut Bauplan, Kollision, Luftschleuse |
+| `tschiffe.cjs` | Schiffe: Ausbau, Treibstoff, Abschleppen, Cockpits, Kollisionskapsel (`shots` als 3. Argument macht Bilder) |
+| `tspiel.cjs` | Spielablauf: fangen, abgeben, Wrack, Schiff kaufen, starten, saugen, landen, Spielstand |
+
+Starten (aus dem Repo-Ordner):
+
+```
+python3 -m http.server 8210 &
+node Astro/tests/tfund.cjs low
+```
+
+`kopf.cjs` erwartet Playwright unter `/opt/node-tools/node_modules/playwright`; bei Bedarf dort den Pfad anpassen. Bilder landen in `/home/claude/t/zst/`.

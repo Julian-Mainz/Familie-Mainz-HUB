@@ -2,6 +2,20 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 16.12.2026 (1)
+
+### Astro räumt auf 1.12: Schiffe mit eigenen Cockpits, Treibstoff und Ausbau (Fahrplan Schritt 4)
+- Cockpits nach den Bildern 28 bis 30: K1 (Bug-Saugdüse im Blick, Saugstatus, Laderaum, 3D-Orbit-Radar), B1 (Greifarme, Scheinwerfer, Seilwinde, Wrack-Zielmonitor), MF-40 (erhöhte Brücke über dem Frachtdeck, Steuerhorn, Containerbelegung). Alle Bildschirme zeigen echte Werte.
+- Treibstoff je Schiff: Verbrauch nach Schub, Warnung bei 20 %, leer nur Restschub, Taste N: Hank schleppt gegen Gebühr ab, im Hangar wird vollgetankt. Tankanzeige in der Leiste.
+- Ausbaustufen bei Luxx: Großer Tank, Laderaum-Erweiterung, Turbo-Saugdüse (je 2 Stufen).
+- Kollisionskapsel je Schiff nach den echten Maßen statt einer Kugel.
+- Spielstand-Version 3 (Ausbau und Tankstand) mit Umwandlung.
+- Behoben: Saugdüse und Cockpit-Sitz lagen in der Schiffsmitte (Hilfsfunktion nahm keine Zahlen an).
+- Tests liegen jetzt im Repo unter Astro/tests.
+- Windows-Programm des Spiels 1.12.0.
+- Geänderte Dateien: Astro/js/shipfly.js, Astro/js/ships.js, Astro/js/main.js, Astro/js/ui.js, Astro/js/wrecks.js, Astro/js/save.js, Astro/js/kern/vertrag.js, Astro/style.css, Astro/konzept/VERTRAG.md, Astro/tests/* (neu), Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 15.12.2026 (12)
 
 ### Astro räumt auf 1.11: Station außen nach dem Bauplan (Fahrplan Schritt 3)
