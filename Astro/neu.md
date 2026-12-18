@@ -1,10 +1,9 @@
-**Ausrüstung: neue Werkzeuge, Anzug-Akku und eine klare Aufgabe für jedes Werkzeug (1.13)**
+**Wirtschaft: Strom und Treibstoff kosten, Preise für alle 8 Sektoren neu abgestimmt (1.14)**
 
-- **Neue Modelle nach den Konzeptbildern:** Teleskop-Kescher mit grünem Energiegitter, Saugi 3000 mit rost-orangem Tank, Traktorstrahl mit leuchtenden Spulen und gelbem Schutzbügel, Netzgranate mit Bereitschaftsring, Schneidlaser mit Kühltanks, Sprengladung mit Timer-Anzeige
-- **Kescher:** präzise und fast ohne Strom – nur er lässt Goldbolzen heil und fängt den Sternsplitter
-- **Saugi 3000:** am schnellsten bei Kleinkram, aber Solarpanels sind zu sperrig für die Düse
-- **Traktorstrahl:** größte Reichweite, zieht auch Solarpanels, Netzpakete und Wracksegmente heran – jetzt auch von außerhalb der Schrottwolke
-- **Netzgranate:** bündelt eine ganze Wolke zu einem Netzpaket, sogar bei vollem Rucksack; einholen mit Saugi oder Traktorstrahl
-- **Schneidlaser:** zerlegt Wracks in Segmente, die 30 % mehr bringen als die alte Prämie
-- **Sprengladung:** knackt gepanzerte Tanks und Stationsmodule; was sie ganz zersprengt, bringt nur 60 %
-- **Anzug-Akku:** Jetpack und Werkzeuge brauchen Strom, geladen wird an Schleuse, Abgabeports und in der Station. Leer treibst du nur noch – Taste N ruft den Notruf (Gebühr). Größere Akkus gibt es bei Werner.
+- **Strom:** Laden des Anzug-Akkus kostet 0,15 ★ je Energie – bis 25 % lädt Kowalski gratis
+- **Treibstoff:** Tanken im Hangar kostet je nach Schiff 2.500 bis 25.000 ★ für eine volle Füllung, mit leerer Kasse nur teilweise
+- **Notruf** kostet 3 % vom Guthaben (25 bis 8.000 ★), **Abschleppen** 1 % vom Schiffspreis
+- **Neue Preise:** Schiffe deutlich günstiger (K1 200.000, B1 700.000, MF-40 1,2 Millionen ★), die hinteren Sektoren billiger, die vorderen etwas teurer, Drohnen flacher (höchstens 30)
+- **Wracks** bringen etwas weniger, damit der Schrott die Haupteinnahme bleibt
+- **Anzeige nach Bild 27:** Kompass mit Richtung und Abstand zur Station, Wert im Rucksack, Warnung kurz vor voll
+- Luxx zeigt Tankpreis und Abschleppgebühr, das Quartier deine Ausgaben für Strom, Treibstoff und Gebühren

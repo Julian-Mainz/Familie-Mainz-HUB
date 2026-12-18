@@ -17,7 +17,7 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Was | Version |
 |---|---|
 | Vertrag | 1 |
-| Spielstand | 4 (1 = bis Astro 1.5; 2 = ab 1.6: Schiff „b7“ heißt „b1“; 3 = ab 1.12: Schiffs-Ausbau „shipUp“ und Tankstand „shipFuel“; 4 = ab 1.13: Anzug-Akku „akku“, Fundstücke „funde“, geknackte Wracks „wreckOpen“) |
+| Spielstand | 5 (1 = bis Astro 1.5; 2 = ab 1.6: Schiff „b7“ heißt „b1“; 3 = ab 1.12: Schiffs-Ausbau „shipUp“ und Tankstand „shipFuel“; 4 = ab 1.13: Anzug-Akku „akku“, Fundstücke „funde“, geknackte Wracks „wreckOpen“; 5 = ab 1.14: höchstens 30 Drohnen, Strom-Restbetrag „stromOffen“) |
 | Speicher-Schlüssel | `astro-aufraeumen-v1` (bleibt fest, auch im Konto) |
 
 ## IDs

@@ -3,6 +3,7 @@
 // Laderaum, Abgabe an der Station, Starten und Landen im Hangar, Aussteigen und Einsteigen im All.
 // Je Schiff ein eigenes Cockpit nach den Konzeptbildern 28–30, Treibstoff (Tank), Ausbaustufen und Kollisionskapsel.
 import * as THREE from '../three.module.min.js';
+import { schleppGebuehr as schleppPreis, tankKosten } from './wirtschaft.js';
 import { SHIPS, buildShip, SCHIFF_AUSBAU, ausbauStufe } from './ships.js';
 import { KINDS, UP } from './data.js';
 import { DOCK, PORTS, AIRLOCK } from './station.js';
@@ -238,9 +239,15 @@ export class Flight {
             if (T.duese) T.duese.material.emissiveIntensity = sucking ? 3 + Math.sin(performance.now() / 70) : 1.2; if (T.horn) T.horn.rotation.z = -this.roll * 0.8; }
         this.cc.aspect = cam.aspect; this.cc.fov = cam.fov; this.cc.updateProjectionMatrix();
     }
-    schleppGebuehr() { return Math.round(this.def.price * 0.01); }
+    schleppGebuehr() { return schleppPreis(this.id); }
     // Abschleppen durch Hank: Gebühr (so weit die Sternmünzen reichen), Schiff landet im Hangar und wird dort betankt
-    abschleppen() { const G = this.G, st = G.state, fee = Math.min(st.credits, this.schleppGebuehr()); st.credits -= fee; G.ui.radio(`Hab dich! Ich zieh dich rein. Macht ${fee.toLocaleString('de-DE')} ★ – Freundschaftspreis.`, { n: 'Hank', job: 'Hangar', id: 'hank' }); return fee; }
-    tanken() { if (this.id) this.fuel = 1; this.leerGemeldet = this.knappGemeldet = false; }
+    abschleppen() { const G = this.G, st = G.state, fee = Math.min(st.credits, this.schleppGebuehr()); st.credits -= fee; st.stat.gebuehren = (st.stat.gebuehren || 0) + fee; G.ui.radio(`Hab dich! Ich zieh dich rein. Macht ${fee.toLocaleString('de-DE')} ★ – Freundschaftspreis.`, { n: 'Hank', job: 'Hangar', id: 'hank' }); return fee; }
+    // Tanken im Hangar kostet Sternmünzen (Preis je Schiff, größerer Tank = mehr Füllung). Ohne Geld nur so viel, wie bezahlbar ist.
+    tanken() {
+        if (!this.id) return null; const st = this.G.state, fehlt = Math.max(0, 1 - this.fuel); let kosten = tankKosten(this.id, fehlt, this.faktor('tank')), anteil = fehlt;
+        if (kosten > st.credits) { anteil = fehlt * st.credits / Math.max(1, kosten); kosten = Math.floor(st.credits); }
+        st.credits -= kosten; st.stat.treibstoff = (st.stat.treibstoff || 0) + kosten; this.fuel = Math.min(1, this.fuel + anteil); this.leerGemeldet = this.knappGemeldet = false;
+        return { kosten, voll: anteil >= fehlt - 1e-6, stand: this.fuel };
+    }
     toggleView() { this.view = this.view === 'cockpit' ? 'aussen' : 'cockpit'; this.camInit = false; this.G.ui.flash(this.view === 'cockpit' ? 'Ansicht: Cockpit' : 'Ansicht: außen'); }
 }

@@ -1,0 +1,35 @@
+// Wirtschaft (Fahrplan Schritt 6): passen Einnahmen und Preise zu allen 8 Sektoren?
+// Läuft ohne Browser: node Astro/tests/twirtschaft.mjs        (md = Tabelle für konzept/WIRTSCHAFT.md ausgeben)
+import { durchrechnen, SCHIFF_PREIS, TANK_PREIS, PREIS, notrufGebuehr, schleppGebuehr, tankKosten, stromKosten, TEILWERT } from '../js/wirtschaft.js';
+import { SECTORS, UP } from '../js/data.js';
+
+const fehler = [], check = (ok, text) => { if (!ok) fehler.push(text); else console.log('OK:', text); };
+const f = n => Math.round(n).toLocaleString('de-DE'), r = durchrechnen(), Z = r.zeilen;
+
+// 1 Jeder Sektor lässt sich rechtzeitig freischalten (spätestens, wenn der vorige zu 60 % sauber ist)
+Z.slice(0, 7).forEach((z, i) => check(!z.gesperrt && z.freiBei !== null && z.freiBei <= 0.6, `Sektor ${i + 2} bezahlbar, wenn Sektor ${i + 1} zu ${Math.round((z.freiBei ?? 1) * 100)} % sauber ist`));
+// 2 Freischaltung kostet spürbar, aber nicht zu viel: 5–40 % dessen, was der vorige Sektor einbringt
+Z.slice(0, 7).forEach((z, i) => { const anteil = SECTORS[i + 1].cost / (z.teile + z.wracks); check(anteil >= 0.05 && anteil <= 0.4, `Freischaltung Sektor ${i + 2}: ${Math.round(anteil * 100)} % der Einnahmen aus Sektor ${i + 1}`); });
+// 3 Strom und Treibstoff spürbar, aber klein: 0,2–8 % der Einnahmen je Sektor
+Z.forEach(z => { const a = z.laufend / (z.teile + z.wracks); check(a >= 0.002 && a <= 0.08, `Sektor ${z.sektor}: Strom und Treibstoff ${(a * 100).toFixed(1)} % der Einnahmen`); });
+// 4 Schiffe kommen zur richtigen Zeit: K1 spätestens in Sektor 5, B1 in 6, MF-40 in 7
+const wann = id => Z.findIndex(z => z.kaeufe.includes('schiff ' + id)) + 1;
+check(wann('k1') >= 4 && wann('k1') <= 5, `Kehrfix K1 gekauft in Sektor ${wann('k1')}`);
+check(wann('b1') >= 5 && wann('b1') <= 6, `Bergungsschlepper B1 gekauft in Sektor ${wann('b1')}`);
+check(wann('mf40') >= 6 && wann('mf40') <= 7, `Müllfrachter MF-40 gekauft in Sektor ${wann('mf40')}`);
+// 5 Alles ist bezahlbar: was am Ende noch offen ist, deckt der Schlusslohn „Der ganze Orbit“ (1.000.000 ★)
+check(r.rest <= r.st.credits + 1000000, `Alles kaufbar: offen ${f(r.rest)} ★, Konto ${f(r.st.credits)} ★ + 1.000.000 ★ Schlusslohn`);
+// 6 Spielzeit je Sektor vernünftig (Schätzung): 3–60 Minuten, gesamt 2–8 Stunden
+Z.forEach(z => check(z.zeit >= 3 && z.zeit <= 60, `Sektor ${z.sektor}: etwa ${Math.round(z.zeit)} Minuten`));
+check(r.gesamtZeit >= 120 && r.gesamtZeit <= 480, `Ganzes Spiel etwa ${(r.gesamtZeit / 60).toFixed(1)} Stunden`);
+// 7 Gebühren wie beschrieben
+check(notrufGebuehr(0) === 0 && notrufGebuehr(100) === 25 && notrufGebuehr(100000) === 3000 && notrufGebuehr(1e9) === 8000, 'Notruf: 3 %, mindestens 25, höchstens 8.000 ★, nie mehr als das Guthaben');
+check(schleppGebuehr('k1') === SCHIFF_PREIS.k1 / 100 && tankKosten('mf40', 1, 1.5) === TANK_PREIS.mf40 * 1.5 && stromKosten(100) === 15, 'Abschleppen 1 %, Tank je Ausbau, Strom 0,15 ★ je Energie');
+check(UP.drones.vals.length === 31 && UP.drones.costs.length === 30, 'Höchstens 30 Drohnen');
+
+if (process.argv[2] === 'md') {
+    console.log('\n| Sektor | frei bei | Teile | Wracks | Strom/Treibstoff | Recycler | Zeit | gekauft |\n|---|---|---|---|---|---|---|---|');
+    Z.forEach(z => console.log(`| ${z.sektor} ${z.name} | ${z.freiBei ? Math.round(z.freiBei * 100) + ' %' : '–'} | ${f(z.teile)} ★ | ${f(z.wracks)} ★ | ${f(z.laufend)} ★ (${(z.laufend / (z.teile + z.wracks) * 100).toFixed(1)} %) | × ${String(z.rec).replace('.', ',')} | ${Math.round(z.zeit)} min | ${z.kaeufe.length} Käufe${z.kaeufe.filter(k => k.startsWith('schiff')).map(k => ', ' + k.replace('schiff ', '').toUpperCase()).join('')} |`));
+    console.log(`\nTeilwert im Schnitt ${TEILWERT.toFixed(2)} ★, Einnahmen gesamt ${f(r.gesamtEin)} ★, Spielplan ${f(r.planSumme)} ★, Spielzeit etwa ${(r.gesamtZeit / 60).toFixed(1)} h`);
+}
+if (fehler.length) { console.log('\nFEHLER:\n - ' + fehler.join('\n - ')); process.exit(1); } else console.log('\nALLES OK');

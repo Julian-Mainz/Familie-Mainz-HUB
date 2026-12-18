@@ -52,18 +52,18 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
   k.add('KeyW');for(let i=0;i<120;i++)G.step(0.05);const v=G.player.vel.length();k.delete('KeyW');G.ui.hud(1);
   const anzeige=document.getElementById('h-akku').textContent,leer=document.getElementById('h-akkubox').classList.contains('leer'),prompt=document.getElementById('prompt').innerHTML;
   G.tools.select('vac');G.mouse.l=true;G.step(0.05);const saugt=G.tools.sucking;G.mouse.l=false;G.step(0.05);
-  return {akku:st.akku,v:+v.toFixed(2),max:8,anzeige,leer,prompt:/Notruf/.test(prompt),saugt,gebuehr:G.notrufGebuehr(),cr:st.credits};});
+  return {akku:st.akku,v:+v.toFixed(2),max:8,anzeige,leer,prompt:/Notruf/.test(prompt),saugt,gebuehr:G.notrufGebuehr(),cr:st.credits,strom:st.stat.strom||0};});
  check(akku.akku===0&&akku.v<akku.max*0.25&&akku.anzeige==='0 %'&&akku.leer&&akku.prompt&&!akku.saugt,'Akku leer: nur noch treiben, Saugi aus, Anzeige und Hinweis '+JSON.stringify(akku));
  await p.keyboard.press('KeyN');await W(1300);
- const not=await p.evaluate(()=>{const G=ASTRO,st=G.state;return {inside:G.inside,akku:st.akku,max:G.akkuMax(),cr:st.credits,n:st.stat.notruf};});
- check(not.inside&&not.akku===not.max&&akku.cr-not.cr===akku.gebuehr&&not.n===1,'Taste N: Notruf holt in die Station, Gebühr bezahlt, Akku voll '+JSON.stringify(not));
+ const not=await p.evaluate(()=>{const G=ASTRO,st=G.state;return {inside:G.inside,akku:st.akku,max:G.akkuMax(),cr:st.credits,n:st.stat.notruf,strom:st.stat.strom||0};});
+ check(not.inside&&not.akku===not.max&&akku.cr-not.cr-(not.strom-akku.strom)===akku.gebuehr&&Math.abs(not.strom-akku.strom-not.max*0.75*0.15)<=1&&not.n===1,'Taste N: Notruf holt in die Station, Gebühr bezahlt, Akku voll '+JSON.stringify(not));
  const lade=await p.evaluate(async()=>{const G=ASTRO,st=G.state,m=await import('./js/station.js');G.inside=false;document.body.classList.remove('inside');G.gfx.setInside(null);G.player.pos.copy(m.AIRLOCK).add(new G.player.pos.constructor(8,0,0));st.akku=10;for(let i=0;i<40;i++)G.step(0.05);const geladen=st.akku;
   st.up.akku=2;G.afterBuy('akku');return {geladen:Math.round(geladen),max:G.akkuMax(),voll:st.akku};});
  check(lade.geladen>=35&&lade.max===250&&lade.voll===250,'Laden an der Schleuse, größerer Akku bei Werner '+JSON.stringify(lade));
 
  // 8 Fundstücke überleben das Speichern
  const sp=await p.evaluate(async()=>{const G=ASTRO,S=await import('./js/save.js');G.funde.paket(G.player.pos.clone().add(new G.player.pos.constructor(0,0,-20)),12,12,30,1);G.funde.segment(G.player.pos.clone().add(new G.player.pos.constructor(5,0,-20)),500,'tank',1.5);G.save();const o=S.load();const n=G.funde.list.length;G.funde.laden(o.funde);return {gespeichert:o.funde.length,vorher:n,nachher:G.funde.list.length,v:o.v};});
- check(sp.gespeichert===sp.vorher&&sp.nachher===sp.vorher&&sp.v===4,'Netzpakete und Segmente stehen im Spielstand '+JSON.stringify(sp));
+ check(sp.gespeichert===sp.vorher&&sp.nachher===sp.vorher&&sp.v===5,'Netzpakete und Segmente stehen im Spielstand '+JSON.stringify(sp));
 
  if(SHOTS){
   for(const id of ['net','vac','beam','nade','laser','charge']){

@@ -11,6 +11,7 @@ import { Flight, shipDef } from './shipfly.js';
 import { Player } from './player.js';
 import { Tools } from './tools.js';
 import { Funde } from './funde.js';
+import { PREIS, notrufGebuehr, TANK_PREIS, schleppGebuehr } from './wirtschaft.js';
 import { Drones } from './drones.js';
 import { UI, fmt } from './ui.js';
 import { Sound } from './audio.js';
@@ -44,8 +45,16 @@ const G = window.ASTRO = {
         if (vorher > 0 && st.akku <= 0) { this.ui.flash('Anzug-Akku leer! Taste N: Notruf'); this.sound.deny(); this.radio('akku', 1, 'Kowalski hier: Dein Akku ist leer. Drück N, dann holen wir dich rein – kostet aber.'); }
         else if (vorher >= this.akkuMax() * 0.2 && st.akku < this.akkuMax() * 0.2) { this.ui.flash('Anzug-Akku unter 20 % – zurück zur Station zum Laden'); this.sound.full && this.sound.full(); }
         return st.akku > 0; },
-    laden(menge) { const st = this.state; st.akku = Math.min(this.akkuMax(), (st.akku ?? this.akkuMax()) + menge); },
-    notrufGebuehr() { return Math.min(this.state.credits, Math.max(25, Math.min(3000, Math.round(this.state.credits * 0.02)))); },
+    // Akku laden: Strom kostet Sternmünzen (PREIS.strom je Energie); bis 25 % lädt Kowalski gratis (Grundversorgung). frei = Schiffsstrom.
+    laden(menge, frei) {
+        const st = this.state, max = this.akkuMax(); if (st.akku == null) st.akku = max; let e = Math.min(menge, max - st.akku); if (e <= 0) return 0;
+        if (!frei) { const gratis = Math.max(0, max * PREIS.grundstrom - st.akku), zahl = Math.max(0, e - gratis);
+            if (zahl > 0) { const offen = (st.stromOffen || 0) + zahl * PREIS.strom, c = Math.floor(offen);
+                if (offen > st.credits) { e = gratis; if (e <= 0) { this.tools && this.tools.hinweis('strom', 'Keine Sternmünzen für Strom – Kowalski lädt nur die Grundversorgung (25 %)', 15000); return 0; } }
+                else { st.credits -= c; st.stromOffen = offen - c; st.stat.strom = (st.stat.strom || 0) + c; } } }
+        st.akku += e; return e;
+    },
+    notrufGebuehr() { return notrufGebuehr(this.state.credits); },
 };
 
 function setupRenderer() {
@@ -103,7 +112,7 @@ G.onDroneTake = (s, got, offline) => { const st = G.state; st.total += got * s.d
 G.sectorDone = s => sectorDone(s);
 function sectorDone(s) { G.ui.flash(`Sektor ${s.def.i + 1} ist sauber!`, true); G.radio('sector', 1); }
 function sell(auto) {
-    const st = G.state; if (!st.bag.n) return; const fee = auto ? 0.9 : 1, v = Math.floor(st.bag.value * UP.rec.vals[st.up.rec] * fee);
+    const st = G.state; if (!st.bag.n) return; const fee = auto ? 1 - PREIS.teleAnteil : 1, v = Math.floor(st.bag.value * UP.rec.vals[st.up.rec] * fee);
     st.credits += v; st.stat.earned += v; st.stat.sold += st.bag.n;
     G.ui.flash(`${fmt(st.bag.n)} Teile abgegeben: + ${fmt(v)} ★`, true); G.sound.cash(); if (!auto) G.radio('sold', 0.35);
     st.bag.n = 0; st.bag.value = 0; st.bag.parts = 0; save();
@@ -124,7 +133,7 @@ G.jump = i => {
 // Notruf bei leerem Akku: Kowalski holt Astro gegen eine Gebühr in die Station
 G.notruf = () => {
     const st = G.state; if (!G.akkuLeer() || G.entering || G.inside || G.flying) return false; const fee = G.notrufGebuehr();
-    st.credits -= fee; st.stat.notruf = (st.stat.notruf || 0) + 1; G.player.vel.set(0, 0, 0); G.entering = true; G.sound.warp && G.sound.warp(); fade(true);
+    st.credits -= fee; st.stat.notruf = (st.stat.notruf || 0) + 1; st.stat.gebuehren = (st.stat.gebuehren || 0) + fee; G.player.vel.set(0, 0, 0); G.entering = true; G.sound.warp && G.sound.warp(); fade(true);
     G.radio('akku', 1, `Notruf angenommen. Wir ziehen dich rein – ${fmt(fee)} ★ gehen aufs Konto der Station.`);
     setTimeout(() => { G.player.pos.copy(AIRLOCK); enterStation(null); fade(false); G.entering = false; G.ui.flash(`Notruf: in die Station geholt (− ${fmt(fee)} ★), Akku geladen`, true); save(); }, 700);
     return true;
@@ -138,7 +147,8 @@ function startEnter() {
     setTimeout(() => fade(true), 700); setTimeout(() => { enterStation(null); fade(false); G.station.doorWant = 0; G.entering = false; }, 1250);
 }
 function enterStation(saved) {
-    const st = G.state; G.inside = true; document.body.classList.add('inside'); st.akku = G.akkuMax();
+    const st = G.state; G.inside = true; document.body.classList.add('inside');
+    { const vorher = st.credits; G.laden(G.akkuMax()); const k = vorher - st.credits; if (k > 0) setTimeout(() => G.ui.flash(`Anzug-Akku geladen: − ${fmt(k)} ★ Strom`), 1200); }
     G.interior.enter(saved); G.gfx.setInside(G.interior.scene, AIRLOCK.clone().add(new THREE.Vector3(0, 2, 0)), G.interior.farRot);
     G.mouse.l = G.mouse.r = false; G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0);
     if (!saved) { st.stat.inside = (st.stat.inside || 0) + 1; if (st.stat.inside === 1) setTimeout(() => G.radio('inside', 1, RADIO.inside[0]), 2800); }
@@ -194,7 +204,9 @@ G.launchShip = () => {
     setTimeout(() => { G.inside = false; document.body.classList.remove('inside'); G.gfx.setInside(null); G.interior.setHangarShip(null); G.flight.camInit = false; G.flight.launch(); fade(false); save(); }, 500);
 };
 function landShip() {
-    const v = G.flight.sell(true); G.flight.tanken(); fade(true);
+    const v = G.flight.sell(true), t = G.flight.tanken(); fade(true);
+    if (t && t.kosten > 0) setTimeout(() => G.ui.flash(t.voll ? `Vollgetankt: − ${fmt(t.kosten)} ★` : `Nur teilweise getankt (${Math.round(t.stand * 100)} %) – die Kasse ist leer`), 1600);
+    else if (t && !t.voll) setTimeout(() => G.ui.flash('Nicht getankt – keine Sternmünzen. Hank schleppt dich notfalls gratis ab.'), 1600);
     setTimeout(() => { const st = G.state; G.flying = false; st.flying = false; document.body.classList.remove('flying'); G.flight.holder.visible = false; G.flight.cone.visible = false; G.wrecks.beam(false); st.shipAt = 'hangar'; st.shipPos = null;
         G.interior.setHangarShip(st.shipSel); enterStation({ x: 18, z: -14, yaw: -Math.PI / 2 }); fade(false); }, 500);
 }
@@ -204,7 +216,7 @@ G.showShips = k => {
     dialog(`<div class="ship-dlg"><small style="color:var(--mut);letter-spacing:1.5px;text-transform:uppercase">Luxx · Schiffe</small><h2 style="margin:0">${S.name}</h2>
         <div class="ship-tabs">${SHIPS.map((x, j) => `<button type="button" class="btn${j === i ? ' pri' : ''}" data-ship="${j}" style="font-size:15px;padding:9px 12px;text-align:center">${x.name.split(' ')[0]}</button>`).join('')}</div>
         <p style="margin:0">${S.text}</p><table>${S.specs.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
-        <div class="price">${fmt(S.price)} ★</div>${shipButton(S)}${ausbauListe(S)}
+        <div class="price">${fmt(S.price)} ★</div><p class="ship-kosten">Volle Tankfüllung ${fmt(TANK_PREIS[S.id])} ★ · Abschleppen ${fmt(schleppGebuehr(S.id))} ★</p>${shipButton(S)}${ausbauListe(S)}
         <button type="button" class="btn pri" data-act="ok">Weiter ansehen</button></div>`);
     G.sound.voice(1.3, 4);
 };
@@ -317,7 +329,7 @@ function tick(dt) {
         saveT += dt; if (saveT > 15) { saveT = 0; save(); }
     } else if (run && G.flying) {
         st.stat.playMs += dt * 1000;
-        G.flight.update(dt, G.mouse); G.wrecks.update(dt, false, ''); G.flight.holder.position.copy(G.player.pos); G.funde.update(dt); G.laden(5 * dt);
+        G.flight.update(dt, G.mouse); G.wrecks.update(dt, false, ''); G.flight.holder.position.copy(G.player.pos); G.funde.update(dt); G.laden(5 * dt, true);
         if (G.shake > 0) { G.camera.position.add(new THREE.Vector3((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(G.shake * 0.5)); G.shake = Math.max(0, G.shake - dt * 1.5); }
         G.drones.update(dt);
         G.scanT -= dt; G.scanMarks = G.scanMarks.filter(m => (m.t -= dt) > 0 && (!m.sec || m.sec.alive[m.i]));

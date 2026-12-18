@@ -25,5 +25,5 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
  const nach=await p.evaluate(()=>({i:ASTRO.inside,f:ASTRO.flying,n:ASTRO.state.cargo.n,cr:ASTRO.state.credits,tank:ASTRO.flight.fuel,at:ASTRO.state.shipAt}));
  check(land.can&&nach.i&&!nach.f&&nach.n===0&&nach.cr>land.cr&&nach.tank===1&&nach.at==='hangar','Am Hangar gelandet, Laderaum verkauft, vollgetankt '+JSON.stringify(nach));
  const sv=await p.evaluate(async()=>{const G=ASTRO,S=await import('./js/save.js');G.save&&G.save();S.store(G.state);const s=S.load();return {v:s.v,ships:s.ships,fuel:s.shipFuel};});
- check(sv.v===4&&sv.ships.includes('k1')&&sv.fuel.k1===1,'Spielstand mit Schiff und Tank '+JSON.stringify(sv));
+ check(sv.v===5&&sv.ships.includes('k1')&&sv.fuel.k1===1,'Spielstand mit Schiff und Tank '+JSON.stringify(sv));
  await ende();})();

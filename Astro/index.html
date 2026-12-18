@@ -15,10 +15,12 @@
 <div id="hud" hidden>
   <div class="hud-tl">
     <div class="money"><span class="coin">★</span><b id="h-money">0</b></div>
-    <div class="bag"><div class="bag-top"><span id="h-baglbl">Rucksack</span><b id="h-bag">0 / 25</b></div><div class="bar"><i id="h-bagbar"></i></div></div>
-    <div class="akku" id="h-akkubox"><div class="bag-top"><span>Anzug-Akku</span><b id="h-akku">100 %</b></div><div class="bar"><i id="h-akkubar"></i></div></div>
+    <div class="bag"><div class="bag-top"><span id="h-baglbl">Rucksack</span><b id="h-bag">0 / 25</b></div><div class="bar"><i id="h-bagbar"></i></div><div class="bag-sub"><span id="h-bagwert">Wert 0 ★</span></div><div class="bag-warn" id="h-bagwarn" hidden>Rucksack beinah voll → zum Abgabeport</div></div>
+    <div class="akku" id="h-akkubox"><div class="bag-top"><span>Anzug-Akku</span><b id="h-akku">100 %</b></div><div class="bar"><i id="h-akkubar"></i></div><div class="bag-sub" id="h-akkuinfo" hidden></div></div>
   </div>
   <div class="hud-tc">
+    <div class="kompass" aria-hidden="true"><div class="k-band" id="h-kband"></div><b id="h-kurs">0°</b></div>
+    <div class="k-ziel" id="h-kziel">Wertstoffhof Orbit 1 — 0 m</div>
     <div class="prog-label"><span>Orbit gereinigt</span><b id="h-pct">0 %</b></div>
     <div class="bar wide"><i id="h-progbar"></i></div>
     <div class="prog-sub" id="h-total">0 von 1.000.000 Teilen</div>
@@ -113,6 +115,7 @@
       <div><kbd>V</kbd><span>im Schiff: Cockpit / Außenansicht</span></div>
       <div><kbd>Esc</kbd><span>Pause</span></div>
     </div>
+    <p class="note"><b>Was kostet was?</b> Alles läuft in Sternmünzen. Strom für den Anzug-Akku kostet 0,15 ★ je Energie (bis 25 % lädt Kowalski gratis), Tanken im Hangar je nach Schiff 2.500 bis 25.000 ★ für eine volle Füllung. Notruf: 3 % deines Guthabens (25 bis 8.000 ★). Abschleppen: 1 % vom Schiffspreis. Der Rucksack-Teleporter behält 10 % ein.</p>
     <p class="note"><b>Welches Werkzeug wofür?</b> Kescher: Goldbolzen und Sternsplitter, fast ohne Strom. Saugi: Kleinkram am schnellsten, aber keine Solarpanels. Traktorstrahl: weit weg, Solarpanels, Netzpakete und Wracksegmente. Netzgranate: bündelt eine Wolke zu einem Paket. Schneidlaser: zerlegt Wracks in Segmente. Sprengladung: knackt gepanzerte Wracks. Jetpack und Werkzeuge brauchen Strom aus dem Anzug-Akku – geladen wird an der Schleuse, an den Abgabeports und in der Station.</p>
     <p class="note">Den Schrott bringst du zur Station: einfach durch einen der vier grünen Abgabeports fliegen. Durch die Luftschleuse (<kbd>E</kbd>) gehst du in die Station – dort verkaufen Werner, Rumms, Luxx, Kowalski und Hank. Drinnen läufst du mit <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, springst mit der Leertaste und sprichst mit <kbd>E</kbd>.</p>
     <div class="row"><span class="sp"></span><button type="button" class="btn pri" data-act="back">Verstanden</button></div>

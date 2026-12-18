@@ -2,6 +2,7 @@
 import * as THREE from '../three.module.min.js';
 import { UPGRADES, UP, TABS, TOOLS, SECTORS, MISSIONS, ACH, TOTAL, KINDS, UNLOCK_PCT, CHARGE_PRICE } from './data.js';
 import { PORTS, AIRLOCK, GATE_POS, DOCK } from './station.js';
+import { PREIS } from './wirtschaft.js';
 
 const $ = id => document.getElementById(id);
 export const fmt = n => Math.floor(n).toLocaleString('de-DE');
@@ -39,13 +40,27 @@ export class UI {
         $('s-main').addEventListener('click', e => this.shopClick(e));
     }
     // ---------- Anzeige im Spiel (10× pro Sekunde) ----------
+    kompass() {
+        const G = this.G, d = G.camera.getWorldDirection(new THREE.Vector3()), kurs = (Math.atan2(d.x, -d.z) * 180 / Math.PI + 360) % 360, p = G.camera.position;
+        const z = AIRLOCK.clone().sub(p), ziel = (Math.atan2(z.x, -z.z) * 180 / Math.PI + 360) % 360, marks = [];
+        const pos = a => { const dl = ((a - kurs + 540) % 360) - 180; return Math.abs(dl) <= 95 ? 50 + dl / 95 * 50 : null; };
+        for (let a = 0; a < 360; a += 15) { const x = pos(a); if (x == null) continue; const n = { 0: 'N', 90: 'O', 180: 'S', 270: 'W' }[a]; marks.push(`<span class="${n ? 'h' : 't'}" style="left:${x}%">${n || (a % 45 ? '·' : a)}</span>`); }
+        const zx = pos(ziel); if (zx != null && !G.inside) marks.push(`<span class="ziel" style="left:${zx}%"></span>`);
+        $('h-kband').innerHTML = marks.join(''); $('h-kurs').textContent = Math.round(kurs) % 360 + '°';
+        $('h-kziel').textContent = G.inside ? 'An Bord · Wertstoffhof Orbit 1' : `Wertstoffhof Orbit 1 — ${fmt(z.length())} m`;
+    }
     hud(dt) {
         this.t += dt; if (this.t < 0.1) return; this.t = 0;
         const G = this.G, st = G.state, fly = G.flying, cap = fly ? G.flight.cap : G.cap(), bn = fly ? (st.cargo ? st.cargo.n : 0) : st.bag.n;
         $('h-money').textContent = fmt(st.credits); $('h-baglbl').textContent = fly ? 'Laderaum' : 'Rucksack';
         $('h-bag').textContent = `${fmt(bn)} / ${fmt(cap)}`; $('h-bagbar').style.width = Math.min(100, bn / cap * 100) + '%';
         document.querySelector('.bag').classList.toggle('full', bn >= cap); $('shipbar').hidden = !fly;
+        // Bild 27: Wert im Rucksack, Warnung kurz vor voll, Kompass mit Richtung zur Station
+        const wert = (fly ? (st.cargo ? st.cargo.value : 0) : st.bag.value) * UP.rec.vals[st.up.rec]; $('h-bagwert').textContent = `Wert ≈ ${fmt(wert)} ★`;
+        const warn = $('h-bagwarn'); warn.hidden = !(bn >= cap * 0.85 && bn < cap && !G.inside); warn.textContent = fly ? 'Laderaum beinah voll → zum Hangar' : 'Rucksack beinah voll → zum Abgabeport';
+        this.kompass();
         const ak = G.akkuAnteil(), akb = $('h-akkubox'); akb.hidden = fly; $('h-akku').textContent = Math.ceil(ak * 100) + ' %'; $('h-akkubar').style.width = ak * 100 + '%'; akb.classList.toggle('low', ak < 0.2); akb.classList.toggle('leer', ak <= 0); akb.classList.toggle('laedt', !fly && !G.inside && G.station.imLadefeld(G.player.pos) && ak < 1);
+        const ai = $('h-akkuinfo'); ai.hidden = !akb.classList.contains('laedt'); if (!ai.hidden) ai.textContent = `lädt · ${String(PREIS.strom).replace('.', ',')} ★ je Energie`;
         const pct = st.total / TOTAL * 100; $('h-pct').textContent = (pct < 1 ? pct.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : pct.toLocaleString('de-DE', { maximumFractionDigits: 1 })) + ' %';
         $('h-progbar').style.width = Math.max(pct, st.total ? 0.4 : 0) + '%'; $('h-total').textContent = `${fmt(st.total)} von 1.000.000 Teilen`;
         const sec = G.world.sectorAt(G.camera.position), tag = $('h-sector');
@@ -171,7 +186,7 @@ export class UI {
         return `<div class="h5">Statistik</div><div class="stats">
             <div><b>${fmt(st.total)}</b><small>Teile aus dem Orbit</small></div><div><b>${fmt(st.stat.earned)} ★</b><small>verdient</small></div>
             <div><b>${fmt(st.stat.caught)}</b><small>selbst gefangen</small></div><div><b>${fmt(st.stat.drone)}</b><small>von Drohnen</small></div>
-            <div><b>${fmt(st.stat.gold)}</b><small>Goldbolzen</small></div><div><b>${fmt(st.stat.wrecks || 0)}</b><small>Wracks zerlegt</small></div><div><b>${hours < 1 ? Math.round(hours * 60) + ' min' : hours.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' h'}</b><small>gespielt</small></div></div>
+            <div><b>${fmt(st.stat.gold)}</b><small>Goldbolzen</small></div><div><b>${fmt(st.stat.wrecks || 0)}</b><small>Wracks zerlegt</small></div><div><b>${fmt((st.stat.strom || 0) + (st.stat.treibstoff || 0))} ★</b><small>für Strom und Treibstoff</small></div><div><b>${fmt(st.stat.gebuehren || 0)} ★</b><small>Notruf und Abschleppen</small></div><div><b>${hours < 1 ? Math.round(hours * 60) + ' min' : hours.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' h'}</b><small>gespielt</small></div></div>
             <div class="h5">Sternsplitter (${st.found.length} von 8)</div><div class="stars">${SECTORS.map((_, i) => `<span class="${st.found.includes(i) ? 'on' : ''}" title="Sektor ${i + 1}">⭐</span>`).join('')}</div>
             <div class="h5">Erfolge (${st.ach.length} von ${ACH.length})</div><div class="achs">${ACH.map(a => `<div class="ach${st.ach.includes(a.id) ? ' on' : ''}"><span class="e">${a.e}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)}</small></div></div>`).join('')}</div>`;
     }
