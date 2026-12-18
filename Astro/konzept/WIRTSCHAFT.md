@@ -20,6 +20,14 @@ Fahrplan Schritt 6. Alles läuft in Sternmünzen (★). Alle Preise für laufend
 | Bergungsschlepper B1 | 700.000 ★ | wie oben |
 | Müllfrachter MF-40 | 1.200.000 ★ | wie oben |
 
+## Drohnen (ab 1.16)
+
+| Drohne | Aufgabe | Preise |
+|---|---|---|
+| Sammler D-01 | sammelt Kleinschrott im Einsatzgebiet, auch offline | ab 1.000 ★, je Drohne 20 % mehr, höchstens 30 |
+| Greifer D-02 | holt Wracksegmente und Netzpakete zur Station | 15.000 / 40.000 / 100.000 / 250.000 / 600.000 ★ (bis 5) |
+| Scout D-03 | markiert Goldbolzen, spürt Sternsplitter auf | 8.000 / 30.000 / 90.000 ★ (bis 3) |
+
 ## Selberbauen (ab 1.15)
 
 Bauteile kauft man in der Werkstatt. Bezahlt wird beim Bauen; abgebaute Teile geben die Hälfte zurück.

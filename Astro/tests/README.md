@@ -12,6 +12,7 @@ Browser-Tests mit Playwright (Chromium, WebGL über SwiftShader). Sie laden das 
 | `tkosten.cjs` | Wirtschaft im Spiel: Strom, Grundversorgung, Tanken mit leerer Kasse, Teleporter-Gebühr, Anzeige nach Bild 27 (`shots` macht ein Bild) |
 | `twirtschaft.mjs` | Ohne Browser: Durchrechnung über alle 8 Sektoren (Freischaltung, laufende Kosten, Schiffe, Spielzeit) und Preise der Bauteile; `md` gibt die Tabelle für `konzept/WIRTSCHAFT.md` aus |
 | `tbau.cjs` | Selberbauen: Werkstatt, Bau-Terminal, Maus im Bau-Editor, Prüfung, Bauen und Bezahlen, Umbau mit Erstattung, Hangar, Fliegen, Saugen, Landen, Speichern und Neuladen (`shots` macht Bilder) |
+| `tanzeige.cjs` | Anzeige nach Bild 27 (Rucksack nach Sorten, Ereignisse, Radar, Sauerstoff mit Notruf, Zielinfo), Drohnen nach Bild 26 (Greifer holt Segment, Scout ortet Gold), Drehen beim Selberbauen, Eigenbau-Cockpit (`shots` macht Bilder) |
 | `tspiel.cjs` | Spielablauf: fangen, abgeben, Wrack, Schiff kaufen, starten, saugen, landen, Spielstand |
 
 Starten (aus dem Repo-Ordner):

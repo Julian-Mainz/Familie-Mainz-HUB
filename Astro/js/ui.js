@@ -40,6 +40,39 @@ export class UI {
         $('s-main').addEventListener('click', e => this.shopClick(e));
     }
     // ---------- Anzeige im Spiel (10× pro Sekunde) ----------
+    // Ereignis-Liste rechts (Bild 27): kurze Meldungen, die nach ein paar Sekunden verschwinden
+    ereignis(text, art = 'teile') {
+        const f = $('feed'); if (!f) return; const d = document.createElement('div'); d.className = art; d.textContent = text; f.prepend(d);
+        while (f.children.length > 4) f.lastChild.remove(); setTimeout(() => d.classList.add('weg'), 5200); setTimeout(() => d.remove(), 5900);
+    }
+    sammeln(n) { if (!this.sammelT) this.sammelT = (this.uhr || 0) + 1e-6; this.gesammelt = (this.gesammelt || 0) + n; }
+    feedTick() {
+        const G = this.G, st = G.state;
+        if (this.gesammelt && (this.uhr || 0) - this.sammelT > 1.5) { this.ereignis(`+ ${fmt(this.gesammelt)} Teile gesammelt`, 'teile'); this.gesammelt = 0; this.sammelT = 0; }
+        if (!G.inside && !G.flying && st.bag.n > 0) { const p = G.player.pos, i = PORTS.findIndex(q => p.distanceTo(q) < 45);
+            if (i >= 0 && this.portNah !== i) { this.portNah = i; this.ereignis(`Abgabeport ${i + 1} bereit // grüner Ring`, 'port'); } else if (i < 0 && this.portNah != null && PORTS.every(q => p.distanceTo(q) > 70)) this.portNah = null; }
+    }
+    // Mini-Radar unten rechts (Bild 27): Station, Sektoren, Drohnen, Wracks, Fundstücke, Schiff – in Blickrichtung, Abstand logarithmisch, Höhe als Stiel
+    radar() {
+        const cv = $('radar'); if (!cv) return; const c = cv.getContext('2d'), G = this.G, st = G.state, W = cv.width, H = cv.height, cx = W / 2, cy = H * 0.55, R = W * 0.44;
+        c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(5,8,20,.55)'; c.beginPath(); c.ellipse(cx, cy, R + 6, (R + 6) * 0.62, 0, 0, 7); c.fill();
+        const skala = d => R * Math.min(1, Math.log10(1 + d) / Math.log10(1 + 2500));
+        c.strokeStyle = 'rgba(34,211,238,.45)'; c.lineWidth = 1; [50, 300, 2500].forEach(d => { const r = skala(d); c.beginPath(); c.ellipse(cx, cy, r, r * 0.55, 0, 0, 7); c.stroke(); });
+        c.beginPath(); c.moveTo(cx - R, cy); c.lineTo(cx + R, cy); c.moveTo(cx, cy - R * 0.55); c.lineTo(cx, cy + R * 0.55); c.stroke();
+        c.fillStyle = 'rgba(148,163,184,.8)'; c.font = '600 9px Bahnschrift, Arial'; c.fillText('50 m', cx + skala(50) + 2, cy - 2); c.fillText('300 m', cx + skala(300) + 2, cy - 2);
+        const cam = G.camera, fwd = cam.getWorldDirection(new THREE.Vector3()); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); fwd.normalize(); const rechts = new THREE.Vector3(-fwd.z, 0, fwd.x), o = cam.position;
+        const punkt = (p, farbe, groesse = 3, form = 'kreis', text) => { const d = p.clone().sub(o), x = d.dot(rechts), z = d.dot(fwd), hz = Math.hypot(x, z) || 1e-6, r = skala(hz), px = cx + x / hz * r, py = cy - z / hz * r * 0.55, hy = Math.max(-R * 0.4, Math.min(R * 0.4, Math.sign(d.y) * skala(Math.abs(d.y)) * 0.5));
+            c.strokeStyle = farbe; c.globalAlpha = 0.6; c.beginPath(); c.moveTo(px, py); c.lineTo(px, py - hy); c.stroke(); c.globalAlpha = 1; c.fillStyle = farbe; c.beginPath();
+            if (form === 'kasten') c.rect(px - groesse, py - hy - groesse, groesse * 2, groesse * 2); else if (form === 'raute') { c.moveTo(px, py - hy - groesse - 1); c.lineTo(px + groesse + 1, py - hy); c.lineTo(px, py - hy + groesse + 1); c.lineTo(px - groesse - 1, py - hy); } else c.arc(px, py - hy, groesse, 0, 7);
+            c.fill(); if (text) { c.font = '700 9.5px Bahnschrift, Arial'; c.fillText(text, px + groesse + 3, py - hy + 3); } };
+        G.world.sectors.forEach((s, i) => { if (i < st.unlocked && s.left > 0) punkt(s.center, '#facc15', 3.5, 'kreis', String(i + 1)); });
+        if (G.wrecks) G.wrecks.list.forEach(w => { if (w.c.distanceTo(o) < 400) punkt(w.c, '#f97316', 2.5, 'kasten'); });
+        if (G.funde) G.funde.list.forEach(f => { if (f.p.distanceTo(o) < 600) punkt(f.p, f.art === 'seg' ? '#fb923c' : '#4ade80', 2.2); });
+        if (G.drones) G.drones.list.forEach(d => punkt(d.m.position, d.typ === 'scout' ? '#67e8f9' : d.typ === 'greifer' ? '#fdba74' : '#e2e8f0', 1.8));
+        if (st.shipAt === 'space' && !G.flying && G.flight && G.flight.holder) punkt(G.flight.holder.position, '#fde68a', 3, 'raute', 'Schiff');
+        punkt(AIRLOCK, '#22ff88', 4.5, 'raute', 'DEPOT-01');
+        c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx, cy + 2); c.lineTo(cx - 5, cy + 5); c.fill();
+    }
     kompass() {
         const G = this.G, d = G.camera.getWorldDirection(new THREE.Vector3()), kurs = (Math.atan2(d.x, -d.z) * 180 / Math.PI + 360) % 360, p = G.camera.position;
         const z = AIRLOCK.clone().sub(p), ziel = (Math.atan2(z.x, -z.z) * 180 / Math.PI + 360) % 360, marks = [];
@@ -50,7 +83,7 @@ export class UI {
         $('h-kziel').textContent = G.inside ? 'An Bord · Wertstoffhof Orbit 1' : `Wertstoffhof Orbit 1 — ${fmt(z.length())} m`;
     }
     hud(dt) {
-        this.t += dt; if (this.t < 0.1) return; this.t = 0;
+        this.uhr = (this.uhr || 0) + dt; this.t += dt; if (this.t < 0.1) return; this.t = 0;
         const G = this.G, st = G.state, fly = G.flying, cap = fly ? G.flight.cap : G.cap(), bn = fly ? (st.cargo ? st.cargo.n : 0) : st.bag.n;
         $('h-money').textContent = fmt(st.credits); $('h-baglbl').textContent = fly ? 'Laderaum' : 'Rucksack';
         $('h-bag').textContent = `${fmt(bn)} / ${fmt(cap)}`; $('h-bagbar').style.width = Math.min(100, bn / cap * 100) + '%';
@@ -59,6 +92,10 @@ export class UI {
         const wert = (fly ? (st.cargo ? st.cargo.value : 0) : st.bag.value) * UP.rec.vals[st.up.rec]; $('h-bagwert').textContent = `Wert ≈ ${fmt(wert)} ★`;
         const warn = $('h-bagwarn'); warn.hidden = !(bn >= cap * 0.85 && bn < cap && !G.inside); warn.textContent = fly ? 'Laderaum beinah voll → zum Hangar' : 'Rucksack beinah voll → zum Abgabeport';
         this.kompass();
+        const o2 = st.o2 ?? 1; $('h-o2').textContent = Math.ceil(o2 * 100) + ' %'; $('h-o2bar').style.width = o2 * 100 + '%'; $('h-akkubox').classList.toggle('o2low', o2 < 0.2);
+        // Rucksack nach Sorten (Bild 27)
+        const so = $('h-sorten'), k = st.bag.k; so.hidden = fly || !st.bag.n || !k; if (!so.hidden) { const html = KINDS.map((x, i) => k[i] ? `<span>${esc(x.name)}: <b>${fmt(k[i])}</b></span>` : '').join('') + (k[5] ? `<span>Gemischt: <b>${fmt(k[5])}</b></span>` : ''); if (so._h !== html) { so.innerHTML = html; so._h = html; } }
+        this.feedTick(); if (!G.inside) this.radar();
         const ak = G.akkuAnteil(), akb = $('h-akkubox'); akb.hidden = fly; $('h-akku').textContent = Math.ceil(ak * 100) + ' %'; $('h-akkubar').style.width = ak * 100 + '%'; akb.classList.toggle('low', ak < 0.2); akb.classList.toggle('leer', ak <= 0); akb.classList.toggle('laedt', !fly && !G.inside && G.station.imLadefeld(G.player.pos) && ak < 1);
         const ai = $('h-akkuinfo'); ai.hidden = !akb.classList.contains('laedt'); if (!ai.hidden) ai.textContent = `lädt · ${String(PREIS.strom).replace('.', ',')} ★ je Energie`;
         const pct = st.total / TOTAL * 100; $('h-pct').textContent = (pct < 1 ? pct.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : pct.toLocaleString('de-DE', { maximumFractionDigits: 1 })) + ' %';
@@ -66,7 +103,7 @@ export class UI {
         const sec = G.world.sectorAt(G.camera.position), tag = $('h-sector');
         if (sec) { tag.hidden = false; tag.innerHTML = `Sektor ${sec.def.i + 1} · ${esc(sec.def.name)} <em>${Math.floor(sec.done / sec.n * 100)} % sauber</em>`; } else tag.hidden = true;
         const sp = $('h-speed'); sp.innerHTML = `<b>${Math.round(G.player.vel.length())}</b> m/s`; sp.classList.toggle('boost', G.player.boosting);
-        const dr = $('h-drones'); if (st.up.drones) { const t = G.drones.target(); dr.hidden = false; dr.innerHTML = `Drohnen <b>${st.up.drones}</b> · ${t ? 'Einsatz: Sektor ' + (t.def.i + 1) : 'warten'}`; } else dr.hidden = true;
+        const dr = $('h-drones'); if (st.up.drones) { const t = G.drones.target(); dr.hidden = false; dr.innerHTML = `Sammler <b>${st.up.drones}</b>${st.up.dgreif ? ` · Greifer <b>${st.up.dgreif}</b>` : ''}${st.up.dscout ? ` · Scout <b>${st.up.dscout}</b>` : ''} · ${t ? 'Einsatz: Sektor ' + (t.def.i + 1) : 'warten'}`; } else dr.hidden = true;
         // Hinweis in der Mitte
         const pr = $('prompt');
         if (G.inside) { const n = G.interior.near; pr.hidden = !n || G.interior.airlock.state !== 'idle'; if (n) pr.innerHTML = `<kbd>E</kbd>${esc(n.label)}`;
@@ -81,7 +118,10 @@ export class UI {
         else pr.hidden = true;
         // Wrack im Visier: Zustand anzeigen
         const wb = $('wreckbar'), w = !G.inside && G.wrecks && G.wrecks.target;
-        if (w && (G.tools.cur === 'laser' || G.tools.cur === 'charge' || w.hp < w.max)) { wb.hidden = false; const html = `${esc(w.type.name)}${w.panzer ? ' · <em>gepanzert</em>' : ''} · ${fmt(w.reward)} ★<div class="bar"><i style="width:${Math.max(0, w.hp / w.max * 100)}%"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } } else wb.hidden = true;
+        if (w && (G.tools.cur === 'laser' || G.tools.cur === 'charge' || w.hp < w.max)) { wb.hidden = false; const html = `${esc(w.type.name)}${w.panzer ? ' · <em>gepanzert</em>' : ''} · ${fmt(w.reward)} ★<div class="bar"><i style="width:${Math.max(0, w.hp / w.max * 100)}%"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
+        else { const F = G.funde, f = !G.inside && !G.flying && F ? F.aufStrahl(G.camera.position, G.player.dir, 90, 1.5, ['paket', 'seg']).sort((a, b) => a.p.distanceTo(G.camera.position) - b.p.distanceTo(G.camera.position))[0] : null;
+            if (f) { wb.hidden = false; const dd = fmt(f.p.distanceTo(G.camera.position)), html = f.art === 'seg' ? `[+] Wracksegment · ${fmt(f.wert * UP.rec.vals[st.up.rec])} ★ · ${dd} m<small>Traktorstrahl (3) oder Kescher (1)${f.drohne ? ' · Greifer unterwegs' : ''}</small>` : `[+] Netzpaket · ${fmt(f.n)} Teile · ${dd} m<small>Saugi (2) oder Traktorstrahl (3)${f.drohne ? ' · Greifer unterwegs' : ''}</small>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
+            else wb.hidden = true; }
         const cr = $('cross'); cr.className = G.tools.cur === 'vac' ? 'ring' : G.tools.cur === 'beam' ? 'beam' : '';
         this.hotbarCd();
     }

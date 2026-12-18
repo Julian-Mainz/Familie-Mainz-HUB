@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 18.12.2026 (3)
+
+### Astro räumt auf 1.16: Anzeige nach Bild 27, Drohnen nach Bild 26, Drehen und Cockpit beim Selberbauen
+- Anzeige nach Bild 27: Mini-Radar (Station, Sektoren, Drohnen, Wracks, Fundstücke, Schiff; logarithmischer Abstand, Höhe als Stiel), Ereignis-Liste rechts, Sauerstoff im Anzug (20 Minuten, Nachfüllen an Schleuse, Ports, Station, Schiff, Notruf bei 0), Rucksack nach Sorten, Zielinfo für Netzpakete und Wracksegmente. Kleinere Bildschirme bekommen ein kompakteres Radar.
+- Drohnen nach Bild 26: neues Modell für Sammler D-01; neu Greifer D-02 (holt Wracksegmente und Netzpakete zur Station) und Scout D-03 (kreist über dem Sektor, markiert Goldbolzen, spürt Sternsplitter auf), beide bei Hank. Neuer Erfolg „Drohnen-Trio“.
+- Selberbauen: Teile per Taste T oder Knopf in Vierteln drehen (Triebwerke und Saugdüsen bleiben fest), Spiegeln dreht gegenläufig, halbdurchsichtige Vorschau des nächsten Teils, eigenes Cockpit mit Bauplan-Bildschirm.
+- Spielstand-Version 7 mit Umwandlung. Neuer Test Astro/tests/tanzeige.cjs; Wirtschafts-Durchrechnung mit den neuen Drohnen.
+- Windows-Programm des Spiels 1.16.0.
+- Geänderte Dateien: Astro/js/drones.js, Astro/js/ui.js, Astro/js/main.js, Astro/js/tools.js, Astro/js/funde.js, Astro/js/ships.js, Astro/js/shipfly.js, Astro/js/bau/werkstatt.js, Astro/js/daten/bauteile.js, Astro/js/data.js, Astro/js/wirtschaft.js, Astro/js/save.js, Astro/js/kern/vertrag.js, Astro/index.html, Astro/style.css, Astro/konzept/VERTRAG.md, Astro/konzept/WIRTSCHAFT.md, Astro/tests/*, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 18.12.2026 (2)
 
 ### Astro räumt auf 1.15: Selberbauen – eigene Schiffe aus festen Bauteilen in der Werkstatt (Fahrplan Schritt 7)

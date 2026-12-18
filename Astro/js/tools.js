@@ -59,8 +59,8 @@ export class Tools {
         const G = this.G, tip = this.tipWorld(V()); let got = 0;
         for (const i of list) {
             if (this.room() <= 0) break; if (!sector.take(i)) continue;
-            const k = sector.kind[i], heil = k !== 4 || tool === 'net', val = KINDS[k].value * sector.def.per * (heil ? 1 : GOLD_KRATZER); G.state.bag.n++; G.state.bag.value += val; G.state.stat.caught++; G.state.total += sector.def.per; got++;
-            if (k === 4) { G.state.stat.gold++; if (heil) { G.state.stat.goldHeil = (G.state.stat.goldHeil || 0) + 1; G.radio('gold', 0.5); } else this.hinweis('kratzer', 'Goldbolzen zerkratzt – mit dem Kescher (Taste 1) bringt er den vollen Wert'); }
+            const k = sector.kind[i], bk = G.state.bag.k || (G.state.bag.k = [0, 0, 0, 0, 0, 0]); bk[k]++; G.ui.sammeln && G.ui.sammeln(1); const heil = k !== 4 || tool === 'net', val = KINDS[k].value * sector.def.per * (heil ? 1 : GOLD_KRATZER); G.state.bag.n++; G.state.bag.value += val; G.state.stat.caught++; G.state.total += sector.def.per; got++;
+            if (k === 4) { G.state.stat.gold++; if (heil) { G.state.stat.goldHeil = (G.state.stat.goldHeil || 0) + 1; G.radio('gold', 0.5); G.ui.ereignis && G.ui.ereignis('Goldbolzen heil geborgen', 'teile'); } else this.hinweis('kratzer', 'Goldbolzen zerkratzt – mit dem Kescher (Taste 1) bringt er den vollen Wert'); }
             if (this.flyers.length < this.FMAX) { const p = V().fromArray(sector.pos, i * 3); this.flyers.push({ p, from: p.clone(), t: 0, dur: Math.min(0.9, 0.12 + p.distanceTo(tip) / speed), k, s: sector.scl[i] / 0.22 * 0.6, gold: k === 4 }); }
             else G.sound.pop(k === 4);
         }
@@ -160,8 +160,8 @@ export class Tools {
                 if (n.t > 1.0 || hit) { n.boom = 0; G.sound.nade(); const R = UP.nade.vals[st.up.nade], s2 = G.world.sectorAt(n.m.position), pos = n.m.position.clone();
                     G.scene.remove(n.m); n.m = new THREE.Mesh(this.nadeGeo, new THREE.MeshBasicMaterial({ color: 0x00ff66, wireframe: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); n.m.position.copy(pos); G.scene.add(n.m);
                     if (s2) { const list = s2.sphere(pos, R, 60 * st.up.nade); let k = 0, teile = 0, wert = 0, gold = 0;
-                        for (const i of list) { if (!s2.take(i)) continue; const kd = s2.kind[i]; k++; teile += s2.def.per; wert += KINDS[kd].value * s2.def.per * (kd === 4 ? GOLD_KRATZER : 1); if (kd === 4) gold++; }
-                        if (k) { if (k > st.stat.bestNade) st.stat.bestNade = k; st.stat.nadeTeile = (st.stat.nadeTeile || 0) + k; G.funde.paket(pos, k, teile, wert, gold);
+                        const sorten = [0, 0, 0, 0, 0, 0]; for (const i of list) { if (!s2.take(i)) continue; const kd = s2.kind[i]; k++; sorten[kd]++; teile += s2.def.per; wert += KINDS[kd].value * s2.def.per * (kd === 4 ? GOLD_KRATZER : 1); if (kd === 4) gold++; }
+                        if (k) { if (k > st.stat.bestNade) st.stat.bestNade = k; st.stat.nadeTeile = (st.stat.nadeTeile || 0) + k; G.funde.paket(pos, k, teile, wert, gold, sorten);
                             G.ui.flash(`Netzpaket: ${k.toLocaleString('de-DE')} Teile gebündelt – mit Saugi oder Traktorstrahl einholen`, true); if (s2.left <= 0 && G.sectorDone) G.sectorDone(s2); } }
                     n.R = R; }
             } else {

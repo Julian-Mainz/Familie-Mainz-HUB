@@ -17,7 +17,7 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Was | Version |
 |---|---|
 | Vertrag | 1 |
-| Spielstand | 6 (1 = bis Astro 1.5; 2 = ab 1.6: Schiff „b7“ heißt „b1“; 3 = ab 1.12: Schiffs-Ausbau „shipUp“ und Tankstand „shipFuel“; 4 = ab 1.13: Anzug-Akku „akku“, Fundstücke „funde“, geknackte Wracks „wreckOpen“; 5 = ab 1.14: höchstens 30 Drohnen, Strom-Restbetrag „stromOffen“; 6 = ab 1.15: Eigenbau „bau“) |
+| Spielstand | 7 (1 = bis Astro 1.5; 2 = ab 1.6: Schiff „b7“ heißt „b1“; 3 = ab 1.12: Schiffs-Ausbau „shipUp“ und Tankstand „shipFuel“; 4 = ab 1.13: Anzug-Akku „akku“, Fundstücke „funde“, geknackte Wracks „wreckOpen“; 5 = ab 1.14: höchstens 30 Drohnen, Strom-Restbetrag „stromOffen“; 6 = ab 1.15: Eigenbau „bau“; 7 = ab 1.16: Sauerstoff „o2“, Rucksack nach Sorten „bag.k“, Bauteil-Drehung als 5. Wert) |
 | Speicher-Schlüssel | `astro-aufraeumen-v1` (bleibt fest, auch im Konto) |
 
 ## IDs
@@ -38,6 +38,7 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Modelle (.glb in `Astro/modelle/`) | `test-kiste`, `k1`, `b1`, `mf40` |
 | Außenteile (Bauplan) | `rumpf`, `kopfmodul`, `heckkuppel`, `ring`, `speiche` (6), `seitenmodul` (2: `schleusenmodul`, `antennenmodul`), `abgabeport` (4), `luftschleuse`, `andockschleuse` (4), `solarfluegel` (12), `frachtdeck`, `kran` (2), `schriftzug` |
 | Schiffs-Ausbau | `tank`, `lader`, `duese` (je 2 Stufen) |
+| Drohnen | `sammler` (D-01, Upgrade `drones`), `greifer` (D-02, Upgrade `dgreif`), `scout` (D-03, Upgrade `dscout`) |
 | Fundstücke | `paket` (Netzpaket der Netzgranate), `seg` (Wracksegment vom Schneidlaser) |
 | Ausbau Anzug | `akku` (Anzug-Akku, Upgrade bei Werner) |
 | Aktionen in Interaktionszonen | `schleuse-raus`, `haendler:<figur>`, `schiffe`, `schiff:<schiff>`, `erfolge`, `landefeld`, `info`, `werkstatt` |

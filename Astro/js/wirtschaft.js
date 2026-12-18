@@ -33,9 +33,9 @@ export const SPIELPLAN = [
     [0, 'up', 'bag', 1], [0, 'up', 'vac', 1], [0, 'up', 'jet', 1], [0, 'up', 'bag', 2], [0, 'up', 'net', 1],
     [1, 'up', 'rec', 1], [1, 'up', 'vac', 2], [1, 'up', 'laser', 1], [1, 'up', 'drones', 1], [1, 'up', 'akku', 1], [1, 'up', 'jet', 2], [1, 'up', 'drones', 2], [1, 'up', 'scan', 1],
     [2, 'up', 'rec', 2], [2, 'up', 'bag', 3], [2, 'up', 'gate', 1], [2, 'up', 'beam', 1], [2, 'up', 'nade', 1], [2, 'up', 'boom', 1], [2, 'up', 'vac', 3], [2, 'up', 'drones', 5], [2, 'up', 'akku', 2], [2, 'up', 'laser', 2], [2, 'up', 'jet', 3], [2, 'up', 'tele', 1],
-    [3, 'up', 'rec', 3], [3, 'up', 'bag', 4], [3, 'up', 'dcap', 1], [3, 'up', 'dspd', 1], [3, 'up', 'vac', 4], [3, 'up', 'drones', 10], [3, 'up', 'beam', 2], [3, 'up', 'nade', 2], [3, 'up', 'scan', 2], [3, 'up', 'akku', 3],
-    [4, 'schiff', 'k1'], [4, 'up', 'bag', 5], [4, 'up', 'jet', 4], [4, 'up', 'vac', 5], [4, 'up', 'dcap', 2], [4, 'up', 'drones', 15], [4, 'up', 'laser', 3], [4, 'up', 'boom', 2], [4, 'up', 'dspd', 2],
-    [5, 'up', 'rec', 4], [5, 'ausbau', 'k1', 2], [5, 'schiff', 'b1'], [5, 'up', 'beam', 3], [5, 'up', 'nade', 3], [5, 'up', 'drones', 20], [5, 'up', 'dcap', 3], [5, 'up', 'akku', 4], [5, 'up', 'laser', 4], [5, 'up', 'scan', 3],
+    [3, 'up', 'rec', 3], [3, 'up', 'bag', 4], [3, 'up', 'dcap', 1], [3, 'up', 'dspd', 1], [3, 'up', 'vac', 4], [3, 'up', 'drones', 10], [3, 'up', 'beam', 2], [3, 'up', 'nade', 2], [3, 'up', 'scan', 2], [3, 'up', 'akku', 3], [3, 'up', 'dscout', 1],
+    [4, 'schiff', 'k1'], [4, 'up', 'bag', 5], [4, 'up', 'jet', 4], [4, 'up', 'vac', 5], [4, 'up', 'dcap', 2], [4, 'up', 'drones', 15], [4, 'up', 'laser', 3], [4, 'up', 'boom', 2], [4, 'up', 'dspd', 2], [4, 'up', 'dgreif', 1],
+    [5, 'up', 'rec', 4], [5, 'ausbau', 'k1', 2], [5, 'schiff', 'b1'], [5, 'up', 'beam', 3], [5, 'up', 'nade', 3], [5, 'up', 'drones', 20], [5, 'up', 'dcap', 3], [5, 'up', 'akku', 4], [5, 'up', 'laser', 4], [5, 'up', 'scan', 3], [5, 'up', 'dgreif', 2],
     [6, 'schiff', 'mf40'], [6, 'up', 'rec', 5], [6, 'ausbau', 'b1', 2], [6, 'up', 'bag', 6], [6, 'up', 'jet', 5], [6, 'up', 'drones', 25], [6, 'up', 'dcap', 4], [6, 'up', 'dspd', 3], [6, 'up', 'boom', 3],
     [7, 'ausbau', 'mf40', 2], [7, 'up', 'beam', 4], [7, 'up', 'nade', 4], [7, 'up', 'laser', 5], [7, 'up', 'jet', 6], [7, 'up', 'akku', 5], [7, 'up', 'drones', 30], [7, 'up', 'dcap', 5], [7, 'up', 'dspd', 4], [7, 'up', 'boom', 4],
 ];

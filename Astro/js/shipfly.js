@@ -56,11 +56,12 @@ export class Flight {
             const vs = m.userData.versatz || [0, 0, 0], welt = t => P3(t[1] * 2 - vs[0], t[2] * 2 + vs[1] - c.y, t[3] * 2 - vs[2]);   // Modell ist um 180° gedreht: Raster und Flugrichtung stimmen überein
             if (cock) this.seat = welt(cock).add(P3(0, 0.55, 0));
             if (front.length) { const mx = front.reduce((a, t) => a + t[1], 0) / front.length * 2, my = front.reduce((a, t) => a + t[2], 0) / front.length * 2 - c.y; this.nozzle = P3(mx - vs[0], my + vs[1], box.min.z - 0.3); } }
-        this.useCockpit(id === 'eigen' ? 'k1' : id); this.drawDash(true);
+        this.useCockpit(id); this.drawDash(true);
     }
     // ---------- Cockpits (eigene kleine Szene je Schiff, wird über die Welt gezeichnet) – nach Bild 28 (K1), 29 (B1), 30 (MF-40) ----------
     useCockpit(id) { if (!this.cockpits[id]) this.cockpits[id] = this.buildCockpit(id); const c = this.cockpits[id]; this.cs = c.scene; this.ck = c; this.G._vm = null; }
     buildCockpit(id) {
+        const eigen = id === 'eigen'; if (eigen) id = 'k1';   // Eigenbau: Einsitzer-Kanzel wie der K1, aber mit eigenem Bauplan-Bildschirm
         const s = new THREE.Scene(), ck = { scene: s, id, schirme: {}, teile: {} };
         s.add(new THREE.AmbientLight(0x2a3346, 0.9)); const sun = ck.sun = new THREE.DirectionalLight(0xfff1dc, 2.5); s.add(sun); if (this.G.gfx) s.environment = this.G.gfx.envTex;
         const fr = pbr('metall', { color: 0x2b3038, env: 1 }), lack = pbr('lack', { repeat: 0.5, color: 0xd8dad3, env: 0.8 }), dunkel = pbr('metall', { color: 0x1d2127, env: 0.8 }), gelb = pbr('lack', { repeat: 0.5, color: 0xeaa81b, env: 0.8 }), warn = pbr('warn', { repeat: 1, env: 0.5 });
@@ -81,7 +82,8 @@ export class Flight {
         box(W, 0.3, 0.9, lack, 0, -0.86, -1.02, -0.18); box(W, 0.03, 0.05, em(0x67e8f9, 0.6), 0, -0.7, -0.58); box(W - 0.2, 0.3, 0.5, dunkel, 0, -1.02, -0.62);
         if (id === 'k1') {
             // Bild 28: links Saugstatus, Mitte Laderaum, rechts 3D-Orbit-Radar; unten im Blick die grüne Bug-Saugdüse
-            schirm('saug', 0.5, 0.3, -0.62, -0.38, -0.8); schirm('lader', 0.48, 0.26, 0, -0.39, -0.82); schirm('radar', 0.5, 0.3, 0.62, -0.38, -0.8);
+            schirm('saug', 0.5, 0.3, -0.62, -0.38, -0.8); schirm('lader', 0.48, 0.26, 0, -0.39, -0.82); schirm(eigen ? 'bauplan' : 'radar', 0.5, 0.3, 0.62, -0.38, -0.8);
+            if (eigen) { box(1.9, 0.025, 0.025, em(0x22d3ee, 2), 0, -0.57, -0.74); }
             schalter(5, -0.3, -0.7, -0.66, 0.4, -0.18); schalter(5, 0.32, -0.7, -0.66, 0.4, -0.18);
             const ring = ck.teile.duese = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 10, 40), em(0x00ff66, 1.2)); ring.position.set(0, -0.62, -2.6); ring.rotation.x = -1.1; s.add(ring);
             zyl(0.42, 0.5, 0.35, dunkel, 0, -0.75, -2.66, -1.1 + Math.PI / 2);
@@ -133,6 +135,12 @@ export class Flight {
                 c.fillStyle = farbe; c.beginPath(); c.arc(cx + n.x * r * 1.4 * k, cy + n.z * r * 0.6 * k - n.y * r * 0.4 * k, rr, 0, 7); c.fill(); };
             punkt(AIRLOCK, '#4ade80', 5); if (G.world) G.world.sectors.forEach((sc, i) => { if (i < st.unlocked) punkt(sc.center, '#facc15', 3); });
             c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx - 5, cy + 5); c.fill(); c.font = FONT(500, H * 0.09); c.fillStyle = '#94a3b8'; c.fillText('DEPOT-01 ●  SEKTOREN ●', W * 0.05, H * 0.95); });
+        draw('bauplan', (c, W, H) => { const T = EIGEN_TEILE() || [], d = this.def; bg(c, W, H, ((d && d.name) || 'Eigenbau').toUpperCase().slice(0, 18), '#22d3ee'); if (!T.length) return;
+            const xs = T.map(t => t[1]), zs = T.map(t => t[3]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), z = Math.min(W * 0.9 / (x1 - x0 + 1), H * 0.66 / (z1 - z0 + 1)), ox = W / 2 - (x0 + x1 + 1) / 2 * z, oy = H * 0.24 + (H * 0.68 - (z1 - z0 + 1) * z) / 2 - z0 * z;
+            const oben = new Map(); T.forEach(t => { const k = t[1] + ',' + t[3]; if (!oben.has(k) || oben.get(k)[2] < t[2]) oben.set(k, t); });
+            const farbe = { cockpit: '#e4e5e0', rumpf: '#7a8590', keil: '#9aa3ad', triebwerk: '#7cc4ff', tank: '#b34d22', container: '#2a5578', duese: '#00ff66', laser: '#ff8a2a', greifer: '#eaa81b', solar: '#1d4ed8', licht: '#fff4dd' };
+            for (const t of oben.values()) { c.fillStyle = farbe[t[0]] || '#64748b'; c.fillRect(ox + t[1] * z + 1, oy + t[3] * z + 1, z - 2, z - 2); if (t[0] === 'triebwerk') { c.fillStyle = `rgba(124,196,255,${0.25 + (this.boost ? 0.6 : 0.3) * (G.player.vel.length() > 1 ? 1 : 0.3)})`; c.fillRect(ox + t[1] * z + z * 0.25, oy + (t[3] + 1) * z, z * 0.5, z * 0.6); } }
+            c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.09); c.fillText(`${T.length} TEILE · TANK ${Math.round(fu * 100)} %`, W * 0.05, H * 0.95); });
         draw('winde', (c, W, H) => { bg(c, W, H, 'WINDE / TETHER', '#eaa81b'); c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.13); c.fillText('SEILZUG 340 kN', W * 0.06, H * 0.42); c.font = FONT(500, H * 0.11); c.fillStyle = '#94a3b8'; c.fillText('STATUS: STRAFF', W * 0.06, H * 0.62);
             c.fillStyle = tankFarbe; c.fillText(`TANK ${Math.round(fu * 100)} %`, W * 0.06, H * 0.84); bar(c, W * 0.5, H * 0.77, W * 0.44, H * 0.08, fu, tankFarbe); });
         draw('ziel', (c, W, H) => { bg(c, W, H, 'WRACK-ZIEL', '#f97316'); const w = G.wrecks && G.wrecks.nearest ? G.wrecks.nearest(G.player.pos) : null, cx = W * 0.5, cy = H * 0.56;

@@ -1,32 +1,82 @@
-// Astro räumt auf – Sammeldrohnen: fliegen ins Einsatzgebiet, sammeln, bringen den Schrott zum Recycler. Arbeiten auch offline weiter.
+// Astro räumt auf – Drohnen nach Konzeptbild 26. Drei Typen mit eigener Aufgabe:
+//   D-01 „Sammler“  – kompakte Sammeldrohne: fliegt ins Einsatzgebiet, sammelt Kleinschrott, bringt ihn zum Recycler (arbeitet auch offline)
+//   D-02 „Greifer“  – schwere Bergungsdrohne: holt Wracksegmente und Netzpakete selbstständig zur Station
+//   D-03 „Scout“    – Sensordrohne: kreist über dem Einsatzgebiet, markiert Goldbolzen und spürt Sternsplitter auf
 import * as THREE from '../three.module.min.js';
 import { KINDS, UP } from './data.js';
 import { pbr } from './gfx.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 
-export class Drones {
-    constructor(G) {
-        this.G = G; this.list = [];
-        // Sammeldrohne: Gehäuse mit Goldfolie, vier Triebwerke, Kamera-Auge, kleines Solarpaneel, Positionslichter
-        const M = { lack: pbr('lack', { repeat: 0.5, ao: true, color: 0xe6e7ea, env: 0.9 }), folie: pbr('folie', { repeat: 1, color: 0xdcae55, env: 1.4 }), metall: pbr('metall', { repeat: 0.5, env: 1.1 }), dunkel: pbr('metall', { repeat: 0.5, color: 0x3a3f46 }), solar: pbr('solar', { repeat: 0.5 }) };
-        const g = new THREE.Group(), add = (geo, m, p, r) => { const o = new THREE.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
-        add(new RoundedBoxGeometry(1.1, 0.55, 1.3, 3, 0.12), M.lack);
-        add(new RoundedBoxGeometry(1.12, 0.3, 0.9, 2, 0.08), M.folie, [0, -0.08, -0.05]);
-        add(new THREE.BoxGeometry(0.9, 0.03, 0.7), M.solar, [0, 0.3, -0.05]);
-        this.jets = [];
-        for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4, x = Math.cos(a) * 0.78, z = Math.sin(a) * 0.86;
-            add(new THREE.BoxGeometry(0.42, 0.08, 0.1), M.dunkel, [x * 0.65, 0, z * 0.65], [0, -a, 0]);
-            add(new THREE.CylinderGeometry(0.13, 0.16, 0.3, 16), M.metall, [x, 0, z]);
-            const j = add(new THREE.CircleGeometry(0.1, 16), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x8fd3ff, emissiveIntensity: 0 }), [x, -0.16, z], [Math.PI / 2, 0, 0]); this.jets.push(j); }
-        add(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 20), M.dunkel, [0, 0, 0.68], [Math.PI / 2, 0, 0]);
-        add(new THREE.SphereGeometry(0.09, 16, 10), new THREE.MeshStandardMaterial({ color: 0x0a0a0a, emissive: 0xffb020, emissiveIntensity: 3, roughness: 0.1 }), [0, 0, 0.73]);
-        add(new THREE.CylinderGeometry(0.01, 0.01, 0.4, 5), M.metall, [0.35, 0.45, -0.4]);
-        [[0.56, 0x22c55e], [-0.56, 0xef4444]].forEach(([x, c]) => add(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshStandardMaterial({ color: 0, emissive: c, emissiveIntensity: 5 }), [x, 0.05, 0.55]));
-        g.scale.setScalar(1.1);
-        this.proto = g;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+let MAT = null;
+function mats() {
+    if (MAT) return MAT; const em = (c, i = 3) => new THREE.MeshStandardMaterial({ color: 0x050505, emissive: c, emissiveIntensity: i, roughness: 0.3 });
+    MAT = { weiss: pbr('lack', { repeat: 0.5, ao: true, color: 0xe6e7ea, env: 0.9 }), gelb: pbr('lack', { repeat: 0.5, ao: true, color: 0xe0a72a, env: 0.8 }), grau: pbr('lack', { repeat: 0.5, ao: true, color: 0x9aa1a8, env: 0.8 }),
+        metall: pbr('metall', { repeat: 0.5, env: 1.1 }), dunkel: pbr('metall', { repeat: 0.5, color: 0x2f343b, env: 0.9 }), glas: new THREE.MeshStandardMaterial({ color: 0x0b1626, metalness: 0.8, roughness: 0.1, emissive: 0x0a2a3a, emissiveIntensity: 0.5 }),
+        auge: em(0x22ff88, 1.4), blau: em(0x5ab8ff, 1.6), licht: em(0xfff4dd, 2), rot: em(0xef4444, 5), gruen: em(0x22c55e, 5) };
+    return MAT;
+}
+function bauer() {
+    const g = new THREE.Group(), M = mats(), jets = [];
+    const add = (geo, m, p, r, s) => { const o = new THREE.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); if (s) o.scale.set(...s); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+    const jet = (p, r = [Math.PI / 2, 0, 0], gr = 0.1) => { const j = add(new THREE.CircleGeometry(gr, 16), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x8fd3ff, emissiveIntensity: 0 }), p, r); jets.push(j); return j; };
+    return { g, M, add, jet, jets };
+}
+// D-01 Sammler (1,2 m): runder Körper, gelbe Seitenschalen, grüne Augen im Gesichtsfeld, vier runde Düsen, zwei Greifschaufeln
+function sammler() {
+    const { g, M, add, jet, jets } = bauer();
+    add(new THREE.SphereGeometry(0.5, 24, 16), M.weiss, [0, 0, 0], null, [1, 0.88, 1]);
+    for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.505, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.32), M.gelb, [0, 0, 0], [0, 0, s * Math.PI / 2], [1, 0.9, 1]);
+    add(new THREE.SphereGeometry(0.505, 20, 10, 0, Math.PI * 2, 0, 0.5), M.gelb, [0, 0, 0], [0, 0, 0], [1, 0.88, 1]);
+    add(new RoundedBoxGeometry(0.46, 0.3, 0.12, 2, 0.05), M.dunkel, [0, 0.02, 0.46]);
+    for (const x of [-0.1, 0.1]) add(new THREE.CircleGeometry(0.055, 16), M.auge, [x, 0.04, 0.525]);
+    add(new THREE.SphereGeometry(0.16, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.glas, [0, 0.42, 0.05]);
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4, x = Math.cos(a) * 0.56, z = Math.sin(a) * 0.56;
+        add(new THREE.CylinderGeometry(0.13, 0.13, 0.16, 16), M.grau, [x, -0.05, z], [0, 0, 0]); add(new THREE.TorusGeometry(0.13, 0.025, 6, 16), M.dunkel, [x, 0.03, z], [Math.PI / 2, 0, 0]); jet([x, -0.14, z]); }
+    for (const s of [-1, 1]) { add(new THREE.BoxGeometry(0.06, 0.06, 0.34), M.dunkel, [s * 0.2, -0.38, 0.36], [0.5, 0, 0]); add(new THREE.BoxGeometry(0.2, 0.05, 0.16), M.metall, [s * 0.2, -0.5, 0.52], [-0.3, 0, 0]); add(new THREE.BoxGeometry(0.2, 0.12, 0.03), M.metall, [s * 0.2, -0.46, 0.6]); }
+    add(new THREE.CylinderGeometry(0.01, 0.01, 0.35, 5), M.metall, [0.22, 0.55, -0.15]);
+    add(new THREE.SphereGeometry(0.035, 8, 6), M.gruen, [0.48, 0.05, 0.2]); add(new THREE.SphereGeometry(0.035, 8, 6), M.rot, [-0.48, 0.05, 0.2]);
+    g.scale.setScalar(1.35); g.userData = { typ: 'sammler', jets }; return g;
+}
+// D-02 Greifer (2,1 m): kastiger Körper mit Käfig, Frontscheibe, zwei Scheinwerfer, zwei große Greifarme vorn, zwei Hecktriebwerke
+function greifer() {
+    const { g, M, add, jet, jets } = bauer();
+    add(new RoundedBoxGeometry(1.0, 0.75, 1.3, 3, 0.1), M.weiss, [0, 0, -0.1]);
+    add(new RoundedBoxGeometry(1.06, 0.2, 1.36, 2, 0.05), M.grau, [0, -0.32, -0.1]);
+    for (const x of [-0.53, 0.53]) for (const z of [-0.6, 0.4]) add(new THREE.BoxGeometry(0.06, 0.85, 0.06), M.dunkel, [x, 0.02, z]);
+    add(new THREE.BoxGeometry(1.12, 0.06, 0.06), M.dunkel, [0, 0.42, 0.4]); add(new THREE.BoxGeometry(1.12, 0.06, 0.06), M.dunkel, [0, 0.42, -0.6]);
+    add(new THREE.BoxGeometry(0.7, 0.34, 0.05), M.glas, [0, 0.12, 0.56], [-0.2, 0, 0]);
+    for (const x of [-0.36, 0.36]) { add(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 14), M.dunkel, [x, -0.12, 0.57], [Math.PI / 2, 0, 0]); add(new THREE.CircleGeometry(0.07, 14), M.licht, [x, -0.12, 0.615]); }
+    for (const s of [-1, 1]) {
+        add(new THREE.CylinderGeometry(0.1, 0.1, 0.16, 12), M.dunkel, [s * 0.38, -0.35, 0.5], [0, 0, Math.PI / 2]);
+        add(new THREE.BoxGeometry(0.12, 0.12, 0.6), M.gelb, [s * 0.4, -0.48, 0.78], [0.4, 0, 0]);
+        add(new THREE.BoxGeometry(0.1, 0.1, 0.45), M.grau, [s * 0.4, -0.55, 1.15], [-0.25, 0, 0]);
+        for (const f of [-1, 0, 1]) add(new THREE.BoxGeometry(0.04, 0.05, 0.22), M.dunkel, [s * 0.4 + f * 0.06, -0.5 - Math.abs(f) * 0.02, 1.42], [0, f * 0.35, 0]);
     }
+    for (const x of [-0.32, 0.32]) { add(new THREE.CylinderGeometry(0.16, 0.2, 0.36, 16), M.grau, [x, 0.05, -0.85], [Math.PI / 2, 0, 0]); jet([x, 0.05, -1.04], [0, Math.PI, 0], 0.14); }
+    add(new THREE.SphereGeometry(0.035, 8, 6), M.gruen, [0.55, 0.3, 0]); add(new THREE.SphereGeometry(0.035, 8, 6), M.rot, [-0.55, 0.3, 0]);
+    g.scale.setScalar(1.45); g.userData = { typ: 'greifer', jets, greif: V(0, -0.55, 1.5) }; return g;
+}
+// D-03 Scout (0,9 m): schlanker Rumpf, gepfeilte Flügel mit Endplatten, Radarschüssel, Sensorauge, Kufen
+function scout() {
+    const { g, M, add, jet, jets } = bauer();
+    add(new THREE.CapsuleGeometry(0.17, 0.6, 6, 14), M.weiss, [0, 0, 0], [Math.PI / 2, 0, 0]);
+    add(new THREE.SphereGeometry(0.1, 14, 10), M.blau, [0, -0.02, 0.45]); add(new THREE.SphereGeometry(0.05, 10, 8), M.auge, [0.08, 0.06, 0.42]);
+    for (const s of [-1, 1]) { add(new THREE.BoxGeometry(0.62, 0.03, 0.3), M.grau, [s * 0.4, 0.02, -0.08], [0, s * 0.35, 0]); add(new THREE.BoxGeometry(0.03, 0.22, 0.24), M.weiss, [s * 0.7, 0.08, -0.22]);
+        add(new THREE.BoxGeometry(0.03, 0.03, 0.5), M.dunkel, [s * 0.16, -0.24, 0]); add(new THREE.BoxGeometry(0.03, 0.1, 0.03), M.dunkel, [s * 0.16, -0.18, 0.15]); add(new THREE.BoxGeometry(0.03, 0.1, 0.03), M.dunkel, [s * 0.16, -0.18, -0.15]); }
+    add(new THREE.CylinderGeometry(0.02, 0.02, 0.18, 6), M.metall, [0, 0.24, -0.05]);
+    const schale = add(new THREE.LatheGeometry([V(0, 0), V(0.08, 0.01), V(0.16, 0.05), V(0.2, 0.1)].map(v => new THREE.Vector2(v.x, v.y)), 18), M.grau, [0, 0.33, -0.05], [-0.6, 0, 0]);
+    add(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 4), M.metall, [-0.1, 0.3, -0.25]);
+    for (const x of [-0.09, 0.09]) jet([x, 0, -0.48], [0, Math.PI, 0], 0.06);
+    g.scale.setScalar(1.6); g.userData = { typ: 'scout', jets, schale }; return g;
+}
+export const DROHNEN_BAU = { sammler, greifer, scout };
+
+export class Drones {
+    constructor(G) { this.G = G; this.list = []; this.proto = sammler(); this.scanT = 0; }
     cap() { return UP.dcap.vals[this.G.state.up.dcap]; }
     speed() { return UP.dspd.vals[this.G.state.up.dspd]; }
+    anzahl(typ) { const u = this.G.state.up; return typ === 'sammler' ? u.drones || 0 : typ === 'greifer' ? u.dgreif || 0 : u.dscout || 0; }
     // Einsatzgebiet: gewählter Sektor, sonst der erste freigeschaltete mit Schrott
     target() {
         const st = this.G.state, W = this.G.world, t = st.droneTarget;
@@ -35,33 +85,74 @@ export class Drones {
         return null;
     }
     sync() {
-        const want = this.G.state.up.drones;
-        while (this.list.length < want) { const m = this.proto.clone(); m.userData.jets = []; m.traverse(o => { if (o.isMesh && this.jets.some(j => j.geometry === o.geometry && j.position.equals(o.position))) { o.material = o.material.clone(); m.userData.jets.push(o); } }); m.position.copy(this.G.station.dock); this.G.scene.add(m); this.list.push({ m, st: 'out', t: Math.random() * 2, load: 0, value: 0, to: new THREE.Vector3(), sec: null }); }
-        while (this.list.length > want) { const d = this.list.pop(); this.G.scene.remove(d.m); }
+        for (const typ of ['sammler', 'greifer', 'scout']) {
+            const soll = this.anzahl(typ), ist = this.list.filter(d => d.typ === typ);
+            for (let n = ist.length; n < soll; n++) { const m = DROHNEN_BAU[typ](); m.userData.jets.forEach(j => j.material = j.material.clone()); m.position.copy(this.G.station.dock).add(V((Math.random() - .5) * 8, (Math.random() - .5) * 4, (Math.random() - .5) * 8)); this.G.scene.add(m);
+                this.list.push({ typ, nr: n + 1, m, st: typ === 'scout' ? 'kreisen' : 'out', to: V(), load: 0, value: 0, winkel: Math.random() * 6.3 }); }
+            for (let n = ist.length; n > soll; n--) { const d = ist[n - 1]; this.G.scene.remove(d.m); if (d.fund) d.fund.drohne = null; this.list.splice(this.list.indexOf(d), 1); }
+        }
+    }
+    name(d) { return { sammler: 'Sammler D-01', greifer: 'Greifer D-02', scout: 'Scout D-03' }[d.typ] + (this.anzahl(d.typ) > 1 ? ' #' + d.nr : ''); }
+    fliegen(d, ziel, dt, sp) {
+        const m = d.m, dir = ziel.clone().sub(m.position), l = dir.length(), step = sp * dt; d.glow = 1;
+        if (l <= step) { m.position.copy(ziel); return true; }
+        dir.multiplyScalar(1 / l); m.position.addScaledVector(dir, step); m.lookAt(m.position.clone().add(dir)); return false;
     }
     update(dt) {
         const G = this.G, dock = G.station.dock, sp = this.speed();
         for (const d of this.list) {
             const m = d.m; d.glowS = (d.glowS || 0) + ((d.glow || 0) - (d.glowS || 0)) * Math.min(1, dt * 4); d.glow = 0; m.userData.jets.forEach(j => j.material.emissiveIntensity = d.glowS * 4);
-            if (d.st === 'out') {                                   // losfliegen
-                const s = this.target(); if (!s) { d.st = 'idle'; continue; }
-                d.sec = s; const i = s.cursor < s.n ? s.cursor : 0; d.to.fromArray(s.pos, Math.min(i, s.n - 1) * 3).add(new THREE.Vector3((Math.random() - .5) * 6, (Math.random() - .5) * 6, (Math.random() - .5) * 6)); d.st = 'go';
-            }
-            if (d.st === 'idle') { if (this.target()) d.st = 'out'; m.position.lerp(dock, 1 - Math.exp(-dt)); continue; }
-            if (d.st === 'go' || d.st === 'back') {
-                const to = d.st === 'go' ? d.to : dock, dir = to.clone().sub(m.position), l = dir.length(), step = sp * dt;
-                if (l <= step) { m.position.copy(to);
-                    if (d.st === 'go') { d.st = 'work'; d.t = 6; }
-                    else { if (d.load) G.droneDeliver(d.load, d.value); d.load = 0; d.value = 0; d.st = 'out'; }
-                } else { dir.multiplyScalar(1 / l); m.position.addScaledVector(dir, step); m.lookAt(m.position.clone().add(dir)); }
-                d.glow = 1;
-            } else if (d.st === 'work') { d.glow = 0.3;
-                d.t -= dt; m.rotation.y += dt * 4; m.position.y += Math.sin(performance.now() / 150) * 0.02;
-                if (d.t <= 0) { let v = 0; const got = d.sec.takeRun(this.cap(), i => { v += KINDS[d.sec.kind[i]].value * d.sec.def.per; }); d.load = got * d.sec.def.per; d.value = v; G.onDroneTake(d.sec, got); d.st = 'back'; }
-            }
+            if (d.typ === 'sammler') this.sammlerTick(d, dt, dock, sp);
+            else if (d.typ === 'greifer') this.greiferTick(d, dt, dock, sp * 0.8);
+            else this.scoutTick(d, dt, dock, sp * 0.9);
         }
     }
-    // Was die Drohnen in der Zeit ohne Spiel geschafft hätten (höchstens 8 Stunden)
+    sammlerTick(d, dt, dock, sp) {
+        const G = this.G, m = d.m;
+        if (d.st === 'out') { const s = this.target(); if (!s) { d.st = 'idle'; return; }
+            d.sec = s; const i = s.cursor < s.n ? s.cursor : 0; d.to.fromArray(s.pos, Math.min(i, s.n - 1) * 3).add(V((Math.random() - .5) * 6, (Math.random() - .5) * 6, (Math.random() - .5) * 6)); d.st = 'go'; }
+        if (d.st === 'idle') { if (this.target()) d.st = 'out'; m.position.lerp(dock, 1 - Math.exp(-dt)); return; }
+        if (d.st === 'go' || d.st === 'back') {
+            if (this.fliegen(d, d.st === 'go' ? d.to : dock, dt, sp)) {
+                if (d.st === 'go') { d.st = 'work'; d.t = 6; }
+                else { if (d.load) { G.droneDeliver(d.load, d.value); G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: ${d.load.toLocaleString('de-DE')} Teile abgeliefert`, 'drohne'); } d.load = 0; d.value = 0; d.st = 'out'; }
+            }
+        } else if (d.st === 'work') { d.glow = 0.3; d.t -= dt; m.rotation.y += dt * 4; m.position.y += Math.sin(performance.now() / 150) * 0.02;
+            if (d.t <= 0) { let v = 0; const got = d.sec.takeRun(this.cap(), i => { v += KINDS[d.sec.kind[i]].value * d.sec.def.per; }); d.load = got * d.sec.def.per; d.value = v; G.onDroneTake(d.sec, got); d.st = 'back'; } }
+    }
+    // Greifer: nächstes freies Fundstück holen und zur Station bringen
+    greiferTick(d, dt, dock, sp) {
+        const G = this.G, F = G.funde, m = d.m;
+        if (d.fund && !F.list.includes(d.fund)) { d.fund = null; d.st = 'heim'; }                 // jemand anderes war schneller
+        if (d.st === 'out' || d.st === 'idle' || d.st === 'heim') {
+            if ((d.suchT = (d.suchT || 0) - dt) <= 0) { d.suchT = 1; const frei = F ? F.list.filter(f => !f.drohne && !f.zug && f.p.distanceTo(dock) < 2500) : [];
+                if (frei.length) { const f = frei.sort((a, b) => a.p.distanceTo(m.position) - b.p.distanceTo(m.position))[0]; f.drohne = d; d.fund = f; d.st = 'hin'; return; } }
+            if (d.st === 'heim' && this.fliegen(d, dock, dt, sp)) d.st = 'idle';
+            if (d.st !== 'heim') m.position.lerp(dock.clone().add(V(Math.sin(d.nr * 2.1) * 6, -4, Math.cos(d.nr * 2.1) * 6)), 1 - Math.exp(-dt)); return;
+        }
+        if (d.st === 'hin') { if (this.fliegen(d, d.fund.p.clone().add(V(0, d.fund.r + 1.2, 0)), dt, sp)) { d.st = 'zurueck'; d.fund.getragen = true; } return; }
+        if (d.st === 'zurueck') {
+            const f = d.fund, fertig = this.fliegen(d, dock, dt, sp * 0.75); f.p.copy(m.position).add(V(0, -f.r - 0.8, 0)); f.v.set(0, 0, 0);
+            if (fertig) { const st = G.state;
+                if (f.art === 'seg') { const v = Math.floor(f.wert * UP.rec.vals[st.up.rec]); st.credits += v; st.stat.earned += v; st.stat.segmente = (st.stat.segmente || 0) + 1; G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: Wracksegment geborgen · + ${v.toLocaleString('de-DE')} ★`, 'greifer'); }
+                else { st.total += f.teile; st.stat.drone += f.teile; G.droneDeliver(f.teile, f.wert); G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: Netzpaket mit ${f.n.toLocaleString('de-DE')} Teilen abgeliefert`, 'greifer'); }
+                G.sound.cash && G.sound.cash(); F.weg(f); d.fund = null; d.st = 'idle'; G.save && G.save(); }
+        }
+    }
+    // Scout: kreist über dem Einsatzgebiet (oder dem Sektor, in dem Astro gerade ist) und ortet
+    scoutTick(d, dt, dock, sp) {
+        const G = this.G, st = G.state, m = d.m, s = G.world.sectorAt(G.camera.position) || this.target(); if (m.userData.schale) m.userData.schale.rotation.y += dt * 2;
+        if (!s) { this.fliegen(d, dock.clone().add(V(0, 8 + d.nr * 3, 0)), dt, sp); return; }
+        d.winkel += dt * sp / (s.def.r + 18); const r = s.def.r + 14 + d.nr * 4, ziel = s.center.clone().add(V(Math.cos(d.winkel) * r, Math.sin(d.winkel * 0.7) * s.def.r * 0.3 + d.nr * 3, Math.sin(d.winkel) * r));
+        const unterwegs = m.position.distanceTo(ziel) > 20; if (unterwegs) this.fliegen(d, ziel, dt, sp * 1.5); else { m.position.lerp(ziel, 1 - Math.exp(-dt * 3)); m.lookAt(ziel.clone().add(V(-Math.sin(d.winkel), 0, Math.cos(d.winkel)))); d.glow = 0.5; }
+        if (unterwegs || (d.ortT = (d.ortT || 6 + d.nr * 3) - dt) > 0 || !s.built || !s.grid) return; d.ortT = 15;
+        const p = m.position, gold = s.sphere(p, 70, 4000).filter(i => s.kind[i] === 4 && !G.scanMarks.some(x => x.sec === s && x.i === i)).slice(0, 8);
+        gold.forEach(i => G.scanMarks.push({ p: V().fromArray(s.pos, i * 3), t: 30, sec: s, i, scout: true }));
+        if (gold.length) G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: ${gold.length} Goldbolzen geortet`, 'scout');
+        const si = s.def.i; if (!st.found.includes(si) && p.distanceTo(s.star) < 90 && !G.scanMarks.some(x => x.star)) { const fz = p.distanceTo(s.star) * 0.15; G.scanMarks.push({ p: s.star.clone().add(V((Math.random() - .5) * fz, (Math.random() - .5) * fz, (Math.random() - .5) * fz)), t: 30, star: true, scout: true });
+            G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: Sternsplitter-Signal in Sektor ${si + 1}!`, 'scout'); }
+    }
+    // Was die Sammler in der Zeit ohne Spiel geschafft hätten (höchstens 8 Stunden)
     offline(seconds) {
         const st = this.G.state; if (!st.up.drones) return null; const sec = Math.min(seconds, 8 * 3600); if (sec < 60) return null;
         let parts = 0, value = 0, left = sec * st.up.drones * 0.5;                       // Drohnen-Sekunden (ohne dich halb so schnell)

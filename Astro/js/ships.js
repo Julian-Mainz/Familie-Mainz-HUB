@@ -224,10 +224,11 @@ function bauteil(b, art, p, [gx, , gz]) {
 }
 // ganzes Schiff (Teile je Material zusammengefasst – schnell im Flug)
 export function eigenesModell(teile) {
-    const b = new SB(); teile.forEach(([art, x, y, z]) => bauteil(b, art, zelleZuModell(x, y, z), [x, y, z])); const g = b.done(), w = new THREE.Group(); w.add(g);
+    const b = new SB(); teile.forEach(([art, x, y, z, r]) => { if (!r) bauteil(b, art, zelleZuModell(x, y, z), [x, y, z]); }); const g = b.done(), w = new THREE.Group(); w.add(g);
+    teile.forEach(t => { if (t[4]) g.add(teilModell(...t)); });   // gedrehte Teile einzeln
     // mittig ausrichten (x/z) und auf den Boden stellen (y), damit Kollision, Hangar und Kamera passen
     const xs = teile.map(t => t[1]), ys = teile.map(t => t[2]), zs = teile.map(t => t[3]), mitte = a => a.length ? (Math.min(...a) + Math.max(...a)) / 2 : 0;
     const v = [mitte(xs) * ZELLE, ZELLE / 2 - (ys.length ? Math.min(...ys) : 0) * ZELLE, mitte(zs) * ZELLE]; g.position.set(...v); w.userData = { eigen: true, versatz: v }; return w;
 }
 // einzelnes Teil (für die Werkstatt: lässt sich anklicken und entfernen)
-export function teilModell(art, x, y, z) { const b = new SB(); bauteil(b, art, [0, 0, 0], [x, y, z]); const g = b.done(); g.position.set(...zelleZuModell(x, y, z)); g.userData = { art, zelle: [x, y, z] }; return g; }
+export function teilModell(art, x, y, z, r = 0) { const b = new SB(); bauteil(b, art, [0, 0, 0], [x, y, z]); const g = b.done(); g.position.set(...zelleZuModell(x, y, z)); g.rotation.y = (r || 0) * Math.PI / 2; g.userData = { art, zelle: [x, y, z], r: r || 0 }; return g; }
