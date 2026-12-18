@@ -2,6 +2,20 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 18.12.2026 (5)
+
+### Astro räumt auf 1.17: Eigene Texturen für jeden Raum und jede Objektart
+- 38 neue, selbst erzeugte Textur-Sätze (Farbe, Normalen, Verdeckung/Rauheit/Metall, nahtlos kachelbar): 14 Wände, 12 Böden, 1 Decke, 11 Objektarten. Neuer Erzeuger Astro/tex/erzeugen_vielfalt.py.
+- Räume: Raumdaten haben jetzt wandTextur, wandTon und deckeTextur; jeder der 14 Räume hat eigene Wand und eigenen Boden (Schleuse behält das Gitter, Hangar seinen Landeboden).
+- Möbel: Holz, Polsterstoff, Leder (Sitzecke, Sessel, Liege), Bettwäsche, Vorhang, Lochwand, Paletten.
+- Roboter, Drohnen, Cockpit: Lack mit Kantenabrieb; Werkzeuge: genarbter Kunststoff, Gummigriff.
+- Schiffe: eigene Außenhaut je Schiff (K1, B1, MF-40, Eigenbau-Module); Wracks und Fundstücke verrußt/verbeult; Station außen mit Isolierdecken.
+- Texturen können jetzt versetzt werden (gfx.js, für Modulplatten genau auf der Zelle).
+- Internet-Downloads waren in der Arbeitsumgebung gesperrt, daher sind alle Texturen selbst erzeugt (keine fremden Lizenzen).
+- Windows-Programm des Spiels 1.17.0.
+- Geänderte Dateien: Astro/tex/erzeugen_vielfalt.py (neu), Astro/tex/*.jpg (114 neue Bilder), Astro/tex/QUELLEN.md, Astro/js/gfx.js, Astro/js/kern/material.js, Astro/js/kern/moebel.js, Astro/js/daten/raeume.js, Astro/js/deko.js, Astro/js/interior.js, Astro/js/ships.js, Astro/js/drones.js, Astro/js/robots.js, Astro/js/werkzeug-modelle.js, Astro/js/wrecks.js, Astro/js/funde.js, Astro/js/station.js, Astro/js/shipfly.js, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 18.12.2026 (4)
 
 ### Astro räumt auf 1.16.1: Prüfung der Station – Schilder, Kräne und Werkzeugwand repariert

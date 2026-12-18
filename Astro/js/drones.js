@@ -11,7 +11,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 let MAT = null;
 function mats() {
     if (MAT) return MAT; const em = (c, i = 3) => new THREE.MeshStandardMaterial({ color: 0x050505, emissive: c, emissiveIntensity: i, roughness: 0.3 });
-    MAT = { weiss: pbr('lack', { repeat: 0.5, ao: true, color: 0xe6e7ea, env: 0.9 }), gelb: pbr('lack', { repeat: 0.5, ao: true, color: 0xe0a72a, env: 0.8 }), grau: pbr('lack', { repeat: 0.5, ao: true, color: 0x9aa1a8, env: 0.8 }),
+    MAT = { weiss: pbr('robolack', { repeat: 1.5, ao: true, color: 0xeceef0, env: 0.9 }), gelb: pbr('robolack', { repeat: 1.5, ao: true, color: 0xe6ad2e, env: 0.8 }), grau: pbr('robolack', { repeat: 1.5, ao: true, color: 0xa3aab1, env: 0.8 }),
         metall: pbr('metall', { repeat: 0.5, env: 1.1 }), dunkel: pbr('metall', { repeat: 0.5, color: 0x2f343b, env: 0.9 }), glas: new THREE.MeshStandardMaterial({ color: 0x0b1626, metalness: 0.8, roughness: 0.1, emissive: 0x0a2a3a, emissiveIntensity: 0.5 }),
         auge: em(0x22ff88, 1.4), blau: em(0x5ab8ff, 1.6), licht: em(0xfff4dd, 2), rot: em(0xef4444, 5), gruen: em(0x22c55e, 5) };
     return MAT;

@@ -16,8 +16,8 @@ export class Funde {
         this.G = G; this.list = []; this.hinweisT = 0;
         const W = wmats();
         this.M = { netz: new THREE.MeshBasicMaterial({ color: 0x00b84a, wireframe: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }),
-            kern: pbr('metall', { repeat: 1, color: 0x7d8590 }), rost: pbr('lack', { repeat: 1, color: 0xb45a2c }), weiss: pbr('lack', { repeat: 1, ao: true, color: 0xe9eaec }),
-            orange: pbr('lack', { repeat: 1, ao: true, color: 0xd9822b }), dunkel: pbr('metall', { repeat: 1.5, color: 0x2a2e34 }), bake: W.gruen };
+            kern: pbr('metall', { repeat: 1, color: 0x7d8590 }), rost: pbr('w-rost', { repeat: 1, color: 0xffffff }), weiss: pbr('wrack', { repeat: 1, ao: true, color: 0xeeeef0 }),
+            orange: pbr('wrack', { repeat: 1, ao: true, color: 0xe08a34 }), dunkel: pbr('metall', { repeat: 1.5, color: 0x2a2e34 }), bake: W.gruen };
         this.geo = { netz: new THREE.IcosahedronGeometry(1, 1), kern: new THREE.DodecahedronGeometry(0.7, 0) };
     }
     // ---------- Anlegen ----------

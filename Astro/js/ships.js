@@ -28,7 +28,14 @@ export const SHIPS = [
 ];
 
 let MAT = null;
-function mats() {
+const HAUT = { k1: ['rumpf', 0.3, 0], b1: ['rumpf-b1', 0.3, 0], mf40: ['rumpf-mf40', 0.25, 0], eigen: ['bauteil', 1, 0.5] };   // jedes Schiff hat seine eigene Außenhaut
+const MATS = {};
+function mats(art = 'k1') {
+    if (MATS[art]) return MATS[art];
+    const [hn, hr, ho] = HAUT[art] || HAUT.k1, basis = basisMats();
+    return (MATS[art] = { ...basis, weiss: pbr(hn, { repeat: hr, offset: ho, ao: true, color: 0xe4e5e0, env: 1 }), grau: pbr(hn, { repeat: hr, offset: ho, ao: true, color: 0x7a8087, env: 1 }) });
+}
+function basisMats() {
     if (MAT) return MAT;
     const lack = (c, r = 2) => pbr('lack', { repeat: r, ao: true, color: c, env: 0.9 }), haut = c => pbr('rumpf', { repeat: 0.3, ao: true, color: c, env: 1 });
     MAT = {
@@ -54,7 +61,7 @@ function projUV(g, tile = 2) {
 }
 const E = new THREE.Euler(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), V = (x, y, z) => new THREE.Vector3(x, y, z);
 class SB {
-    constructor() { this.g = new THREE.Group(); this.parts = new Map(); this.M = mats(); }
+    constructor(art) { this.g = new THREE.Group(); this.parts = new Map(); this.M = mats(art); }
     // Teil hinzufügen (wird mit allen Teilen desselben Materials zusammengefasst)
     add(m, geo, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) {
         geo = geo.index ? geo.toNonIndexed() : geo; geo.applyMatrix4(M4.compose(V(...p), Q.setFromEuler(E.set(...r)), V(...s))); projUV(geo);
@@ -91,7 +98,7 @@ class SB {
 // ---------- Kehrfix K1 (12,9 × 8,2 × 4,1 m): Hauptzylinder, zwei Triebwerksgondeln, Saugdüse (Kegelstumpf + Ring),
 // Pyramiden-Kanzel, Frachtbehälter unten ----------
 function k1() {
-    const b = new SB(), Y = 2.2;
+    const b = new SB('k1'), Y = 2.2;
     for (const s of [-1, 1]) { b.cylZ('dunkel', 0.08, 0.08, 5.4, [s * 1.1, 0.08, 0], 10); b.box('dunkel', 0.14, 0.16, 0.3, [s * 1.1, 0.1, 2.75]); for (const z of [-1.8, 1.6]) b.box('dunkel', 0.13, 0.7, 0.13, [s * 1.1, 0.42, z], [0, 0, -s * 0.12]); }
     // Frachtbehälter
     b.add('cOrange', new RoundedBoxGeometry(2.4, 1.0, 4.2, 2, 0.12), [0, 1.05, -0.2]); for (const z of [-2.3, 1.9]) b.box('dunkel', 2.55, 1.1, 0.16, [0, 1.05, z]);
@@ -120,7 +127,7 @@ function k1() {
 // ---------- Bergungsschlepper B1 (28 × 18,5 × 7,8 m): abgeschrägtes Zentral-Chassis, Brückenkabine, Doppeltriebwerke,
 // Greifarme mit Gelenken, Schleppwinden ----------
 function b1() {
-    const b = new SB();
+    const b = new SB('b1');
     for (const [x, z] of [[-3.2, -6], [3.2, -6], [-3.2, 4], [3.2, 4]]) { b.box('dunkel', 0.45, 1.6, 0.45, [x, 0.9, z], [0, 0, x > 0 ? -0.2 : 0.2]); b.box('dunkel', 1.3, 0.2, 1.6, [x + Math.sign(x) * 0.2, 0.1, z]); }
     // Zentral-Chassis (abgeschrägt), Panzerplatten, Streifen
     const ch = new THREE.CylinderGeometry(3.4, 4.2, 15.5, 8, 1); ch.rotateY(Math.PI / 8); b.add('weiss', ch, [0, 4.1, -1.2], [Math.PI / 2, 0, 0], [1, 1, 0.72]);
@@ -152,7 +159,7 @@ function b1() {
 // ---------- Müllfrachter MF-40 (56 × 16,4 × 11,2 m): Kommando-Sektion, Gittermast-Träger, 6 × 2 × 2 Container,
 // Heck-Antriebs-Cluster (4 Zylinder), Docking-Knoten ----------
 function mf40() {
-    const b = new SB(), C = ['cBlau', 'cOrange', 'cGrau', 'cBlau', 'cGrau', 'cOrange'];
+    const b = new SB('mf40'), C = ['cBlau', 'cOrange', 'cGrau', 'cBlau', 'cGrau', 'cOrange'];
     for (const z of [-14, 0, 14]) for (const s of [-1, 1]) { b.box('dunkel', 0.5, 1.6, 0.5, [s * 3.4, 0.85, z], [0, 0, -s * 0.15]); b.box('dunkel', 1.4, 0.2, 1.8, [s * 3.6, 0.1, z]); }
     // Rückgrat unten, Container 6 × 2 × 2
     b.box('dunkel', 6.0, 0.8, 38, [0, 1.9, -0.5], [0, 0, 0], 0.1); for (const s of [-1, 1]) b.box('gelb', 0.25, 0.4, 38, [s * 3.0, 1.6, -0.5], [0, 0, 0], 0.05);
@@ -224,11 +231,11 @@ function bauteil(b, art, p, [gx, , gz]) {
 }
 // ganzes Schiff (Teile je Material zusammengefasst – schnell im Flug)
 export function eigenesModell(teile) {
-    const b = new SB(); teile.forEach(([art, x, y, z, r]) => { if (!r) bauteil(b, art, zelleZuModell(x, y, z), [x, y, z]); }); const g = b.done(), w = new THREE.Group(); w.add(g);
+    const b = new SB('eigen'); teile.forEach(([art, x, y, z, r]) => { if (!r) bauteil(b, art, zelleZuModell(x, y, z), [x, y, z]); }); const g = b.done(), w = new THREE.Group(); w.add(g);
     teile.forEach(t => { if (t[4]) g.add(teilModell(...t)); });   // gedrehte Teile einzeln
     // mittig ausrichten (x/z) und auf den Boden stellen (y), damit Kollision, Hangar und Kamera passen
     const xs = teile.map(t => t[1]), ys = teile.map(t => t[2]), zs = teile.map(t => t[3]), mitte = a => a.length ? (Math.min(...a) + Math.max(...a)) / 2 : 0;
     const v = [mitte(xs) * ZELLE, ZELLE / 2 - (ys.length ? Math.min(...ys) : 0) * ZELLE, mitte(zs) * ZELLE]; g.position.set(...v); w.userData = { eigen: true, versatz: v }; return w;
 }
 // einzelnes Teil (für die Werkstatt: lässt sich anklicken und entfernen)
-export function teilModell(art, x, y, z, r = 0) { const b = new SB(); bauteil(b, art, [0, 0, 0], [x, y, z]); const g = b.done(); g.position.set(...zelleZuModell(x, y, z)); g.rotation.y = (r || 0) * Math.PI / 2; g.userData = { art, zelle: [x, y, z], r: r || 0 }; return g; }
+export function teilModell(art, x, y, z, r = 0) { const b = new SB('eigen'); bauteil(b, art, [0, 0, 0], [x, y, z]); const g = b.done(); g.position.set(...zelleZuModell(x, y, z)); g.rotation.y = (r || 0) * Math.PI / 2; g.userData = { art, zelle: [x, y, z], r: r || 0 }; return g; }

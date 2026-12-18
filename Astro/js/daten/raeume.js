@@ -11,19 +11,19 @@ const PI = Math.PI;
 export const RAEUME = {
     schleuse: {
         name: 'Schleuse 1', grundriss: [-3, 0, 3, 6], hoehe: 4.5,
-        stil: { wand: 0xb4bac2, akzent: 0xf97316, boden: 'gitter', kachel: 1, bodenFarbe: 0xc9ced6, decke: 0x7d838c },
+        stil: { wandTextur: 'w-schleuse', wand: 0xb4bac2, akzent: 0xf97316, boden: 'gitter', kachel: 1, bodenFarbe: 0xc9ced6, decke: 0x7d838c },
         start: { pos: [0, 2.2], blick: PI },
         zonen: [{ pos: [0, 3], r: 2.6, text: 'Luftschleuse: nach draußen', aktion: 'schleuse-raus' }],
         lichter: [[0, 3.9, 3, 0x9fd8ff, 14, 10]],
     },
     gang: {
         name: 'Gang', grundriss: [-3, 6, 3, 16], hoehe: 4.5,
-        stil: { wand: 0xbfc4cb, akzent: 0xf97316, boden: 'gitter', kachel: 1, bodenFarbe: 0xc9ced6, decke: 0x7d838c },
+        stil: { wandTextur: 'w-gang', wandTon: 0xa9adb2, deckeTextur: 'd-platten', wand: 0xbfc4cb, akzent: 0xf97316, boden: 'b-gummi', kachel: 2, bodenFarbe: 0xffffff, decke: 0x7d838c },
         lichter: [[0, 4.0, 9, 0xfff1da, 12, 9], [0, 4.0, 14, 0xffd8a8, 12, 9]],
     },
     atrium: {
         name: 'Atrium', grundriss: [-24, 16, 24, 44], hoehe: 13,
-        stil: { wand: 0xdcd8d0, akzent: 0x2dd4bf, boden: 'boden', kachel: 4, bodenFarbe: 0xc4c9d0, decke: 0x9aa0a8, licht: 'warm' },
+        stil: { wandTextur: 'w-atrium', wandTon: 0xc8c4bc, deckeTextur: 'd-platten', wand: 0xdcd8d0, akzent: 0x2dd4bf, boden: 'b-terrazzo', kachel: 4, bodenFarbe: 0x948f86, decke: 0x9aa0a8, licht: 'warm' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'quer' },
         oberlicht: [-12, 22, 12, 38],
         grube: { mitte: [0, 30], stufen: [[7.4, -0.3], [6.6, -0.6], [5.8, -0.9], [5.0, -1.2]] },   // vertiefte Mitte (Bild 24), von außen nach innen
@@ -62,7 +62,7 @@ export const RAEUME = {
     },
     werner: {                                              // nach Konzeptbild 09: offene Ladenfront mit Theke
         name: 'Werners Werkzeug', grundriss: [-34, 18, -24, 29], hoehe: 6, nurPersonal: true,
-        stil: { wand: 0x9a9fa5, akzent: 0xf59e0b, boden: 'gitter', kachel: 1, bodenFarbe: 0x8f959c, decke: 0x5a5f66 },
+        stil: { wandTextur: 'w-lochblech', wandTon: 0xd0d0d0, deckeTextur: 'd-platten', wand: 0x9a9fa5, akzent: 0xf59e0b, boden: 'b-werkstatt', kachel: 4, bodenFarbe: 0x9a9a9a, decke: 0x5a5f66 },
         ausstattung: { rohre: true },
         figuren: [{ id: 'werner', pos: [-26.6, 23.5], blick: PI / 2 }],
         zonen: [{ pos: [-23, 23.5], r: 2.6, text: 'Mit Werner sprechen (Werkzeug & Ausrüstung)', aktion: 'haendler:werner' }],
@@ -79,7 +79,7 @@ export const RAEUME = {
     },
     rumms: {                                               // nach Konzeptbild 09: Ladenfront mit Warnrahmen
         name: 'Rumms Schrottbrecher', grundriss: [-34, 31, -24, 42], hoehe: 6, nurPersonal: true,
-        stil: { wand: 0x8f8a86, akzent: 0xef4444, boden: 'gitter', kachel: 1, bodenFarbe: 0x8a8580, decke: 0x4b4744 },
+        stil: { wandTextur: 'w-rost', wandTon: 0xb0aaa4, wand: 0x8f8a86, akzent: 0xef4444, boden: 'b-stahl', kachel: 4, bodenFarbe: 0x8a8680, decke: 0x4b4744 },
         ausstattung: { rohre: true },
         figuren: [{ id: 'rumms', pos: [-26.6, 36.5], blick: PI / 2 }],
         zonen: [{ pos: [-23, 36.5], r: 2.6, text: 'Mit Rumms sprechen (Schrott-Waffen)', aktion: 'haendler:rumms' }],
@@ -94,7 +94,7 @@ export const RAEUME = {
     },
     schauraum: {
         name: 'Luxx Schiffe', grundriss: [24, 16, 100, 76], hoehe: 18,
-        stil: { wand: 0x9aa1aa, akzent: 0xa78bfa, boden: 'boden', kachel: 4, bodenFarbe: 0x7c8594, decke: 0x4e545c, licht: 'warm' },
+        stil: { wandTextur: 'w-schauraum', deckeTextur: 'd-platten', wand: 0x9aa1aa, akzent: 0xa78bfa, boden: 'b-epoxy', kachel: 4, bodenFarbe: 0xffffff, decke: 0x4e545c, licht: 'warm' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         fenster: [{ seite: 'z1', bruestung: 1.2, teilung: 6 }, { seite: 'x1', bruestung: 1.2, teilung: 6 }],
         figuren: [{ id: 'luxx', pos: [25.2, 48], blick: PI / 2 }],
@@ -119,7 +119,7 @@ export const RAEUME = {
     },
     leitstelle: {                                          // nach Konzeptbild 11
         name: 'Leitstelle', grundriss: [-28, 44, -2, 66], hoehe: 10,
-        stil: { wand: 0x7c8794, akzent: 0x38bdf8, boden: 'boden', kachel: 4, bodenFarbe: 0x5b636e, decke: 0x3a4048 },
+        stil: { wandTextur: 'w-akustik', deckeTextur: 'd-platten', wand: 0x7c8794, akzent: 0x38bdf8, boden: 'b-teppich', kachel: 2, bodenFarbe: 0xffffff, decke: 0x3a4048 },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         fenster: [{ seite: 'z1', von: -26, bis: -4, bruestung: 6.4, oben: 9.2, teilung: 5.5 }],
         lagekarte: { pos: [-15, 3.6, 65.58], blick: PI, w: 6, h: 3.6 },
@@ -146,7 +146,7 @@ export const RAEUME = {
     },
     aussichtsdeck: {
         name: 'Aussichtsdeck', grundriss: [4, 44, 24, 60], hoehe: 8,
-        stil: { wand: 0x8f99a6, akzent: 0x67e8f9, boden: 'boden', kachel: 4, bodenFarbe: 0x8b93a0, decke: 0x6c737d },
+        stil: { wandTextur: 'w-holz', deckeTextur: 'd-platten', wand: 0x8f99a6, akzent: 0x67e8f9, boden: 'b-holzdeck', kachel: 2, bodenFarbe: 0xffffff, decke: 0x6c737d },
         ausstattung: { pfeiler: true, rohre: true },
         fenster: [{ seite: 'z1', bruestung: 0, teilung: 4 }],
         glasboden: 0.45,                                   // ab diesem Anteil der Tiefe ist der Boden aus Glas
@@ -163,7 +163,7 @@ export const RAEUME = {
     },
     quartier: {                                            // nach Konzeptbild 12: kompakte Kabine
         name: 'Quartier', grundriss: [-18, 8, -8, 16], hoehe: 3.8,
-        stil: { wand: 0xd2c9b8, akzent: 0xf97316, boden: 'boden', kachel: 2, bodenFarbe: 0x6b7280, decke: 0x5b616b },
+        stil: { wandTextur: 'w-stoff', wandTon: 0xc4bcb0, deckeTextur: 'd-platten', wand: 0xd2c9b8, akzent: 0xf97316, boden: 'b-laminat', kachel: 1.5, bodenFarbe: 0xb8aa98, decke: 0x5b616b },
         ausstattung: { rohre: true },
         fenster: [{ seite: 'z0', von: -14.4, bis: -10.9, bruestung: 1.2, oben: 2.85, teilung: 4 }],
         einrichtung: [
@@ -183,7 +183,7 @@ export const RAEUME = {
     },
     hangar: {
         name: 'Hangar', grundriss: [6, -56, 80, 16], hoehe: 22,
-        stil: { wand: 0x7d8783, akzent: 0x4ade80, boden: 'hangarboden', kachel: 4, bodenFarbe: 0xd8dcd8, decke: 0x7b827b },
+        stil: { wandTextur: 'w-hangar', wandTon: 0xc8ccc8, wand: 0x7d8783, akzent: 0x4ade80, boden: 'hangarboden', kachel: 4, bodenFarbe: 0xd8dcd8, decke: 0x7b827b },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         kraftfeld: 'x1',                                   // offene Seite zum All, durch ein Kraftfeld gesichert
         fenster: [{ seite: 'z0', von: 12, bis: 74, bruestung: 9, oben: 19, teilung: 10.3 }, { seite: 'x0', von: -50, bis: -38, bruestung: 9.6, oben: 19, teilung: 12 }, { seite: 'x0', von: -10, bis: 4, bruestung: 11, oben: 19, teilung: 14 }],
@@ -214,7 +214,7 @@ export const RAEUME = {
     // ---------- Wohnflügel (Teil 4, eigener Entwurf im Stil der Konzeptbilder) ----------
     wohnring: {                                            // Gang im Wohn- und Schwerkraftring: Kabinen, Fenster, Bänke
         name: 'Wohnring', grundriss: [-46, 4, -20, 16], hoehe: 4.6,
-        stil: { wand: 0xc9c3b8, akzent: 0x38bdf8, boden: 'boden', kachel: 2, bodenFarbe: 0x7a7f86, decke: 0x5b616b },
+        stil: { wandTextur: 'w-laminat', wandTon: 0xd0ccc4, deckeTextur: 'd-platten', wand: 0xc9c3b8, akzent: 0x38bdf8, boden: 'b-vinyl', kachel: 2, bodenFarbe: 0xa4a8ae, decke: 0x5b616b },
         ausstattung: { rohre: true },
         fenster: [{ seite: 'x0', von: 6, bis: 14, bruestung: 1.0, oben: 3.4, teilung: 2.7 }],
         einrichtung: [
@@ -237,7 +237,7 @@ export const RAEUME = {
     },
     krankenstation: {                                      // Med-Bay: zwei Liegen mit Scanner, Medizinschrank, Doc Volt
         name: 'Krankenstation', grundriss: [-46, 16, -34, 30], hoehe: 4.4,
-        stil: { wand: 0xe6e9ec, akzent: 0x22d3ee, boden: 'boden', kachel: 2, bodenFarbe: 0xb8c2cc, decke: 0x8c96a0 },
+        stil: { wandTextur: 'w-fliesen', wandTon: 0xe0e4e8, deckeTextur: 'd-platten', wand: 0xe6e9ec, akzent: 0x22d3ee, boden: 'b-medboden', kachel: 4, bodenFarbe: 0xa2aab2, decke: 0x8c96a0 },
         ausstattung: { rohre: true },
         fenster: [{ seite: 'x0', von: 19.5, bis: 26.5, bruestung: 1.1, oben: 3.2, teilung: 3.5 }],
         einrichtung: [
@@ -254,7 +254,7 @@ export const RAEUME = {
     },
     werkstatt: {                                           // Fahrplan Schritt 7 (eigener Entwurf, ohne Bild): Montageplatz, Werkbank, Lochwand, Bau-Terminal
         name: 'Werkstatt', grundriss: [-18, -36, 6, -12], hoehe: 10,
-        stil: { wand: 0x6f7a86, akzent: 0x22d3ee, boden: 'hangarboden', kachel: 4, bodenFarbe: 0xb9c0c6, decke: 0x4b535c },
+        stil: { wandTextur: 'w-werkstatt', wandTon: 0xb8bcbc, wand: 0x6f7a86, akzent: 0x22d3ee, boden: 'b-riffel', kachel: 3, bodenFarbe: 0xc0c0c0, decke: 0x4b535c },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         fenster: [{ seite: 'x0', von: -32, bis: -16, bruestung: 1.4, oben: 7.4, teilung: 4 }],
         einrichtung: [
@@ -276,7 +276,7 @@ export const RAEUME = {
     },
     lager: {                                               // Hochregale, Container, Fracht-Roboter
         name: 'Lager', grundriss: [-46, -12, -28, 4], hoehe: 9,
-        stil: { wand: 0x8f969c, akzent: 0xeaa81b, boden: 'hangarboden', kachel: 4, bodenFarbe: 0xa8adb2, decke: 0x4b5056 },
+        stil: { wandTextur: 'w-beton', wandTon: 0xb0aca4, wand: 0x8f969c, akzent: 0xeaa81b, boden: 'b-beton', kachel: 6, bodenFarbe: 0xa09c96, decke: 0x4b5056 },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         einrichtung: [
             { teil: 'hochregal', pos: [-42.5, -11.85] }, { teil: 'hochregal', pos: [-37.7, -11.85] }, { teil: 'hochregal', pos: [-32.9, -11.85] },

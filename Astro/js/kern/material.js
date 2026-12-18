@@ -23,15 +23,17 @@ const BAUPLAN = {
     wandD: () => pbr('wand', { repeat: 1, ao: true, color: 0x5c6571, env: 0.9 }),
     boden: () => pbr('boden', { repeat: 1, ao: true, env: 0.9 }),
     bodenG: () => pbr('boden', { repeat: 1, ao: true, color: 0x9aa3ad, env: 1.4 }),
-    decke: () => pbr('wand', { repeat: 1, ao: true, color: 0x2b3038, env: 0.5 }),
+    decke: () => pbr('d-platten', { repeat: 1, ao: true, color: 0x4b525c, env: 0.5 }),
     metall: () => pbr('metall', { repeat: 1, env: 1.1 }),
     dunkel: () => pbr('metall', { repeat: 1, color: 0x30353c, env: 0.9 }),
     lack: () => pbr('lack', { repeat: 0.6, ao: true, color: 0xd9dcdf, env: 0.8 }),
     lackO: () => pbr('lack', { repeat: 0.6, ao: true, color: 0xd9822b }),
     lackB: () => pbr('lack', { repeat: 0.6, ao: true, color: 0x2f5fa8 }),
     warn: () => pbr('warn', { repeat: 1, env: 0.5 }),
-    holz: () => pbr('lack', { repeat: 0.5, color: 0x8a5a3a }),
-    polster: () => pbr('kabel', { repeat: 1, color: 0x334155, env: 0.3 }),
+    holz: () => pbr('holz', { repeat: 1, ao: true, env: 0.5 }),
+    polster: () => pbr('stoff', { repeat: 2, ao: true, color: 0x3d4b60, env: 0.3 }),
+    leder: () => pbr('leder', { repeat: 2, ao: true, color: 0x5a3a26, env: 0.6 }),
+    gummi: () => pbr('gummi', { repeat: 2, ao: true, env: 0.3 }),
     glas: () => new THREE.MeshPhysicalMaterial({ color: 0x9fb8d8, metalness: 0, roughness: 0.04, transmission: 0, transparent: true, opacity: 0.16, envMapIntensity: 1.5, depthWrite: false }),
     fensterglas: () => new THREE.MeshBasicMaterial({ color: 0x9fc0e8, transparent: true, opacity: 0.05, depthWrite: false }),   // ohne Spiegelung: Blick ins All bleibt klar
     // Ausstattung
@@ -46,7 +48,7 @@ const BAUPLAN = {
     blau: () => pbr('metall', { repeat: 1, color: 0x3b6fd6, env: 0.9 }),
     gelb: () => pbr('lack', { repeat: 2.5, color: 0xeab308, env: 0.8 }),
     grau: () => pbr('lack', { repeat: 2.5, color: 0x4b5563, env: 0.8 }),
-    samt: () => new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.9 }),
+    samt: () => pbr('stoff', { repeat: 3, ao: true, color: 0x9b2424, env: 0.3 }),
     gold: () => pbr('metall', { color: 0xd4a84a, env: 1.3 }),
     // Marke
     rahmen: () => pbr('metall', { repeat: 1, color: MARKE.deepSpaceGray, env: 0.9 }),
@@ -73,5 +75,5 @@ export function stationsMaterial() {
     return M;
 }
 // Raumwand in Raumfarbe, Leitfarbe als Leuchtstreifen – je Farbe einmal
-export function wandMaterial(farbe) { const k = 'wand#' + farbe; if (!CACHE.has(k)) CACHE.set(k, pbr('paneel', { ao: true, color: farbe, env: 0.8 })); return CACHE.get(k); }
+export function wandMaterial(farbe, textur = 'paneel') { const k = `wand#${textur}#${farbe}`; if (!CACHE.has(k)) CACHE.set(k, pbr(textur, { ao: true, color: farbe, env: 0.8 })); return CACHE.get(k); }
 export function leuchtMaterial(farbe, staerke = 0.9, grund = 0x111111) { const k = `leucht#${farbe}#${staerke}#${grund}`; if (!CACHE.has(k)) CACHE.set(k, new THREE.MeshStandardMaterial({ color: grund, emissive: farbe, emissiveIntensity: staerke, roughness: 0.4 })); return CACHE.get(k); }

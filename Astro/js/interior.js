@@ -37,7 +37,7 @@ export class Interior {
         this.buildRooms(); this.buildProps(); this.buildFromData(); dress(this, ROOMS); this.buildLights(); this.buildGrid(); this.life = new Life(this);
         this.airlock = { state: 'idle', t: 0, inner: 0, innerWant: 0 };
     }
-    wallMat(k) { return wandMaterial(STYLE[k].wall); }
+    wallMat(k) { const st = STYLE[k]; return st.wtex ? wandMaterial(st.wton, st.wtex) : wandMaterial(st.wall); }   // jede Raumwand hat ihre eigene Textur (Farbe steckt in der Textur)
     add(geo, m, p, r, parent = this.scene, cast = false) { const o = new THREE.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o; }
     box(w, h, d, m, x, y, z, ry = 0) { const g = new THREE.BoxGeometry(w, h, d); const u = g.attributes.uv, n = g.attributes.normal; for (let i = 0; i < u.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)); const sx = ax > 0.5 ? d : w, sy = ay > 0.5 ? d : h; u.setXY(i, u.getX(i) * sx / 4, u.getY(i) * sy / 4); } return this.add(g, m, [x, y, z], [0, ry, 0]); }
     // ---------- Räume: Böden, Decken, Lichtleisten; Wände je Linie nur einmal (gemeinsame Wände mittig, je Seite eigenes Material) ----------
@@ -53,7 +53,7 @@ export class Interior {
                 const g = new THREE.ShapeGeometry(sh), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / st.ftile, p.getY(i) / st.ftile);
                 this.add(g, fm, [0, 0, 0], [-Math.PI / 2, 0, 0]); }
             else this.floor(x0, z0, x1, z1, fm, st.ftile);
-            const cm = pbr('rippen', { ao: true, color: st.ceil, env: 0.6 });
+            const cm = st.ctex ? pbr(st.ctex, { ao: true, color: new THREE.Color(st.ceil).multiplyScalar(2.6), env: 0.5 }) : pbr('rippen', { ao: true, color: st.ceil, env: 0.6 });
             const part = (a0, b0, a1, b1) => setze(this.scene, null, 'decke', { breite: a1 - a0, tiefe: b1 - b0, hoehe: h, m: cm }, a0, 0, b0);   // Baukasten: Decke
             if (R0.oberlicht) { const S = this.sky = R0.oberlicht;                         // Glasdach (Atrium)
                 part(x0, z0, x1, S[1]); part(x0, S[3], x1, z1); part(x0, S[1], S[0], S[3]); part(S[2], S[1], x1, S[3]);

@@ -13,9 +13,9 @@ export const SEGMENT_BONUS = 1.3, SPRENG_ANTEIL = 0.6, PANZER_LASER = 0.1;
 let MATS = null;
 function mats() {
     if (MATS) return MATS;
-    MATS = { weiss: pbr('lack', { repeat: 1, ao: true, color: 0xe9eaec }), orange: pbr('lack', { repeat: 1, ao: true, color: 0xd9822b }), grau: pbr('lack', { repeat: 1, ao: true, color: 0x6b7280 }),
+    MATS = { weiss: pbr('wrack', { repeat: 1, ao: true, color: 0xeeeef0 }), orange: pbr('wrack', { repeat: 1, ao: true, color: 0xe08a34 }), grau: pbr('wrack', { repeat: 1, ao: true, color: 0x7a818c }),
         metall: pbr('metall', { repeat: 1.5 }), dunkel: pbr('metall', { repeat: 1.5, color: 0x2a2e34 }), folie: pbr('folie', { repeat: 2, color: 0xdcae55 }), solar: pbr('solar', { repeat: 1 }), haut: pbr('haut', { repeat: 1, ao: true }),
-        verbrannt: pbr('lack', { repeat: 1, ao: true, color: 0x2b2420 }) };
+        verbrannt: pbr('wrack', { repeat: 1.5, ao: true, color: 0x3a312b }) };
     return MATS;
 }
 function build(type, seed) {
@@ -124,7 +124,7 @@ export class Wrecks {
         const G = this.G; G.sound.boom && G.sound.boom(big); const d = G.camera.position.distanceTo(pos); G.shake = Math.max(G.shake || 0, Math.max(0, 1 - d / (size * 12)) * (big ? 1 : 0.5));
         const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.dot, color: 0xffd8a0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); flash.position.copy(pos); G.scene.add(flash);
         const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffb070, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })); ring.position.copy(pos); ring.lookAt(G.camera.position); G.scene.add(ring);
-        const n = big ? 70 : 24, geo = new THREE.TetrahedronGeometry(0.35, 0), mat = pbr('lack', { repeat: 1, color: 0x9ca3af }), deb = new THREE.InstancedMesh(geo, mat, n); deb.frustumCulled = false; G.scene.add(deb);
+        const n = big ? 70 : 24, geo = new THREE.TetrahedronGeometry(0.35, 0), mat = pbr('wrack', { repeat: 1, color: 0xa3aab4 }), deb = new THREE.InstancedMesh(geo, mat, n); deb.frustumCulled = false; G.scene.add(deb);
         const parts = Array.from({ length: n }, () => ({ p: pos.clone(), v: new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize().multiplyScalar(size * (0.8 + Math.random() * 2.2)), s: 0.4 + Math.random() * size * 0.25, r: new THREE.Euler(Math.random() * 6, Math.random() * 6, 0), w: (Math.random() - .5) * 8 }));
         for (let k = 0; k < (big ? 120 : 40); k++) this.spark(pos, size * 1.5);
         this.fx.push({ t: 0, dur: big ? 2.4 : 1.2, flash, ring, deb, parts, size });

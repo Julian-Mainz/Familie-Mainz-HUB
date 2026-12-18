@@ -13,15 +13,15 @@ export const MANAGER = new THREE.LoadingManager();
 const loader = new THREE.TextureLoader(MANAGER);
 const BASE = new URL('../tex/', import.meta.url).href;
 const cache = {};
-export function tex(name, srgb = true, repeat = 1) {
-    const key = name + srgb + repeat; if (cache[key]) return cache[key];
-    const t = loader.load(BASE + name); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); t.anisotropy = 8;
+export function tex(name, srgb = true, repeat = 1, versatz = 0) {
+    const key = name + srgb + repeat + '@' + versatz; if (cache[key]) return cache[key];
+    const t = loader.load(BASE + name); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); t.offset.set(versatz, versatz); t.anisotropy = 8;
     return (cache[key] = t);
 }
 // PBR-Material aus einer Textur-Familie (name.jpg, name-n.jpg, name-orm.jpg)
 export function pbr(name, o = {}) {
-    const rep = o.repeat || 1, orm = tex(name + '-orm.jpg', false, rep);
-    const m = new THREE.MeshStandardMaterial({ map: tex(name + '.jpg', true, rep), normalMap: tex(name + '-n.jpg', false, rep), roughnessMap: orm, metalnessMap: orm, aoMap: o.ao ? orm : null, aoMapIntensity: 0.8,
+    const rep = o.repeat || 1, off = o.offset || 0, orm = tex(name + '-orm.jpg', false, rep, off);
+    const m = new THREE.MeshStandardMaterial({ map: tex(name + '.jpg', true, rep, off), normalMap: tex(name + '-n.jpg', false, rep, off), roughnessMap: orm, metalnessMap: orm, aoMap: o.ao ? orm : null, aoMapIntensity: 0.8,
         roughness: o.rough ?? 1, metalness: o.metal ?? 1, color: o.color ?? 0xffffff, envMapIntensity: o.env ?? 1, normalScale: new THREE.Vector2(o.ns ?? 1, o.ns ?? 1), side: o.side ?? THREE.FrontSide });
     if (o.emissive) { m.emissive = new THREE.Color(o.emissive); m.emissiveIntensity = o.ei ?? 1; }
     return m;
