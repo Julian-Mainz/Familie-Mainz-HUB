@@ -1,10 +1,14 @@
 // Astro räumt auf – Wracks (Großschrott) in den Sektoren: Raketenstufen, Satelliten, Kapseln, Tanks, Stationsmodule.
-// Zerlegen mit dem Schneidlaser (Taste 5) oder mit Sprengladungen (Taste 6). Dazu Funken, Explosionen, Trümmer, Belohnung.
+// Schneidlaser (Taste 5): zerlegt ein Wrack in Segmente, die man mit Traktorstrahl oder Kescher birgt (130 % der Prämie).
+// Sprengladung (Taste 6): knackt die Panzerung von Tanks und Stationsmodulen; was sie ganz zerlegt, bringt 60 % sofort.
+// Gepanzerte Wracks nimmt der Laser nur mit einem Zehntel der Kraft, bis eine Ladung sie geknackt hat.
 import * as THREE from '../three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr, tex } from './gfx.js';
 import { rng, dotTexture } from './world.js';
 import { SECTORS, WRECK_TYPES, wreckCount, wreckHp, wreckReward, UP } from './data.js';
+import { sprengladung, mats as wmats } from './werkzeug-modelle.js';
+export const SEGMENT_BONUS = 1.3, SPRENG_ANTEIL = 0.6, PANZER_LASER = 0.1;
 
 let MATS = null;
 function mats() {
@@ -70,9 +74,26 @@ export class Wrecks {
                 const m = build(t.id, 900 + i * 50 + j), sc = t.size * (1 + i * 0.12); m.scale.setScalar(sc);
                 m.position.set(d.cx + Math.cos(a) * Math.cos(b) * rr, d.cy + Math.sin(b) * rr * 0.6, d.cz + Math.sin(a) * Math.cos(b) * rr); m.rotation.set(r() * 6, r() * 6, r() * 6);
                 const box = new THREE.Box3().setFromObject(m), sph = box.getBoundingSphere(new THREE.Sphere());
-                const w = { id, sec: i, type: t, mesh: m, hp: wreckHp(i, t), max: wreckHp(i, t), reward: wreckReward(i, t), r: sph.radius * 0.85, c: sph.center.clone(), spin: new THREE.Vector3((r() - .5) * 0.06, (r() - .5) * 0.06, (r() - .5) * 0.06), flash: 0 };
-                m.userData.wreck = w; this.G.scene.add(m); this.list.push(w);
+                const w = { id, sec: i, type: t, mesh: m, hp: wreckHp(i, t), max: wreckHp(i, t), reward: wreckReward(i, t), r: sph.radius * 0.85, c: sph.center.clone(), panzer: !!t.panzer && !(st.wreckOpen || []).includes(id), spin: new THREE.Vector3((r() - .5) * 0.06, (r() - .5) * 0.06, (r() - .5) * 0.06), flash: 0 };
+                if (w.panzer) this.panzerung(w); m.userData.wreck = w; this.G.scene.add(m); this.list.push(w);
             } });
+    }
+    // Panzerplatten mit Warnstreifen (fallen ab, wenn eine Ladung sie knackt)
+    panzerung(w) {
+        const g = new THREE.Group(), M = mats(), W = wmats(), b = new THREE.Box3();
+        w.mesh.children.forEach(c => { if (!c.geometry) return; c.geometry.computeBoundingBox(); b.union(c.geometry.boundingBox.clone().applyMatrix4(c.matrix)); });
+        const size = b.getSize(new THREE.Vector3()), mid = b.getCenter(new THREE.Vector3()), R = Math.max(size.x, size.z) / 2 + 0.12, reihen = size.y > size.x * 1.5 ? [-0.22, 0.22] : [0];
+        const breite = 2 * Math.PI * R / 6 * 0.78, hoehe = Math.min(size.y * 0.32, R * 1.2);
+        reihen.forEach((ry, k) => { for (let i = 0; i < 6; i++) { const a = (i + k * 0.5) / 6 * Math.PI * 2, pl = new THREE.Group();
+            const platte = new THREE.Mesh(new RoundedBoxGeometry(breite, hoehe, 0.22, 2, 0.06), M.dunkel); pl.add(platte);
+            const band = new THREE.Mesh(new THREE.PlaneGeometry(breite * 0.9, hoehe * 0.14), W.streifen); band.position.set(0, hoehe * 0.38, 0.112); pl.add(band);
+            for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const n = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 8), M.metall); n.rotation.x = Math.PI / 2; n.position.set(sx * breite * 0.4, sy * hoehe * 0.32, 0.12); pl.add(n); }
+            pl.position.set(mid.x + Math.cos(a) * R, mid.y + ry * size.y, mid.z + Math.sin(a) * R); pl.rotation.y = Math.PI / 2 - a; pl.traverse(o => { o.castShadow = o.receiveShadow = true; }); g.add(pl); } });
+        w.mesh.add(g); w.platten = g;
+    }
+    knacken(w) {
+        const G = this.G, st = G.state; if (!w.panzer) return; w.panzer = false; st.wreckOpen = st.wreckOpen || []; if (!st.wreckOpen.includes(w.id)) st.wreckOpen.push(w.id); st.stat.geknackt = (st.stat.geknackt || 0) + 1;
+        if (w.platten) { w.mesh.remove(w.platten); w.platten = null; } G.ui.flash('Panzerung geknackt – jetzt mit dem Schneidlaser in Segmente zerlegen', true);
     }
     // nächstes Wrack (für den Zielmonitor im B1): { d, hp, max } oder null
     nearest(p, max = 400) { let best = null; for (const w of this.list) { if (w.hp <= 0) continue; const d = Math.max(0, w.c.distanceTo(p) - w.r); if (d < max && (!best || d < best.d)) best = { d, hp: w.hp, max: w.max }; } return best; }
@@ -90,8 +111,12 @@ export class Wrecks {
         const G = this.G, st = G.state; w.dead = true; this.boom(w.c, w.r * 1.2, true);
         G.scene.remove(w.mesh); this.list.splice(this.list.indexOf(w), 1); this.charges = this.charges.filter(c => { if (c.w === w) { c.mesh.parent && c.mesh.parent.remove(c.mesh); return false; } return true; });
         st.wrecks = st.wrecks || []; st.wrecks.push(w.id); st.stat.wrecks = (st.stat.wrecks || 0) + 1; if (viaCharge) st.stat.boomKill = (st.stat.boomKill || 0) + 1;
-        const v = Math.floor(w.reward * UP.rec.vals[st.up.rec]); st.credits += v; st.stat.earned += v;
-        G.ui.flash(`${w.type.name} zerlegt: + ${v.toLocaleString('de-DE')} ★ Bergungsprämie`, true); G.radio('wreck', 0.7); G.save();
+        if (viaCharge) { const v = Math.floor(w.reward * SPRENG_ANTEIL * UP.rec.vals[st.up.rec]); st.credits += v; st.stat.earned += v;
+            G.ui.flash(`${w.type.name} zersprengt: + ${v.toLocaleString('de-DE')} ★ – mit dem Schneidlaser wäre mehr drin gewesen`, true); }
+        else { const k = 4 + Math.min(3, Math.floor(w.sec / 2)) + (Math.random() < 0.5 ? 1 : 0), wert = w.reward * SEGMENT_BONUS / k, gr = Math.max(0.9, Math.min(3.2, w.r * 0.22));
+            for (let j = 0; j < k; j++) { const d = new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); G.funde.segment(w.c.clone().addScaledVector(d, w.r * 0.4), wert, w.type.id, gr, d.multiplyScalar(1.2 + Math.random())); }
+            G.ui.flash(`${w.type.name} zerlegt: ${k} Segmente – mit Traktorstrahl oder Kescher bergen`, true); }
+        G.radio('wreck', 0.7); G.save();
         if (this.target === w) this.target = null;
     }
     // Explosion: Blitz, Schockwelle, Trümmer
@@ -109,9 +134,8 @@ export class Wrecks {
     placeCharge() {
         const G = this.G, st = G.state; if ((st.charges || 0) <= 0) { G.ui.flash('Keine Sprengladungen mehr – gibt es bei Rumms'); G.sound.deny(); return; }
         const hit = this.pick(G.camera.position, G.player.dir, 14); if (!hit) { G.ui.flash('Kein Wrack in Reichweite (14 m)'); G.sound.deny(); return; }
-        st.charges--; const m = new THREE.Group(), M = mats();
-        const body = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.3, 0.5, 2, 0.06), M.orange); m.add(body); const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xff2a2a, emissiveIntensity: 5 })); lamp.position.y = 0.2; m.add(lamp);
-        hit.w.mesh.worldToLocal(m.position.copy(hit.point)); m.scale.setScalar(1 / hit.w.mesh.scale.x); hit.w.mesh.add(m);
+        st.charges--; const m = sprengladung(), lamp = m.userData.anzeige;
+        hit.w.mesh.worldToLocal(m.position.copy(hit.point)); m.scale.setScalar(2.4 / hit.w.mesh.scale.x); hit.w.mesh.add(m); m.lookAt(hit.w.mesh.localToWorld(new THREE.Vector3())); m.rotateX(-Math.PI / 2);
         this.charges.push({ w: hit.w, mesh: m, lamp, t: 3 }); G.sound.tone(660, 0.08, 'square', 0.08, 1, 0); G.ui.flash('Ladung angebracht – Abstand halten!');
     }
     // Strahl: von der Spitze aus sichtbar, Treffer entlang origin + dir
@@ -120,7 +144,7 @@ export class Wrecks {
         if (on) {
             const hit = this.pick(origin, dir, range), end = hit ? hit.point : origin.clone().addScaledVector(dir, range);
             [this.beam_, this.beamGlow].forEach((b, k) => { b.visible = true; b.position.copy(tip).lerp(end, 0.5); b.scale.set(G.flying ? 3 : 1, tip.distanceTo(end), G.flying ? 3 : 1); b.lookAt(end); b.rotateX(Math.PI / 2); b.material.opacity = (k ? 0.3 : 0.85) + Math.sin(performance.now() / 30) * 0.1; });
-            if (hit) { this.damage(hit.w, dps * dt); this.hitGlow.visible = true; this.hitGlow.position.copy(end); this.hitGlow.scale.setScalar((G.flying ? 3 : 1.6) + Math.random() * 0.8); for (let k = 0; k < 3; k++) this.spark(end, 7); } else this.hitGlow.visible = false;
+            if (hit) { this.damage(hit.w, dps * dt * (hit.w.panzer ? PANZER_LASER : 1)); if (hit.w.panzer && G.tools) G.tools.hinweis('panzer', 'Gepanzert – der Laser kommt kaum durch. Erst mit einer Sprengladung (Taste 6) aufknacken', 8000); this.hitGlow.visible = true; this.hitGlow.position.copy(end); this.hitGlow.scale.setScalar((G.flying ? 3 : 1.6) + Math.random() * 0.8); for (let k = 0; k < 3; k++) this.spark(end, 7); } else this.hitGlow.visible = false;
             G.sound.level(G.sound.laser || { g: { gain: { setTargetAtTime() {} } } }, hit ? 0.09 : 0.05, 0.05);
         } else { this.beam_.visible = this.beamGlow.visible = this.hitGlow.visible = false; if (G.sound.laser) G.sound.level(G.sound.laser, 0, 0.05); }
     }
@@ -140,7 +164,7 @@ export class Wrecks {
         if (!G.flying) this.beam(firing && tool === 'laser' && lv > 0, G.tools.tipWorld(new THREE.Vector3()), cam.position, dir, UP.laser.range[lv], UP.laser.vals[lv], dt);
         // Sprengladungen ticken
         for (let i = this.charges.length - 1; i >= 0; i--) { const c = this.charges[i]; c.t -= dt; c.lamp.material.emissiveIntensity = (c.t % 0.5) < 0.12 ? 8 : 0.5; if (c.t < 1 && Math.floor(c.t * 8) !== c.last) { c.last = Math.floor(c.t * 8); G.sound.tone(1200, 0.04, 'square', 0.05, 1, 0); }
-            if (c.t <= 0) { const p = c.mesh.getWorldPosition(new THREE.Vector3()); c.mesh.parent && c.mesh.parent.remove(c.mesh); this.charges.splice(i, 1); this.boom(p, 3, false); this.damage(c.w, UP.boom.vals[st.up.boom], true); } }
+            if (c.t <= 0) { const p = c.mesh.getWorldPosition(new THREE.Vector3()); c.mesh.parent && c.mesh.parent.remove(c.mesh); this.charges.splice(i, 1); this.boom(p, 3, false); this.knacken(c.w); this.damage(c.w, UP.boom.vals[st.up.boom], true); } }
         // Funken
         const S = this.sparks; for (let i = 0; i < S.n; i++) if (S.life[i] > 0) { S.life[i] = Math.max(0, S.life[i] - dt * 1.6); S.p[i * 3] += S.v[i * 3] * dt; S.p[i * 3 + 1] += S.v[i * 3 + 1] * dt; S.p[i * 3 + 2] += S.v[i * 3 + 2] * dt; }
         this.sparkPts.geometry.attributes.position.needsUpdate = true; this.sparkPts.geometry.attributes.life.needsUpdate = true;

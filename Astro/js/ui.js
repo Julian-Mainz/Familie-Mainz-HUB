@@ -15,6 +15,7 @@ export const ICON = {
     vac: P('<rect x="3" y="7" width="9" height="10" rx="2"/><path d="M12 10h5l4-3v10l-4-3h-5"/><path d="M6 17v3"/>'),
     beam: P('<path d="M3 12h4"/><rect x="7" y="9" width="6" height="6" rx="1"/><path d="M13 12h8M17 9l4 3-4 3"/>'),
     nade: P('<circle cx="12" cy="13" r="7"/><path d="M5.5 10.5h13M5.5 15.5h13M12 6v14M8.5 7.5c1.5 3 1.5 8 0 11M15.5 7.5c-1.5 3-1.5 8 0 11"/><path d="M12 6V3h3"/>'),
+    akku: P('<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4"/><path d="M10 9l-2 3h4l-2 3"/>'),
     bag: P('<path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>'),
     jet: P('<path d="M8 3h8v10l-2 3h-4l-2-3z"/><path d="M10 16l-1 5M14 16l1 5M12 16v4"/>'),
     scan: P('<circle cx="12" cy="12" r="3"/><path d="M12 3a9 9 0 0 1 9 9M12 6a6 6 0 0 1 6 6M3 12a9 9 0 0 0 9 9"/>'),
@@ -44,6 +45,7 @@ export class UI {
         $('h-money').textContent = fmt(st.credits); $('h-baglbl').textContent = fly ? 'Laderaum' : 'Rucksack';
         $('h-bag').textContent = `${fmt(bn)} / ${fmt(cap)}`; $('h-bagbar').style.width = Math.min(100, bn / cap * 100) + '%';
         document.querySelector('.bag').classList.toggle('full', bn >= cap); $('shipbar').hidden = !fly;
+        const ak = G.akkuAnteil(), akb = $('h-akkubox'); akb.hidden = fly; $('h-akku').textContent = Math.ceil(ak * 100) + ' %'; $('h-akkubar').style.width = ak * 100 + '%'; akb.classList.toggle('low', ak < 0.2); akb.classList.toggle('leer', ak <= 0); akb.classList.toggle('laedt', !fly && !G.inside && G.station.imLadefeld(G.player.pos) && ak < 1);
         const pct = st.total / TOTAL * 100; $('h-pct').textContent = (pct < 1 ? pct.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : pct.toLocaleString('de-DE', { maximumFractionDigits: 1 })) + ' %';
         $('h-progbar').style.width = Math.max(pct, st.total ? 0.4 : 0) + '%'; $('h-total').textContent = `${fmt(st.total)} von 1.000.000 Teilen`;
         const sec = G.world.sectorAt(G.camera.position), tag = $('h-sector');
@@ -58,12 +60,13 @@ export class UI {
         else if (fly) { if (G.flight.canLand()) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Im Hangar landen'; } else if (bn >= cap) { pr.hidden = false; pr.innerHTML = 'Laderaum voll – ab zur Station'; } else pr.hidden = true; }
         else if (G.flight.canEnter()) { pr.hidden = false; pr.innerHTML = `<kbd>E</kbd>In ${esc(G.flight.def.name)} einsteigen`; }
         else if (G.station.inGate(G.camera.position) && st.unlocked > 1) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Sprungtor benutzen'; }
+        else if (G.akkuLeer()) { pr.hidden = false; pr.innerHTML = `Anzug-Akku leer – <kbd>N</kbd>Notruf (${fmt(G.notrufGebuehr())} ★)`; }
         else if (G.station.atAirlock(G.player.pos)) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Luftschleuse – in die Station'; }
         else if (st.bag.n >= cap) { pr.hidden = false; pr.innerHTML = 'Rucksack voll – zurück zu den Abgabeports'; }
         else pr.hidden = true;
         // Wrack im Visier: Zustand anzeigen
         const wb = $('wreckbar'), w = !G.inside && G.wrecks && G.wrecks.target;
-        if (w && (G.tools.cur === 'laser' || G.tools.cur === 'charge' || w.hp < w.max)) { wb.hidden = false; const html = `${esc(w.type.name)} · ${fmt(w.reward)} ★<div class="bar"><i style="width:${Math.max(0, w.hp / w.max * 100)}%"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } } else wb.hidden = true;
+        if (w && (G.tools.cur === 'laser' || G.tools.cur === 'charge' || w.hp < w.max)) { wb.hidden = false; const html = `${esc(w.type.name)}${w.panzer ? ' · <em>gepanzert</em>' : ''} · ${fmt(w.reward)} ★<div class="bar"><i style="width:${Math.max(0, w.hp / w.max * 100)}%"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } } else wb.hidden = true;
         const cr = $('cross'); cr.className = G.tools.cur === 'vac' ? 'ring' : G.tools.cur === 'beam' ? 'beam' : '';
         this.hotbarCd();
     }

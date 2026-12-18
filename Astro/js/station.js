@@ -215,5 +215,7 @@ export class Station {
     nearestPort(p) { let best = PORTS[0], bd = Infinity; for (const q of PORTS) { const d = p.distanceToSquared(q); if (d < bd) { bd = d; best = q; } } return best; }
     inRecycler(p) { return PORTS.some(q => p.distanceTo(q) < 5.2); }
     atAirlock(p) { return p.distanceTo(AIRLOCK) < 9; }
+    // Ladefeld: an der Schleuse und den Abgabeports lädt der Anzug-Akku
+    imLadefeld(p) { return p.distanceTo(AIRLOCK) < 45 || PORTS.some(q => p.distanceTo(q) < 30); }
     inGate(p) { return this.gate.visible && p.distanceTo(GATE_POS) < 6; }
 }

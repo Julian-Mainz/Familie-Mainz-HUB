@@ -2,6 +2,21 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 16.12.2026 (2)
+
+### Astro räumt auf 1.13: Ausrüstung mit neuen Modellen, Anzug-Akku und klarer Rolle je Werkzeug (Fahrplan Schritt 5)
+- Alle sechs Werkzeuge neu gebaut nach den Konzeptbildern 13 bis 16 (Maße, Farben, Leuchtteile), mit Aufhelllicht in der Hand und Animationen (Spulen, Düsen, Plasmakern, Timer).
+- Kescher: einziger, der Goldbolzen heil lässt (sonst nur ein Viertel wert) und den Sternsplitter fängt; braucht fast keinen Strom.
+- Saugi 3000: lässt Solarpanels liegen, holt Netzpakete ein. Traktorstrahl: holt Solarpanels, Netzpakete und Wracksegmente, wirkt jetzt auch von außerhalb einer Wolke.
+- Netzgranate bündelt zu einem Netzpaket statt direkt einzusammeln, auch bei vollem Rucksack.
+- Wracks: Schneidlaser zerlegt in Segmente (130 % der Prämie), Sprengladung knackt gepanzerte Tanks und Stationsmodule (sichtbare Panzerplatten), Sprengen allein bringt 60 %. Das Schiff greift Segmente und Pakete im Vorbeiflug.
+- Anzug-Akku mit Anzeige: Verbrauch durch Jetpack und Werkzeuge, Laden an Schleuse, Abgabeports und in der Station, leer nur Restschub, Taste N: Notruf gegen Gebühr. Akku-Ausbau in fünf Stufen bei Werner.
+- Spielstand-Version 4 (Akku, Fundstücke, geknackte Wracks) mit Umwandlung. Steuerung und Werkzeug-Texte erklären, welches Werkzeug wofür ist.
+- Neuer Test Astro/tests/twerkzeug.cjs.
+- Windows-Programm des Spiels 1.13.0.
+- Geänderte Dateien: Astro/js/werkzeug-modelle.js (neu), Astro/js/funde.js (neu), Astro/js/tools.js, Astro/js/wrecks.js, Astro/js/main.js, Astro/js/player.js, Astro/js/station.js, Astro/js/shipfly.js, Astro/js/ui.js, Astro/js/data.js, Astro/js/save.js, Astro/js/kern/vertrag.js, Astro/index.html, Astro/style.css, Astro/konzept/VERTRAG.md, Astro/tests/*, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 16.12.2026 (1)
 
 ### Astro räumt auf 1.12: Schiffe mit eigenen Cockpits, Treibstoff und Ausbau (Fahrplan Schritt 4)

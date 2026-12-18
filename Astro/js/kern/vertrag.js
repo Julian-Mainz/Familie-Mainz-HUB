@@ -5,7 +5,7 @@
 // Die gleiche Liste steht lesbar in Astro/konzept/VERTRAG.md.
 
 export const VERTRAG = 1;                  // Version dieses Vertrags
-export const SPIELSTAND_VERSION = 3;       // 1 = bis Astro 1.5, 2 = ab Fundament (Schiff „b7“ heißt „b1“), 3 = ab 1.12 (Schiffs-Ausbau und Tankstand)
+export const SPIELSTAND_VERSION = 4;       // 1 = bis Astro 1.5, 2 = ab Fundament (Schiff „b7“ heißt „b1“), 3 = ab 1.12 (Schiffs-Ausbau und Tankstand), 4 = ab 1.13 (Anzug-Akku, Fundstücke)
 
 // Maßstab und Achsen (gilt für Code-Modelle und .glb-Dateien)
 export const EINHEIT = 'm';                // 1 Einheit = 1 Meter
@@ -22,6 +22,9 @@ export const SCHIFFE_ALT = { b7: 'b1' };
 
 // Werkzeuge (Spielstand „tool“, Taste 1–6)
 export const WERKZEUGE = ['net', 'vac', 'beam', 'nade', 'laser', 'charge'];
+
+// Fundstücke im All (Spielstand „funde“: { a, p, … }) und gepanzerte Wracks („wreckOpen“ = schon geknackte Wrack-IDs)
+export const FUNDE = ['paket', 'seg'];
 
 // Schrottarten
 export const SCHROTT = ['schraube', 'blech', 'kabel', 'panel', 'gold'];

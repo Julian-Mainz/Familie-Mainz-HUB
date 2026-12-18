@@ -10,6 +10,7 @@ import { SHIPS, SCHIFF_AUSBAU, ausbauStufe } from './ships.js';
 import { Flight, shipDef } from './shipfly.js';
 import { Player } from './player.js';
 import { Tools } from './tools.js';
+import { Funde } from './funde.js';
 import { Drones } from './drones.js';
 import { UI, fmt } from './ui.js';
 import { Sound } from './audio.js';
@@ -35,6 +36,16 @@ async function cloudReady() {
 const G = window.ASTRO = {
     settings: Save.loadSettings(), sound: new Sound(), playing: false, paused: true, mouse: { l: false, r: false }, scanMarks: [], scanT: 0, pingT: 0,
     cap() { return UP.bag.vals[this.state.up.bag]; },
+    // Anzug-Akku (Energie für Jetpack und Werkzeuge)
+    akkuMax() { return UP.akku.vals[this.state.up.akku || 0]; },
+    akkuAnteil() { const st = this.state; return st ? Math.max(0, Math.min(1, (st.akku ?? this.akkuMax()) / this.akkuMax())) : 1; },
+    akkuLeer() { return (this.state.akku ?? 1) <= 0; },
+    strom(menge) { const st = this.state; if (st.akku == null) st.akku = this.akkuMax(); const vorher = st.akku; st.akku = Math.max(0, st.akku - menge);
+        if (vorher > 0 && st.akku <= 0) { this.ui.flash('Anzug-Akku leer! Taste N: Notruf'); this.sound.deny(); this.radio('akku', 1, 'Kowalski hier: Dein Akku ist leer. Drück N, dann holen wir dich rein – kostet aber.'); }
+        else if (vorher >= this.akkuMax() * 0.2 && st.akku < this.akkuMax() * 0.2) { this.ui.flash('Anzug-Akku unter 20 % – zurück zur Station zum Laden'); this.sound.full && this.sound.full(); }
+        return st.akku > 0; },
+    laden(menge) { const st = this.state; st.akku = Math.min(this.akkuMax(), (st.akku ?? this.akkuMax()) + menge); },
+    notrufGebuehr() { return Math.min(this.state.credits, Math.max(25, Math.min(3000, Math.round(this.state.credits * 0.02)))); },
 };
 
 function setupRenderer() {
@@ -54,7 +65,7 @@ function newGame(state) {
     if (state.player) { G.player.pos.fromArray(state.player.p); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
     G.player.update(0, state);
-    G.tools = new Tools(G); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.interior = new Interior(G);
+    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.interior = new Interior(G);
     if (state.shipSel && state.shipAt === 'hangar') G.interior.setHangarShip(state.shipSel); else if (state.shipAt === 'space') G.flight.parkFromSave();
     G.world.update(G.camera.position, 0); G.drones.sync();
     // Offline-Arbeit der Drohnen
@@ -69,7 +80,7 @@ function save() {
     if (!G.state) return; const st = G.state; syncSectors();
     G.world.sectors.forEach((s, i) => { if (!s.built) return; st.sec[i].a = s.left === s.n ? '' : s.left === 0 ? '' : encodeAlive(s.alive); st.sec[i].cur = s.cursor; st.sec[i].done = s.done; });
     if (!G.inside) st.player = { p: G.player.pos.toArray().map(v => Math.round(v * 100) / 100), yaw: G.player.yaw, pitch: G.player.pitch };
-    st.inside = G.inside ? G.interior.save() : null; st.flying = !!G.flying;
+    st.inside = G.inside ? G.interior.save() : null; st.flying = !!G.flying; if (G.funde) st.funde = G.funde.speichern();
     if (st.shipAt === 'space' && G.flight.id) { const h = G.flight.holder.position; st.shipPos = [...h.toArray().map(v => Math.round(v * 100) / 100), G.flight.yaw, G.flight.pitch]; }
     Save.store(st);
 }
@@ -79,11 +90,13 @@ G.save = save;
 let radioT = 0;
 G.radio = (kind, chance = 1, text) => { if (Math.random() > chance && !text) return; if (!text && performance.now() - radioT < 9000 && kind !== 'star' && kind !== 'unlock') return; radioT = performance.now(); G.sound.radio(); G.ui.radio(text || pick(RADIO[kind])); };
 G.onCatch = got => { G.ui.hitFx(); };
-G.checkStar = () => {
+// Sternsplitter: nur der Kescher fängt ihn (Saugi und Traktorstrahl wären zu grob)
+G.checkStar = (range, kescher) => {
     const cp = G.camera.position, st = G.state;
     G.world.sectors.forEach((s, i) => { if (!s.built || st.found.includes(i) || !s.star) return; const d = cp.distanceTo(s.star);
-        const t = G.tools, inCone = (t.sucking && d < (t.cur === 'vac' ? UP.vac.range[st.up.vac] : UP.beam.range[st.up.beam]) && s.star.clone().sub(cp).normalize().dot(G.player.dir) > 0.85);
-        if (d < 3.5 || inCone) { st.found.push(i); if (s.starObj) s.starObj.visible = false; const v = 1000 * (i + 1) * (i + 1); st.credits += v; st.stat.earned += v; G.sound.star(); G.ui.flash(`Sternsplitter gefunden! + ${fmt(v)} ★`, true); G.radio('star', 1, st.found.length === 1 ? RADIO.star[0] : RADIO.star[1]); G.scanMarks = G.scanMarks.filter(m => !m.star); } });
+        if (d > range + 1 || s.star.clone().sub(cp).normalize().dot(G.player.dir) < (kescher ? 0.6 : 0.85)) return;
+        if (!kescher) { G.tools.hinweis('stern', 'Der Sternsplitter ist zu empfindlich – fang ihn mit dem Kescher (Taste 1)', 6000); return; }
+        st.found.push(i); if (s.starObj) s.starObj.visible = false; const v = 1000 * (i + 1) * (i + 1); st.credits += v; st.stat.earned += v; G.sound.star(); G.ui.flash(`Sternsplitter gefunden! + ${fmt(v)} ★`, true); G.radio('star', 1, st.found.length === 1 ? RADIO.star[0] : RADIO.star[1]); G.scanMarks = G.scanMarks.filter(m => !m.star); });
 };
 G.droneDeliver = (parts, value) => { const v = Math.floor(value * UP.rec.vals[G.state.up.rec]); G.state.credits += v; G.state.stat.earned += v; };
 G.onDroneTake = (s, got, offline) => { const st = G.state; st.total += got * s.def.per; if (!offline) st.stat.drone += got * s.def.per; if (s.left <= 0 && !offline) sectorDone(s); };
@@ -97,6 +110,7 @@ function sell(auto) {
 }
 G.teleportBag = () => { sell(true); };
 G.afterBuy = id => {
+    if (id === 'akku') G.state.akku = G.akkuMax();
     if (id === 'drones') { G.drones.sync(); if (G.state.up.drones === 1) G.radio('drone', 1, RADIO.drone[0]); }
     if (['vac', 'beam', 'nade'].includes(id) && G.state.up[id] === 1) { G.tools.select(id); G.ui.flash(`Neues Werkzeug: ${TOOLS.find(t => t.id === id).name}`, true); }
     if (id === 'sector') { G.world.update(G.camera.position, 0); }
@@ -107,6 +121,14 @@ G.jump = i => {
     const dir = s.center.clone().normalize(); G.player.pos.copy(s.center).addScaledVector(dir, -(s.def.r + 25)); G.player.vel.set(0, 0, 0);
     const to = s.center.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash(`Sprung nach Sektor ${i + 1}`, true); lock();
 };
+// Notruf bei leerem Akku: Kowalski holt Astro gegen eine Gebühr in die Station
+G.notruf = () => {
+    const st = G.state; if (!G.akkuLeer() || G.entering || G.inside || G.flying) return false; const fee = G.notrufGebuehr();
+    st.credits -= fee; st.stat.notruf = (st.stat.notruf || 0) + 1; G.player.vel.set(0, 0, 0); G.entering = true; G.sound.warp && G.sound.warp(); fade(true);
+    G.radio('akku', 1, `Notruf angenommen. Wir ziehen dich rein – ${fmt(fee)} ★ gehen aufs Konto der Station.`);
+    setTimeout(() => { G.player.pos.copy(AIRLOCK); enterStation(null); fade(false); G.entering = false; G.ui.flash(`Notruf: in die Station geholt (− ${fmt(fee)} ★), Akku geladen`, true); save(); }, 700);
+    return true;
+};
 function homeJump() { if (!G.state.up.gate) return; G.sound.warp(); G.player.pos.copy(GATE_POS).add(new THREE.Vector3(0, 0, 0).subVectors(new THREE.Vector3(0, 6, 0), GATE_POS).normalize().multiplyScalar(-8)); G.player.vel.set(0, 0, 0); const to = AIRLOCK.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash('Zurück an der Station', true); }
 
 // ---------- Station betreten / verlassen ----------
@@ -116,7 +138,7 @@ function startEnter() {
     setTimeout(() => fade(true), 700); setTimeout(() => { enterStation(null); fade(false); G.station.doorWant = 0; G.entering = false; }, 1250);
 }
 function enterStation(saved) {
-    const st = G.state; G.inside = true; document.body.classList.add('inside');
+    const st = G.state; G.inside = true; document.body.classList.add('inside'); st.akku = G.akkuMax();
     G.interior.enter(saved); G.gfx.setInside(G.interior.scene, AIRLOCK.clone().add(new THREE.Vector3(0, 2, 0)), G.interior.farRot);
     G.mouse.l = G.mouse.r = false; G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0);
     if (!saved) { st.stat.inside = (st.stat.inside || 0) + 1; if (st.stat.inside === 1) setTimeout(() => G.radio('inside', 1, RADIO.inside[0]), 2800); }
@@ -237,6 +259,7 @@ addEventListener('keydown', e => {
     if (G.inside) return;
     if (G.flying) { if (e.code === 'KeyN' && G.flight.fuel <= 0) { G.flight.abschleppen(); landShip(); return; } if (e.code === 'KeyV') G.flight.toggleView(); if (e.code === 'KeyF') scan(); if (e.code === 'KeyH' && G.state.up.gate) homeJump(); return; }
     const t = TOOLS.find(x => x.key === e.key); if (t) { if (t.need(G.state)) G.tools.select(t.id); else { G.ui.flash(`${t.name} gibt es in der Werkstatt`); G.sound.deny(); } }
+    if (e.code === 'KeyN' && G.akkuLeer()) { G.notruf(); return; }
     if (e.code === 'KeyF') scan();
     if (e.code === 'KeyH') { if (G.state.up.gate) homeJump(); }
 });
@@ -294,7 +317,7 @@ function tick(dt) {
         saveT += dt; if (saveT > 15) { saveT = 0; save(); }
     } else if (run && G.flying) {
         st.stat.playMs += dt * 1000;
-        G.flight.update(dt, G.mouse); G.wrecks.update(dt, false, ''); G.flight.holder.position.copy(G.player.pos);
+        G.flight.update(dt, G.mouse); G.wrecks.update(dt, false, ''); G.flight.holder.position.copy(G.player.pos); G.funde.update(dt); G.laden(5 * dt);
         if (G.shake > 0) { G.camera.position.add(new THREE.Vector3((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(G.shake * 0.5)); G.shake = Math.max(0, G.shake - dt * 1.5); }
         G.drones.update(dt);
         G.scanT -= dt; G.scanMarks = G.scanMarks.filter(m => (m.t -= dt) > 0 && (!m.sec || m.sec.alive[m.i]));
@@ -304,6 +327,9 @@ function tick(dt) {
         st.stat.playMs += dt * 1000;
         if (G.entering) { G.player.keys.clear(); G.player.vel.multiplyScalar(0.9); }
         G.player.update(dt, st); G.station.collide(G.player.pos, G.player.vel); G.wrecks.update(dt, G.mouse.l, G.tools.cur); G.camera.position.copy(G.player.pos);
+        if (G.player.moving && !G.entering) G.strom((G.player.boosting ? 2.4 : 0.8) * dt);
+        if (G.station.imLadefeld(G.player.pos)) G.laden(15 * dt);
+        G.funde.update(dt);
         if (G.shake > 0) { G.camera.position.add(new THREE.Vector3((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(G.shake * 0.35)); G.shake = Math.max(0, G.shake - dt * 1.5); }
         G.tools.update(dt, G.mouse.l, G.mouse.r);
         if (G.station.inRecycler(G.player.pos) && st.bag.n) sell(false);

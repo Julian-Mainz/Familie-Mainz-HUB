@@ -8,8 +8,8 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
  const ab=await p.evaluate(async()=>{const G=ASTRO,m=await import('./js/station.js');const cr=G.state.credits;G.player.pos.copy(m.PORTS[0]);G.player.vel.set(0,0,0);for(let i=0;i<5;i++)G.step(0.05);return {bag:G.state.bag.n,plus:G.state.credits-cr};});
  check(ab.bag===0&&ab.plus>0,'Am Abgabeport verkauft '+JSON.stringify(ab));
  // Wrack zerlegen
- const wr=await p.evaluate(()=>{const G=ASTRO;G.wrecks.ensure();const w=G.wrecks.list.find(x=>x.sec===0);if(!w)return null;const cr=G.state.credits;G.wrecks.damage(w,w.hp+1);for(let i=0;i<5;i++)G.step(0.05);return {id:w.id,weg:G.state.wrecks.includes(w.id),plus:G.state.credits-cr};});
- check(wr&&wr.weg&&wr.plus>0,'Wrack zerlegt, Prämie '+JSON.stringify(wr));
+ const wr=await p.evaluate(()=>{const G=ASTRO;G.wrecks.ensure();const w=G.wrecks.list.find(x=>x.sec===0);if(!w)return null;const cr=G.state.credits;G.wrecks.damage(w,w.hp+1);const seg=G.funde.list.filter(f=>f.art==='seg');seg.forEach(f=>G.funde.ziehen(f,0.2));for(let i=0;i<10;i++)G.step(0.05);return {id:w.id,weg:G.state.wrecks.includes(w.id),seg:seg.length,rest:G.funde.list.length,plus:G.state.credits-cr,soll:Math.floor(w.reward*1.3)};});
+ check(wr&&wr.weg&&wr.seg>=4&&wr.rest===0&&wr.plus>=wr.soll-wr.seg,'Wrack zerlegt, Segmente geborgen, 130 % Prämie '+JSON.stringify(wr));
  // Schiff kaufen (über Luxx in der Station), starten, saugen, landen
  await p.evaluate(async()=>{const G=ASTRO,m=await import('./js/station.js');G.state.credits+=300000;G.player.pos.copy(m.AIRLOCK);});await p.keyboard.press('KeyE');await W(1500);await p.evaluate(()=>ASTRO.step(3.5));
  await p.evaluate(()=>{const I=ASTRO.interior;I.pos.set(28.4,0,48);ASTRO.step(0.1);});await p.keyboard.press('KeyE');await W(300);
@@ -25,5 +25,5 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
  const nach=await p.evaluate(()=>({i:ASTRO.inside,f:ASTRO.flying,n:ASTRO.state.cargo.n,cr:ASTRO.state.credits,tank:ASTRO.flight.fuel,at:ASTRO.state.shipAt}));
  check(land.can&&nach.i&&!nach.f&&nach.n===0&&nach.cr>land.cr&&nach.tank===1&&nach.at==='hangar','Am Hangar gelandet, Laderaum verkauft, vollgetankt '+JSON.stringify(nach));
  const sv=await p.evaluate(async()=>{const G=ASTRO,S=await import('./js/save.js');G.save&&G.save();S.store(G.state);const s=S.load();return {v:s.v,ships:s.ships,fuel:s.shipFuel};});
- check(sv.v===3&&sv.ships.includes('k1')&&sv.fuel.k1===1,'Spielstand mit Schiff und Tank '+JSON.stringify(sv));
+ check(sv.v===4&&sv.ships.includes('k1')&&sv.fuel.k1===1,'Spielstand mit Schiff und Tank '+JSON.stringify(sv));
  await ende();})();

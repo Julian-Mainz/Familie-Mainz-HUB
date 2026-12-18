@@ -21,6 +21,9 @@ b, .num { font-variant-numeric: tabular-nums; }
 .bag { padding: 9px 11px 10px; background: rgba(5, 8, 20, .55); border: 1px solid var(--line); border-left: 4px solid var(--acc); }
 .bag-top { display: flex; justify-content: space-between; font-size: 14px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--mut); margin-bottom: 6px; } .bag-top b { color: var(--txt); letter-spacing: .5px; }
 .bag.full { border-left-color: var(--bad); animation: shake .4s; } .bag.full .bar i { background: var(--bad); }
+.akku { margin-top: 6px; padding: 7px 11px 8px; background: rgba(5, 8, 20, .55); border: 1px solid var(--line); border-left: 4px solid #00ff66; } .akku .bar i { background: #00ff66; transition: width .2s linear; }
+.akku.laedt .bag-top b::after { content: ' ↑'; color: #00ff66; } .akku.low { border-left-color: var(--bad); } .akku.low .bar i { background: var(--bad); } .akku.leer { animation: akkublink 1s steps(2) infinite; }
+@keyframes akkublink { 50% { border-color: var(--bad); background: rgba(80, 10, 10, .6); } }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .hud-tc { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); width: min(460px, 46vw); text-align: center; }
 .prog-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; text-transform: uppercase; letter-spacing: 2.5px; color: var(--mut); margin-bottom: 5px; } .prog-label b { font-size: 22px; color: var(--txt); letter-spacing: .5px; }

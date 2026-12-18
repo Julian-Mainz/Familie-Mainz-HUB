@@ -32,19 +32,20 @@ export const UPGRADES = [
     { id: 'bag', tab: 'ausruestung', icon: 'bag', name: 'Rucksack', unit: 'Teile', desc: 'So viel Schrott passt rein, bevor du zur Station musst.', vals: [25, 50, 100, 200, 400, 800, 1600], costs: [60, 250, 900, 3000, 10000, 35000] },
     { id: 'jet', tab: 'ausruestung', icon: 'jet', name: 'Jetpack', unit: 'm/s', desc: 'Grundtempo beim Fliegen. Mit Umschalt doppelt so schnell.', vals: [8, 11, 15, 20, 28, 38, 50], costs: [80, 400, 2000, 8000, 30000, 100000] },
     { id: 'scan', tab: 'ausruestung', icon: 'scan', name: 'Scanner', unit: 'm', desc: 'Taste F: zeigt Goldbolzen und piept in der Nähe des Sternsplitters.', vals: [0, 60, 120, 250], costs: [500, 4000, 25000], fmt: v => v ? v + ' m' : 'nicht vorhanden' },
+    { id: 'akku', tab: 'ausruestung', icon: 'akku', name: 'Anzug-Akku', unit: 'Energie', desc: 'Jetpack und Werkzeuge ziehen Strom, der Kescher fast keinen. An der Schleuse, an den Abgabeports und in der Station wird geladen. Leer treibst du nur noch – Taste N ruft den Notruf.', vals: [100, 160, 250, 400, 600, 900], costs: [300, 1500, 6000, 25000, 90000] },
     { id: 'tele', tab: 'ausruestung', icon: 'tele', name: 'Rucksack-Teleporter', unit: '', desc: 'Ist der Rucksack voll, wird er sofort zum Recycler gebeamt (10 % Gebühr).', vals: [0, 1], costs: [12000], fmt: v => v ? 'eingebaut' : 'nicht vorhanden' },
     // Werkzeuge
-    { id: 'net', tab: 'werkzeuge', icon: 'net', name: 'Kescher', unit: 'm', desc: 'Reichweite des Keschers.', vals: [3.2, 4, 5, 6.5], costs: [40, 200, 1200] },
-    { id: 'vac', tab: 'werkzeuge', icon: 'vac', name: 'Saugi 3000', unit: 'Teile/s', desc: 'Staubsauger: linke Maustaste halten. Stufen erhöhen Saugkraft und Reichweite.', vals: [0, 6, 12, 25, 50, 90], costs: [150, 700, 3000, 12000, 45000], fmt: v => v ? v + ' Teile/s' : 'nicht vorhanden', range: [0, 6, 8, 10, 13, 16] },
-    { id: 'beam', tab: 'werkzeuge', icon: 'beam', name: 'Traktorstrahl', unit: 'Teile/s', desc: 'Langer, schmaler Strahl. Zieht alles auf seiner Linie heran.', vals: [0, 30, 60, 120, 240], costs: [4000, 20000, 80000, 300000], fmt: v => v ? v + ' Teile/s' : 'nicht vorhanden', range: [0, 28, 38, 50, 65] },
-    { id: 'nade', tab: 'werkzeuge', icon: 'nade', name: 'Netzgranate', unit: 'm', desc: 'Rechte Maustaste: Wurfnetz, fängt alles im Umkreis ein.', vals: [0, 4, 6, 9, 13], costs: [1500, 9000, 40000, 160000], fmt: v => v ? 'Radius ' + v + ' m' : 'nicht vorhanden' },
+    { id: 'net', tab: 'werkzeuge', icon: 'net', name: 'Kescher', unit: 'm', desc: 'Präzise und fast ohne Strom. Nur der Kescher lässt Goldbolzen heil und fängt den Sternsplitter. Stufen erhöhen die Reichweite.', vals: [3.2, 4, 5, 6.5], costs: [40, 200, 1200] },
+    { id: 'vac', tab: 'werkzeuge', icon: 'vac', name: 'Saugi 3000', unit: 'Teile/s', desc: 'Linke Maustaste halten: saugt Kleinkram im breiten Kegel, am schnellsten von allen. Solarpanels sind zu sperrig, Goldbolzen werden zerkratzt. Holt auch Netzpakete ein.', vals: [0, 6, 12, 25, 50, 90], costs: [150, 700, 3000, 12000, 45000], fmt: v => v ? v + ' Teile/s' : 'nicht vorhanden', range: [0, 6, 8, 10, 13, 16] },
+    { id: 'beam', tab: 'werkzeuge', icon: 'beam', name: 'Traktorstrahl', unit: 'Teile/s', desc: 'Langer, schmaler Strahl mit der größten Reichweite. Zieht alles auf seiner Linie heran – auch Solarpanels, Netzpakete und Wracksegmente.', vals: [0, 30, 60, 120, 240], costs: [4000, 20000, 80000, 300000], fmt: v => v ? v + ' Teile/s' : 'nicht vorhanden', range: [0, 28, 38, 50, 65] },
+    { id: 'nade', tab: 'werkzeuge', icon: 'nade', name: 'Netzgranate', unit: 'm', desc: 'Taste 4 oder rechte Maustaste: bündelt eine ganze Schrottwolke aus der Ferne zu einem Paket – auch wenn der Rucksack gerade voll ist. Einholen mit Saugi oder Traktorstrahl.', vals: [0, 4, 6, 9, 13], costs: [1500, 9000, 40000, 160000], fmt: v => v ? 'Radius ' + v + ' m' : 'nicht vorhanden' },
     // Automatik
     { id: 'drones', tab: 'automatik', icon: 'drone', name: 'Sammeldrohnen', unit: 'Drohnen', desc: 'Fliegen selbstständig ins Einsatzgebiet, sammeln und liefern ab. Arbeiten auch, wenn das Spiel zu ist (dann halb so schnell, höchstens 8 Stunden).', vals: Array.from({ length: 51 }, (_, i) => i), costs: geo(2000, 1.32, 50), fmt: v => v + (v === 1 ? ' Drohne' : ' Drohnen') },
     { id: 'dcap', tab: 'automatik', icon: 'box', name: 'Drohnen-Ladung', unit: 'Teile', desc: 'So viele Stücke bringt eine Drohne pro Flug.', vals: [5, 10, 20, 40, 80, 160], costs: [5000, 25000, 120000, 500000, 2000000], req: s => s.up.drones > 0 },
     { id: 'dspd', tab: 'automatik', icon: 'jet', name: 'Drohnen-Antrieb', unit: 'm/s', desc: 'Fluggeschwindigkeit der Drohnen.', vals: [10, 16, 25, 40, 65, 100], costs: [4000, 20000, 90000, 400000, 1500000], req: s => s.up.drones > 0 },
     // Schrott-Waffen (für Wracks)
-    { id: 'laser', tab: 'waffen', icon: 'laser', name: 'Schneidlaser', unit: 'Schaden/s', desc: 'Taste 5: linke Maustaste halten, schneidet Wracks auf. Mehr Stufen = schneller und weiter.', vals: [0, 25, 60, 140, 320, 700], costs: [800, 6000, 30000, 140000, 600000], fmt: v => v ? v + ' Schaden/s' : 'nicht vorhanden', range: [0, 30, 38, 48, 60, 75] },
-    { id: 'boom', tab: 'waffen', icon: 'boom', name: 'Sprengladung', unit: 'Schaden', desc: 'Taste 6: an ein Wrack heften, nach drei Sekunden knallt es. Ladungen kaufst du einzeln dazu.', vals: [0, 600, 2000, 6000, 18000], costs: [2500, 15000, 70000, 300000], fmt: v => v ? v.toLocaleString('de-DE') + ' Schaden' : 'nicht vorhanden' },
+    { id: 'laser', tab: 'waffen', icon: 'laser', name: 'Schneidlaser', unit: 'Schaden/s', desc: 'Taste 5: zerlegt Wracks in wertvolle Segmente (30 % mehr als die Prämie). Gepanzerte Wracks erst mit einer Sprengladung knacken. Mehr Stufen = schneller und weiter.', vals: [0, 25, 60, 140, 320, 700], costs: [800, 6000, 30000, 140000, 600000], fmt: v => v ? v + ' Schaden/s' : 'nicht vorhanden', range: [0, 30, 38, 48, 60, 75] },
+    { id: 'boom', tab: 'waffen', icon: 'boom', name: 'Sprengladung', unit: 'Schaden', desc: 'Taste 6: an ein Wrack heften, nach drei Sekunden knallt es. Knackt die Panzerung von Tanks und Stationsmodulen. Was eine Ladung ganz zerlegt, bringt nur 60 % der Prämie. Ladungen kaufst du einzeln dazu.', vals: [0, 600, 2000, 6000, 18000], costs: [2500, 15000, 70000, 300000], fmt: v => v ? v.toLocaleString('de-DE') + ' Schaden' : 'nicht vorhanden' },
     // Station
     { id: 'rec', tab: 'station', icon: 'rec', name: 'Recycler', unit: '×', desc: 'Mehr Sternmünzen für jedes abgegebene Teil.', vals: [1, 1.25, 1.5, 2, 3, 4.5], costs: [3000, 15000, 60000, 250000, 1000000], fmt: v => '× ' + String(v).replace('.', ',') },
     { id: 'gate', tab: 'station', icon: 'gate', name: 'Sprungtor', unit: '', desc: 'Schnellreise: in der Werkstatt unter „Sektoren“ in jeden freigeschalteten Sektor springen, mit Taste H zurück zur Station.', vals: [0, 1], costs: [5000], fmt: v => v ? 'gebaut' : 'nicht gebaut' },
@@ -82,8 +83,8 @@ export const MISSIONS = [
     { t: 'Parkbucht halb sauber', d: 'Räume Sektor 1 zur Hälfte auf.', check: s => s.sec[0].done >= SECTORS[0].count * 0.5, reward: 150 },
     { t: 'Neues Gebiet', d: 'Schalte bei Kowalski in der Leitstelle den Satelliten-Friedhof frei.', check: s => s.unlocked >= 2, reward: 200 },
     { t: 'Fleißige Helfer', d: 'Kauf bei Hank im Hangar deine erste Sammeldrohne.', check: s => s.up.drones >= 1, reward: 400 },
-    { t: 'Großschrott', d: 'Kauf bei Rumms (Schrottbrecher) den Schneidlaser und zerleg ein Wrack. Wracks sind die großen Brocken in den Sektoren.', check: s => (s.stat.wrecks || 0) >= 1, reward: 800 },
-    { t: 'Die Nadel im Heuhaufen', d: 'In jedem Sektor versteckt sich ein Sternsplitter. Finde einen. Der Scanner (Taste F) hilft.', check: s => s.found.length >= 1, reward: 600 },
+    { t: 'Großschrott', d: 'Kauf bei Rumms (Schrottbrecher) den Schneidlaser und zerleg ein Wrack. Wracks sind die großen Brocken in den Sektoren. Die Segmente holst du mit dem Kescher oder dem Traktorstrahl.', check: s => (s.stat.wrecks || 0) >= 1, reward: 800 },
+    { t: 'Die Nadel im Heuhaufen', d: 'In jedem Sektor versteckt sich ein Sternsplitter. Finde einen und fang ihn mit dem Kescher (Taste 1). Der Scanner (Taste F) hilft.', check: s => s.found.length >= 1, reward: 600 },
     { t: 'Parkbucht blitzblank', d: 'Räume Sektor 1 komplett auf.', check: s => s.sec[0].done >= SECTORS[0].count, reward: 800 },
     { t: 'Besserer Recycler', d: 'Lass bei Kowalski den Recycler ausbauen (Station).', check: s => s.up.rec >= 1, reward: 1000 },
     { t: 'Ring der Schrauben', d: 'Schalte Sektor 3 frei.', check: s => s.unlocked >= 3, reward: 1500 },
@@ -145,8 +146,8 @@ export const WRECK_TYPES = [
     { id: 'stufe', name: 'Raketenstufe', hp: 1, size: 1 },
     { id: 'sat', name: 'Alter Satellit', hp: 0.7, size: 0.8 },
     { id: 'kapsel', name: 'Rückkehrkapsel', hp: 0.6, size: 0.7 },
-    { id: 'tank', name: 'Treibstofftank', hp: 0.8, size: 0.75 },
-    { id: 'modul', name: 'Stationsmodul', hp: 1.6, size: 1.2 },
+    { id: 'tank', name: 'Treibstofftank', hp: 0.8, size: 0.75, panzer: true },
+    { id: 'modul', name: 'Stationsmodul', hp: 1.6, size: 1.2, panzer: true },
 ];
 export const wreckCount = i => 4 + i * 2;
 export const wreckHp = (i, t) => Math.round(400 * Math.pow(i + 1, 1.7) * t.hp);

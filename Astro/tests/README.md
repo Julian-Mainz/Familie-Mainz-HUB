@@ -8,6 +8,7 @@ Browser-Tests mit Playwright (Chromium, WebGL über SwiftShader). Sie laden das 
 | `traeume.cjs` | Station innen: Quartier, Leitstelle mit Galerie, Läden, Hangar, Atrium, Schauraum, Wohnflügel, Bewohner (Wege frei, kein Hängenbleiben, Warten) |
 | `taussen.cjs` | Station außen: Teile laut Bauplan, Kollision, Luftschleuse |
 | `tschiffe.cjs` | Schiffe: Ausbau, Treibstoff, Abschleppen, Cockpits, Kollisionskapsel (`shots` als 3. Argument macht Bilder) |
+| `twerkzeug.cjs` | Ausrüstung: Rolle je Werkzeug (Gold, Sternsplitter, Solarpanel, Netzpaket, Panzerung, Segmente, Sprengung), Anzug-Akku mit Notruf und Laden, Fundstücke im Spielstand (`shots` macht Bilder) |
 | `tspiel.cjs` | Spielablauf: fangen, abgeben, Wrack, Schiff kaufen, starten, saugen, landen, Spielstand |
 
 Starten (aus dem Repo-Ordner):
