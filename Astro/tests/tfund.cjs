@@ -3,7 +3,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
 const ALT={v:1,credits:4321,total:777,unlocked:2,up:{bag:2},sec:[{a:'',done:500,cur:0}],found:[0],mission:3,ach:['first'],stat:{caught:777},ships:['k1','b7'],shipSel:'b7',shipAt:'hangar',inside:null,tool:'net',intro:true,altesFeld:'bleibt'};
 (async()=>{const {p,check,W,rein,walk,ende,n404}=await start(Q,{alt:ALT});
  const conv=await p.evaluate(async()=>{const S=await import('./js/save.js');const von=S.umgewandelt;const s=S.load();return {v:s.v,ships:s.ships,sel:s.shipSel,cr:s.credits,up:s.up.bag,alt:s.altesFeld,von,shipUp:s.shipUp,shipFuel:s.shipFuel,funde:s.funde,akku:s.akku};});
- check(conv.v===6&&Array.isArray(conv.funde)&&conv.akku==null&&conv.ships.join()==='k1,b1'&&conv.sel==='b1'&&conv.cr===4321&&conv.up===2&&conv.alt==='bleibt'&&conv.von===1&&conv.shipUp&&conv.shipFuel,'Alter Spielstand (v1) über v2 bis v5 nach v6 umgewandelt '+JSON.stringify(conv));
+ check(conv.v===7&&Array.isArray(conv.funde)&&conv.akku==null&&conv.ships.join()==='k1,b1'&&conv.sel==='b1'&&conv.cr===4321&&conv.up===2&&conv.alt==='bleibt'&&conv.von===1&&conv.shipUp&&conv.shipFuel,'Alter Spielstand (v1) über v2 bis v6 nach v7 umgewandelt '+JSON.stringify(conv));
  const vt=await p.evaluate(async()=>{const V=await import('./js/kern/vertrag.js'),D=await import('./js/data.js'),Sh=await import('./js/ships.js'),R=await import('./js/daten/raeume.js');return V.pruefe({sectors:D.SECTORS,ships:Sh.SHIPS,tools:D.TOOLS,kinds:D.KINDS,raeume:R.RAEUME,tueren:R.TUEREN});});
  check(vt.length===0,'Alle Daten halten sich an den Vertrag '+JSON.stringify(vt));
  await rein();check(await p.evaluate(()=>ASTRO.inside&&ASTRO.interior.innerOpen),'In der Station, Schleuse offen');
@@ -26,5 +26,5 @@ const ALT={v:1,credits:4321,total:777,unlocked:2,up:{bag:2},sec:[{a:'',done:500,
  check(miss[0]==='code'&&miss[1]===1&&n404()===1,'Fehlende .glb: Platzhalter bleibt');
  const pod=await walk(0,20,Math.PI,['KeyW'],3);check(pod[1]===-1.2,'Stufen hinunter in die Holo-Mitte '+JSON.stringify(pod));
  const sv=await p.evaluate(async()=>{const G=ASTRO,S=await import('./js/save.js');G.state.credits=98765;G.state.inside=G.interior.save();S.store(G.state);const s=S.load();return {v:s.v,cr:s.credits,raum:s.inside&&s.inside.raum};});
- check(sv.v===6&&sv.cr===98765&&sv.raum==='atrium','Speichern und Laden '+JSON.stringify(sv));
+ check(sv.v===7&&sv.cr===98765&&sv.raum==='atrium','Speichern und Laden '+JSON.stringify(sv));
  await ende();})();

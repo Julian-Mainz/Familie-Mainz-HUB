@@ -2,7 +2,7 @@
 // 3D-Raster (Zelle 2 m), Bug zeigt nach vorn (−Z). Linksklick setzt, Rechtsklick entfernt, rechts ziehen dreht, Mausrad zoomt.
 // Bezahlt wird beim Bauen: neue Teile voll, abgebaute Teile geben die Hälfte zurück.
 import * as THREE from '../../three.module.min.js';
-import { BAUTEILE, TEIL, ZELLE, RASTER, VORLAGEN, imRaster, schiffWerte, pruefeBau, umbauKosten, sauber, MAX_TEILE } from '../daten/bauteile.js';
+import { BAUTEILE, TEIL, ZELLE, RASTER, VORLAGEN, imRaster, schiffWerte, pruefeBau, umbauKosten, sauber, MAX_TEILE, DREHBAR, spiegelDrehung } from '../daten/bauteile.js';
 import { teilModell, setzeEigenesSchiff } from '../ships.js';
 
 const $ = id => document.getElementById(id);
@@ -12,7 +12,7 @@ const K = (x, y, z) => `${x},${y},${z}`;
 
 export class Werkstatt {
     constructor(G) {
-        this.G = G; this.offen = false; this.art = 'rumpf'; this.ebene = 0; this.spiegel = true; this.verlauf = []; this.teile = []; this.name = 'Eigenbau';
+        this.G = G; this.offen = false; this.art = 'rumpf'; this.dreh = 0; this.ebene = 0; this.spiegel = true; this.verlauf = []; this.teile = []; this.name = 'Eigenbau';
         this.cam = new THREE.PerspectiveCamera(45, 1, 0.5, 400); this.orbit = { r: 42, theta: -2.35, phi: 1.02, ziel: new THREE.Vector3(0, 0, 0) };
         this.ray = new THREE.Raycaster(); this.maus = new THREE.Vector2(-9, -9); this.drag = null;
         this.el = $('werkstatt'); this.view = $('ws-view');
@@ -59,14 +59,21 @@ export class Werkstatt {
     setzen(x, y, z, art = this.art) {
         if (!this.frei(x, y, z)) return false; if (this.teile.length >= MAX_TEILE) { this.G.ui.flash(`Höchstens ${MAX_TEILE} Teile`); return false; }
         if (art === 'cockpit' && this.teile.some(t => t[0] === 'cockpit')) { this.G.ui.flash('Es gibt nur ein Cockpit pro Schiff'); return false; }
-        this.merken(); this.teile.push([art, x, y, z]);
-        if (this.spiegel && x !== 0 && art !== 'cockpit' && this.frei(-x, y, z)) this.teile.push([art, -x, y, z]);
+        const r = DREHBAR.includes(art) ? this.dreh : 0; this.merken(); this.teile.push([art, x, y, z, r]);
+        if (this.spiegel && x !== 0 && art !== 'cockpit' && this.frei(-x, y, z)) this.teile.push([art, -x, y, z, DREHBAR.includes(art) ? spiegelDrehung(r) : 0]);
         this.neuAufbauen(); this.G.sound.tone && this.G.sound.tone(520, 0.06, 'square', 0.04, 1.2, 0); return true;
     }
     entfernen(x, y, z) {
         const t = this.karte.get(K(x, y, z)); if (!t) return false; this.merken();
         this.teile = this.teile.filter(u => u !== t && !(this.spiegel && x !== 0 && u[0] === t[0] && u[1] === -x && u[2] === y && u[3] === z));
         this.neuAufbauen(); this.G.sound.tone && this.G.sound.tone(260, 0.07, 'square', 0.04, 0.8, 0); return true;
+    }
+    // Vierteldrehung für das nächste Teil; zeigt die Maus auf ein drehbares Teil, wird das gedreht
+    drehen() {
+        const z = this.ziel(), t = z && z.alt ? this.karte.get(K(...z.alt)) : null;
+        if (t && DREHBAR.includes(t[0])) { this.merken(); t[4] = ((t[4] || 0) + 1) % 4; this.neuAufbauen(); return; }
+        if (!DREHBAR.includes(this.art)) { this.G.ui.flash(`${TEIL[this.art].name} lässt sich nicht drehen`); return; }
+        this.dreh = (this.dreh + 1) % 4; this.katalog(); this.panel();
     }
     zurueck() { if (!this.verlauf.length) return; this.teile = this.verlauf.pop(); this.neuAufbauen(); }
     vorlage(id) { this.merken(); this.teile = VORLAGEN[id].teile.map(t => t.slice()); if (this.name === 'Eigenbau') this.name = VORLAGEN[id].name; this.neuAufbauen(); }
@@ -79,7 +86,7 @@ export class Werkstatt {
         st.credits -= k.zahlen; st.stat.bau = (st.stat.bau || 0) + Math.max(0, k.zahlen); st.stat.gebaut = (st.stat.gebaut || 0) + 1;
         st.bau = { name: this.name, teile: this.teile.map(t => t.slice()) }; setzeEigenesSchiff(st.bau);
         st.ships = st.ships || []; if (!st.ships.includes('eigen')) st.ships.push('eigen');
-        if (G.flight.id === 'eigen' && !G.flying) G.flight.setShip(null);
+        if (G.flight.id === 'eigen' && !G.flying) G.flight.setShip(null); if (G.flight.cockpits) delete G.flight.cockpits.eigen;   // Cockpit mit neuem Bauplan
         if (st.shipSel === 'eigen' && G.interior) G.interior.setHangarShip('eigen');
         if (G.interior && G.interior.setWerkstattSchiff) G.interior.setWerkstattSchiff();
         G.sound.buy(); G.ui.flash(k.zahlen > 0 ? `${this.name} gebaut: − ${fmt(k.zahlen)} ★` : k.zahlen < 0 ? `${this.name} umgebaut: + ${fmt(-k.zahlen)} ★ zurück` : `${this.name} gespeichert`, true);
@@ -108,6 +115,7 @@ export class Werkstatt {
         else if (e.code === 'KeyR' || e.code === 'PageUp') { this.ebene = Math.min(RASTER.y[1], this.ebene + 1); this.neuAufbauen(); }
         else if (e.code === 'KeyF' || e.code === 'PageDown') { this.ebene = Math.max(RASTER.y[0], this.ebene - 1); this.neuAufbauen(); }
         else if (e.code === 'KeyM') { this.spiegel = !this.spiegel; this.panel(); }
+        else if (e.code === 'KeyT') this.drehen();
         else if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) { this.zurueck(); e.preventDefault(); }
         else if (/^Digit[1-9]$/.test(e.code) || e.code === 'Digit0') { const i = e.code === 'Digit0' ? 9 : +e.code.slice(5) - 1; if (BAUTEILE[i]) { this.art = BAUTEILE[i].id; this.katalog(); } }
     }
@@ -127,13 +135,18 @@ export class Werkstatt {
         this.cam.aspect = w / Math.max(1, h); this.cam.updateProjectionMatrix();
         this.cam.position.set(o.ziel.x + o.r * Math.sin(o.phi) * Math.sin(o.theta), o.ziel.y + o.r * Math.cos(o.phi), o.ziel.z + o.r * Math.sin(o.phi) * Math.cos(o.theta)); this.cam.lookAt(o.ziel);
         const z = this.drag ? null : this.ziel(); this.geist.visible = !!z && !!(z.neu || z.alt);
+        // halbdurchsichtige Vorschau des nächsten Teils (nur neu gebaut, wenn sich Teil oder Drehung ändern)
+        const vk = this.art + (DREHBAR.includes(this.art) ? this.dreh : 0);
+        if (this.vorschauK !== vk) { if (this.vorschau) { this.sc.remove(this.vorschau); this.vorschau.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
+            this.vorschauK = vk; this.vorschau = teilModell(this.art, 0, 0, 0, DREHBAR.includes(this.art) ? this.dreh : 0); this.vorschau.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.55; o.material.depthWrite = false; } }); this.vorschau.rotation.y += Math.PI; this.sc.add(this.vorschau); }
+        this.vorschau.visible = !!(z && z.neu); if (z && z.neu) this.vorschau.position.set(z.neu[0] * ZELLE, z.neu[1] * ZELLE, z.neu[2] * ZELLE);
         if (z && (z.neu || z.alt)) { const c = z.neu || z.alt; this.geist.position.set(c[0] * ZELLE, c[1] * ZELLE, c[2] * ZELLE); const col = z.neu ? 0x00ff66 : 0xef4444; this.geist.material.color.setHex(col); this.geist.children[0].material.color.setHex(col); }
         R.setRenderTarget(null); R.render(this.sc, this.cam);
     }
     // ---------- Oberfläche ----------
     katalog() {
         $('ws-teile').innerHTML = BAUTEILE.map((t, i) => `<button type="button" class="ws-teil${t.id === this.art ? ' on' : ''}" data-teil="${t.id}"><i style="background:${t.farbe}"></i><span><b>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}${esc(t.name)}</b><small>${esc(t.kurz)}</small></span><em>${fmt(t.preis)} ★</em></button>`).join('');
-        const t = TEIL[this.art]; $('ws-info').innerHTML = `<b>${esc(t.name)}</b> · ${fmt(t.preis)} ★ · ${String(t.masse).replace('.', ',')} t<br>${esc(t.wirkung)}`;
+        const t = TEIL[this.art]; $('ws-info').innerHTML = `<b>${esc(t.name)}</b> · ${fmt(t.preis)} ★ · ${String(t.masse).replace('.', ',')} t<br>${esc(t.wirkung)}${DREHBAR.includes(t.id) ? `<br>Drehung: ${this.dreh * 90}° (Taste T)` : ''}`;
     }
     panel() {
         if (!this.offen) return; const st = this.G.state, d = schiffWerte(this.teile, this.name), f = pruefeBau(this.teile), k = umbauKosten(st.bau && st.bau.teile, this.teile), gebaut = !!st.bau;
@@ -151,7 +164,7 @@ export class Werkstatt {
         if (b.dataset.teil) { this.art = b.dataset.teil; this.katalog(); }
         else if (b.id === 'ws-bauen') this.bauen(); else if (b.id === 'ws-hangar') this.insHangar(); else if (b.id === 'ws-zu') this.schliessen();
         else if (b.id === 'ws-vorlage') this.vorlage('sammler'); else if (b.id === 'ws-leeren') this.leeren(); else if (b.id === 'ws-zurueck') this.zurueck();
-        else if (b.id === 'ws-spiegel') { this.spiegel = !this.spiegel; this.panel(); }
+        else if (b.id === 'ws-spiegel') { this.spiegel = !this.spiegel; this.panel(); } else if (b.id === 'ws-drehen') this.drehen();
         else if (b.id === 'ws-hoch') { this.ebene = Math.min(RASTER.y[1], this.ebene + 1); this.neuAufbauen(); } else if (b.id === 'ws-runter') { this.ebene = Math.max(RASTER.y[0], this.ebene - 1); this.neuAufbauen(); }
     }
 }

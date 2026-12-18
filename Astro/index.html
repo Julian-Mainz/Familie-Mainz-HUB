@@ -15,8 +15,9 @@
 <div id="hud" hidden>
   <div class="hud-tl">
     <div class="money"><span class="coin">★</span><b id="h-money">0</b></div>
-    <div class="bag"><div class="bag-top"><span id="h-baglbl">Rucksack</span><b id="h-bag">0 / 25</b></div><div class="bar"><i id="h-bagbar"></i></div><div class="bag-sub"><span id="h-bagwert">Wert 0 ★</span></div><div class="bag-warn" id="h-bagwarn" hidden>Rucksack beinah voll → zum Abgabeport</div></div>
-    <div class="akku" id="h-akkubox"><div class="bag-top"><span>Anzug-Akku</span><b id="h-akku">100 %</b></div><div class="bar"><i id="h-akkubar"></i></div><div class="bag-sub" id="h-akkuinfo" hidden></div></div>
+    <div class="bag"><div class="bag-top"><span id="h-baglbl">Rucksack</span><b id="h-bag">0 / 25</b></div><div class="bar"><i id="h-bagbar"></i></div><div class="bag-sub"><span id="h-bagwert">Wert 0 ★</span></div><div class="bag-sorten" id="h-sorten" hidden></div><div class="bag-warn" id="h-bagwarn" hidden>Rucksack beinah voll → zum Abgabeport</div></div>
+    <div class="akku" id="h-akkubox"><div class="bag-top"><span>Anzug-Akku</span><b id="h-akku">100 %</b></div><div class="bar"><i id="h-akkubar"></i></div>
+      <div class="bag-top o2"><span>Sauerstoff</span><b id="h-o2">100 %</b></div><div class="bar o2"><i id="h-o2bar"></i></div><div class="bag-sub" id="h-akkuinfo" hidden></div></div>
   </div>
   <div class="hud-tc">
     <div class="kompass" aria-hidden="true"><div class="k-band" id="h-kband"></div><b id="h-kurs">0°</b></div>
@@ -27,7 +28,9 @@
     <div class="sector-tag" id="h-sector" hidden></div>
   </div>
   <div class="hud-tr" id="h-mission"></div>
+  <div id="feed" aria-live="polite"></div>
   <div class="hud-br">
+    <div class="radar-box" id="h-radarbox"><canvas id="radar" width="220" height="190" aria-label="Orbit-Radar"></canvas><small>DEPOT-01 ● Sektoren ● Drohnen ● Wracks</small></div>
     <div id="h-speed">0 m/s</div>
     <div id="h-drones" hidden></div>
   </div>
@@ -115,7 +118,8 @@
       <div><kbd>V</kbd><span>im Schiff: Cockpit / Außenansicht</span></div>
       <div><kbd>Esc</kbd><span>Pause</span></div>
     </div>
-    <p class="note"><b>Selberbauen:</b> In der Werkstatt neben dem Hangar setzt du am Bau-Terminal ein eigenes Schiff aus festen Bauteilen zusammen – Cockpit, Triebwerke, Saugdüsen, Laderaum, Tanks und mehr. Linksklick setzt, Rechtsklick entfernt, rechts ziehen dreht die Ansicht. Bezahlt wird beim Bauen, danach stellt Hank es ins Hangar.</p>
+    <p class="note"><b>Drohnen bei Hank:</b> Sammler D-01 holen Kleinschrott, Greifer D-02 bringen Wracksegmente und Netzpakete heim, Scouts D-03 markieren Goldbolzen für deinen Kescher und spüren Sternsplitter auf. <b>Sauerstoff</b> reicht draußen 20 Minuten und füllt sich an Schleuse, Ports, in der Station und im Schiff. Das Radar unten rechts zeigt Station, Sektoren, Drohnen, Wracks und Fundstücke.</p>
+    <p class="note"><b>Selberbauen:</b> In der Werkstatt neben dem Hangar setzt du am Bau-Terminal ein eigenes Schiff aus festen Bauteilen zusammen – Cockpit, Triebwerke, Saugdüsen, Laderaum, Tanks und mehr. Linksklick setzt, Rechtsklick entfernt, rechts ziehen dreht die Ansicht, T dreht ein Teil. Bezahlt wird beim Bauen, danach stellt Hank es ins Hangar.</p>
     <p class="note"><b>Was kostet was?</b> Alles läuft in Sternmünzen. Strom für den Anzug-Akku kostet 0,15 ★ je Energie (bis 25 % lädt Kowalski gratis), Tanken im Hangar je nach Schiff 2.500 bis 25.000 ★ für eine volle Füllung. Notruf: 3 % deines Guthabens (25 bis 8.000 ★). Abschleppen: 1 % vom Schiffspreis. Der Rucksack-Teleporter behält 10 % ein.</p>
     <p class="note"><b>Welches Werkzeug wofür?</b> Kescher: Goldbolzen und Sternsplitter, fast ohne Strom. Saugi: Kleinkram am schnellsten, aber keine Solarpanels. Traktorstrahl: weit weg, Solarpanels, Netzpakete und Wracksegmente. Netzgranate: bündelt eine Wolke zu einem Paket. Schneidlaser: zerlegt Wracks in Segmente. Sprengladung: knackt gepanzerte Wracks. Jetpack und Werkzeuge brauchen Strom aus dem Anzug-Akku – geladen wird an der Schleuse, an den Abgabeports und in der Station.</p>
     <p class="note">Den Schrott bringst du zur Station: einfach durch einen der vier grünen Abgabeports fliegen. Durch die Luftschleuse (<kbd>E</kbd>) gehst du in die Station – dort verkaufen Werner, Rumms, Luxx, Kowalski und Hank. Drinnen läufst du mit <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, springst mit der Leertaste und sprichst mit <kbd>E</kbd>.</p>
@@ -140,10 +144,10 @@
     <div class="ws-knoepfe"><button type="button" id="ws-bauen" class="btn pri">Schiff bauen</button><button type="button" id="ws-hangar" class="btn">Ins Hangar stellen</button><button type="button" id="ws-zu" class="btn">Schließen</button></div>
   </aside>
   <div class="ws-leiste">
-    <button type="button" id="ws-vorlage" class="btn">Vorlage: Einfacher Sammler</button><button type="button" id="ws-zurueck" class="btn">Rückgängig</button><button type="button" id="ws-leeren" class="btn">Leeren</button><button type="button" id="ws-spiegel" class="btn">Spiegeln: an</button>
+    <button type="button" id="ws-vorlage" class="btn">Vorlage: Einfacher Sammler</button><button type="button" id="ws-zurueck" class="btn">Rückgängig</button><button type="button" id="ws-leeren" class="btn">Leeren</button><button type="button" id="ws-spiegel" class="btn">Spiegeln: an</button><button type="button" id="ws-drehen" class="btn">Drehen (T)</button>
     <button type="button" id="ws-runter" class="btn" aria-label="Ebene runter">▼</button><span id="ws-ebene">Ebene 0</span><button type="button" id="ws-hoch" class="btn" aria-label="Ebene hoch">▲</button>
   </div>
-  <div class="ws-hilfe">Linksklick setzen · Rechtsklick entfernen · rechts ziehen drehen · Mausrad zoomen · R / F Ebene · M Spiegeln · Strg+Z zurück · Esc schließen</div>
+  <div class="ws-hilfe">Linksklick setzen · Rechtsklick entfernen · rechts ziehen drehen · Mausrad zoomen · R / F Ebene · M Spiegeln · T drehen · Strg+Z zurück · Esc schließen</div>
 </div>
 <section id="dialog" class="screen dim" hidden><div class="panel small" id="d-box"></div></section>
 

@@ -116,11 +116,12 @@ function sell(auto) {
     const st = G.state; if (!st.bag.n) return; const fee = auto ? 1 - PREIS.teleAnteil : 1, v = Math.floor(st.bag.value * UP.rec.vals[st.up.rec] * fee);
     st.credits += v; st.stat.earned += v; st.stat.sold += st.bag.n;
     G.ui.flash(`${fmt(st.bag.n)} Teile abgegeben: + ${fmt(v)} ★`, true); G.sound.cash(); if (!auto) G.radio('sold', 0.35);
-    st.bag.n = 0; st.bag.value = 0; st.bag.parts = 0; save();
+    st.bag.n = 0; st.bag.value = 0; st.bag.parts = 0; st.bag.k = [0, 0, 0, 0, 0, 0]; save();
 }
 G.teleportBag = () => { sell(true); };
 G.afterBuy = id => {
     if (id === 'akku') G.state.akku = G.akkuMax();
+    if (id === 'dgreif' || id === 'dscout') G.drones.sync();
     if (id === 'drones') { G.drones.sync(); if (G.state.up.drones === 1) G.radio('drone', 1, RADIO.drone[0]); }
     if (['vac', 'beam', 'nade'].includes(id) && G.state.up[id] === 1) { G.tools.select(id); G.ui.flash(`Neues Werkzeug: ${TOOLS.find(t => t.id === id).name}`, true); }
     if (id === 'sector') { G.world.update(G.camera.position, 0); }
@@ -132,10 +133,10 @@ G.jump = i => {
     const to = s.center.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash(`Sprung nach Sektor ${i + 1}`, true); lock();
 };
 // Notruf bei leerem Akku: Kowalski holt Astro gegen eine Gebühr in die Station
-G.notruf = () => {
-    const st = G.state; if (!G.akkuLeer() || G.entering || G.inside || G.flying) return false; const fee = G.notrufGebuehr();
+G.notruf = grund => {
+    const st = G.state, luft = grund === 'o2'; if (!(G.akkuLeer() || luft) || G.entering || G.inside || G.flying) return false; const fee = G.notrufGebuehr();
     st.credits -= fee; st.stat.notruf = (st.stat.notruf || 0) + 1; st.stat.gebuehren = (st.stat.gebuehren || 0) + fee; G.player.vel.set(0, 0, 0); G.entering = true; G.sound.warp && G.sound.warp(); fade(true);
-    G.radio('akku', 1, `Notruf angenommen. Wir ziehen dich rein – ${fmt(fee)} ★ gehen aufs Konto der Station.`);
+    G.radio('akku', 1, luft ? `Dein Sauerstoff ist alle! Wir holen dich sofort rein – ${fmt(fee)} ★.` : `Notruf angenommen. Wir ziehen dich rein – ${fmt(fee)} ★ gehen aufs Konto der Station.`);
     setTimeout(() => { G.player.pos.copy(AIRLOCK); enterStation(null); fade(false); G.entering = false; G.ui.flash(`Notruf: in die Station geholt (− ${fmt(fee)} ★), Akku geladen`, true); save(); }, 700);
     return true;
 };
@@ -148,7 +149,7 @@ function startEnter() {
     setTimeout(() => fade(true), 700); setTimeout(() => { enterStation(null); fade(false); G.station.doorWant = 0; G.entering = false; }, 1250);
 }
 function enterStation(saved) {
-    const st = G.state; G.inside = true; document.body.classList.add('inside');
+    const st = G.state; G.inside = true; document.body.classList.add('inside'); st.o2 = 1;
     { const vorher = st.credits; G.laden(G.akkuMax()); const k = vorher - st.credits; if (k > 0) setTimeout(() => G.ui.flash(`Anzug-Akku geladen: − ${fmt(k)} ★ Strom`), 1200); }
     G.interior.enter(saved); G.gfx.setInside(G.interior.scene, AIRLOCK.clone().add(new THREE.Vector3(0, 2, 0)), G.interior.farRot);
     G.mouse.l = G.mouse.r = false; G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0);
@@ -334,7 +335,7 @@ function tick(dt) {
         saveT += dt; if (saveT > 15) { saveT = 0; save(); }
     } else if (run && G.flying) {
         st.stat.playMs += dt * 1000;
-        G.flight.update(dt, G.mouse); G.wrecks.update(dt, false, ''); G.flight.holder.position.copy(G.player.pos); G.funde.update(dt); G.laden(5 * dt, true);
+        G.flight.update(dt, G.mouse); G.wrecks.update(dt, false, ''); G.flight.holder.position.copy(G.player.pos); G.funde.update(dt); G.laden(5 * dt, true); st.o2 = Math.min(1, (st.o2 ?? 1) + 0.02 * dt);
         if (G.shake > 0) { G.camera.position.add(new THREE.Vector3((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(G.shake * 0.5)); G.shake = Math.max(0, G.shake - dt * 1.5); }
         G.drones.update(dt);
         G.scanT -= dt; G.scanMarks = G.scanMarks.filter(m => (m.t -= dt) > 0 && (!m.sec || m.sec.alive[m.i]));
@@ -346,6 +347,10 @@ function tick(dt) {
         G.player.update(dt, st); G.station.collide(G.player.pos, G.player.vel); G.wrecks.update(dt, G.mouse.l, G.tools.cur); G.camera.position.copy(G.player.pos);
         if (G.player.moving && !G.entering) G.strom((G.player.boosting ? 2.4 : 0.8) * dt);
         if (G.station.imLadefeld(G.player.pos)) G.laden(15 * dt);
+        // Sauerstoff (Bild 27): reicht draußen 20 Minuten, füllt sich an Schleuse und Ports, in der Station und im Schiff
+        { const vorher = st.o2 ?? 1; st.o2 = G.station.imLadefeld(G.player.pos) ? Math.min(1, vorher + 0.05 * dt) : Math.max(0, vorher - dt / 1200);
+          if (vorher >= 0.2 && st.o2 < 0.2) { G.ui.flash('Sauerstoff unter 20 % – zurück zur Station'); G.radio('akku', 1, 'Kowalski hier: Dein Sauerstoff wird knapp. Komm rein, Astro.'); }
+          if (vorher > 0 && st.o2 <= 0) G.notruf('o2'); }
         G.funde.update(dt);
         if (G.shake > 0) { G.camera.position.add(new THREE.Vector3((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(G.shake * 0.35)); G.shake = Math.max(0, G.shake - dt * 1.5); }
         G.tools.update(dt, G.mouse.l, G.mouse.r);

@@ -40,7 +40,9 @@ export const UPGRADES = [
     { id: 'beam', tab: 'werkzeuge', icon: 'beam', name: 'Traktorstrahl', unit: 'Teile/s', desc: 'Langer, schmaler Strahl mit der größten Reichweite. Zieht alles auf seiner Linie heran – auch Solarpanels, Netzpakete und Wracksegmente.', vals: [0, 30, 60, 120, 240], costs: [4000, 20000, 80000, 300000], fmt: v => v ? v + ' Teile/s' : 'nicht vorhanden', range: [0, 28, 38, 50, 65] },
     { id: 'nade', tab: 'werkzeuge', icon: 'nade', name: 'Netzgranate', unit: 'm', desc: 'Taste 4 oder rechte Maustaste: bündelt eine ganze Schrottwolke aus der Ferne zu einem Paket – auch wenn der Rucksack gerade voll ist. Einholen mit Saugi oder Traktorstrahl.', vals: [0, 4, 6, 9, 13], costs: [1500, 9000, 40000, 160000], fmt: v => v ? 'Radius ' + v + ' m' : 'nicht vorhanden' },
     // Automatik
-    { id: 'drones', tab: 'automatik', icon: 'drone', name: 'Sammeldrohnen', unit: 'Drohnen', desc: 'Fliegen selbstständig ins Einsatzgebiet, sammeln und liefern ab. Arbeiten auch, wenn das Spiel zu ist (dann halb so schnell, höchstens 8 Stunden).', vals: Array.from({ length: 31 }, (_, i) => i), costs: geo(1000, 1.2, 30), fmt: v => v + (v === 1 ? ' Drohne' : ' Drohnen') },
+    { id: 'drones', tab: 'automatik', icon: 'drone', name: 'Sammler D-01', unit: 'Drohnen', desc: 'Fliegen selbstständig ins Einsatzgebiet, sammeln und liefern ab. Arbeiten auch, wenn das Spiel zu ist (dann halb so schnell, höchstens 8 Stunden).', vals: Array.from({ length: 31 }, (_, i) => i), costs: geo(1000, 1.2, 30), fmt: v => v + (v === 1 ? ' Drohne' : ' Drohnen') },
+    { id: 'dgreif', tab: 'automatik', icon: 'drone', name: 'Greifer D-02', unit: 'Drohnen', desc: 'Schwere Bergungsdrohne: holt Wracksegmente und Netzpakete selbstständig zur Station und liefert sie ab.', vals: [0, 1, 2, 3, 4, 5], costs: [15000, 40000, 100000, 250000, 600000], req: s => s.up.drones > 0 },
+    { id: 'dscout', tab: 'automatik', icon: 'scan', name: 'Scout D-03', unit: 'Drohnen', desc: 'Sensordrohne: kreist über dem Einsatzgebiet oder deinem Sektor, markiert Goldbolzen für den Kescher und spürt Sternsplitter auf.', vals: [0, 1, 2, 3], costs: [8000, 30000, 90000], req: s => s.up.drones > 0 },
     { id: 'dcap', tab: 'automatik', icon: 'box', name: 'Drohnen-Ladung', unit: 'Teile', desc: 'So viele Stücke bringt eine Drohne pro Flug.', vals: [5, 10, 20, 40, 80, 160], costs: [2500, 15000, 80000, 300000, 500000], req: s => s.up.drones > 0 },
     { id: 'dspd', tab: 'automatik', icon: 'jet', name: 'Drohnen-Antrieb', unit: 'm/s', desc: 'Fluggeschwindigkeit der Drohnen.', vals: [10, 16, 25, 40, 65, 100], costs: [2500, 12000, 60000, 250000, 800000], req: s => s.up.drones > 0 },
     // Schrott-Waffen (für Wracks)
@@ -112,7 +114,8 @@ export const ACH = [
     { id: 'f8', e: '🌟', n: 'Sternensammler', d: 'Finde alle 8 Sternsplitter.', check: s => s.found.length >= 8 },
     { id: 'g10', e: '🪙', n: 'Goldgräber', d: 'Fange 10 Goldbolzen.', check: s => s.stat.gold >= 10 },
     { id: 'd1', e: '🛸', n: 'Erste Drohne', d: 'Kaufe eine Sammeldrohne.', check: s => s.up.drones >= 1 },
-    { id: 'd25', e: '🐝', n: 'Schwarm', d: 'Habe 25 Drohnen.', check: s => s.up.drones >= 25 },
+    { id: 'd25', e: '🐝', n: 'Schwarm', d: 'Habe 25 Sammler-Drohnen.', check: s => s.up.drones >= 25 },
+    { id: 'trio', e: '🛰️', n: 'Drohnen-Trio', d: 'Habe je einen Sammler, Greifer und Scout.', check: s => s.up.drones > 0 && (s.up.dgreif || 0) > 0 && (s.up.dscout || 0) > 0 },
     { id: 'm1k', e: '💰', n: 'Taschengeld', d: 'Verdiene insgesamt 1.000 ★.', check: s => s.stat.earned >= 1000 },
     { id: 'm1m', e: '🏦', n: 'Schrottmillionär', d: 'Verdiene insgesamt 1.000.000 ★.', check: s => s.stat.earned >= 1000000 },
     { id: 'n100', e: '🕸️', n: 'Volltreffer', d: 'Fange 100 Teile mit einer Netzgranate.', check: s => s.stat.bestNade >= 100 },

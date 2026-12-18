@@ -174,3 +174,17 @@ body.werkstatt #hud { display: none; }
 .ws-leiste { left: 50%; right: auto; transform: translateX(-50%); flex-wrap: nowrap; } .ws-leiste .btn { padding: 7px 11px; font-size: 14px; white-space: nowrap; } #ws-ebene { min-width: 64px; text-align: center; font-family: var(--head); font-size: 15px; }
 .ws-hilfe { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 660px); text-align: center; font-size: 12px; color: var(--mut); padding: 6px 10px; background: rgba(8, 12, 24, .7); border: 1px solid var(--line); pointer-events: none; }
 @media (max-width: 1100px) { .ws-links { width: 230px; } .ws-rechts { width: 240px; } .ws-hilfe { display: none; } .ws-leiste .btn { padding: 6px 8px; font-size: 13px; } }
+
+/* Anzeige nach Bild 27: Sauerstoff, Rucksack nach Sorten, Ereignisse, Radar */
+.akku .bag-top.o2 { margin-top: 7px; } .akku .bar.o2 i { background: #67e8f9; } .akku.o2low .bar.o2 i { background: var(--bad); } .akku.o2low .bag-top.o2 b { color: var(--bad); animation: akkublink 1s steps(2) infinite; }
+.bag-sorten { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; margin-top: 5px; font-size: 12px; color: var(--mut); } .bag-sorten b { color: var(--txt); font-weight: 600; }
+#feed { position: absolute; right: 22px; top: 210px; width: 300px; display: grid; gap: 6px; justify-items: end; pointer-events: none; }
+#feed div { padding: 6px 11px; font-size: 13px; letter-spacing: .4px; background: rgba(5, 8, 20, .72); border: 1px solid var(--line2); border-left: 3px solid var(--acc); animation: feedrein .25s ease-out; transition: opacity .6s; }
+#feed div.drohne, #feed div.greifer { border-left-color: #f97316; background: rgba(60, 22, 8, .6); } #feed div.scout { border-left-color: #22d3ee; } #feed div.port { border-left-color: #4ade80; background: rgba(8, 40, 20, .6); } #feed div.weg { opacity: 0; }
+@keyframes feedrein { from { transform: translateX(20px); opacity: 0; } }
+.radar-box { display: grid; justify-items: end; gap: 2px; margin-bottom: 6px; } .radar-box canvas { width: 220px; height: 190px; } .radar-box small { font-size: 10.5px; letter-spacing: 1px; color: var(--mut); }
+body.inside .radar-box { display: none; }
+.wreck-bar small { display: block; margin-top: 3px; font-size: 11px; color: var(--mut); letter-spacing: .3px; }
+#h-drones { max-width: 300px; text-align: right; line-height: 1.35; }
+@media (max-height: 760px) { .radar-box canvas { width: 150px; height: 130px; } .radar-box small { display: none; } #feed { top: 178px; width: 260px; } #feed div:nth-child(n+4) { display: none; } }
+@media (max-width: 1100px) { #h-drones { max-width: 200px; font-size: 12px; } }

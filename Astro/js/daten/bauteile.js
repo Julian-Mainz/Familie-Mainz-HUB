@@ -1,5 +1,5 @@
 // Astro räumt auf – Selberbauen (Fahrplan Schritt 7): feste Bauteile für eigene Schiffe, als Daten.
-// Ein eigenes Schiff ist eine Liste von Teilen auf einem Raster: [art, x, y, z] (ganze Zahlen, eine Zelle = ZELLE Meter).
+// Ein eigenes Schiff ist eine Liste von Teilen auf einem Raster: [art, x, y, z, drehung] (ganze Zahlen, eine Zelle = ZELLE Meter, drehung 0–3 in Vierteln).
 // Vorne ist −Z (dort sitzen die Saugdüsen), hinten +Z (dort zeigen die Triebwerke hin). Gekauft wird mit Sternmünzen in der Werkstatt.
 // Keine Abhängigkeit von three.js: Werte und Prüfung laufen auch in Node (Test tests/tbauteile.mjs).
 
@@ -23,6 +23,9 @@ export const BAUTEILE = [
     { id: 'licht', name: 'Scheinwerfer', preis: 800, masse: 0.2, farbe: '#fff4dd', wirkung: 'Licht nach vorn – sieht gut aus', kurz: 'Optik' },
 ];
 export const TEIL = Object.fromEntries(BAUTEILE.map(t => [t.id, t]));
+// Diese Teile lassen sich in Vierteldrehungen um die Hochachse drehen (Triebwerke und Saugdüsen zeigen immer nach hinten bzw. vorn)
+export const DREHBAR = ['keil', 'laser', 'greifer', 'solar', 'licht', 'container', 'tank', 'rumpf'];
+export const spiegelDrehung = r => (4 - (r | 0)) % 4;
 
 // Vorlage: ein einfaches, flugfähiges Schiff zum Loslegen (ca. 118.000 ★)
 export const VORLAGEN = {
@@ -81,4 +84,4 @@ export function umbauKosten(alt, neu) {
     for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) { const d = (b[id] || 0) - (a[id] || 0), p = TEIL[id] ? TEIL[id].preis : 0; if (d > 0) neuKosten += d * p; else zurueck += -d * p * ERSTATTUNG; }
     return { neu: neuKosten, zurueck: Math.floor(zurueck), zahlen: neuKosten - Math.floor(zurueck) };
 }
-export const sauber = teile => (Array.isArray(teile) ? teile : []).filter(t => Array.isArray(t) && TEIL[t[0]] && [1, 2, 3].every(i => Number.isInteger(t[i]))).map(t => [t[0], t[1], t[2], t[3]]);
+export const sauber = teile => (Array.isArray(teile) ? teile : []).filter(t => Array.isArray(t) && TEIL[t[0]] && [1, 2, 3].every(i => Number.isInteger(t[i]))).map(t => [t[0], t[1], t[2], t[3], DREHBAR.includes(t[0]) && Number.isInteger(t[4]) ? ((t[4] % 4) + 4) % 4 : 0]);
