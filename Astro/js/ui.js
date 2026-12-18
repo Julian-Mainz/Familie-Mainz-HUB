@@ -3,7 +3,8 @@ import * as THREE from '../three.module.min.js';
 import { UPGRADES, UP, TABS, TOOLS, SECTORS, MISSIONS, ACH, TOTAL, KINDS, UNLOCK_PCT, CHARGE_PRICE } from './data.js';
 import { PORTS, AIRLOCK, GATE_POS, DOCK } from './station.js';
 import { PREIS } from './wirtschaft.js';
-import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa } from './daten/betrieb.js';
+import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, BESTELLUNG, FRACHT, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa, bestelle, lagerSumme, korbSumme, korbPreis } from './daten/betrieb.js';
+const uhrzeit = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 const dauer = m => !isFinite(m) ? 'hält' : m < 1 ? 'unter 1 min' : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min`;
 
 const $ = id => document.getElementById(id);
@@ -189,7 +190,9 @@ export class UI {
         const html = `<div class="sw-kopf"><span>Station</span><em class="${s < 0 ? 'neg' : ''}">${s >= 0 ? '+' : '−'}${fmt(Math.abs(s))} kW${aus ? ` · ${aus} aus` : ''}</em></div>` + WERTE.map(w => {
             const r = Math.max(0, Math.min(1, b[w.id] / w.max())), c = r <= 0 ? 'leer' : r < 0.1 ? 'krit' : r < 0.25 ? 'low' : '';
             return `<div class="sw ${c}"><span>${w.kurz}</span><i><b style="width:${(r * 100).toFixed(1)}%"></b></i><em>${esc(w.fmt(b))}</em></div>`; }).join('');
-        if (el._h !== html) { el.innerHTML = html; el._h = html; } el.classList.toggle('alarm', aus > 0 || WERTE.some(w => b[w.id] <= 0));
+        const f = b.flug, fz = f ? `<div class="sw-fracht">${f.phase === 'anflug' ? `Frachter kommt in ${uhrzeit(f.t)}` : f.phase === 'angedockt' ? 'Frachter entlädt im Hangar' : 'Frachter legt ab'}</div>` : '';
+        const html2 = html + fz;
+        if (el._h !== html2) { el.innerHTML = html2; el._h = html2; } el.classList.toggle('alarm', aus > 0 || WERTE.some(w => b[w.id] <= 0));
     }
     betriebHtml() {
         const st = this.G.state, b = st.betrieb, bil = bilanz(st), bar = (r, c = '') => `<div class="bar ${c}"><i style="width:${(Math.max(0, Math.min(1, r)) * 100).toFixed(1)}%"></i></div>`;
@@ -209,7 +212,15 @@ export class UI {
             vorrat('z', 'Zustand', b.z < 0.3 ? 'Recycler zahlt nur 70 %' : `Solarleistung ${Math.round((0.5 + 0.5 * b.z) * 100)} %`, 'Die Station altert. Unter 30 % stockt der Recycler, die Solarflügel liefern weniger.', lief('wartung')) + '</div>';
         const leuteHtml = `<div class="bt-leute">${BEWOHNER.map(x => { const p = b.bew[x.id], ok = x.ok(b, st);
             return `<div class="bw${p.weg ? ' weg' : ''}"><div><b>${esc(x.name)}</b><small>${esc(x.job)}</small></div><div class="bw-z">${p.weg ? '<em class="aus">ausgezogen</em>' : `${bar(p.z, p.z < 0.25 ? 'rot' : p.z < 0.5 ? 'gelb' : '')}<small>${p.z >= 0.5 ? `zahlt ${BASIS.miete} ★/min` : 'zahlt keine Miete'}</small>`}</div><div class="bw-w ${ok ? 'ok' : ''}">${ok ? '✓' : '✗'} ${esc(x.wunsch)}</div></div>`; }).join('')}</div>`;
-        return `<p class="note" style="margin-top:0">Notlieferungen kommen sofort, sind aber teuer. Bald fliegt ein Versorgungsfrachter – günstiger, dafür mit Lieferzeit.</p>${strom}<h3 class="bt-h">Vorräte</h3>${vorraete}<h3 class="bt-h">Bewohner im Wohnring · ${leute} von ${BEWOHNER.length}</h3>${leuteHtml}`;
+        // Lieferungen mit dem Frachter (T2-2)
+        const korb = this.korb || (this.korb = {}), f = b.flug, frei = FRACHT.lagerMax - lagerSumme(b), nk = korbSumme(korb), preis = korbPreis(korb);
+        const status = !f ? `<b class="pos">bereit</b> – Lieferzeit ${uhrzeit(FRACHT.lieferzeit)} min` : f.phase === 'anflug' ? `unterwegs mit ${f.n} ${f.n === 1 ? 'Kiste' : 'Kisten'} – Ankunft in <b>${uhrzeit(f.t)}</b>` : f.phase === 'angedockt' ? '<b>angedockt</b> – entlädt im Hangar' : 'legt ab';
+        const lieferung = `<div class="card bt-fracht"><div class="ch"><div><h4>${esc(FRACHT.name)}</h4><small style="color:var(--mut)">Frachtlager im Hangar: ${lagerSumme(b)} von ${FRACHT.lagerMax} Kisten · der Fracht-Roboter füllt nach, sobald eine Kiste ganz hineinpasst</small></div></div>
+            <div class="val">${status}</div>
+            <div class="bt-lager">${BESTELLUNG.map(x => `<span style="--k:#${x.farbe.toString(16).padStart(6, '0')}"><i></i>${esc(x.name)} <b>${b.lager[x.id]}</b></span>`).join('')}</div>
+            <table class="bt-tab bt-korb">${BESTELLUNG.map(x => `<tr><td>${esc(x.name)}<small>je Kiste ${x.id === 'ersatzteile' ? '+25 % Zustand' : x.id === 'filter' ? 'neue Filter' : `${fmt(x.menge)} ${esc(x.einheit)}`}</small></td><td>${fmt(x.preis)} ★</td><td class="bt-menge"><button type="button" data-korb="${x.id}:-1"${(korb[x.id] | 0) ? '' : ' disabled'}>−</button><b>${korb[x.id] | 0}</b><button type="button" data-korb="${x.id}:1"${f || nk >= frei ? ' disabled' : ''}>+</button></td></tr>`).join('')}</table>
+            <button type="button" class="buy" data-bestellen="1"${f || !nk || st.credits < preis ? ' disabled' : ''}><span>${f ? 'Frachter ist unterwegs' : nk ? `${nk} ${nk === 1 ? 'Kiste' : 'Kisten'} bestellen (inkl. ${fmt(FRACHT.flug)} ★ Flug)` : 'Kisten auswählen'}</span><span class="c">${coin}${fmt(preis)}</span></button></div>`;
+        return `${strom}<h3 class="bt-h">Lieferungen</h3>${lieferung}<h3 class="bt-h">Vorräte · Notlieferung kommt sofort, kostet aber mehr</h3>${vorraete}<h3 class="bt-h">Bewohner im Wohnring · ${leute} von ${BEWOHNER.length}</h3>${leuteHtml}`;
     }
     renderShop() {
         const G = this.G, st = G.state; $('s-money').textContent = fmt(st.credits);
@@ -268,6 +279,8 @@ export class UI {
         if (b.dataset.buy) { const u = UP[b.dataset.buy], lv = st.up[u.id], cost = u.costs[lv]; if (lv >= u.vals.length - 1 || st.credits < cost) { G.sound.deny(); return; }
             st.credits -= cost; st.up[u.id]++; G.sound.buy(); G.afterBuy(u.id); this.renderShop(); this.hotbar(); return; }
         if (b.dataset.unlock) { const i = +b.dataset.unlock, d = SECTORS[i]; if (!this.canUnlock(i) || st.credits < d.cost) { G.sound.deny(); return; } st.credits -= d.cost; st.unlocked = i + 1; G.sound.buy(); G.radio('unlock'); G.afterBuy('sector'); this.renderShop(); return; }
+        if (b.dataset.korb) { const [id, d] = b.dataset.korb.split(':'), k = this.korb || (this.korb = {}); k[id] = Math.max(0, (k[id] | 0) + (+d)); G.sound.tone(700, 0.04, 'square', 0.04, 1, 0); this.renderShop(); return; }
+        if (b.dataset.bestellen) { const grund = bestelle(st, this.korb || {}); if (grund) { this.flash(grund); G.sound.deny(); } else { G.sound.buy(); this.ereignis(`Bestellt: ${FRACHT.name} startet – Ankunft in ${uhrzeit(FRACHT.lieferzeit)}`, 'ok'); this.korb = {}; G.save && G.save(); } this.renderShop(); return; }
         if (b.dataset.liefer) { if (kaufe(st, b.dataset.liefer)) { G.sound.buy(); this.ereignis(`Notlieferung: ${LIEFERUNG.find(x => x.id === b.dataset.liefer).name}`, 'ok'); G.save && G.save(); } else G.sound.deny(); this.renderShop(); return; }
         if (b.dataset.schalt) { if (schalte(st, b.dataset.schalt)) G.sound.tone(800, 0.06, 'square', 0.05, 1, 0); this.renderShop(); return; }
         if (b.dataset.target) { const i = +b.dataset.target; st.droneTarget = i; G.sound.tone(800, 0.06, 'square', 0.05, 1, 0); this.renderShop(); return; }

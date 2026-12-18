@@ -195,6 +195,30 @@ function mf40() {
 const DIM = { k1: [12.9 / 12.0, 8.2 / 8.5, 4.1 / 4.4], b1: [28 / 29.5, 18.5 / 18.9, 1], mf40: [56 / 56.3, 16.4 / 16.8, 11.2 / 12.1] };
 export function buildShip(id) { if (id === 'eigen') return eigenesModell(EIGEN.teile || []); const g = id === 'k1' ? k1() : id === 'mf40' ? mf40() : b1(), d = DIM[id] || DIM.b1, w = new THREE.Group(); g.scale.set(d[1], d[2], d[0]); w.add(g); return w; }
 
+// ---------- Versorgungsfrachter VF-2 „Pelikan“ (Teil 2, T2-2): 25 × 9 × 7 m, Bug nach +Z ----------
+// Kanzel vorn, Rückgrat mit 4 × 4 Frachtcontainern, gelbe Ladegestelle, Heckblock mit vier Triebwerken, Solarflügel
+export function frachterModell() {
+    const b = new SB('k1'), C = ['cOrange', 'cBlau', 'cGrau', 'cWeiss'];
+    b.box('grau', 1.6, 1.6, 21, [0, 0, -0.5]);                                                   // Rückgrat
+    for (let i = 0; i < 4; i++) { const z = -6.6 + i * 4.4;                                       // Container um das Rückgrat
+        for (const [x, y] of [[-1.35, 1.3], [1.35, 1.3], [-1.35, -1.3], [1.35, -1.3]]) b.box(C[(i + (x > 0) + 2 * (y > 0)) % 4], 2.5, 2.5, 4.1, [x, y, z], undefined, 0.04);
+        b.box('gelb', 5.8, 0.22, 0.3, [0, 2.75, z + 2.2]); b.box('gelb', 5.8, 0.22, 0.3, [0, -2.75, z + 2.2]); b.box('gelb', 0.22, 5.7, 0.3, [2.85, 0, z + 2.2]); b.box('gelb', 0.22, 5.7, 0.3, [-2.85, 0, z + 2.2]); }
+    b.box('gelb', 5.8, 0.22, 0.3, [0, 2.75, -8.8]); b.box('gelb', 5.8, 0.22, 0.3, [0, -2.75, -8.8]);
+    // Kanzel
+    b.box('weiss', 4.6, 3.4, 4.2, [0, 0.4, 10.4], undefined, 0.35); b.box('weiss', 3.6, 2.2, 1.6, [0, 0.9, 13], [-0.25, 0, 0], 0.3);
+    b.box('glas', 3.0, 0.9, 0.12, [0, 1.35, 13.75], [-0.55, 0, 0], 0.04); for (const s of [-1, 1]) b.box('glas', 0.12, 0.8, 1.6, [s * 2.31, 1.0, 11.4], undefined, 0.03);
+    b.box('orange', 4.66, 0.22, 4.26, [0, -0.6, 10.4], undefined, 0.02); b.box('dunkel', 3.0, 0.7, 2.4, [0, -1.6, 10.2]);
+    b.cylY('dunkel', 0.06, 1.6, [0.9, 2.9, 9.6]); b.add('dunkel', new THREE.SphereGeometry(0.5, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), [-0.9, 2.1, 9.4], [Math.PI, 0, 0]);
+    // Heck mit vier Triebwerken
+    b.box('dunkel', 5.4, 4.6, 2.6, [0, 0, -10.4], undefined, 0.2); b.box('warn', 5.5, 0.5, 0.2, [0, 1.8, -9.05]);
+    for (const [x, y] of [[-1.35, 1.2], [1.35, 1.2], [-1.35, -1.2], [1.35, -1.2]]) b.engine(0.95, 2.6, [x, y, -12.6], 'gelb');
+    // Solarflügel
+    for (const s of [-1, 1]) { b.box('grau', 3.2, 0.2, 0.3, [s * 4.3, 0, -9.6]); b.box('solar', 5.2, 0.08, 2.2, [s * 8.4, 0, -9.6], undefined, 0); b.box('grau', 5.3, 0.1, 0.1, [s * 8.4, 0.05, -8.5]); b.box('grau', 5.3, 0.1, 0.1, [s * 8.4, 0.05, -10.7]); }
+    b.nav([-2.35, 0.4, 11.5], false); b.nav([2.35, 0.4, 11.5], true); b.nav([-11, 0.1, -9.6], false); b.nav([11, 0.1, -9.6], true);
+    for (const z of [12.2, -11.8]) b.own('licht', new THREE.CircleGeometry(0.25, 14), [0, -1.95, z], [Math.PI / 2, 0, 0]);
+    const g = b.done(); g.userData.laenge = 27; return g;
+}
+
 // ---------- Eigenbau (Fahrplan Schritt 7): Schiffe aus festen Bauteilen ----------
 // Raster: vorne −Z. Im Modell (wie bei den anderen Schiffen) zeigt der Bug nach +Z, darum Zelle (x, y, z) → (−x, y, −z) · ZELLE.
 export const EIGEN = { def: null, teile: null };

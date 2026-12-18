@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 18.12.2026 (7)
+
+### Astro räumt auf 1.19: Versorgungsfrachter und Frachtlager (Schritt T2-2)
+- Bestellen in der Leitstelle (Reiter „Stationsbetrieb“, Abschnitt „Lieferungen“): Warenkorb mit Kisten Nahrung (100 Portionen, 1.600 ★), Wasser (500 l, 1.200 ★), Treibstoff (5 t, 2.400 ★), Filtersatz (1.000 ★), Ersatzteile (+25 % Zustand, 3.200 ★), dazu 500 ★ Flug.
+- Frachter VF-2 „Pelikan“ (neues Modell): 3 Minuten Lieferzeit, fliegt außen sichtbar heran, dockt neben dem Hangartor an, entlädt 24 Sekunden und fliegt wieder weg; innen steht er hinter dem Kraftfeld des Hangars. Nur ein Frachter gleichzeitig.
+- Frachtlager im Hangar (12 Kisten, Bodenschrift „FRACHTLAGER“): Kisten mit Aufschrift und Kollision; der Fracht-Roboter nimmt eine Kiste, sobald ihr Inhalt ganz hineinpasst.
+- Stationsanzeige zeigt die Ankunftszeit; Ereignisse und Funk bei Andocken, Entladen und Nachfüllen.
+- Spielstand: Frachtlager und Frachter (mit Restzeit) werden im Feld „betrieb“ gespeichert, Version bleibt 8.
+- Tests tbetrieb.mjs und tbetrieb.cjs erweitert.
+- Windows-Programm des Spiels 1.19.0.
+- Geänderte Dateien: Astro/js/frachter.js (neu), Astro/js/daten/betrieb.js, Astro/js/ships.js, Astro/js/main.js, Astro/js/ui.js, Astro/js/daten/raeume.js, Astro/index.html, Astro/style.css, Astro/tests/tbetrieb.mjs, Astro/tests/tbetrieb.cjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 18.12.2026 (6)
 
 ### Astro räumt auf 1.18: Teil 2 beginnt – Stationsbetrieb (Schritt T2-1)

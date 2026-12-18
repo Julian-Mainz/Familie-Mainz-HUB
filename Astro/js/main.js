@@ -20,6 +20,7 @@ import * as Save from './save.js';
 import { pruefe as pruefeVertrag } from './kern/vertrag.js';
 import { RAEUME, TUEREN } from './daten/raeume.js';
 import { schritt as betriebSchritt, laeuft, recyclerFaktor } from './daten/betrieb.js';
+import { Frachter } from './frachter.js';
 
 const $ = id => document.getElementById(id);
 const IS_EXE = /JMainzAstro/.test(navigator.userAgent) || location.protocol === 'app:';
@@ -76,7 +77,7 @@ function newGame(state) {
     if (state.player) { G.player.pos.fromArray(state.player.p); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
     G.player.update(0, state); setzeEigenesSchiff(state.bau);   // Eigenbau vor dem Hangar anmelden
-    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G);
+    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.frachter = new Frachter(G);
     if (state.shipSel && state.shipAt === 'hangar') G.interior.setHangarShip(state.shipSel); else if (state.shipAt === 'space') G.flight.parkFromSave();
     G.world.update(G.camera.position, 0); G.drones.sync();
     // Offline-Arbeit der Drohnen
@@ -380,6 +381,7 @@ function tick(dt) {
     else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 250, 45 + Math.sin(menuT * 2) * 8, Math.sin(menuT) * 250); G.camera.lookAt(0, -35, 0); }
     if (!run && G.playing) droneUpd(dt);
     if (run) betriebTick(dt);
+    G.frachter.update(run ? dt : 0);
     G.station.update(dt, st); G.world.update(G.inside ? G.player.pos : G.camera.position, dt);
 }
 G.step = (sec, h = 1 / 30) => { for (let t = 0; t < sec; t += h) tick(h); };

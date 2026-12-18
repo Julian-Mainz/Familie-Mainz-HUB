@@ -50,6 +50,30 @@ export const LIEFERUNG = [
     { id: 'filter', name: 'Filtersatz', menge: 1, einheit: 'Satz', preis: 2500 },
     { id: 'wartung', name: 'Wartung mit Ersatzteilen', menge: 0.25, einheit: 'Zustand', preis: 8000 },
 ];
+// Bestellung mit dem Versorgungsfrachter (T2-2): günstiger als die Notlieferung, kommt aber erst nach der Lieferzeit.
+// Jede Position ist eine Kiste; sie landet im Frachtlager im Hangar, der Fracht-Roboter füllt daraus nach.
+export const BESTELLUNG = [
+    { id: 'nahrung', name: 'Nahrung', menge: 100, einheit: 'Portionen', preis: 1600, farbe: 0x4f8a3c, nutzen: b => b.n <= BASIS.nahrungMax - 100, auf: b => { b.n += 100; }, text: '+100 Portionen' },
+    { id: 'wasser', name: 'Wasser', menge: 500, einheit: 'Liter', preis: 1200, farbe: 0x2f6fb3, nutzen: b => b.w <= BASIS.wasserMax - 500, auf: b => { b.w += 500; }, text: '+500 Liter' },
+    { id: 'treibstoff', name: 'Treibstoff', menge: 5, einheit: 't', preis: 2400, farbe: 0xc0582a, nutzen: b => b.t <= BASIS.treibstoffMax - 5, auf: b => { b.t += 5; }, text: '+5 t' },
+    { id: 'filter', name: 'Filtersatz', menge: 1, einheit: 'Satz', preis: 1000, farbe: 0x9aa0a6, nutzen: b => b.filter < 0.3, auf: b => { b.filter = 1; }, text: 'neue Filter' },
+    { id: 'ersatzteile', name: 'Ersatzteile', menge: 0.25, einheit: 'Zustand', preis: 3200, farbe: 0xeaa81b, nutzen: b => b.z <= 0.75, auf: b => { b.z = Math.min(1, b.z + 0.25); }, text: '+25 % Zustand' },
+];
+export const FRACHT = { name: 'Frachter VF-2 „Pelikan“', lieferzeit: 180, entladen: 24, abflug: 20, lagerMax: 12, flug: 500 };
+export const lagerSumme = b => Object.values(b.lager || {}).reduce((a, c) => a + (c | 0), 0);
+export const korbSumme = k => Object.values(k || {}).reduce((a, c) => a + (c | 0), 0);
+export const korbPreis = k => korbSumme(k) ? FRACHT.flug + BESTELLUNG.reduce((a, x) => a + (k[x.id] | 0) * x.preis, 0) : 0;
+const leeresLager = () => Object.fromEntries(BESTELLUNG.map(x => [x.id, 0]));
+// Bestellung aufgeben: gibt null zurück, wenn es geklappt hat, sonst den Grund
+export function bestelle(st, korb) {
+    const b = st.betrieb; if (!b) return 'Noch kein Stationsbetrieb';
+    if (b.flug) return 'Der Frachter ist schon unterwegs – nächste Bestellung nach dieser Lieferung';
+    const n = korbSumme(korb); if (!n) return 'Nichts im Warenkorb';
+    if (lagerSumme(b) + n > FRACHT.lagerMax) return `Im Frachtlager ist nur Platz für ${FRACHT.lagerMax - lagerSumme(b)} Kisten`;
+    const preis = korbPreis(korb); if (st.credits < preis) return 'Nicht genug Sternmünzen';
+    st.credits -= preis; b.flug = { teile: Object.fromEntries(BESTELLUNG.map(x => [x.id, korb[x.id] | 0])), phase: 'anflug', t: FRACHT.lieferzeit, n }; return null;
+}
+
 export const WERTE = [
     { id: 'e', name: 'Energie', kurz: 'Energie', max: () => BASIS.batterie, fmt: (b) => Math.round(b.e / BASIS.batterie * 100) + ' %' },
     { id: 'n', name: 'Nahrung', kurz: 'Nahrung', max: () => BASIS.nahrungMax, fmt: b => Math.floor(b.n) + ' Port.' },
@@ -62,7 +86,7 @@ export const WERTE = [
 export const teil2Offen = st => !!(st && st.finished);
 export function neuerBetrieb() {
     return { e: BASIS.batterie, n: BASIS.nahrungMax, w: BASIS.wasserMax, t: BASIS.treibstoffMax, z: 1, filter: 1, an: {}, ab: [], bew: Object.fromEntries(BEWOHNER.map(x => [x.id, { z: 0.8, weg: false, t: 0 }])),
-        warn: {}, abT: 0, zuT: 0, okT: 0, miete: 0, uhr: 0 };
+        warn: {}, abT: 0, zuT: 0, okT: 0, miete: 0, uhr: 0, lager: leeresLager(), flug: null, roboT: 0 };
 }
 // alten oder fremden Stand auf die richtige Form bringen
 export function sauberBetrieb(o) {
@@ -70,7 +94,10 @@ export function sauberBetrieb(o) {
     for (const k of ['e', 'n', 'w', 't', 'z', 'filter']) b[k] = Number.isFinite(+b[k]) ? +b[k] : neuerBetrieb()[k];
     b.an = b.an && typeof b.an === 'object' ? b.an : {}; b.ab = Array.isArray(b.ab) ? b.ab.filter(id => ABSCHALTBAR.some(v => v.id === id)) : [];
     const bew = {}; BEWOHNER.forEach(x => { const q = (o.bew || {})[x.id] || {}; bew[x.id] = { z: Number.isFinite(+q.z) ? +q.z : 0.8, weg: !!q.weg, t: +q.t || 0 }; }); b.bew = bew;
-    b.warn = b.warn && typeof b.warn === 'object' ? b.warn : {}; return b;
+    b.warn = b.warn && typeof b.warn === 'object' ? b.warn : {};
+    const lg = leeresLager(); BESTELLUNG.forEach(x => { lg[x.id] = Math.max(0, Math.min(FRACHT.lagerMax, (o.lager || {})[x.id] | 0)); }); b.lager = lg;
+    const f = o.flug; b.flug = f && typeof f === 'object' && ['anflug', 'angedockt', 'abflug'].includes(f.phase) ? { teile: Object.fromEntries(BESTELLUNG.map(x => [x.id, Math.max(0, (f.teile || {})[x.id] | 0)])), phase: f.phase, t: Number.isFinite(+f.t) ? +f.t : 0, n: f.n | 0 } : null;
+    return b;
 }
 
 // läuft ein Verbraucher? (vor Teil 2 läuft alles)
@@ -137,6 +164,18 @@ export function schritt(st, dt) {
     // Ausgezogene kommen zurück, wenn alles 10 Minuten gut läuft (einer nach dem anderen)
     b.okT = allg >= 0.9 && bewohnerDa(b).length < BEWOHNER.length ? b.okT + dt : 0;
     if (b.okT > 600) { const x = BEWOHNER.find(y => b.bew[y.id].weg); if (x) { const p = b.bew[x.id]; p.weg = false; p.z = 0.6; out.push({ art: 'ok', text: `${x.name} ist wieder eingezogen` }); } b.okT = 0; }
+    // Versorgungsfrachter: Anflug → angedockt (Kisten ins Frachtlager) → Abflug
+    const f = b.flug;
+    if (f) { f.t -= dt;
+        if (f.phase === 'anflug' && f.t <= 0) { f.phase = 'angedockt'; f.t = FRACHT.entladen; out.push({ art: 'ok', text: `${FRACHT.name} hat im Hangar angedockt`, funk: 'Kowalski hier: Der Pelikan ist da. Die Kisten landen im Frachtlager im Hangar, der Fracht-Roboter füllt daraus nach.' }); }
+        if (f.phase === 'angedockt') { const rest = BESTELLUNG.reduce((a, x) => a + f.teile[x.id], 0), soll = Math.ceil(f.n * Math.min(1, (1 - f.t / FRACHT.entladen) * 1.25));
+            if (f.n - rest < soll) { const x = BESTELLUNG.find(y => f.teile[y.id] > 0); if (x) { f.teile[x.id]--; b.lager[x.id]++; } }
+            if (f.t <= 0) { BESTELLUNG.forEach(x => { b.lager[x.id] += f.teile[x.id]; f.teile[x.id] = 0; }); f.phase = 'abflug'; f.t = FRACHT.abflug; out.push({ art: 'ok', text: `${f.n} ${f.n === 1 ? 'Kiste' : 'Kisten'} im Frachtlager – der Pelikan legt ab` }); } }
+        if (f.phase === 'abflug' && f.t <= 0) b.flug = null;
+    }
+    // Fracht-Roboter: nimmt eine Kiste, wenn ihr Inhalt ganz hineinpasst
+    b.roboT -= dt;
+    if (b.roboT <= 0) { b.roboT = 3; const x = BESTELLUNG.find(y => b.lager[y.id] > 0 && y.nutzen(b)); if (x) { b.lager[x.id]--; x.auf(b); out.push({ art: 'ok', text: `Fracht-Roboter: ${x.name} nachgefüllt (${x.text})` }); } }
     // Miete
     b.miete += zahler * BASIS.miete * m; const ganz = Math.floor(b.miete); if (ganz > 0) { b.miete -= ganz; st.credits += ganz; if (st.stat) st.stat.earned += ganz; }
     // Warnungen bei 25 %, 10 % und leer (je Wert einmal, bis er wieder über 30 % ist)
