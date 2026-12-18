@@ -1,6 +1,6 @@
 // Teil 2, Schritt T2-1: Stationsbetrieb ohne Browser prüfen – node Astro/tests/tbetrieb.mjs
-import { neuerBetrieb, schritt, bilanz, laeuft, kaufe, schalte, reichweite, BEWOHNER, BASIS, sauberBetrieb, teil2Offen, bestelle, korbPreis, lagerSumme, FRACHT, BESTELLUNG, LIEFERUNG } from '../js/daten/betrieb.js';
-const ok = [], bad = []; const check = (c, m) => (c ? ok : bad).push(m);
+import { neuerBetrieb, schritt, bilanz, laeuft, kaufe, schalte, reichweite, BEWOHNER, BASIS, sauberBetrieb, teil2Offen, bewohnerAktiv, MODULE, baueModul, stufe, K, erzeugung, garten, bestelle, korbPreis, lagerSumme, FRACHT, BESTELLUNG, LIEFERUNG } from '../js/daten/betrieb.js';
+const ok = [], bad = []; const schalte_ = st => schalte(st, 'hydro'); const check = (c, m) => (c ? ok : bad).push(m);
 const voll = () => ({ finished: true, credits: 1e6, stat: { earned: 0 }, up: { drones: 30, dgreif: 5, dscout: 3 }, betrieb: null });
 const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += h) ev.push(...schritt(st, h)); return ev; };
 
@@ -25,7 +25,7 @@ const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += 
 // Nahrung leer → Bewohner unzufrieden, zahlen nicht, ziehen aus; Lieferung hilft, sie kommen zurück
 { const st = voll(); st.up = { drones: 5 }; schritt(st, 0.1); const b = st.betrieb;
   const geldVor = st.credits; lauf(st, 600); check(st.credits > geldVor, `Miete kommt rein (+${Math.round(st.credits - geldVor)} ★ in 10 min)`);
-  b.n = 0; const ev = lauf(st, 1500); check(Object.values(b.bew).every(p => p.weg) && ev.some(e => /ausgezogen/.test(e.text)), 'ohne Nahrung ziehen alle aus');
+  b.n = 0; const ev = lauf(st, 1500); check(bewohnerAktiv(b).every(x => b.bew[x.id].weg) && ev.some(e => /ausgezogen/.test(e.text)), 'ohne Nahrung ziehen alle aus');
   const g2 = st.credits; lauf(st, 120); check(st.credits === g2, 'ohne Bewohner keine Miete');
   check(kaufe(st, 'nahrung') && kaufe(st, 'nahrung') && kaufe(st, 'nahrung') && b.n === BASIS.nahrungMax, 'Notlieferung füllt auf');
   const ev2 = lauf(st, 1300); check(ev2.some(e => /wieder eingezogen/.test(e.text)), 'Bewohner kommen zurück'); }
@@ -60,4 +60,24 @@ const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += 
   check(b.lager.wasser === 2, 'Wasser bleibt im Lager, solange der Tank voll ist');
   const sb = sauberBetrieb(JSON.parse(JSON.stringify(b))); check(sb.lager.wasser === 2 && sb.flug === null, 'Frachtlager wird gespeichert');
   bestelle(st, { treibstoff: 1 }); lauf(st, 30); const s2 = sauberBetrieb(JSON.parse(JSON.stringify(st.betrieb))); check(s2.flug && s2.flug.phase === 'anflug' && Math.abs(s2.flug.t - (FRACHT.lieferzeit - 30)) < 1, 'Frachter im Anflug wird mit Restzeit gespeichert'); }
+// T2-3: Module
+{ const st = voll(); schritt(st, 0.1); const b = st.betrieb, e0 = erzeugung(st);
+  st.credits = 14000; check(baueModul(st, 'solar') && stufe(b, 'solar') === 0, 'ohne genug Geld kein Ausbau'); st.credits = 1e7;
+  check(baueModul(st, 'solar') === null && st.credits === 1e7 - 15000 && stufe(b, 'solar') === 1 && Math.round(erzeugung(st) - e0) === 60, 'Solarflügel Stufe 1: +60 kW für 15.000 ★');
+  for (let i = 0; i < 4; i++) baueModul(st, 'solar'); check(stufe(b, 'solar') === 5 && /voll/.test(baueModul(st, 'solar')), 'Solar bis Stufe 5, dann voll');
+  baueModul(st, 'batterie'); baueModul(st, 'batterie'); check(K(b).e === 1400, 'Batteriebank Stufe 2: 1.400 kWh');
+  const e1 = erzeugung(st); baueModul(st, 'reaktor'); check(Math.round(erzeugung(st) - e1) === 80, 'Reaktor Stufe 1: +80 kW');
+  const t0 = b.t; lauf(st, 60); check(t0 - b.t > 0.055, `Reaktor braucht Treibstoff (${(t0 - b.t).toFixed(3)} t/min)`);
+  b.t = 0; check(Math.round(erzeugung(st) - e1) === 0, 'ohne Treibstoff steht der Reaktor'); b.t = 20;
+  baueModul(st, 'lager'); check(K(b).lager === 18 && K(b).n === 400 && K(b).w === 1500 && K(b).t === 25, 'Lagermodul Stufe 1: 18 Kisten, größere Tanks');
+  baueModul(st, 'wohn'); check(bewohnerAktiv(b).length === 10 && bewohnerAktiv(b)[9].id === 'emil', 'Wohnmodul Stufe 1: zwei neue Bewohner');
+  baueModul(st, 'hydro'); baueModul(st, 'hydro'); check(garten(st) === 2.5, 'Hydrokultur Stufe 2: 2,5 Portionen je Minute');
+  b.n = 100; lauf(st, 120); check(b.n >= 99.5, 'mit Hydrokultur Stufe 2 hält sich das Essen für 10 Bewohner: ' + Math.round(b.n));
+  schalte_(st); check(garten(st) === 0.5, 'Hydrokultur ohne Strom: nur der kleine Garten');
+  const sb = sauberBetrieb(JSON.parse(JSON.stringify(b))); check(sb.mod.solar === 5 && sb.mod.hydro === 2 && sauberBetrieb({ mod: { solar: 99, quatsch: 3 } }).mod.solar === 5 && !('quatsch' in sauberBetrieb({ mod: { quatsch: 3 } }).mod), 'Module im Spielstand, Unsinn wird begrenzt');
+}
+// voll ausgebaut: Strom reicht auch mit allen Drohnen
+{ const st = voll(); schritt(st, 0.1); st.credits = 1e8; MODULE.forEach(m => { for (let i = 0; i < m.preise.length; i++) baueModul(st, m.id); });
+  const bl = bilanz(st); check(bl.saldo > 0, `alles ausgebaut: +${Math.round(bl.saldo)} kW mit allen Drohnen`);
+  check(bewohnerAktiv(st.betrieb).length === 16, '16 Bewohner'); const summe = MODULE.reduce((a, m) => a + m.preise.reduce((x, y) => x + y, 0), 0); check(summe > 1e6 && summe < 2e6, `alle Module zusammen ${summe.toLocaleString('de-DE')} ★`); }
 console.log('OK:\n - ' + ok.join('\n - ')); if (bad.length) { console.log('\nFEHLER:\n - ' + bad.join('\n - ')); process.exit(1); } else console.log('\nALLES OK');

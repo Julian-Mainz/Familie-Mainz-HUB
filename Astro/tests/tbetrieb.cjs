@@ -11,7 +11,7 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
  check(an.box&&an.b&&/Energie/.test(an.txt)&&/Zustand/.test(an.txt)&&an.feed.some(t=>/Teil 2/.test(t)),'Teil 2 startet, Stationsanzeige sichtbar '+JSON.stringify(an.feed));
  // Spielstand v8 mit Betrieb
  const sv=await p.evaluate(()=>{ASTRO.save();const o=JSON.parse(localStorage.getItem('astro-aufraeumen-v1'));return {v:o.v,b:!!o.betrieb,bew:Object.keys(o.betrieb.bew).length};});
- check(sv.v===8&&sv.b&&sv.bew===8,'Spielstand Version 8 mit Stationsbetrieb '+JSON.stringify(sv));
+ check(sv.v===8&&sv.b&&sv.bew===16,'Spielstand Version 8 mit Stationsbetrieb '+JSON.stringify(sv));
  // Leitstelle: Reiter Stationsbetrieb
  const tab=await p.evaluate(()=>{const G=ASTRO;G.openVendor('kowalski');G.ui.tab='betrieb';G.ui.renderShop();const m=document.getElementById('s-main');return {tabs:[...document.querySelectorAll('#s-tabs button')].map(b=>b.textContent),txt:m.innerText,knoepfe:m.querySelectorAll('[data-liefer]').length,schalter:m.querySelectorAll('[data-schalt]').length};});
  check(tab.tabs.some(t=>/Stationsbetrieb/.test(t))&&/Mira Sander/.test(tab.txt)&&/Lebenserhaltung/.test(tab.txt)&&tab.knoepfe===5&&tab.schalter===4,'Leitstelle zeigt Strom, Vorräte, Bewohner '+JSON.stringify({k:tab.knoepfe,s:tab.schalter}));
@@ -68,7 +68,18 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
  await p.evaluate(async()=>{const G=ASTRO,m=await import('./js/station.js');G.player.pos.copy(m.AIRLOCK);});await p.keyboard.press('KeyE');await W(1500);await p.evaluate(()=>ASTRO.step(3.5));
  const inn=await p.evaluate(()=>{const G=ASTRO,b=G.state.betrieb;b.lager.filter=2;b.lager.treibstoff=3;b.lager.wasser=4;b.flug={teile:{nahrung:0,wasser:0,treibstoff:0,filter:0,ersatzteile:0},phase:'angedockt',t:20,n:2};G.step(0.1);
   return {inside:G.inside,kisten:G.frachter.kisten.children.length,frachter:G.frachter.innen.visible};});
- const halt=await walk(76.6,-40.5,0,['KeyW'],2.5);inn.halt=halt[2];
- check(inn.inside&&inn.kisten===11&&inn.frachter&&inn.halt>-43.8,'innen: 11 Kisten im Frachtlager (mit Kollision), Frachter hinter dem Kraftfeld '+JSON.stringify(inn));
+ const halt=await walk(76.6,-35,0,['KeyW'],2.5);inn.halt=halt[2];
+ check(inn.inside&&inn.kisten===11&&inn.frachter&&inn.halt>-38.6&&inn.halt<-36,'innen: 11 Kisten im Frachtlager (mit Kollision), Frachter hinter dem Kraftfeld '+JSON.stringify(inn));
  if(SHOTS){await shot('t2-frachtlager',62,-34,-0.75,0.08);await shot('t2-frachter-innen',58,-30,-1.45,0.12);}
+
+ // ===== T2-3: Station ausbauen =====
+ const aus2=await p.evaluate(()=>{const G=ASTRO,st=G.state;st.credits=300000;G.openVendor('kowalski');G.ui.tab='ausbau';G.ui.renderShop();const m=document.getElementById('s-main');const karten=m.querySelectorAll('.bt-modul').length;
+  const c0=st.credits;m.querySelector('[data-modul="hydro"]').click();m.querySelector('[data-modul="hydro"]').click();m.querySelector('[data-modul="batterie"]').click();document.getElementById('s-main').querySelector('[data-modul="reaktor"]').click();
+  const tabs=[...document.querySelectorAll('#s-tabs button')].map(b=>b.textContent);return {karten,tabs,mod:{...st.betrieb.mod},bezahlt:c0-st.credits};});
+ check(aus2.karten===7&&aus2.tabs.some(t=>/Station ausbauen/.test(t))&&aus2.mod.hydro===2&&aus2.mod.batterie===1&&aus2.mod.reaktor===1&&aus2.bezahlt===12000+30000+10000+60000,'Station ausbauen bei Kowalski '+JSON.stringify(aus2));
+ if(SHOTS){await p.evaluate(()=>{document.getElementById('s-main').scrollTop=0;});await p.screenshot({path:'/home/claude/t/zst/t2-ausbau.png'});}
+ const sicht=await p.evaluate(()=>{const G=ASTRO,I=G.interior;G.shopOpen=false;document.getElementById('shop').hidden=true;G.paused=false;G.step(0.2);
+  const an=I.modulTeile.filter(m=>m.obj.visible).map(m=>m.e.modul+m.e.ab);const aussen=G.station.modGruppe.children.length;return {an,aussen,raeume:Object.keys((G.interior.G&&1)?{}:{}).length};});
+ check(sicht.an.filter(x=>/^hydro/.test(x)).length===6&&sicht.an.includes('reaktor1')&&!sicht.an.includes('reaktor2')&&sicht.an.includes('batterie1')&&sicht.aussen>20,'Module innen und außen sichtbar '+JSON.stringify(sicht));
+ const koll=await walk(-23,-3.5,0,['KeyW'],2.5);check(koll[2]>-6.6,'man läuft nicht durch das Pflanzregal '+JSON.stringify(koll));
  await ende();})();

@@ -21,25 +21,35 @@ export const BASIS = {
 
 // Verbraucher: fest = läuft immer; prio = Reihenfolge beim Abschalten (1 zuerst)
 export const VERBRAUCHER = [
-    { id: 'leben', name: 'Lebenserhaltung', kw: () => 70, fest: true, info: 'Luft, Wärme, Druck – bleibt immer an' },
+    { id: 'leben', name: 'Lebenserhaltung', kw: st => 70 + 4 * Math.max(0, K(st.betrieb).leute - 8) + 10 * stufe(st.betrieb, 'recycler'), fest: true, info: 'Luft, Wärme, Druck, Wasser-Recycler – bleibt immer an' },
     { id: 'licht', name: 'Licht und Räume', kw: () => 40, fest: true, info: 'Beleuchtung, Türen, Leitstelle' },
     { id: 'laeden', name: 'Läden', kw: () => 35, prio: 1, info: 'Werner, Rumms, Luxx, Hank – ohne Strom geschlossen' },
     { id: 'werkstatt', name: 'Werkstatt', kw: () => 25, prio: 2, info: 'Bau-Terminal und Montageplatz' },
-    { id: 'drohnen', name: 'Drohnen laden', kw: st => 3 * (st.up.drones | 0) + 6 * (st.up.dgreif | 0) + 2 * (st.up.dscout | 0), prio: 3, info: 'ohne Strom bleiben alle Drohnen stehen' },
-    { id: 'recycler', name: 'Recycler', kw: () => 40, prio: 4, info: 'ohne Strom keine Abgabe von Schrott' },
+    { id: 'hydro', name: 'Hydrokultur', kw: st => 15 * stufe(st.betrieb, 'hydro'), prio: 3, info: 'Pflanzlicht und Pumpen – ohne Strom wächst nur der kleine Garten', nurMit: 'hydro' },
+    { id: 'drohnen', name: 'Drohnen laden', kw: st => 3 * (st.up.drones | 0) + 6 * (st.up.dgreif | 0) + 2 * (st.up.dscout | 0), prio: 4, info: 'ohne Strom bleiben alle Drohnen stehen' },
+    { id: 'recycler', name: 'Recycler', kw: () => 40, prio: 5, info: 'ohne Strom keine Abgabe von Schrott' },
 ];
 const ABSCHALTBAR = VERBRAUCHER.filter(v => !v.fest).sort((a, b) => a.prio - b.prio);
 
 // Bewohner im Wohnring – jeder mit Namen, Beruf und einem Wunsch
 export const BEWOHNER = [
     { id: 'mira', name: 'Mira Sander', job: 'Ingenieurin', wunsch: 'Station in gutem Zustand (über 70 %)', ok: b => b.z > 0.7 },
-    { id: 'theo', name: 'Theo Brandt', job: 'Koch im Orbit-Café', wunsch: 'volle Vorratskammer (Nahrung über 50 %)', ok: b => b.n / BASIS.nahrungMax > 0.5 },
-    { id: 'jule', name: 'Jule Okafor', job: 'Pilotin', wunsch: 'genug Treibstoff (über 40 %)', ok: b => b.t / BASIS.treibstoffMax > 0.4 },
+    { id: 'theo', name: 'Theo Brandt', job: 'Koch im Orbit-Café', wunsch: 'volle Vorratskammer (Nahrung über 50 %)', ok: b => b.n / K(b).n > 0.5 },
+    { id: 'jule', name: 'Jule Okafor', job: 'Pilotin', wunsch: 'genug Treibstoff (über 40 %)', ok: b => b.t / K(b).t > 0.4 },
     { id: 'ben', name: 'Ben Kraus', job: 'Funker', wunsch: 'kein Stromausfall', ok: b => !b.ab.length && b.e > 0 },
-    { id: 'lena', name: 'Lena Wolf', job: 'Biologin', wunsch: 'sauberes Wasser (Tank über 50 %, Filter über 40 %)', ok: b => b.w / BASIS.wasserMax > 0.5 && b.filter > 0.4 },
-    { id: 'ole', name: 'Ole Petersen', job: 'Gärtner', wunsch: 'Nahrung und Wasser über 30 %', ok: b => b.n / BASIS.nahrungMax > 0.3 && b.w / BASIS.wasserMax > 0.3 },
+    { id: 'lena', name: 'Lena Wolf', job: 'Biologin', wunsch: 'sauberes Wasser (Tank über 50 %, Filter über 40 %)', ok: b => b.w / K(b).w > 0.5 && b.filter > 0.4 },
+    { id: 'ole', name: 'Ole Petersen', job: 'Gärtner', wunsch: 'Nahrung und Wasser über 30 %', ok: b => b.n / K(b).n > 0.3 && b.w / K(b).w > 0.3 },
     { id: 'aylin', name: 'Aylin Demir', job: 'Lehrerin', wunsch: 'offene Läden', ok: (b, st) => laeuft(st, 'laeden') },
     { id: 'karl', name: 'Karl Ritter', job: 'Rentner, früher Raumfahrer', wunsch: 'ruhige Station (Zustand über 50 %)', ok: b => b.z > 0.5 },
+    // ziehen mit dem Wohnmodul ein (zwei je Stufe)
+    { id: 'nora', name: 'Nora Lindqvist', job: 'Astronomin', wunsch: 'Strom ohne Ausfall', ok: b => !b.ab.length && b.e > 0 },
+    { id: 'emil', name: 'Emil Hoffmann', job: 'Elektriker', wunsch: 'Speicher über 50 %', ok: b => b.e / K(b).e > 0.5 },
+    { id: 'sofia', name: 'Sofia Rossi', job: 'Köchin', wunsch: 'Nahrung über 60 %', ok: b => b.n / K(b).n > 0.6 },
+    { id: 'malik', name: 'Malik Yilmaz', job: 'Mechaniker', wunsch: 'Zustand über 80 %', ok: b => b.z > 0.8 },
+    { id: 'hanna', name: 'Hanna Becker', job: 'Botanikerin', wunsch: 'Hydrokultur ab Stufe 2', ok: b => stufe(b, 'hydro') >= 2 },
+    { id: 'tom', name: 'Tom Schulz', job: 'Lagerist', wunsch: 'Kisten im Frachtlager', ok: b => lagerSumme(b) > 0 },
+    { id: 'ida', name: 'Ida Novak', job: 'Ärztin', wunsch: 'Wasser über 60 %', ok: b => b.w / K(b).w > 0.6 },
+    { id: 'paul', name: 'Paul Weber', job: 'Musiker', wunsch: 'offene Läden', ok: (b, st) => laeuft(st, 'laeden') },
 ];
 
 // Notlieferung (T2-1: kommt sofort, dafür teuer; ab T2-2 fliegt ein Frachter)
@@ -53,13 +63,13 @@ export const LIEFERUNG = [
 // Bestellung mit dem Versorgungsfrachter (T2-2): günstiger als die Notlieferung, kommt aber erst nach der Lieferzeit.
 // Jede Position ist eine Kiste; sie landet im Frachtlager im Hangar, der Fracht-Roboter füllt daraus nach.
 export const BESTELLUNG = [
-    { id: 'nahrung', name: 'Nahrung', menge: 100, einheit: 'Portionen', preis: 1600, farbe: 0x4f8a3c, nutzen: b => b.n <= BASIS.nahrungMax - 100, auf: b => { b.n += 100; }, text: '+100 Portionen' },
-    { id: 'wasser', name: 'Wasser', menge: 500, einheit: 'Liter', preis: 1200, farbe: 0x2f6fb3, nutzen: b => b.w <= BASIS.wasserMax - 500, auf: b => { b.w += 500; }, text: '+500 Liter' },
-    { id: 'treibstoff', name: 'Treibstoff', menge: 5, einheit: 't', preis: 2400, farbe: 0xc0582a, nutzen: b => b.t <= BASIS.treibstoffMax - 5, auf: b => { b.t += 5; }, text: '+5 t' },
+    { id: 'nahrung', name: 'Nahrung', menge: 100, einheit: 'Portionen', preis: 1600, farbe: 0x4f8a3c, nutzen: b => b.n <= K(b).n - 100, auf: b => { b.n += 100; }, text: '+100 Portionen' },
+    { id: 'wasser', name: 'Wasser', menge: 500, einheit: 'Liter', preis: 1200, farbe: 0x2f6fb3, nutzen: b => b.w <= K(b).w - 500, auf: b => { b.w += 500; }, text: '+500 Liter' },
+    { id: 'treibstoff', name: 'Treibstoff', menge: 5, einheit: 't', preis: 2400, farbe: 0xc0582a, nutzen: b => b.t <= K(b).t - 5, auf: b => { b.t += 5; }, text: '+5 t' },
     { id: 'filter', name: 'Filtersatz', menge: 1, einheit: 'Satz', preis: 1000, farbe: 0x9aa0a6, nutzen: b => b.filter < 0.3, auf: b => { b.filter = 1; }, text: 'neue Filter' },
     { id: 'ersatzteile', name: 'Ersatzteile', menge: 0.25, einheit: 'Zustand', preis: 3200, farbe: 0xeaa81b, nutzen: b => b.z <= 0.75, auf: b => { b.z = Math.min(1, b.z + 0.25); }, text: '+25 % Zustand' },
 ];
-export const FRACHT = { name: 'Frachter VF-2 „Pelikan“', lieferzeit: 180, entladen: 24, abflug: 20, lagerMax: 12, flug: 500 };
+export const FRACHT = { name: 'Frachter VF-2 „Pelikan“', lieferzeit: 180, entladen: 24, abflug: 20, flug: 500 };
 export const lagerSumme = b => Object.values(b.lager || {}).reduce((a, c) => a + (c | 0), 0);
 export const korbSumme = k => Object.values(k || {}).reduce((a, c) => a + (c | 0), 0);
 export const korbPreis = k => korbSumme(k) ? FRACHT.flug + BESTELLUNG.reduce((a, x) => a + (k[x.id] | 0) * x.preis, 0) : 0;
@@ -69,23 +79,43 @@ export function bestelle(st, korb) {
     const b = st.betrieb; if (!b) return 'Noch kein Stationsbetrieb';
     if (b.flug) return 'Der Frachter ist schon unterwegs – nächste Bestellung nach dieser Lieferung';
     const n = korbSumme(korb); if (!n) return 'Nichts im Warenkorb';
-    if (lagerSumme(b) + n > FRACHT.lagerMax) return `Im Frachtlager ist nur Platz für ${FRACHT.lagerMax - lagerSumme(b)} Kisten`;
+    if (lagerSumme(b) + n > K(b).lager) return `Im Frachtlager ist nur Platz für ${K(b).lager - lagerSumme(b)} Kisten`;
     const preis = korbPreis(korb); if (st.credits < preis) return 'Nicht genug Sternmünzen';
     st.credits -= preis; b.flug = { teile: Object.fromEntries(BESTELLUNG.map(x => [x.id, korb[x.id] | 0])), phase: 'anflug', t: FRACHT.lieferzeit, n }; return null;
 }
 
+// ---------- Stations-Module (T2-3): Ausbau bei Kowalski, außen und innen sichtbar ----------
+export const MODULE = [
+    { id: 'solar', name: 'Solarflügel', preise: [15000, 30000, 50000, 80000, 120000], wirkung: s => `${300 + 60 * s} kW Solarstrom`, info: 'je Stufe ein weiteres Flügelpaar an den Auslegern' },
+    { id: 'batterie', name: 'Batteriebank', preise: [10000, 25000, 45000, 70000], wirkung: s => `${(600 + 400 * s).toLocaleString('de-DE')} kWh Speicher`, info: 'Akkuschränke im Maschinenraum, Batteriekästen am Ring' },
+    { id: 'reaktor', name: 'Reaktor', preise: [60000, 120000, 200000], wirkung: s => s ? `${[0, 80, 160, 260][s]} kW, braucht ${String(0.02 * s).replace('.', ',')} t Treibstoff/min` : 'kein Reaktor', info: 'Strom auch ohne Sonne; ohne Treibstoff steht er still' },
+    { id: 'hydro', name: 'Hydrokultur', preise: [12000, 30000, 55000, 90000], wirkung: s => `${String(0.5 + 1 * s).replace('.', ',')} Portionen/min, ${15 * s} kW, ${s} l Wasser/min`, info: 'Pflanzregale im Hydrokultur-Garten, Gewächshäuser am Ring' },
+    { id: 'recycler', name: 'Wasser-Recycler', preise: [10000, 25000, 50000], wirkung: s => `+${3 * s} % Rückgewinnung, Filter halten ${s ? Math.round(100 / (1 - 0.25 * s)) : 100} %`, info: 'Tanks im Maschinenraum und am Ring' },
+    { id: 'lager', name: 'Lagermodul', preise: [8000, 20000, 40000, 65000], wirkung: s => `${12 + 6 * s} Kisten · ${300 + 100 * s} Port. · ${(1000 + 500 * s).toLocaleString('de-DE')} l · ${20 + 5 * s} t`, info: 'Container-Gestell auf dem Rumpf, größere Tanks' },
+    { id: 'wohn', name: 'Wohnmodul', preise: [20000, 45000, 80000, 120000], wirkung: s => `${8 + 2 * s} Bewohner`, info: 'je Stufe zwei neue Bewohner, mehr Miete, mehr Verbrauch' },
+];
+export const stufe = (b, id) => Math.max(0, Math.min(MODULE.find(m => m.id === id).preise.length, ((b && b.mod) || {})[id] | 0));
+export function kapazitaet(mod = {}) { const s = id => mod[id] | 0; return { e: 600 + 400 * s('batterie'), n: 300 + 100 * s('lager'), w: 1000 + 500 * s('lager'), t: 20 + 5 * s('lager'), lager: 12 + 6 * s('lager'), leute: 8 + 2 * s('wohn') }; }
+export const K = b => kapazitaet((b && b.mod) || {});
+export const REAKTOR_KW = [0, 80, 160, 260];
+export function baueModul(st, id) {
+    const b = st.betrieb, m = MODULE.find(x => x.id === id); if (!b || !m) return 'Unbekanntes Modul';
+    const s = stufe(b, id); if (s >= m.preise.length) return 'Schon voll ausgebaut'; if (st.credits < m.preise[s]) return 'Nicht genug Sternmünzen';
+    st.credits -= m.preise[s]; b.mod[id] = s + 1; return null;
+}
+
 export const WERTE = [
-    { id: 'e', name: 'Energie', kurz: 'Energie', max: () => BASIS.batterie, fmt: (b) => Math.round(b.e / BASIS.batterie * 100) + ' %' },
-    { id: 'n', name: 'Nahrung', kurz: 'Nahrung', max: () => BASIS.nahrungMax, fmt: b => Math.floor(b.n) + ' Port.' },
-    { id: 'w', name: 'Wasser', kurz: 'Wasser', max: () => BASIS.wasserMax, fmt: b => Math.floor(b.w) + ' l' },
-    { id: 't', name: 'Treibstoff', kurz: 'Treibst.', max: () => BASIS.treibstoffMax, fmt: b => (Math.floor(b.t * 10) / 10).toString().replace('.', ',') + ' t' },
+    { id: 'e', name: 'Energie', kurz: 'Energie', max: b => K(b).e, fmt: b => Math.round(b.e / K(b).e * 100) + ' %' },
+    { id: 'n', name: 'Nahrung', kurz: 'Nahrung', max: b => K(b).n, fmt: b => Math.floor(b.n) + ' Port.' },
+    { id: 'w', name: 'Wasser', kurz: 'Wasser', max: b => K(b).w, fmt: b => Math.floor(b.w) + ' l' },
+    { id: 't', name: 'Treibstoff', kurz: 'Treibst.', max: b => K(b).t, fmt: b => (Math.floor(b.t * 10) / 10).toString().replace('.', ',') + ' t' },
     { id: 'z', name: 'Zustand', kurz: 'Zustand', max: () => 1, fmt: b => Math.round(b.z * 100) + ' %' },
 ];
 
 // ---------- Zustand anlegen, prüfen ----------
 export const teil2Offen = st => !!(st && st.finished);
 export function neuerBetrieb() {
-    return { e: BASIS.batterie, n: BASIS.nahrungMax, w: BASIS.wasserMax, t: BASIS.treibstoffMax, z: 1, filter: 1, an: {}, ab: [], bew: Object.fromEntries(BEWOHNER.map(x => [x.id, { z: 0.8, weg: false, t: 0 }])),
+    const k = kapazitaet({}); return { mod: {}, e: k.e, n: k.n, w: k.w, t: k.t, z: 1, filter: 1, an: {}, ab: [], bew: Object.fromEntries(BEWOHNER.map(x => [x.id, { z: 0.8, weg: false, t: 0 }])),
         warn: {}, abT: 0, zuT: 0, okT: 0, miete: 0, uhr: 0, lager: leeresLager(), flug: null, roboT: 0 };
 }
 // alten oder fremden Stand auf die richtige Form bringen
@@ -95,31 +125,40 @@ export function sauberBetrieb(o) {
     b.an = b.an && typeof b.an === 'object' ? b.an : {}; b.ab = Array.isArray(b.ab) ? b.ab.filter(id => ABSCHALTBAR.some(v => v.id === id)) : [];
     const bew = {}; BEWOHNER.forEach(x => { const q = (o.bew || {})[x.id] || {}; bew[x.id] = { z: Number.isFinite(+q.z) ? +q.z : 0.8, weg: !!q.weg, t: +q.t || 0 }; }); b.bew = bew;
     b.warn = b.warn && typeof b.warn === 'object' ? b.warn : {};
-    const lg = leeresLager(); BESTELLUNG.forEach(x => { lg[x.id] = Math.max(0, Math.min(FRACHT.lagerMax, (o.lager || {})[x.id] | 0)); }); b.lager = lg;
+    const mod = {}; MODULE.forEach(m => { const v = ((o.mod || {})[m.id]) | 0; if (v > 0) mod[m.id] = Math.min(m.preise.length, v); }); b.mod = mod;
+    const lg = leeresLager(); BESTELLUNG.forEach(x => { lg[x.id] = Math.max(0, Math.min(K(b).lager, (o.lager || {})[x.id] | 0)); }); b.lager = lg;
     const f = o.flug; b.flug = f && typeof f === 'object' && ['anflug', 'angedockt', 'abflug'].includes(f.phase) ? { teile: Object.fromEntries(BESTELLUNG.map(x => [x.id, Math.max(0, (f.teile || {})[x.id] | 0)])), phase: f.phase, t: Number.isFinite(+f.t) ? +f.t : 0, n: f.n | 0 } : null;
     return b;
 }
 
 // läuft ein Verbraucher? (vor Teil 2 läuft alles)
 export function laeuft(st, id) { const b = st && st.betrieb; if (!b) return true; return b.an[id] !== false && !b.ab.includes(id); }
-export const bewohnerDa = b => BEWOHNER.filter(x => !b.bew[x.id].weg);
+export const bewohnerAktiv = b => BEWOHNER.slice(0, K(b).leute);                 // wer eine Kabine hat (Wohnmodul)
+export const bewohnerDa = b => bewohnerAktiv(b).filter(x => !b.bew[x.id].weg);
 
 // ---------- Strombilanz ----------
-export function erzeugung(st) { const b = st.betrieb; return BASIS.solarKw * (0.5 + 0.5 * Math.max(0, Math.min(1, b.z))); }
+export const solarKw = b => (BASIS.solarKw + 60 * stufe(b, 'solar')) * (0.5 + 0.5 * Math.max(0, Math.min(1, b.z)));
+export const reaktorKw = b => b.t > 0 ? REAKTOR_KW[stufe(b, 'reaktor')] : 0;
+export function erzeugung(st) { const b = st.betrieb; return solarKw(b) + reaktorKw(b); }
+// Garten: kleiner Garten im Wohnring + Hydrokultur (nur mit Strom und Wasser)
+export const hydroAn = (st) => { const b = st.betrieb; return stufe(b, 'hydro') > 0 && laeuft(st, 'hydro') && b.w > 0; };
+export const garten = st => BASIS.garten + (hydroAn(st) ? stufe(st.betrieb, 'hydro') : 0);
+export const treibstoffVerbrauch = b => BASIS.lage + (b.t > 0 ? 0.02 * stufe(b, 'reaktor') : 0);
 export function verbrauch(st, ohne = []) { return VERBRAUCHER.reduce((a, v) => a + (laeuft(st, v.id) && !ohne.includes(v.id) ? v.kw(st) : 0), 0); }
 export function bilanz(st) { const e = erzeugung(st), v = verbrauch(st); return { erzeugt: e, verbraucht: v, saldo: e - v }; }
 
 // wie lange reicht ein Vorrat noch (Minuten; Infinity = wird nicht weniger)
 export function reichweite(st, id) {
     const b = st.betrieb, leute = bewohnerDa(b).length;
-    if (id === 'n') { const r = leute * BASIS.portionen - BASIS.garten; return r > 0 ? b.n / r : Infinity; }
-    if (id === 'w') { const r = leute * BASIS.wasser * (1 - rueckgewinnung(b)); return r > 0 ? b.w / r : Infinity; }
-    if (id === 't') return b.t / BASIS.lage;
+    if (id === 'n') { const r = leute * BASIS.portionen - garten(st); return r > 0 ? b.n / r : Infinity; }
+    if (id === 'w') { const r = wasserVerbrauch(st); return r > 0 ? b.w / r : Infinity; }
+    if (id === 't') return b.t / treibstoffVerbrauch(b);
     if (id === 'e') { const s = bilanz(st).saldo; return s < 0 ? b.e / -s : Infinity; }     // Strom: kWh / kW = Stationsstunden = echte Minuten
     if (id === 'z') return b.z / BASIS.alterung;
     return Infinity;
 }
-export const rueckgewinnung = b => 0.6 + 0.3 * Math.max(0, Math.min(1, b.filter));
+export const rueckgewinnung = b => Math.min(0.99, 0.6 + 0.3 * Math.max(0, Math.min(1, b.filter)) + 0.03 * stufe(b, 'recycler'));
+export const wasserVerbrauch = st => { const b = st.betrieb; return bewohnerDa(b).length * BASIS.wasser * (1 - rueckgewinnung(b)) + (hydroAn(st) ? stufe(b, 'hydro') : 0); };
 
 // ---------- Ein Zeitschritt ----------
 // liefert Ereignisse [{art, text, funk?}] für Anzeige und Funk
@@ -128,31 +167,31 @@ export function schritt(st, dt) {
     if (!st.betrieb) { st.betrieb = neuerBetrieb(); out.push({ art: 'start', text: 'Teil 2: Die Station wird jetzt betrieben', funk: 'Kowalski hier. Der Orbit ist sauber – jetzt kümmern wir uns um die Station selbst. Strom, Nahrung, Wasser, Treibstoff, Zustand: alles steht unten rechts. Bei mir in der Leitstelle unter „Stationsbetrieb“ siehst du alles genau.' }); }
     const b = st.betrieb, m = dt / 60; b.uhr += dt;
     // Strom (1 s = 1 min): Bilanz in kW
-    const bil = bilanz(st); b.e = Math.max(0, Math.min(BASIS.batterie, b.e + bil.saldo * dt / 60));
+    const bil = bilanz(st); b.e = Math.max(0, Math.min(K(b).e, b.e + bil.saldo * dt / 60));
     // Abschalten, wenn der Speicher leer ist und mehr verbraucht als erzeugt wird
     b.abT -= dt; b.zuT -= dt;
     if (b.e <= 0 && bil.saldo < 0 && b.abT <= 0) {
-        const v = ABSCHALTBAR.find(x => b.an[x.id] !== false && !b.ab.includes(x.id));
-        if (v) { b.ab.push(v.id); b.abT = 4; out.push({ art: 'warn', text: `Stromausfall: ${v.name} abgeschaltet`, funk: b.ab.length === 1 ? 'Kowalski hier: Der Speicher ist leer, ich muss abschalten. Erst die Läden, dann Werkstatt, Drohnen und zuletzt den Recycler. Schalte in der Leitstelle selbst etwas ab, dann geht es schneller wieder an.' : null }); }
+        const v = ABSCHALTBAR.find(x => b.an[x.id] !== false && !b.ab.includes(x.id) && x.kw(st) > 0);
+        if (v) { b.ab.push(v.id); b.abT = 4; out.push({ art: 'warn', text: `Stromausfall: ${v.name} abgeschaltet`, funk: b.ab.length === 1 ? 'Kowalski hier: Der Speicher ist leer, ich muss abschalten. Erst die Läden, dann Werkstatt, Hydrokultur, Drohnen und zuletzt den Recycler. Schalte in der Leitstelle selbst etwas ab, dann geht es schneller wieder an.' : null }); }
     }
     // Wieder zuschalten (zuletzt abgeschaltet zuerst), wenn genug Strom da ist und es danach reicht
-    if (b.ab.length && b.zuT <= 0 && b.e > BASIS.batterie * 0.25) {
+    if (b.ab.length && b.zuT <= 0 && b.e > K(b).e * 0.25) {
         const id = b.ab[b.ab.length - 1], v = VERBRAUCHER.find(x => x.id === id), nach = bil.saldo - v.kw(st);
-        if (nach >= 0 || b.e > BASIS.batterie * 0.6) { b.ab.pop(); b.zuT = 8; out.push({ art: 'ok', text: `${v.name} wieder am Strom` }); }
+        if (nach >= 0 || b.e > K(b).e * 0.6) { b.ab.pop(); b.zuT = 8; out.push({ art: 'ok', text: `${v.name} wieder am Strom` }); }
     }
     // Nahrung, Wasser
     const leute = bewohnerDa(b).length;
-    b.n = Math.max(0, Math.min(BASIS.nahrungMax, b.n + (BASIS.garten - leute * BASIS.portionen) * m));
-    b.w = Math.max(0, Math.min(BASIS.wasserMax, b.w - leute * BASIS.wasser * (1 - rueckgewinnung(b)) * m));
-    b.filter = Math.max(0, b.filter - BASIS.filterVerschleiss * m);
+    b.n = Math.max(0, Math.min(K(b).n, b.n + (garten(st) - leute * BASIS.portionen) * m));
+    b.w = Math.max(0, Math.min(K(b).w, b.w - wasserVerbrauch(st) * m));
+    b.filter = Math.max(0, b.filter - BASIS.filterVerschleiss * (1 - 0.25 * stufe(b, 'recycler')) * m);
     // Treibstoff und Zustand
-    b.t = Math.max(0, b.t - BASIS.lage * m);
+    b.t = Math.max(0, b.t - treibstoffVerbrauch(b) * m);
     b.z = Math.max(0, b.z - (BASIS.alterung + (b.t <= 0 ? BASIS.drift : 0)) * m);
     // Bewohner: Zufriedenheit folgt den Werten und dem eigenen Wunsch
     const ok = r => Math.max(0, Math.min(1, r / 0.3));
-    const allg = (ok(b.n / BASIS.nahrungMax) + ok(b.w / BASIS.wasserMax) + (b.ab.length || b.e <= 0 ? 0.4 : 1) + Math.max(0, Math.min(1, (b.z - 0.2) / 0.4))) / 4;
+    const allg = (ok(b.n / K(b).n) + ok(b.w / K(b).w) + (b.ab.length || b.e <= 0 ? 0.4 : 1) + Math.max(0, Math.min(1, (b.z - 0.2) / 0.4))) / 4;
     let zahler = 0;
-    for (const x of BEWOHNER) {
+    for (const x of bewohnerAktiv(b)) {
         const p = b.bew[x.id];
         if (p.weg) continue;
         let ziel = allg * 0.7 + (x.ok(b, st) ? 0.3 : 0); if (b.n <= 0 || b.w <= 0) ziel = 0;
@@ -162,8 +201,8 @@ export function schritt(st, dt) {
         if (p.t > 600) { p.weg = true; p.t = 0; out.push({ art: 'warn', text: `${x.name} ist ausgezogen`, funk: `Kowalski hier: ${x.name} hat die Koffer gepackt. Wenn die Station wieder läuft, kommt sie vielleicht zurück.` }); }
     }
     // Ausgezogene kommen zurück, wenn alles 10 Minuten gut läuft (einer nach dem anderen)
-    b.okT = allg >= 0.9 && bewohnerDa(b).length < BEWOHNER.length ? b.okT + dt : 0;
-    if (b.okT > 600) { const x = BEWOHNER.find(y => b.bew[y.id].weg); if (x) { const p = b.bew[x.id]; p.weg = false; p.z = 0.6; out.push({ art: 'ok', text: `${x.name} ist wieder eingezogen` }); } b.okT = 0; }
+    b.okT = allg >= 0.9 && bewohnerDa(b).length < bewohnerAktiv(b).length ? b.okT + dt : 0;
+    if (b.okT > 600) { const x = bewohnerAktiv(b).find(y => b.bew[y.id].weg); if (x) { const p = b.bew[x.id]; p.weg = false; p.z = 0.6; out.push({ art: 'ok', text: `${x.name} ist wieder eingezogen` }); } b.okT = 0; }
     // Versorgungsfrachter: Anflug → angedockt (Kisten ins Frachtlager) → Abflug
     const f = b.flug;
     if (f) { f.t -= dt;
@@ -180,7 +219,7 @@ export function schritt(st, dt) {
     b.miete += zahler * BASIS.miete * m; const ganz = Math.floor(b.miete); if (ganz > 0) { b.miete -= ganz; st.credits += ganz; if (st.stat) st.stat.earned += ganz; }
     // Warnungen bei 25 %, 10 % und leer (je Wert einmal, bis er wieder über 30 % ist)
     for (const w of WERTE) {
-        const r = b[w.id] / w.max(), stufe = r <= 0 ? 3 : r < 0.1 ? 2 : r < 0.25 ? 1 : 0, alt = b.warn[w.id] | 0;
+        const r = b[w.id] / w.max(b), stufe = r <= 0 ? 3 : r < 0.1 ? 2 : r < 0.25 ? 1 : 0, alt = b.warn[w.id] | 0;
         if (stufe > alt) out.push({ art: 'warn', text: stufe === 3 ? `${w.name} ist leer` : `${w.name} unter ${stufe === 2 ? 10 : 25} %`, funk: stufe >= 2 && w.id !== 'e' ? `Kowalski hier: ${w.name} wird knapp. In der Leitstelle kannst du nachbestellen.` : null });
         if (stufe > alt) b.warn[w.id] = stufe; else if (r > 0.3) b.warn[w.id] = 0;
     }
@@ -190,9 +229,9 @@ export function schritt(st, dt) {
 // ---------- Kaufen und Schalten ----------
 export function kaufe(st, id) {
     const b = st.betrieb, L = LIEFERUNG.find(x => x.id === id); if (!b || !L || st.credits < L.preis) return false;
-    if (id === 'nahrung') { if (b.n >= BASIS.nahrungMax) return false; b.n = Math.min(BASIS.nahrungMax, b.n + L.menge); }
-    else if (id === 'wasser') { if (b.w >= BASIS.wasserMax) return false; b.w = Math.min(BASIS.wasserMax, b.w + L.menge); }
-    else if (id === 'treibstoff') { if (b.t >= BASIS.treibstoffMax) return false; b.t = Math.min(BASIS.treibstoffMax, b.t + L.menge); }
+    if (id === 'nahrung') { if (b.n >= K(b).n) return false; b.n = Math.min(K(b).n, b.n + L.menge); }
+    else if (id === 'wasser') { if (b.w >= K(b).w) return false; b.w = Math.min(K(b).w, b.w + L.menge); }
+    else if (id === 'treibstoff') { if (b.t >= K(b).t) return false; b.t = Math.min(K(b).t, b.t + L.menge); }
     else if (id === 'filter') { if (b.filter >= 0.99) return false; b.filter = 1; }
     else if (id === 'wartung') { if (b.z >= 0.99) return false; b.z = Math.min(1, b.z + L.menge); }
     st.credits -= L.preis; return true;

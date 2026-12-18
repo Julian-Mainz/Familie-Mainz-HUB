@@ -191,7 +191,62 @@ export class Station {
             const b = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: c, emissiveIntensity: 4 })); b.position.copy(p); g.add(b); this.blink.push([s, b, i * 0.6]); });
         for (const [x, y, z] of [[8, R + 1.5, 6], [-8, R + 1.5, 46], [R + 2, 10, -33], [R + 2, 10, 33], [0, -R - 1, 0]]) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color: 0xffd27a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 })); s.position.set(x, y, z); s.scale.set(3, 3, 1); g.add(s); }
         this.dock = DOCK.clone(); this.t = 0; this.doorOpen = 0; this.doorWant = 0;
+        this.capsBasis = this.caps.length; this.modGruppe = new THREE.Group(); g.add(this.modGruppe); this.modKey = null; this.leds = [];
         g.updateMatrixWorld(true);
+    }
+    // ---- Teil 2, T2-3: Stations-Module außen (Stufen aus dem Stationsbetrieb) ----
+    // Gewächshäuser (60°), Wohnkapseln (120°), Batteriekästen (240°) und Wassertanks (300°) sitzen außen am Ring zwischen den Speichen;
+    // zusätzliche Solarflügel verlängern die Ausleger, der Reaktor hängt unter dem Rumpf, das Lagermodul stapelt Container auf dem Rumpf.
+    ausbau(mod = {}) {
+        const key = JSON.stringify(mod); if (key === this.modKey) return; this.modKey = key;
+        const G0 = this.modGruppe, M = this.M; G0.clear(); this.caps.length = this.capsBasis; this.leds = [];
+        const R = HR, RR = STATION.ring.radius, RT = STATION.ring.rohr, lv = id => mod[id] | 0;
+        const mesh = (geo, m, p, q) => { const o = new THREE.Mesh(geo, m); if (p) o.position.copy(p); if (q) o.quaternion.copy(q); o.castShadow = o.receiveShadow = true; G0.add(o); return o; };
+        const glas = this.hydroGlas || (this.hydroGlas = new THREE.MeshStandardMaterial({ color: 0x0b2a14, emissive: 0x86efac, emissiveIntensity: 1.6, roughness: 0.2, metalness: 0.3 }));
+        const fenster = this.wohnLicht || (this.wohnLicht = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xffe6b0, emissiveIntensity: 2.4 }));
+        const reaktorGlut = this.reaktorGlut || (this.reaktorGlut = new THREE.MeshStandardMaterial({ color: 0x02060a, emissive: 0x67e8f9, emissiveIntensity: 2.6 }));
+        const ringPunkt = (grad, ab) => { const a = grad * Math.PI / 180; return { p: V3(0, Math.sin(a) * (RR + RT + ab), Math.cos(a) * (RR + RT + ab)), n: V3(0, Math.sin(a), Math.cos(a)), t: V3(0, Math.cos(a), -Math.sin(a)) }; };
+        const entlang = t => new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), t);
+        const kapsel = (grad, r, len, ab = 0) => { const P = ringPunkt(grad, r + 1.2 + ab); this.caps.push([P.p.clone().addScaledVector(P.t, -len / 2), P.p.clone().addScaledVector(P.t, len / 2), r + 0.4]); return P; };
+        const hals = P => mesh(new THREE.CylinderGeometry(0.9, 0.9, 2.6, 12), M.anthrazit, P.p.clone().addScaledVector(P.n, -(P.p.length() - RR - RT) / 2 - 0.2), entlang(P.n));
+        // Hydrokultur: Gewächshäuser mit grün leuchtenden Fensterbändern
+        for (let i = 0; i < lv('hydro'); i++) { const P = kapsel(60 + (i - 1.5) * 8, 3, 7.5), q = entlang(P.t);
+            mesh(new THREE.CylinderGeometry(3, 3, 7.5, 28), M.lack, P.p, q); hals(P);
+            for (const w of [-0.7, 0, 0.7]) { const o = mesh(new THREE.CylinderGeometry(3.05, 3.05, 1.6, 28, 1, true, w + Math.PI * 0.75, 0.55), glas, P.p, q); o.castShadow = false; }
+            for (const d of [-3.8, 3.8]) mesh(new THREE.TorusGeometry(3.05, 0.25, 8, 28), M.anthrazit, P.p.clone().addScaledVector(P.t, d), new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), P.t)); }
+        // Wohnmodul: Kapseln mit erleuchteten Fenstern
+        for (let i = 0; i < lv('wohn'); i++) { const P = kapsel(120 + (i - 1.5) * 8.5, 3.4, 8.5), q = entlang(P.t);
+            mesh(new THREE.CylinderGeometry(3.4, 3.4, 8.5, 28), M.rumpf, P.p, q); hals(P);
+            const quer = V3(0, 0, 0).crossVectors(P.t, P.n).normalize();
+            for (let k = -3; k <= 3; k++) for (const sd of [-1, 1]) mesh(new THREE.BoxGeometry(0.8, 0.5, 0.12), fenster, P.p.clone().addScaledVector(P.t, k * 1.05).addScaledVector(quer, sd * 3.42).addScaledVector(P.n, 0.6), new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), quer.clone().multiplyScalar(sd)));
+            for (const d of [-4.25, 4.25]) mesh(new THREE.TorusGeometry(3.45, 0.3, 8, 28), M.gelb, P.p.clone().addScaledVector(P.t, d), new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), P.t)); }
+        // Batteriebank: Kästen mit grünen Ladeleisten
+        for (let i = 0; i < lv('batterie'); i++) { const P = kapsel(240 + (i - 1.5) * 7, 2.2, 7), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0, 0, 0).crossVectors(P.t, P.n), P.n, P.t));
+            mesh(new THREE.BoxGeometry(4.4, 3.4, 7), M.anthrazit, P.p, q); hals(P);
+            for (const d of [-2.2, 0, 2.2]) { const l = mesh(new THREE.BoxGeometry(4.5, 0.25, 0.3), this.ledMat || (this.ledMat = M.gruen.clone()), P.p.clone().addScaledVector(P.t, d).addScaledVector(P.n, 0.6), q); l.castShadow = false; this.leds.push(l); } }
+        // Wasser-Recycler: kugelige Tanks mit blauem Band
+        for (let i = 0; i < lv('recycler'); i++) { const P = kapsel(300 + (i - 1) * 8, 3, 6);
+            mesh(new THREE.SphereGeometry(3, 24, 16), M.lack, P.p); hals(P); mesh(new THREE.TorusGeometry(3.02, 0.35, 8, 32), M.lackB, P.p, new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), P.t)); }
+        // Solarflügel: weitere Flügelpaare außen an den Auslegern
+        const tilt = Math.atan2(SUN_DIR.z, SUN_DIR.y) * 0.4, extra = [0, 0, 0, 0];
+        for (let i = 0; i < lv('solar'); i++) { const a = i % 4, { z, seite: sd } = STATION.solarausleger[a], y = sd > 0 ? 24 : 6, k = STATION.fluegelJeAusleger + extra[a]++, x = sd * (26 + k * 10);
+            for (const sz of [-1, 1]) { const p = uvs(new THREE.BoxGeometry(8, 0.12, 16), 2, 5); p.rotateX(tilt); p.translate(x, y, z + sz * 9.5); mesh(p, M.solar); mesh(cyl(0.12, V3(x, y, z), V3(x, y, z + sz * 17.5), 5), M.metall); } }
+        extra.forEach((n, a) => { if (!n) return; const { z, seite: sd } = STATION.solarausleger[a], y = sd > 0 ? 24 : 6, L0 = 24 + STATION.fluegelJeAusleger * 10, L1 = L0 + n * 10;
+            for (const [dy, dz] of [[0.9, 0.9], [0.9, -0.9], [-0.9, 0.9], [-0.9, -0.9]]) mesh(cyl(0.16, V3(sd * L0, y + dy, z + dz), V3(sd * L1, y + dy, z + dz), 6), M.anthrazit);
+            this.caps.push([V3(sd * L0, y, z), V3(sd * L1, y, z), 2.5]); });
+        // Reaktor unter dem Rumpf: Druckbehälter mit leuchtenden Ringen, Kühlflächen je Stufe
+        if (lv('reaktor')) { const y = -R - 6.5, z0 = -46, z1 = -26, zm = (z0 + z1) / 2;
+            mesh(cyl(4, V3(0, y, z0), V3(0, y, z1), 32), M.rumpfD); for (const zz of [z0, z1]) mesh(new THREE.SphereGeometry(4, 24, 12), M.rumpfD, V3(0, y, zz));
+            mesh(cyl(1, V3(0, -R + 0.5, zm), V3(0, y + 3.5, zm), 12), M.anthrazit);
+            for (let i = 0; i < lv('reaktor'); i++) { const t = new THREE.TorusGeometry(4.08, 0.35, 8, 40); const o = mesh(t, reaktorGlut, V3(0, y, zm + (i - (lv('reaktor') - 1) / 2) * 4)); o.castShadow = false; }
+            for (let i = 0; i < 2 * lv('reaktor'); i++) { const sd = i % 2 ? 1 : -1, zz = zm + (Math.floor(i / 2) - (lv('reaktor') - 1) / 2) * 6.5; const p = uvs(new THREE.BoxGeometry(12, 0.25, 5.6), 3, 1.4); p.translate(sd * 11, y, zz); mesh(p, M.kuehler); mesh(cyl(0.2, V3(sd * 4, y, zz), V3(sd * 5, y, zz), 6), M.metall); }
+            this.caps.push([V3(0, y, z0), V3(0, y, z1), 4.4]); }
+        // Lagermodul: Container-Gestell oben auf dem Rumpf (je Stufe 2 × 2 Container)
+        const CC = [M.cBlau, M.cOrange, M.cGrau, M.cWeiss];
+        for (let i = 0; i < lv('lager'); i++) { const z = -48 + i * 7; mesh(new THREE.BoxGeometry(11, 0.6, 6.8), M.anthrazit, V3(-2.4, R + 0.3, z));
+            for (let c = 0; c < 4; c++) { const geo = uvs(new THREE.BoxGeometry(4.6, 2.6, 6.2), 2.4, 1); mesh(geo, CC[(i + c) % 4], V3(-4.8 + (c % 2) * 4.8, R + 1.9 + Math.floor(c / 2) * 2.65, z)); }
+            this.caps.push([V3(-2.4, R + 3, z - 3), V3(-2.4, R + 3, z + 3), 5.5]); }
+        G0.updateMatrixWorld(true);
     }
     update(dt, state) {
         this.t += dt; const pulse = 0.5 + 0.5 * Math.sin(this.t * 3);
@@ -199,6 +254,7 @@ export class Station {
         this.blink.forEach(([s, b, o]) => { const on = Math.sin(this.t * 2.2 + o) > 0.7; s.material.opacity = on ? 1 : 0.05; b.material.emissiveIntensity = on ? 5 : 0.2; });
         this.gate.visible = state.up.gate > 0; if (this.gate.visible) this.gateCore.material.uniforms.t.value = this.t;
         this.hangarField.material.emissiveIntensity = 0.45 + pulse * 0.3;
+        if (state.betrieb) this.ausbau(state.betrieb.mod || {}); if (this.ledMat) this.ledMat.emissiveIntensity = 1.5 + 1.5 * (0.5 + 0.5 * Math.sin(this.t * 1.6));
         this.doorOpen += (this.doorWant - this.doorOpen) * Math.min(1, dt * 3); this.doorL.position.z = -1.15 - this.doorOpen * 2.2; this.doorR.position.z = 1.15 + this.doorOpen * 2.2;
         this.alLight.material.emissive.setHex(this.doorWant ? 0xfacc15 : 0x4ade80);
     }

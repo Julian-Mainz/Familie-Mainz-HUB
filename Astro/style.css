@@ -214,3 +214,8 @@ body.inside .radar-box { display: none; }
 .bt-korb td:nth-child(2) { color: var(--acc); } .bt-menge { white-space: nowrap; text-align: right; width: 120px; } .bt-menge b { display: inline-block; width: 30px; text-align: center; font-family: var(--head); font-size: 17px; }
 .bt-menge button { width: 30px; height: 30px; border: 1px solid var(--line2); background: none; color: var(--txt); font-size: 18px; cursor: pointer; } .bt-menge button:hover:not(:disabled) { border-color: var(--acc); } .bt-menge button:disabled { opacity: .3; cursor: default; }
 .bt-fracht .buy { margin-top: 12px; width: 100%; } .bt-fracht .val b { color: var(--txt); } .bt-fracht .val b.pos { color: var(--ok); }
+
+/* Teil 2: Station ausbauen */
+.bt-pips { display: flex; gap: 4px; margin-left: auto; } .bt-pips i { width: 14px; height: 6px; background: rgba(148, 163, 184, .25); } .bt-pips i.on { background: var(--cyan); }
+.bt-modul .val { font-size: 15px; } .bt-modul p b { color: var(--txt); font-weight: 600; } .bt-modul .bt-info { color: var(--mut); font-size: 13px; } .bt-modul.voll { border-color: rgba(34, 211, 238, .4); }
+.bt-modul .max { margin-top: 12px; padding: 11px; text-align: center; font-family: var(--head); letter-spacing: 1px; color: var(--cyan); border: 1px dashed rgba(34, 211, 238, .4); }

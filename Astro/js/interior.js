@@ -33,8 +33,8 @@ export class Interior {
         this.G = G; this.scene = new THREE.Scene(); this.inside = false; this.farRot = MAP_ROT;
         this.pos = new THREE.Vector3(0, 0, 3); this.vel = new THREE.Vector3(); this.onGround = true; this.bob = 0; this.vy = 0;
         this.robots = {}; this.inter = []; this.slots = []; this.modelle = {}; this.belebt = []; this.tafeln = []; this.hoehen = []; this.ebenen = []; this.bewohner = []; this.starSlots = []; this.lifeObj = { screens: [], ads: [] }; this.greeted = {}; this.screens = []; this.shipObjs = [];
-        this.M = stationsMaterial(); this.koll = new Kollision();
-        this.buildRooms(); this.buildProps(); this.buildFromData(); dress(this, ROOMS); this.buildLights(); this.buildGrid(); this.life = new Life(this);
+        this.M = stationsMaterial(); this.koll = new Kollision(); this.modulTeile = []; this.modKey = null;
+        this.buildRooms(); this.buildProps(); this.buildFromData(); dress(this, ROOMS); this.buildLights(); this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.buildGrid(); this.life = new Life(this);
         this.airlock = { state: 'idle', t: 0, inner: 0, innerWant: 0 };
     }
     wallMat(k) { const st = STYLE[k]; return st.wtex ? wandMaterial(st.wton, st.wtex) : wandMaterial(st.wall); }   // jede Raumwand hat ihre eigene Textur (Farbe steckt in der Textur)
@@ -262,11 +262,20 @@ export class Interior {
     // Einrichtung aus den Daten: Möbel setzen, Kollision anmelden, Bildschirme, Sterne, Bewegung übernehmen
     einrichten(rid, e) {
         const t = TEIL_INFO[e.teil] ? { bildschirme: [], sterne: [], ...teil(e.teil, e) } : moebel(e.teil, e), [x, z] = e.pos, ry = e.blick || 0; t.objekt.position.set(x, e.y || 0, z); t.objekt.rotation.y = ry; t.objekt.userData.raum = rid; t.objekt.userData.einrichtung = { raum: rid, teil: e.teil }; this.scene.add(t.objekt);
-        if (t.kollision.length && !e.ohneKollision) this.koll.uebernehmen(t.kollision, x, z, ry, 'moebel:' + e.teil);
+        const tag = e.modul ? `modul:${e.modul}:${this.modulTeile.length}` : 'moebel:' + e.teil;
+        if (t.kollision.length && !e.ohneKollision) this.koll.uebernehmen(t.kollision, x, z, ry, tag);
+        if (e.modul) { t.objekt.userData.modul = { id: e.modul, ab: e.ab || 1 }; this.modulTeile.push({ obj: t.objekt, e, koll: e.ohneKollision ? [] : t.kollision, tag, an: true }); }
         t.bildschirme.forEach(b => this.lifeObj.screens.push({ ...b, raum: rid }));
         this.starSlots.push(...t.sterne); if (t.belebt) this.belebt.push({ raum: rid, f: t.belebt });
         t.objekt.traverse(o => { if (o.userData.fortschritt) this.tafeln.push(o); });
         return t.objekt;
+    }
+    // Teil 2 (T2-3): Einrichtung der Module zeigen, sobald die Ausbaustufe erreicht ist (Kollision und Laufraster mit)
+    modulZeigen(mod = {}) {
+        const key = JSON.stringify(mod); if (key === this.modKey) return false; this.modKey = key; let neu = false;
+        for (const m of this.modulTeile) { const an = (mod[m.e.modul] | 0) >= (m.e.ab || 1); m.obj.visible = an; if (an === m.an) continue; m.an = an; neu = true;
+            if (an) this.koll.uebernehmen(m.koll, m.e.pos[0], m.e.pos[1], m.e.blick || 0, m.tag); else this.koll.entfernen(m.tag); }
+        if (neu && this.grid) this.buildGrid(); return neu;
     }
     // Begehbare Ebene (Galerie): fester Block bis zur Lauffläche, Kante mit Warnstreifen, Geländer laut Daten
     ebeneBauen(rid, e) {
@@ -371,6 +380,7 @@ export class Interior {
     // ---------- Jedes Bild ----------
     update(dt) {
         const G = this.G, P = G.player, k = P.keys, cam = G.camera;
+        this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {});
         if (this.montage) this.montage.g.rotation.y += dt * 0.25;
         // Schleuse
         const al = this.airlock; al.inner += (al.innerWant - al.inner) * Math.min(1, dt * 3);

@@ -390,6 +390,55 @@ const BAU = {
         b.k(W, 0.1, 0.06, 0, 0.12, tiefe + 0.02, 'warn');
         b.box(-W / 2 - 0.05, 0, W / 2 + 0.05, tiefe); return b.fertig();
     },
+    // ---- Teil 2 (T2-3): Hydrokultur und Maschinenraum ----
+    // Pflanzregal: Gestell mit Wannen, Pflanzen und violettem Pflanzlicht; frei stehend (beidseitig) oder an der Wand
+    hydroregal({ breite = 5, tiefe = 1.6, hoehe = 2.8, ebenen = 3, wand = false }) {
+        const b = new Bau(), W = breite, z0 = wand ? 0 : -tiefe / 2, zm = z0 + tiefe / 2, rahmen = metallFarbe(0xc8ccd0);
+        const blatt = eigen('blatt', () => new THREE.MeshStandardMaterial({ color: 0x3f9d4a, roughness: 0.6, emissive: 0x0f3d14, emissiveIntensity: 0.25 }));
+        const blatt2 = eigen('blatt2', () => new THREE.MeshStandardMaterial({ color: 0x7cc243, roughness: 0.65, emissive: 0x1a3d0a, emissiveIntensity: 0.2 }));
+        const licht = eigen('pflanzlicht', () => new THREE.MeshStandardMaterial({ color: 0x150515, emissive: 0xe879f9, emissiveIntensity: 2.6 }));
+        for (const sx of [-W / 2 + 0.05, 0, W / 2 - 0.05]) for (const sz of [z0 + 0.05, z0 + tiefe - 0.05]) b.k(0.08, hoehe, 0.08, sx, hoehe / 2, sz, rahmen);
+        const kugel = new THREE.IcosahedronGeometry(0.12, 1), n = Math.round(W / 0.36), reihen = wand ? 2 : 3, inst = [];
+        for (let e = 0; e < ebenen; e++) { const y = 0.35 + e * (hoehe - 0.5) / ebenen;
+            b.k(W - 0.1, 0.14, tiefe - 0.1, 0, y, zm, 'weiss', 0.03); b.k(W - 0.2, 0.03, tiefe - 0.2, 0, y + 0.075, zm, eigen('wasserfilm', () => new THREE.MeshStandardMaterial({ color: 0x0e3a52, roughness: 0.05, metalness: 0.2 })));
+            const ly = y + (hoehe - 0.5) / ebenen - 0.12; if (e < ebenen - 1 || true) { b.k(W - 0.3, 0.05, 0.12, 0, ly, zm - tiefe * 0.2, licht); b.k(W - 0.3, 0.05, 0.12, 0, ly, zm + tiefe * 0.2, licht); }
+            for (let i = 0; i < n; i++) for (let r = 0; r < reihen; r++) inst.push([-W / 2 + 0.25 + i * (W - 0.5) / Math.max(1, n - 1), y + 0.2 + ((i * 7 + r * 3 + e) % 4) * 0.025, z0 + 0.3 + r * (tiefe - 0.6) / Math.max(1, reihen - 1), (i + r + e) % 3]); }
+        for (const [m, sel] of [[blatt, k => k !== 1], [blatt2, k => k === 1]]) { const L = inst.filter(q => sel(q[3])); const im = new THREE.InstancedMesh(kugel, m, L.length), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
+            L.forEach((q, i) => { const sk = 0.7 + ((i * 13) % 5) * 0.12; S.set(sk, sk * (0.9 + ((i * 7) % 3) * 0.25), sk); Q.setFromEuler(new THREE.Euler(0, i * 1.3, 0)); M4.compose(new THREE.Vector3(q[0], q[1], q[2]), Q, S); im.setMatrixAt(i, M4); }); im.castShadow = true; b.g.add(im); }
+        b.zyl(0.05, 0.05, W, 0, 0.12, z0 + 0.12, 'metall', 8, [0, 0, Math.PI / 2]);
+        b.box(-W / 2 - 0.05, z0 - (wand ? 0 : 0.05), W / 2 + 0.05, z0 + tiefe + 0.05); return b.fertig();
+    },
+    // Fusionsreaktor: Sockel, Druckbehälter mit leuchtenden Sichtringen, Kuppel, Leitungen
+    reaktor({ radius = 2.2, hoehe = 7 }) {
+        const b = new Bau(), r = radius, glut = eigen('reaktorglut', () => new THREE.MeshStandardMaterial({ color: 0x02060a, emissive: 0x67e8f9, emissiveIntensity: 2.8 }));
+        b.zyl(r + 0.9, r + 1.1, 0.5, 0, 0.25, 0, 'dunkel', 40); b.zyl(r + 1.12, r + 1.12, 0.08, 0, 0.52, 0, 'warn', 40);
+        b.zyl(r, r, hoehe - 1.6, 0, 0.5 + (hoehe - 1.6) / 2, 0, metallFarbe(0x8a9198), 40);
+        for (let i = 0; i < 3; i++) { const y = 1.6 + i * (hoehe - 2.8) / 2; b.zyl(r + 0.04, r + 0.04, 0.35, 0, y, 0, glut, 40); b.zyl(r + 0.12, r + 0.12, 0.08, 0, y + 0.24, 0, 'dunkel', 40); b.zyl(r + 0.12, r + 0.12, 0.08, 0, y - 0.24, 0, 'dunkel', 40); }
+        const kuppel = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(metallFarbe(0x8a9198))); kuppel.position.y = hoehe - 1.1; kuppel.castShadow = true; b.g.add(kuppel);
+        b.zyl(0.35, 0.35, 1.4, 0, hoehe + 0.6, 0, 'dunkel', 16);
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, px = Math.cos(a) * (r + 0.45), pz = Math.sin(a) * (r + 0.45);       // Kühlleitungen vom Sockel bis unter die Kuppel
+            b.zyl(0.16, 0.16, hoehe - 1.4, px, 0.5 + (hoehe - 1.4) / 2, pz, metallFarbe(0x5b636c), 12); for (const y of [1.2, hoehe * 0.5, hoehe - 1.3]) b.zyl(0.21, 0.21, 0.14, px, y, pz, 'gelb', 12); }
+        b.koll.push({ art: 'kreis', x: 0, z: 0, r: r + 1.15 }); return b.fertig();
+    },
+    // Akkuschrank an der Wand: Ladeleisten und kleiner Ladestand-Bildschirm
+    batterieschrank({ breite = 2.4, hoehe = 2.4, tiefe = 0.8 }) {
+        const b = new Bau(), led = eigen('ladeled', () => new THREE.MeshStandardMaterial({ color: 0, emissive: 0x22c55e, emissiveIntensity: 2.6 }));
+        b.k(breite, hoehe, tiefe, 0, hoehe / 2, tiefe / 2, metallFarbe(0x3a4048), 0.04);
+        for (let i = 0; i < 4; i++) { b.k(breite - 0.3, 0.04, 0.02, 0, 0.35 + i * 0.45, tiefe + 0.005, 'dunkel'); b.k(0.5, 0.06, 0.02, -breite / 2 + 0.45, 0.5 + i * 0.45, tiefe + 0.01, led); }
+        b.schirm(0.8, 0.45, breite / 2 - 0.6, hoehe - 0.5, tiefe + 0.012, (g, w, h) => { g.fillStyle = '#04130a'; g.fillRect(0, 0, w, h); g.fillStyle = '#22c55e'; g.font = FONT(700, 44); g.fillText('AKKU', 14, 52); g.fillRect(14, 64, w - 28, 18); });
+        b.k(breite + 0.04, 0.08, tiefe + 0.04, 0, 0.04, tiefe / 2, 'warn');
+        b.box(-breite / 2 - 0.02, 0, breite / 2 + 0.02, tiefe + 0.05); return b.fertig();
+    },
+    // Wassertank des Recyclers: stehender Tank mit blauem Band, Anzeige und Leitung zur Wand
+    wassertank({ radius = 1.4, hoehe = 4 }) {
+        const b = new Bau(), r = radius, z = r + 0.25;
+        b.zyl(r, r, hoehe - 0.6, 0, 0.3 + (hoehe - 0.6) / 2, z, 'weiss', 32); b.zyl(r + 0.03, r + 0.03, 0.4, 0, hoehe * 0.6, z, lackFarbe(0x2f6fb3), 32);
+        const kuppel = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), M('weiss')); kuppel.position.set(0, hoehe - 0.3, z); kuppel.scale.y = 0.4; kuppel.castShadow = true; b.g.add(kuppel);
+        b.zyl(r + 0.1, r + 0.15, 0.3, 0, 0.15, z, 'dunkel', 32);
+        b.zyl(0.12, 0.12, z, 0, hoehe * 0.35, z / 2, 'metall', 10, [Math.PI / 2, 0, 0]); b.zyl(0.12, 0.12, z, 0, hoehe * 0.8, z / 2, 'metall', 10, [Math.PI / 2, 0, 0]);
+        b.k(0.06, hoehe * 0.6, 0.06, r * 0.72, hoehe * 0.45, z + r * 0.72, eigen('pegel', () => new THREE.MeshStandardMaterial({ color: 0x0b2540, emissive: 0x38bdf8, emissiveIntensity: 1.6 })));
+        b.koll.push({ art: 'kreis', x: 0, z, r: r + 0.2 }); return b.fertig();
+    },
     // Kabinentür (geschlossen) mit Nummer, Namensschild und Statuslampe
     kabinentuer({ nummer = 'W-01', name = '', frei = false }) {
         const b = new Bau(); b.k(1.6, 2.6, 0.1, 0, 1.3, 0.05, 'rahmen'); b.k(1.3, 2.3, 0.06, 0, 1.15, 0.12, 'panzer', 0.02);

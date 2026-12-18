@@ -2,7 +2,9 @@
 // node Astro/tests/tgeometrie.cjs low
 const {start}=require('./kopf.cjs');
 (async()=>{const {p,ende,rein,check}=await start(process.argv[2]||'low');await rein();
-const r=await p.evaluate(async()=>{const G=ASTRO,I=G.interior,T=await import('./three.module.min.js'),R=(await import('./js/daten/raeume.js'));const sc=I.scene;sc.updateMatrixWorld(true);
+const r=await p.evaluate(async()=>{const G=ASTRO,I=G.interior,T=await import('./three.module.min.js'),R=(await import('./js/daten/raeume.js'));
+  const BT=await import('./js/daten/betrieb.js'),voll={};BT.MODULE.forEach(m=>voll[m.id]=m.preise.length);G.state.betrieb=Object.assign(BT.neuerBetrieb(),{mod:voll});I.modulZeigen(voll);   // Teil 2: alle Module ausgebaut prüfen
+  const sc=I.scene;sc.updateMatrixWorld(true);
  const ray=new T.Raycaster(),out={schilder:[],moebel:[],ueberlapp:[]};
  const sichtbar=[];sc.traverse(o=>{if(o.isMesh&&o.visible&&!o.isSprite)sichtbar.push(o);});
  const istIn=(o,g)=>{while(o){if(o===g)return true;o=o.parent;}return false;};
