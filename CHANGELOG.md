@@ -2,6 +2,21 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 18.12.2026 (6)
+
+### Astro räumt auf 1.18: Teil 2 beginnt – Stationsbetrieb (Schritt T2-1)
+- Neues Konzept „Astro räumt auf – Teil 2: Die reisende Station“ (Claude Doc); Teil 1 ist abgeschlossen.
+- Stationsbetrieb startet, sobald der Orbit sauber ist: Energie (Solar 300 kW, Speicher 600 kWh), Nahrung, Wasser mit Filter, Treibstoff, Zustand. Verbraucht wird nur, solange das Spiel läuft.
+- Stromausfall: Bei leerem Speicher schaltet die Station nacheinander Läden, Werkstatt, Drohnen und Recycler ab und schaltet sie wieder zu, wenn genug Strom da ist; Lebenserhaltung bleibt immer an.
+- Folgen: geschlossene Läden und Werkstatt, Drohnen stehen, keine Abgabe am Recycler (auch aus dem Schiff), ohne Wasser kein Sauerstoff an Schleuse und Ports, ohne Treibstoff schnellere Alterung, unter 30 % Zustand zahlt der Recycler 70 %.
+- 8 Bewohner mit Namen, Beruf und Wunsch; zufriedene zahlen 40 ★ Miete je Minute, unzufriedene ziehen aus und kommen zurück, wenn alles läuft.
+- Leitstelle: neuer Reiter „Stationsbetrieb“ bei Kowalski (Strombilanz, Schalter je Verbraucher, Vorräte mit Laufzeit, Notlieferungen, Wartung, Bewohner). Stationsanzeige links im HUD, Warnungen in Ereignisliste und Funk.
+- Spielstand Version 8 (Umwandlung 7 → 8, Feld „betrieb“).
+- Neue Tests Astro/tests/tbetrieb.mjs (ohne Browser) und Astro/tests/tbetrieb.cjs; bestehende Tests auf Spielstand 8.
+- Windows-Programm des Spiels 1.18.0.
+- Geänderte Dateien: Astro/js/daten/betrieb.js (neu), Astro/js/main.js, Astro/js/ui.js, Astro/js/shipfly.js, Astro/js/save.js, Astro/js/data.js, Astro/js/kern/vertrag.js, Astro/index.html, Astro/style.css, Astro/tests/tbetrieb.mjs (neu), Astro/tests/tbetrieb.cjs (neu), Astro/tests/tfund.cjs, Astro/tests/tbau.cjs, Astro/tests/tspiel.cjs, Astro/tests/twerkzeug.cjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 18.12.2026 (5)
 
 ### Astro räumt auf 1.17: Eigene Texturen für jeden Raum und jede Objektart

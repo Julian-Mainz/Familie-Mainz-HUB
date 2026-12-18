@@ -19,6 +19,7 @@ import { Sound } from './audio.js';
 import * as Save from './save.js';
 import { pruefe as pruefeVertrag } from './kern/vertrag.js';
 import { RAEUME, TUEREN } from './daten/raeume.js';
+import { schritt as betriebSchritt, laeuft, recyclerFaktor } from './daten/betrieb.js';
 
 const $ = id => document.getElementById(id);
 const IS_EXE = /JMainzAstro/.test(navigator.userAgent) || location.protocol === 'app:';
@@ -113,7 +114,9 @@ G.onDroneTake = (s, got, offline) => { const st = G.state; st.total += got * s.d
 G.sectorDone = s => sectorDone(s);
 function sectorDone(s) { G.ui.flash(`Sektor ${s.def.i + 1} ist sauber!`, true); G.radio('sector', 1); }
 function sell(auto) {
-    const st = G.state; if (!st.bag.n) return; const fee = auto ? 1 - PREIS.teleAnteil : 1, v = Math.floor(st.bag.value * UP.rec.vals[st.up.rec] * fee);
+    const st = G.state; if (!st.bag.n) return;
+    if (!laeuft(st, 'recycler')) { if (!G.recyclerT || performance.now() - G.recyclerT > 3000) { G.recyclerT = performance.now(); G.ui.flash('Recycler ohne Strom – Abgabe gerade nicht möglich'); G.sound.deny(); } return; }
+    const fee = auto ? 1 - PREIS.teleAnteil : 1, v = Math.floor(st.bag.value * UP.rec.vals[st.up.rec] * fee * recyclerFaktor(st));
     st.credits += v; st.stat.earned += v; st.stat.sold += st.bag.n;
     G.ui.flash(`${fmt(st.bag.n)} Teile abgegeben: + ${fmt(v)} ★`, true); G.sound.cash(); if (!auto) G.radio('sold', 0.35);
     st.bag.n = 0; st.bag.value = 0; st.bag.parts = 0; st.bag.k = [0, 0, 0, 0, 0, 0]; save();
@@ -168,6 +171,7 @@ G.exitStation = () => {
 };
 G.openVendor = id => {
     const v = VENDORS[id]; if (!v) return; const r = G.interior.robots[id]; if (r) r.talk(1.6);
+    if (!['kowalski', 'quartier'].includes(id) && !laeuft(G.state, 'laeden')) { G.ui.flash(`${v.name}: Laden ohne Strom – in der Leitstelle wieder einschalten`); G.sound.deny(); return; }
     if (id !== 'quartier') G.sound.voice(id === 'rumms' ? 0.7 : id === 'luxx' ? 1.3 : id === 'hank' ? 1.1 : 0.9, 4);
     openShop(v.tabs[0], v);
 };
@@ -191,7 +195,7 @@ G.buyShipUp = (id, art) => {
     st.credits -= p; st.shipUp = st.shipUp || {}; st.shipUp[id] = { ...(st.shipUp[id] || {}), [art]: lv + 1 }; G.sound.buy(); G.ui.flash(`${S.name}: ${a.name} Stufe ${lv + 1}`, true); G.flight.drawDash(true); save(); G.showShips(SHIPS.indexOf(S));
 };
 G.takeShip = id => takeShip(id);
-G.openWerkstatt = () => G.werkstatt.oeffnen();
+G.openWerkstatt = () => { if (!laeuft(G.state, 'werkstatt')) { G.ui.flash('Werkstatt ohne Strom – in der Leitstelle wieder einschalten'); G.sound.deny(); return; } G.werkstatt.oeffnen(); };
 function takeShip(id) {
     const st = G.state; if (G.flight.id && st.shipAt === 'space') { G.flight.setShip(null); }
     if (st.cargo && st.cargo.n) G.flight.sell(true);
@@ -326,18 +330,27 @@ function frame(now) {
     if (G.playing) { G.ui.hud(dt); if (!G.inside) G.ui.drawMarkers(); }
 }
 // Spiellogik (ohne Zeichnen) – auch zum Testen in festen Schritten aufrufbar: ASTRO.step(sekunden)
+// Teil 2: Stationsbetrieb – Werte fortschreiben, Meldungen in Ereignisliste und Funk
+G.laeuft = id => laeuft(G.state, id);
+function droneUpd(dt) { if (laeuft(G.state, 'drohnen')) G.drones.update(dt); }
+function betriebTick(dt) {
+    const ev = betriebSchritt(G.state, dt); if (!ev.length) return;
+    for (const e of ev) { G.ui.ereignis(e.text, e.art === 'warn' ? 'warn' : e.art === 'ok' ? 'ok' : 'port'); if (e.funk) G.radio('betrieb', 1, e.funk); if (e.art === 'warn') G.sound.deny(); }
+    if (ev.some(e => e.art === 'start')) save();
+    if (G.shopOpen) G.ui.renderShop();
+}
 function tick(dt) {
     U_TIME.value += dt;
     const st = G.state, run = G.playing && !G.paused;
     if (run && G.inside) {
-        st.stat.playMs += dt * 1000; G.interior.update(dt); G.drones.update(dt);
+        st.stat.playMs += dt * 1000; G.interior.update(dt); droneUpd(dt);
         checkT += dt; if (checkT > 0.5) { checkT = 0; check(); }
         saveT += dt; if (saveT > 15) { saveT = 0; save(); }
     } else if (run && G.flying) {
         st.stat.playMs += dt * 1000;
         G.flight.update(dt, G.mouse); G.wrecks.update(dt, false, ''); G.flight.holder.position.copy(G.player.pos); G.funde.update(dt); G.laden(5 * dt, true); st.o2 = Math.min(1, (st.o2 ?? 1) + 0.02 * dt);
         if (G.shake > 0) { G.camera.position.add(new THREE.Vector3((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(G.shake * 0.5)); G.shake = Math.max(0, G.shake - dt * 1.5); }
-        G.drones.update(dt);
+        droneUpd(dt);
         G.scanT -= dt; G.scanMarks = G.scanMarks.filter(m => (m.t -= dt) > 0 && (!m.sec || m.sec.alive[m.i]));
         checkT += dt; if (checkT > 0.5) { checkT = 0; check(); }
         saveT += dt; if (saveT > 15) { saveT = 0; save(); }
@@ -348,14 +361,14 @@ function tick(dt) {
         if (G.player.moving && !G.entering) G.strom((G.player.boosting ? 2.4 : 0.8) * dt);
         if (G.station.imLadefeld(G.player.pos)) G.laden(15 * dt);
         // Sauerstoff (Bild 27): reicht draußen 20 Minuten, füllt sich an Schleuse und Ports, in der Station und im Schiff
-        { const vorher = st.o2 ?? 1; st.o2 = G.station.imLadefeld(G.player.pos) ? Math.min(1, vorher + 0.05 * dt) : Math.max(0, vorher - dt / 1200);
+        { const vorher = st.o2 ?? 1; st.o2 = G.station.imLadefeld(G.player.pos) && !(st.betrieb && st.betrieb.w <= 0) ? Math.min(1, vorher + 0.05 * dt) : Math.max(0, vorher - dt / 1200);
           if (vorher >= 0.2 && st.o2 < 0.2) { G.ui.flash('Sauerstoff unter 20 % – zurück zur Station'); G.radio('akku', 1, 'Kowalski hier: Dein Sauerstoff wird knapp. Komm rein, Astro.'); }
           if (vorher > 0 && st.o2 <= 0) G.notruf('o2'); }
         G.funde.update(dt);
         if (G.shake > 0) { G.camera.position.add(new THREE.Vector3((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(G.shake * 0.35)); G.shake = Math.max(0, G.shake - dt * 1.5); }
         G.tools.update(dt, G.mouse.l, G.mouse.r);
         if (G.station.inRecycler(G.player.pos) && st.bag.n) sell(false);
-        G.drones.update(dt);
+        droneUpd(dt);
         G.scanT -= dt; G.scanMarks = G.scanMarks.filter(m => (m.t -= dt) > 0 && (!m.sec || m.sec.alive[m.i]));
         const sm = G.scanMarks.find(m => m.star); if (sm) { G.pingT -= dt; if (G.pingT <= 0) { const d = G.camera.position.distanceTo(sm.p); G.sound.ping(d < 30); G.pingT = Math.max(0.15, Math.min(1.5, d / 60)); } }
         G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, G.player.moving ? (G.player.boosting ? 0.1 : 0.05) : 0, 0.15);
@@ -365,7 +378,8 @@ function tick(dt) {
     else if (G.playing && G.flying) { G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0); G.sound.level(G.sound.vac || { g: { gain: { setTargetAtTime() {} } } }, 0); }
     else if (G.playing) { G.player.look(); if (G.sound.laser) G.sound.level(G.sound.laser, 0); G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0); G.tools.update(0, false, false); }
     else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 250, 45 + Math.sin(menuT * 2) * 8, Math.sin(menuT) * 250); G.camera.lookAt(0, -35, 0); }
-    if (!run && G.playing) G.drones.update(dt);
+    if (!run && G.playing) droneUpd(dt);
+    if (run) betriebTick(dt);
     G.station.update(dt, st); G.world.update(G.inside ? G.player.pos : G.camera.position, dt);
 }
 G.step = (sec, h = 1 / 30) => { for (let t = 0; t < sec; t += h) tick(h); };

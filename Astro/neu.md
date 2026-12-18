@@ -1,9 +1,8 @@
-**Jeder Raum hat jetzt seine eigene Oberfläche (1.17)**
+**Teil 2 beginnt: Die Station will versorgt werden (1.18)**
 
-- **Wände** je Raum: genietete Stahlplatten in der Schleuse, Wellblech im Gang, helle Verbundplatten im Atrium, Lochblech bei Werner, rostige Platten bei Rumms, dunkle Paneele im Schauraum, gesteppte Akustikwand in der Leitstelle, Holzlatten am Aussichtsdeck, Stoffpaneele im Quartier, Industrie-Wellblech im Hangar, Laminat im Wohnring, weiße Fliesen in der Krankenstation, grüner Lack mit Ölspuren in der Werkstatt, Betonsteine im Lager
-- **Böden** je Raum: Terrazzo, Gummi-Noppen, Riffelblech, Teppichfliesen, Holzdielen, Laminat, Vinyl, Linoleum, Epoxid, Stahl, Beton mit Rissen
-- **Decken** mit Akustikplatten in den Wohn- und Arbeitsräumen
-- **Möbel**: echtes Holz, Polsterstoff, Leder an Sitzecken, Liegen und Sesseln
-- **Roboter und Drohnen** mit Lack, der an den Kanten abgestoßen ist; **Werkzeuge** mit genarbtem Kunststoff und gerändeltem Gummigriff
-- **Schiffe** mit eigener Außenhaut: K1, B1 (Panzerplatten mit Schweißnähten), MF-40 (verschmutzte Industriehaut), eigene Schiffe aus Modulplatten mit Eckbolzen
-- **Wracks** verrußt und verbeult, **Station außen** mit Isolierdecken
+- Ist der Orbit sauber, startet **Teil 2**: Die Station hat jetzt fünf Werte – **Energie, Nahrung, Wasser, Treibstoff, Zustand** – links unter dem Anzug-Akku
+- **Strom:** 12 Solarflügel liefern 300 kW. Viele Drohnen, Läden, Werkstatt und Recycler brauchen mehr – ist der Speicher leer, gehen erst die Läden aus, dann Werkstatt, Drohnen und zuletzt der Recycler. Die Lebenserhaltung bleibt immer an
+- In der **Leitstelle bei Kowalski** gibt es den neuen Reiter **Stationsbetrieb**: Verbraucher selbst ein- und ausschalten, Vorräte mit Laufzeit, Notlieferungen (sofort, aber teuer), Wartung
+- **8 Bewohner im Wohnring** mit Namen, Beruf und Wunsch – zufriedene Bewohner zahlen Miete. Ohne Nahrung oder Wasser ziehen sie aus und kommen erst zurück, wenn die Station wieder rund läuft
+- Ohne Wasser gibt es an Schleuse und Ports keinen Sauerstoff, ohne Treibstoff driftet die Station und altert schneller, bei schlechtem Zustand zahlt der Recycler weniger
+- Verbraucht wird nur, solange du spielst – ist das Spiel zu, geht nichts kaputt
