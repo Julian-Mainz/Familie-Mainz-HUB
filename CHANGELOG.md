@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 18.12.2026 (1)
+
+### Astro räumt auf 1.14: Wirtschaft – Strom und Treibstoff kosten, Preise für alle 8 Sektoren neu abgestimmt (Fahrplan Schritt 6)
+- Neue Datei Astro/js/wirtschaft.js: alle laufenden Kosten und Gebühren an einer Stelle, dazu eine Durchrechnung des ganzen Spiels über alle 8 Sektoren.
+- Strom für den Anzug-Akku 0,15 ★ je Energie (bis 25 % gratis), Tanken im Hangar je Schiff (2.500 / 9.000 / 25.000 ★ volle Füllung, ohne Geld teilweise), Notruf 3 % vom Guthaben (25 bis 8.000 ★), Abschleppen 1 % vom Schiffspreis, Teleporter 10 %.
+- Preise neu abgestimmt: Sektoren 500 / 5.000 / 25.000 / 80.000 / 180.000 / 450.000 / 900.000 ★, Schiffe 200.000 / 700.000 / 1.200.000 ★, Schiffsausbau billiger, höchstens 30 Drohnen mit flacherer Preiskurve (Überzählige werden erstattet), obere Stufen von Drohnen-Ladung, -Antrieb, Recycler, Schneidlaser und Sprengladung günstiger, Teleporter 25.000 ★, Wrackprämie 1,2 × Hülle.
+- Anzeige nach Bild 27: Kompass mit Kurs und Abstand zur Station, Wert im Rucksack, Warnung kurz vor voll, Ladehinweis am Akku.
+- Luxx zeigt Tankpreis und Abschleppgebühr, Statistik im Quartier zeigt Ausgaben für Strom, Treibstoff und Gebühren; Hilfe erklärt die Kosten.
+- Spielstand-Version 5 mit Umwandlung. Neue Tests Astro/tests/twirtschaft.mjs (ohne Browser) und tkosten.cjs, Übersicht in Astro/konzept/WIRTSCHAFT.md.
+- Windows-Programm des Spiels 1.14.0.
+- Geänderte Dateien: Astro/js/wirtschaft.js (neu), Astro/js/data.js, Astro/js/ships.js, Astro/js/shipfly.js, Astro/js/main.js, Astro/js/ui.js, Astro/js/save.js, Astro/js/kern/vertrag.js, Astro/index.html, Astro/style.css, Astro/konzept/WIRTSCHAFT.md (neu), Astro/konzept/VERTRAG.md, Astro/tests/*, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 16.12.2026 (2)
 
 ### Astro räumt auf 1.13: Ausrüstung mit neuen Modellen, Anzug-Akku und klarer Rolle je Werkzeug (Fahrplan Schritt 5)

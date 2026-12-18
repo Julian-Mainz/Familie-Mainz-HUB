@@ -5,7 +5,7 @@
 // Die gleiche Liste steht lesbar in Astro/konzept/VERTRAG.md.
 
 export const VERTRAG = 1;                  // Version dieses Vertrags
-export const SPIELSTAND_VERSION = 4;       // 1 = bis Astro 1.5, 2 = ab Fundament (Schiff „b7“ heißt „b1“), 3 = ab 1.12 (Schiffs-Ausbau und Tankstand), 4 = ab 1.13 (Anzug-Akku, Fundstücke)
+export const SPIELSTAND_VERSION = 5;       // 1 = bis Astro 1.5, 2 = ab Fundament (Schiff „b7“ heißt „b1“), 3 = ab 1.12 (Schiffs-Ausbau und Tankstand), 4 = ab 1.13 (Anzug-Akku, Fundstücke), 5 = ab 1.14 (höchstens 30 Drohnen, Strom-Restbetrag)
 
 // Maßstab und Achsen (gilt für Code-Modelle und .glb-Dateien)
 export const EINHEIT = 'm';                // 1 Einheit = 1 Meter

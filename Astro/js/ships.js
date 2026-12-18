@@ -5,22 +5,23 @@ import * as THREE from '../three.module.min.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr } from './gfx.js';
+import { SCHIFF_PREIS } from './wirtschaft.js';
 
 // Ausbaustufen je Schiff (bei Luxx): je zwei Stufen, Preis als Anteil am Schiffspreis
 export const SCHIFF_AUSBAU = [
-    { id: 'tank', name: 'Großer Tank', wirkung: '+50 % Treibstoff je Stufe', faktor: 0.5, preis: [0.12, 0.25] },
-    { id: 'lader', name: 'Laderaum-Erweiterung', wirkung: '+50 % Laderaum je Stufe', faktor: 0.5, preis: [0.15, 0.3] },
-    { id: 'duese', name: 'Turbo-Saugdüse', wirkung: '+40 % Saugleistung je Stufe', faktor: 0.4, preis: [0.15, 0.3] },
+    { id: 'tank', name: 'Großer Tank', wirkung: '+50 % Treibstoff je Stufe', faktor: 0.5, preis: [0.08, 0.16] },
+    { id: 'lader', name: 'Laderaum-Erweiterung', wirkung: '+50 % Laderaum je Stufe', faktor: 0.5, preis: [0.1, 0.2] },
+    { id: 'duese', name: 'Turbo-Saugdüse', wirkung: '+40 % Saugleistung je Stufe', faktor: 0.4, preis: [0.1, 0.2] },
 ];
 export const ausbauStufe = (st, schiff, art) => ((st.shipUp || {})[schiff] || {})[art] || 0;
 export const SHIPS = [
-    { id: 'k1', name: 'Kehrfix K1', sub: 'Compact Salvage', price: 250000, cargo: 2500, speed: 70, rate: 160, range: 32, cone: 0.5, laser: 0, tank: 180, kollision: { laenge: 12.9, radius: 4.2 },
+    { id: 'k1', name: 'Kehrfix K1', sub: 'Compact Salvage', price: SCHIFF_PREIS.k1, cargo: 2500, speed: 70, rate: 160, range: 32, cone: 0.5, laser: 0, tank: 180, kollision: { laenge: 12.9, radius: 4.2 },
         specs: [['Maße', '12,9 × 8,2 × 4,1 m'], ['Besatzung', '1'], ['Laderaum', '2.500 Teile'], ['Saugdüse', '160 Teile/s'], ['Tempo', '70 m/s']],
         text: 'Kompakter Abfallsammler und Einsteiger-Flitzer. Vorne die Saugdüse mit Magnetring, unten der Laderaum – nie wieder mit dem Rucksack zurückfliegen.' },
-    { id: 'b1', name: 'Bergungsschlepper B1', sub: 'Towing & Salvage', price: 1200000, cargo: 8000, speed: 60, rate: 260, range: 38, cone: 0.5, laser: 2500, laserRange: 90, tank: 240, kollision: { laenge: 28, radius: 9.3 },
+    { id: 'b1', name: 'Bergungsschlepper B1', sub: 'Towing & Salvage', price: SCHIFF_PREIS.b1, cargo: 8000, speed: 60, rate: 260, range: 38, cone: 0.5, laser: 2500, laserRange: 90, tank: 240, kollision: { laenge: 28, radius: 9.3 },
         specs: [['Maße', '28 × 18,5 × 7,8 m'], ['Besatzung', '2–3'], ['Laderaum', '8.000 Teile'], ['Greifarme', '2, magnetisch'], ['Schneidlaser', '2.500 Schaden/s'], ['Tempo', '60 m/s']],
         text: 'Schwerer Bergungsschlepper mit verstärkter Brücke, Suchscheinwerfern, Schleppwinde und zwei Greifarmen. Zerlegt Wracks, bevor du „Rumms“ sagen kannst.' },
-    { id: 'mf40', name: 'Müllfrachter MF-40', sub: 'Heavy Cargo', price: 5000000, cargo: 120000, speed: 50, rate: 700, range: 55, cone: 0.62, laser: 0, tank: 360, kollision: { laenge: 56, radius: 8.4 },
+    { id: 'mf40', name: 'Müllfrachter MF-40', sub: 'Heavy Cargo', price: SCHIFF_PREIS.mf40, cargo: 120000, speed: 50, rate: 700, range: 55, cone: 0.62, laser: 0, tank: 360, kollision: { laenge: 56, radius: 8.4 },
         specs: [['Maße', '56 × 16,4 × 11,2 m'], ['Besatzung', '3–4'], ['Laderaum', '120.000 Teile'], ['Saugdüse', '700 Teile/s, breit'], ['Triebwerke', '4 Schwerlast'], ['Tempo', '50 m/s']],
         text: 'Das Arbeitstier für Massengut: Gittermast-Träger mit 24 Containern, Hilfskran, Andockkragen und vier Schwerlast-Triebwerken. Null Kompromisse.' },
 ];

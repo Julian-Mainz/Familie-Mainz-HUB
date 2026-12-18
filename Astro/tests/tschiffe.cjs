@@ -8,8 +8,8 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  const tf=await p.evaluate(()=>{const G=ASTRO,F=G.flight,k=G.player.keys;F.fuel=0.02;const cr=G.state.credits;k.add('KeyW');for(let i=0;i<120;i++)G.step(0.05);const v=G.player.vel.length();k.delete('KeyW');F.drawDash(true);return {fuel:F.fuel,v:+v.toFixed(1),max:F.def.speed,fee:F.schleppGebuehr(),cr,anzeige:document.getElementById('fuel')&&document.getElementById('fuel').textContent};});
  check(tf.fuel===0&&tf.v<tf.max*0.2&&/Tank 0/.test(tf.anzeige||''),'Tank leer: nur Restschub, Anzeige '+JSON.stringify(tf));
  await p.keyboard.press('KeyN');await W(1500);
- const ab=await p.evaluate(()=>{const G=ASTRO;return {inside:G.inside,flying:G.flying,at:G.state.shipAt,fuel:G.flight.fuel,cr:G.state.credits};});
- check(ab.inside&&!ab.flying&&ab.at==='hangar'&&ab.fuel===1&&tf.cr-ab.cr===tf.fee,'Taste N: abgeschleppt, Gebühr bezahlt, vollgetankt '+JSON.stringify(ab));
+ const ab=await p.evaluate(()=>{const G=ASTRO;return {inside:G.inside,flying:G.flying,at:G.state.shipAt,fuel:G.flight.fuel,cr:G.state.credits,tank:G.state.stat.treibstoff||0,tankPreis:G.flight.def.id};});
+ check(ab.inside&&!ab.flying&&ab.at==='hangar'&&ab.fuel===1&&tf.cr-ab.cr-ab.tank===tf.fee&&ab.tank>0,'Taste N: abgeschleppt, Gebühr bezahlt, vollgetankt (gegen Bezahlung) '+JSON.stringify(ab));
  for(const id of ['k1','b1','mf40']){
   const r=await p.evaluate(async id=>{const G=ASTRO,F=G.flight,T=await import('./three.module.min.js');G.inside=false;document.body.classList.remove('inside');G.gfx.setInside(null);G.state.shipSel=id;F.setShip(id);F.view='cockpit';
    const g=G.station.group,sp=g.localToWorld(new T.Vector3(0,-40,0)),aus=g.localToWorld(new T.Vector3(1,0,0)).sub(g.localToWorld(new T.Vector3(0,0,0))).normalize();

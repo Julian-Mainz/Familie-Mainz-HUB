@@ -14,13 +14,13 @@ export const KINDS = [
 // Sektoren: Teile insgesamt, sichtbare Stücke (Klumpen zählen mehrfach), Lage (Abstand, Winkel, Höhe), Radius, Freischaltung
 export const SECTORS = [
     { id: 'parkbucht', name: 'Parkbucht am Wertstoffhof', parts: 2000, per: 1, dist: 147, ang: 0.35, y: -4, r: 13, cost: 0, tint: 0x60a5fa },
-    { id: 'satelliten-friedhof', name: 'Satelliten-Friedhof', parts: 8000, per: 1, dist: 235, ang: 1.3, y: 18, r: 22, cost: 300, tint: 0xa78bfa },
-    { id: 'schrauben-ring', name: 'Ring der Schrauben', parts: 20000, per: 1, dist: 355, ang: 2.35, y: -26, r: 32, cost: 2500, tint: 0x94a3b8 },
-    { id: 'kabelsalat-nebel', name: 'Kabelsalat-Nebel', parts: 40000, per: 1, dist: 505, ang: 3.4, y: 30, r: 42, cost: 12000, tint: 0x4ade80 },
-    { id: 'raketen-allee', name: 'Raketenstufen-Allee', parts: 80000, per: 1, dist: 685, ang: 4.45, y: -40, r: 54, cost: 50000, tint: 0xfb923c },
+    { id: 'satelliten-friedhof', name: 'Satelliten-Friedhof', parts: 8000, per: 1, dist: 235, ang: 1.3, y: 18, r: 22, cost: 500, tint: 0xa78bfa },
+    { id: 'schrauben-ring', name: 'Ring der Schrauben', parts: 20000, per: 1, dist: 355, ang: 2.35, y: -26, r: 32, cost: 5000, tint: 0x94a3b8 },
+    { id: 'kabelsalat-nebel', name: 'Kabelsalat-Nebel', parts: 40000, per: 1, dist: 505, ang: 3.4, y: 30, r: 42, cost: 25000, tint: 0x4ade80 },
+    { id: 'raketen-allee', name: 'Raketenstufen-Allee', parts: 80000, per: 1, dist: 685, ang: 4.45, y: -40, r: 54, cost: 80000, tint: 0xfb923c },
     { id: 'panel-schwarm', name: 'Panel-Schwarm', parts: 150000, per: 2, dist: 905, ang: 5.5, y: 45, r: 64, cost: 180000, tint: 0x38bdf8 },
-    { id: 'grosse-wolke', name: 'Die Große Wolke', parts: 300000, per: 3, dist: 1165, ang: 0.9, y: -55, r: 76, cost: 600000, tint: 0xf472b6 },
-    { id: 'chaos-kern', name: 'Kern des Chaos', parts: 400000, per: 4, dist: 1465, ang: 2.9, y: 60, r: 88, cost: 2000000, tint: 0xef4444 },
+    { id: 'grosse-wolke', name: 'Die Große Wolke', parts: 300000, per: 3, dist: 1165, ang: 0.9, y: -55, r: 76, cost: 450000, tint: 0xf472b6 },
+    { id: 'chaos-kern', name: 'Kern des Chaos', parts: 400000, per: 4, dist: 1465, ang: 2.9, y: 60, r: 88, cost: 900000, tint: 0xef4444 },
 ];
 SECTORS.forEach((s, i) => { s.i = i; s.count = Math.round(s.parts / s.per); s.cx = Math.cos(s.ang) * s.dist; s.cz = Math.sin(s.ang) * s.dist; s.cy = s.y; });
 export const UNLOCK_PCT = 0.5;
@@ -32,22 +32,22 @@ export const UPGRADES = [
     { id: 'bag', tab: 'ausruestung', icon: 'bag', name: 'Rucksack', unit: 'Teile', desc: 'So viel Schrott passt rein, bevor du zur Station musst.', vals: [25, 50, 100, 200, 400, 800, 1600], costs: [60, 250, 900, 3000, 10000, 35000] },
     { id: 'jet', tab: 'ausruestung', icon: 'jet', name: 'Jetpack', unit: 'm/s', desc: 'Grundtempo beim Fliegen. Mit Umschalt doppelt so schnell.', vals: [8, 11, 15, 20, 28, 38, 50], costs: [80, 400, 2000, 8000, 30000, 100000] },
     { id: 'scan', tab: 'ausruestung', icon: 'scan', name: 'Scanner', unit: 'm', desc: 'Taste F: zeigt Goldbolzen und piept in der Nähe des Sternsplitters.', vals: [0, 60, 120, 250], costs: [500, 4000, 25000], fmt: v => v ? v + ' m' : 'nicht vorhanden' },
-    { id: 'akku', tab: 'ausruestung', icon: 'akku', name: 'Anzug-Akku', unit: 'Energie', desc: 'Jetpack und Werkzeuge ziehen Strom, der Kescher fast keinen. An der Schleuse, an den Abgabeports und in der Station wird geladen. Leer treibst du nur noch – Taste N ruft den Notruf.', vals: [100, 160, 250, 400, 600, 900], costs: [300, 1500, 6000, 25000, 90000] },
-    { id: 'tele', tab: 'ausruestung', icon: 'tele', name: 'Rucksack-Teleporter', unit: '', desc: 'Ist der Rucksack voll, wird er sofort zum Recycler gebeamt (10 % Gebühr).', vals: [0, 1], costs: [12000], fmt: v => v ? 'eingebaut' : 'nicht vorhanden' },
+    { id: 'akku', tab: 'ausruestung', icon: 'akku', name: 'Anzug-Akku', unit: 'Energie', desc: 'Jetpack und Werkzeuge ziehen Strom, der Kescher fast keinen. Geladen wird an der Schleuse, an den Abgabeports und in der Station – Strom kostet 0,15 ★ je Energie, bis 25 % gratis. Leer treibst du nur noch – Taste N ruft den Notruf (3 % vom Guthaben).', vals: [100, 160, 250, 400, 600, 900], costs: [300, 1500, 6000, 25000, 90000] },
+    { id: 'tele', tab: 'ausruestung', icon: 'tele', name: 'Rucksack-Teleporter', unit: '', desc: 'Ist der Rucksack voll, wird er sofort zum Recycler gebeamt (10 % Gebühr).', vals: [0, 1], costs: [25000], fmt: v => v ? 'eingebaut' : 'nicht vorhanden' },
     // Werkzeuge
     { id: 'net', tab: 'werkzeuge', icon: 'net', name: 'Kescher', unit: 'm', desc: 'Präzise und fast ohne Strom. Nur der Kescher lässt Goldbolzen heil und fängt den Sternsplitter. Stufen erhöhen die Reichweite.', vals: [3.2, 4, 5, 6.5], costs: [40, 200, 1200] },
     { id: 'vac', tab: 'werkzeuge', icon: 'vac', name: 'Saugi 3000', unit: 'Teile/s', desc: 'Linke Maustaste halten: saugt Kleinkram im breiten Kegel, am schnellsten von allen. Solarpanels sind zu sperrig, Goldbolzen werden zerkratzt. Holt auch Netzpakete ein.', vals: [0, 6, 12, 25, 50, 90], costs: [150, 700, 3000, 12000, 45000], fmt: v => v ? v + ' Teile/s' : 'nicht vorhanden', range: [0, 6, 8, 10, 13, 16] },
     { id: 'beam', tab: 'werkzeuge', icon: 'beam', name: 'Traktorstrahl', unit: 'Teile/s', desc: 'Langer, schmaler Strahl mit der größten Reichweite. Zieht alles auf seiner Linie heran – auch Solarpanels, Netzpakete und Wracksegmente.', vals: [0, 30, 60, 120, 240], costs: [4000, 20000, 80000, 300000], fmt: v => v ? v + ' Teile/s' : 'nicht vorhanden', range: [0, 28, 38, 50, 65] },
     { id: 'nade', tab: 'werkzeuge', icon: 'nade', name: 'Netzgranate', unit: 'm', desc: 'Taste 4 oder rechte Maustaste: bündelt eine ganze Schrottwolke aus der Ferne zu einem Paket – auch wenn der Rucksack gerade voll ist. Einholen mit Saugi oder Traktorstrahl.', vals: [0, 4, 6, 9, 13], costs: [1500, 9000, 40000, 160000], fmt: v => v ? 'Radius ' + v + ' m' : 'nicht vorhanden' },
     // Automatik
-    { id: 'drones', tab: 'automatik', icon: 'drone', name: 'Sammeldrohnen', unit: 'Drohnen', desc: 'Fliegen selbstständig ins Einsatzgebiet, sammeln und liefern ab. Arbeiten auch, wenn das Spiel zu ist (dann halb so schnell, höchstens 8 Stunden).', vals: Array.from({ length: 51 }, (_, i) => i), costs: geo(2000, 1.32, 50), fmt: v => v + (v === 1 ? ' Drohne' : ' Drohnen') },
-    { id: 'dcap', tab: 'automatik', icon: 'box', name: 'Drohnen-Ladung', unit: 'Teile', desc: 'So viele Stücke bringt eine Drohne pro Flug.', vals: [5, 10, 20, 40, 80, 160], costs: [5000, 25000, 120000, 500000, 2000000], req: s => s.up.drones > 0 },
-    { id: 'dspd', tab: 'automatik', icon: 'jet', name: 'Drohnen-Antrieb', unit: 'm/s', desc: 'Fluggeschwindigkeit der Drohnen.', vals: [10, 16, 25, 40, 65, 100], costs: [4000, 20000, 90000, 400000, 1500000], req: s => s.up.drones > 0 },
+    { id: 'drones', tab: 'automatik', icon: 'drone', name: 'Sammeldrohnen', unit: 'Drohnen', desc: 'Fliegen selbstständig ins Einsatzgebiet, sammeln und liefern ab. Arbeiten auch, wenn das Spiel zu ist (dann halb so schnell, höchstens 8 Stunden).', vals: Array.from({ length: 31 }, (_, i) => i), costs: geo(1000, 1.2, 30), fmt: v => v + (v === 1 ? ' Drohne' : ' Drohnen') },
+    { id: 'dcap', tab: 'automatik', icon: 'box', name: 'Drohnen-Ladung', unit: 'Teile', desc: 'So viele Stücke bringt eine Drohne pro Flug.', vals: [5, 10, 20, 40, 80, 160], costs: [2500, 15000, 80000, 300000, 500000], req: s => s.up.drones > 0 },
+    { id: 'dspd', tab: 'automatik', icon: 'jet', name: 'Drohnen-Antrieb', unit: 'm/s', desc: 'Fluggeschwindigkeit der Drohnen.', vals: [10, 16, 25, 40, 65, 100], costs: [2500, 12000, 60000, 250000, 800000], req: s => s.up.drones > 0 },
     // Schrott-Waffen (für Wracks)
-    { id: 'laser', tab: 'waffen', icon: 'laser', name: 'Schneidlaser', unit: 'Schaden/s', desc: 'Taste 5: zerlegt Wracks in wertvolle Segmente (30 % mehr als die Prämie). Gepanzerte Wracks erst mit einer Sprengladung knacken. Mehr Stufen = schneller und weiter.', vals: [0, 25, 60, 140, 320, 700], costs: [800, 6000, 30000, 140000, 600000], fmt: v => v ? v + ' Schaden/s' : 'nicht vorhanden', range: [0, 30, 38, 48, 60, 75] },
-    { id: 'boom', tab: 'waffen', icon: 'boom', name: 'Sprengladung', unit: 'Schaden', desc: 'Taste 6: an ein Wrack heften, nach drei Sekunden knallt es. Knackt die Panzerung von Tanks und Stationsmodulen. Was eine Ladung ganz zerlegt, bringt nur 60 % der Prämie. Ladungen kaufst du einzeln dazu.', vals: [0, 600, 2000, 6000, 18000], costs: [2500, 15000, 70000, 300000], fmt: v => v ? v.toLocaleString('de-DE') + ' Schaden' : 'nicht vorhanden' },
+    { id: 'laser', tab: 'waffen', icon: 'laser', name: 'Schneidlaser', unit: 'Schaden/s', desc: 'Taste 5: zerlegt Wracks in wertvolle Segmente (30 % mehr als die Prämie). Gepanzerte Wracks erst mit einer Sprengladung knacken. Mehr Stufen = schneller und weiter.', vals: [0, 25, 60, 140, 320, 700], costs: [800, 6000, 30000, 120000, 300000], fmt: v => v ? v + ' Schaden/s' : 'nicht vorhanden', range: [0, 30, 38, 48, 60, 75] },
+    { id: 'boom', tab: 'waffen', icon: 'boom', name: 'Sprengladung', unit: 'Schaden', desc: 'Taste 6: an ein Wrack heften, nach drei Sekunden knallt es. Knackt die Panzerung von Tanks und Stationsmodulen. Was eine Ladung ganz zerlegt, bringt nur 60 % der Prämie. Ladungen kaufst du einzeln dazu.', vals: [0, 600, 2000, 6000, 18000], costs: [2500, 15000, 60000, 200000], fmt: v => v ? v.toLocaleString('de-DE') + ' Schaden' : 'nicht vorhanden' },
     // Station
-    { id: 'rec', tab: 'station', icon: 'rec', name: 'Recycler', unit: '×', desc: 'Mehr Sternmünzen für jedes abgegebene Teil.', vals: [1, 1.25, 1.5, 2, 3, 4.5], costs: [3000, 15000, 60000, 250000, 1000000], fmt: v => '× ' + String(v).replace('.', ',') },
+    { id: 'rec', tab: 'station', icon: 'rec', name: 'Recycler', unit: '×', desc: 'Mehr Sternmünzen für jedes abgegebene Teil.', vals: [1, 1.25, 1.5, 2, 3, 4.5], costs: [3000, 15000, 60000, 250000, 800000], fmt: v => '× ' + String(v).replace('.', ',') },
     { id: 'gate', tab: 'station', icon: 'gate', name: 'Sprungtor', unit: '', desc: 'Schnellreise: in der Werkstatt unter „Sektoren“ in jeden freigeschalteten Sektor springen, mit Taste H zurück zur Station.', vals: [0, 1], costs: [5000], fmt: v => v ? 'gebaut' : 'nicht gebaut' },
 ];
 export const UP = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
@@ -151,4 +151,4 @@ export const WRECK_TYPES = [
 ];
 export const wreckCount = i => 4 + i * 2;
 export const wreckHp = (i, t) => Math.round(400 * Math.pow(i + 1, 1.7) * t.hp);
-export const wreckReward = (i, t) => Math.round(wreckHp(i, t) * 1.8);
+export const wreckReward = (i, t) => Math.round(wreckHp(i, t) * 1.2);
