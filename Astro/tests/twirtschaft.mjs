@@ -2,6 +2,7 @@
 // Läuft ohne Browser: node Astro/tests/twirtschaft.mjs        (md = Tabelle für konzept/WIRTSCHAFT.md ausgeben)
 import { durchrechnen, SCHIFF_PREIS, TANK_PREIS, PREIS, notrufGebuehr, schleppGebuehr, tankKosten, stromKosten, TEILWERT } from '../js/wirtschaft.js';
 import { SECTORS, UP } from '../js/data.js';
+import { schiffWerte, pruefeBau, umbauKosten, VORLAGEN } from '../js/daten/bauteile.js';
 
 const fehler = [], check = (ok, text) => { if (!ok) fehler.push(text); else console.log('OK:', text); };
 const f = n => Math.round(n).toLocaleString('de-DE'), r = durchrechnen(), Z = r.zeilen;
@@ -26,6 +27,14 @@ check(r.gesamtZeit >= 120 && r.gesamtZeit <= 480, `Ganzes Spiel etwa ${(r.gesamt
 check(notrufGebuehr(0) === 0 && notrufGebuehr(100) === 25 && notrufGebuehr(100000) === 3000 && notrufGebuehr(1e9) === 8000, 'Notruf: 3 %, mindestens 25, höchstens 8.000 ★, nie mehr als das Guthaben');
 check(schleppGebuehr('k1') === SCHIFF_PREIS.k1 / 100 && tankKosten('mf40', 1, 1.5) === TANK_PREIS.mf40 * 1.5 && stromKosten(100) === 15, 'Abschleppen 1 %, Tank je Ausbau, Strom 0,15 ★ je Energie');
 check(UP.drones.vals.length === 31 && UP.drones.costs.length === 30, 'Höchstens 30 Drohnen');
+// 8 Selberbauen (Schritt 7): Vorlage flugfähig und früh bezahlbar, ein K1-Gegenstück kostet ungefähr so viel wie der K1
+const V = VORLAGEN.sammler.teile, vw = schiffWerte(V);
+check(!pruefeBau(V).length && vw.speed >= 50 && vw.cargo >= 1000 && vw.rate >= 80, `Vorlage „Einfacher Sammler“ flugfähig: ${vw.speed} m/s, ${f(vw.cargo)} Teile, ${vw.rate} Teile/s`);
+check(vw.price <= Z[3].kontostand, `Vorlage (${f(vw.price)} ★) bezahlbar am Ende von Sektor 4 (Konto ${f(Z[3].kontostand)} ★)`);
+const K1 = [['cockpit', 0, 0, 0], ...[-2, -1, 1, 2].map(x => ['duese', x, 0, -1]), ['rumpf', 0, 0, -1], ...[-2, -1, 1, 2].map(x => ['container', x, 0, 0]), ...[-1, 0, 1].map(x => ['triebwerk', x, 0, 1]), ['tank', 0, 0, 2], ['rumpf', 0, 1, 0]].filter(Boolean);
+K1.splice(K1.findIndex(t => t[0] === 'tank'), 1, ['tank', 2, 0, 1]); const kw = schiffWerte(K1), anteil = kw.price / SCHIFF_PREIS.k1;
+check(!pruefeBau(K1).length && kw.cargo >= 2500 && kw.rate >= 160 && kw.speed >= 60 && anteil >= 0.7 && anteil <= 1.1, `Eigenbau wie K1 (${f(kw.cargo)} Teile, ${kw.rate} Teile/s, ${kw.speed} m/s) kostet ${Math.round(anteil * 100)} % des K1-Preises`);
+const u = umbauKosten(V, V.slice(0, -2)); check(u.neu === 0 && u.zurueck === 12000 && u.zahlen === -12000, 'Abbauen gibt die Hälfte zurück');
 
 if (process.argv[2] === 'md') {
     console.log('\n| Sektor | frei bei | Teile | Wracks | Strom/Treibstoff | Recycler | Zeit | gekauft |\n|---|---|---|---|---|---|---|---|');

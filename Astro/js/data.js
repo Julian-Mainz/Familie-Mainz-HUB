@@ -124,6 +124,7 @@ export const ACH = [
     { id: 'w20', e: '🏗️', n: 'Schrottbrecher', d: 'Zerleg 20 Wracks.', check: s => (s.stat.wrecks || 0) >= 20 },
     { id: 'cap', e: '⚓', n: 'Kapitän', d: 'Kauf dein erstes Schiff.', check: s => (s.ships || []).length >= 1 },
     { id: 'fleet', e: '🚢', n: 'Flotte', d: 'Besitze alle drei Schiffe.', check: s => (s.ships || []).length >= 3 },
+    { id: 'bau', e: '🛠️', n: 'Selbst gebaut', d: 'Bau dein erstes eigenes Schiff in der Werkstatt.', check: s => !!(s.bau && s.bau.teile && s.bau.teile.length) },
     { id: 'boom', e: '💥', n: 'Großer Knall', d: 'Zerleg ein Wrack mit einer Sprengladung.', check: s => (s.stat.boomKill || 0) >= 1 },
 ];
 

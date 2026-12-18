@@ -6,7 +6,8 @@ import { Gfx, MANAGER } from './gfx.js';
 import { Station, SPAWN, PORTS, GATE_POS, AIRLOCK } from './station.js';
 import { Interior } from './interior.js';
 import { Wrecks } from './wrecks.js';
-import { SHIPS, SCHIFF_AUSBAU, ausbauStufe } from './ships.js';
+import { SHIPS, SCHIFF_AUSBAU, ausbauStufe, setzeEigenesSchiff } from './ships.js';
+import { Werkstatt } from './bau/werkstatt.js';
 import { Flight, shipDef } from './shipfly.js';
 import { Player } from './player.js';
 import { Tools } from './tools.js';
@@ -73,8 +74,8 @@ function newGame(state) {
     G.player = new Player(G.camera, $('c'), G.settings);
     if (state.player) { G.player.pos.fromArray(state.player.p); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
-    G.player.update(0, state);
-    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.interior = new Interior(G);
+    G.player.update(0, state); setzeEigenesSchiff(state.bau);   // Eigenbau vor dem Hangar anmelden
+    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G);
     if (state.shipSel && state.shipAt === 'hangar') G.interior.setHangarShip(state.shipSel); else if (state.shipAt === 'space') G.flight.parkFromSave();
     G.world.update(G.camera.position, 0); G.drones.sync();
     // Offline-Arbeit der Drohnen
@@ -188,6 +189,8 @@ G.buyShipUp = (id, art) => {
     const lv = ausbauStufe(st, id, art); if (lv >= a.preis.length) return; const p = Math.round(S.price * a.preis[lv]); if (st.credits < p) { G.sound.deny(); return; }
     st.credits -= p; st.shipUp = st.shipUp || {}; st.shipUp[id] = { ...(st.shipUp[id] || {}), [art]: lv + 1 }; G.sound.buy(); G.ui.flash(`${S.name}: ${a.name} Stufe ${lv + 1}`, true); G.flight.drawDash(true); save(); G.showShips(SHIPS.indexOf(S));
 };
+G.takeShip = id => takeShip(id);
+G.openWerkstatt = () => G.werkstatt.oeffnen();
 function takeShip(id) {
     const st = G.state; if (G.flight.id && st.shipAt === 'space') { G.flight.setShip(null); }
     if (st.cargo && st.cargo.n) G.flight.sell(true);
@@ -244,6 +247,7 @@ function check() {
 
 // ---------- Bedienung ----------
 const canvas = $('c');
+G.lock = () => lock();
 function lock() { if (!G.playing) return; const p = canvas.requestPointerLock && canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); }
 document.addEventListener('pointerlockchange', () => {
     const on = document.pointerLockElement === canvas; G.player && (G.player.locked = on);
@@ -312,6 +316,7 @@ function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (!G.state) return;
     tick(dt);
+    if (G.bauOffen) { G.werkstatt.render(dt); return; }   // Werkstatt: eigene Ansicht statt der Station
     G.gfx.update(dt, U_TIME.value); if (G.playing) G.tools.render(G.renderer, G.camera.aspect, G.camera.fov);
     const cock = G.flying && G.flight.view === 'cockpit', vm = cock ? 'cockpit' : 'tools';
     if (G._vm !== vm) { G._vm = vm; if (cock) G.gfx.setViewModel(G.flight.cs, G.flight.cc); else G.gfx.setViewModel(G.tools.vs, G.tools.vc); }

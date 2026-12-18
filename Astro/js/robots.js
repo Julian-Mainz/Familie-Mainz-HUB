@@ -16,6 +16,7 @@ const STYLE = {
     crew1: { body: 0x1c3d5a, trim: 0xb8c0cc, eye: '#bfdbfe', glow: 0x38bdf8, scale: 0.95 },
     crew2: { body: 0x7c8794, trim: 0xeaa81b, eye: '#fef08a', glow: 0xfacc15, scale: 0.98 },
     barista: { body: 0x6b4f3a, trim: 0xd8dad3, eye: '#fed7aa', glow: 0xf97316, scale: 0.92 },
+    schrauber: { body: 0x2a5578, trim: 0xeaa81b, eye: '#a5f3fc', glow: 0x22d3ee, scale: 1.0 },   // Werkstatt
 };
 
 export class Robot {

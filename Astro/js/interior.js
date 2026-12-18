@@ -6,7 +6,7 @@ import * as THREE from '../three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr, tex, SUN_DIR } from './gfx.js';
 import { Robot } from './robots.js';
-import { buildShip, SHIPS } from './ships.js';
+import { buildShip, SHIPS, eigenesModell } from './ships.js';
 import { VENDORS, SECTORS } from './data.js';
 import { dress, Life, STYLE, wboxGeo } from './deko.js';
 import { RAEUME, TUEREN, grenzen, raumBei } from './daten/raeume.js';
@@ -212,6 +212,18 @@ export class Interior {
         const LF = RAEUME.hangar.landefeld, PAD = this.shipPad = { x: LF.pos[0], z: LF.pos[1], r: LF.r };
         add(new THREE.TorusGeometry(PAD.r - 0.2, 0.06, 8, 160), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x4ade80, emissiveIntensity: 1.2 }), [PAD.x, 0.13, PAD.z], [Math.PI / 2, 0, 0]);
         this.hangarShip = new THREE.Group(); this.scene.add(this.hangarShip);
+        // Werkstatt: Montageplatz mit Holo-Ring, darauf der Eigenbau als Modell
+        const MO = RAEUME.werkstatt && RAEUME.werkstatt.montage;
+        if (MO) { const [mx, mz] = MO.pos; add(new THREE.CylinderGeometry(MO.r, MO.r, 0.12, 64), M.dunkel, [mx, 0.06, mz]); add(new THREE.TorusGeometry(MO.r - 0.15, 0.05, 8, 120), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x22d3ee, emissiveIntensity: 1.6 }), [mx, 0.13, mz], [Math.PI / 2, 0, 0]);
+            for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(0.5, 0.05, 2.2), M.strip, [mx + Math.cos(k * Math.PI / 2) * (MO.r - 1.5), 0.14, mz + Math.sin(k * Math.PI / 2) * (MO.r - 1.5)], [0, -k * Math.PI / 2, 0]);
+            block(mx - MO.r * 0.62, mz - MO.r * 0.62, mx + MO.r * 0.62, mz + MO.r * 0.62); this.montage = { x: mx, z: mz, r: MO.r, g: new THREE.Group() }; this.montage.g.position.set(mx, 0.12, mz); this.scene.add(this.montage.g); this.setWerkstattSchiff(); }
+    }
+    // Eigenbau auf dem Montageplatz (verkleinert, dreht sich langsam). Ohne Bau: leerer Holo-Rahmen.
+    setWerkstattSchiff() {
+        const W = this.montage; if (!W) return; W.g.clear(); const bau = this.G.state && this.G.state.bau;
+        if (bau && bau.teile && bau.teile.length) { const m = eigenesModell(bau.teile), bb = new THREE.Box3().setFromObject(m), s = bb.getSize(new THREE.Vector3()), k = Math.min(0.8, (W.r * 1.25) / Math.max(s.x, s.z), 4.5 / s.y);
+            m.scale.setScalar(k); m.position.y = -bb.min.y * k + 0.9; W.g.add(m); W.schild = null; }
+        else { const r = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6, 2.4, 9)), new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.5 })); r.position.y = 1.5; W.g.add(r); }
     }
     // ---------- Aus den Raumdaten: Figuren, Interaktionszonen, Schilder, Geländer, Modell-Plätze ----------
     buildFromData() {
@@ -273,6 +285,7 @@ export class Interior {
         else if (art === 'schiffe') e.act = () => this.G.showShips(-1);
         else if (art === 'schiff') e.act = () => this.G.showShips(SHIPS.findIndex(s => s.id === ziel));
         else if (art === 'info') e.act = () => this.G.ui.flash(z.info || z.text);
+        else if (art === 'werkstatt') e.act = () => this.G.openWerkstatt();
         else if (art === 'landefeld') { Object.defineProperty(e, 'r', { get: () => I.padR || 12 }); Object.defineProperty(e, 'label', { get: () => I.padLabel() }); e.act = () => this.padAct(); }
         return e;
     }
@@ -345,6 +358,7 @@ export class Interior {
     // ---------- Jedes Bild ----------
     update(dt) {
         const G = this.G, P = G.player, k = P.keys, cam = G.camera;
+        if (this.montage) this.montage.g.rotation.y += dt * 0.25;
         // Schleuse
         const al = this.airlock; al.inner += (al.innerWant - al.inner) * Math.min(1, dt * 3);
         this.innerL.position.x = -0.95 - al.inner * 1.9; this.innerR.position.x = 0.95 + al.inner * 1.9;

@@ -115,6 +115,7 @@
       <div><kbd>V</kbd><span>im Schiff: Cockpit / Außenansicht</span></div>
       <div><kbd>Esc</kbd><span>Pause</span></div>
     </div>
+    <p class="note"><b>Selberbauen:</b> In der Werkstatt neben dem Hangar setzt du am Bau-Terminal ein eigenes Schiff aus festen Bauteilen zusammen – Cockpit, Triebwerke, Saugdüsen, Laderaum, Tanks und mehr. Linksklick setzt, Rechtsklick entfernt, rechts ziehen dreht die Ansicht. Bezahlt wird beim Bauen, danach stellt Hank es ins Hangar.</p>
     <p class="note"><b>Was kostet was?</b> Alles läuft in Sternmünzen. Strom für den Anzug-Akku kostet 0,15 ★ je Energie (bis 25 % lädt Kowalski gratis), Tanken im Hangar je nach Schiff 2.500 bis 25.000 ★ für eine volle Füllung. Notruf: 3 % deines Guthabens (25 bis 8.000 ★). Abschleppen: 1 % vom Schiffspreis. Der Rucksack-Teleporter behält 10 % ein.</p>
     <p class="note"><b>Welches Werkzeug wofür?</b> Kescher: Goldbolzen und Sternsplitter, fast ohne Strom. Saugi: Kleinkram am schnellsten, aber keine Solarpanels. Traktorstrahl: weit weg, Solarpanels, Netzpakete und Wracksegmente. Netzgranate: bündelt eine Wolke zu einem Paket. Schneidlaser: zerlegt Wracks in Segmente. Sprengladung: knackt gepanzerte Wracks. Jetpack und Werkzeuge brauchen Strom aus dem Anzug-Akku – geladen wird an der Schleuse, an den Abgabeports und in der Station.</p>
     <p class="note">Den Schrott bringst du zur Station: einfach durch einen der vier grünen Abgabeports fliegen. Durch die Luftschleuse (<kbd>E</kbd>) gehst du in die Station – dort verkaufen Werner, Rumms, Luxx, Kowalski und Hank. Drinnen läufst du mit <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, springst mit der Leertaste und sprichst mit <kbd>E</kbd>.</p>
@@ -123,6 +124,27 @@
 </section>
 
 <!-- Meldung (offline, Ende, Bestätigung) -->
+<!-- Werkstatt: Schiffe aus festen Bauteilen -->
+<div id="werkstatt" hidden>
+  <div id="ws-view" aria-label="Bauraum"></div>
+  <aside class="ws-links">
+    <div class="ws-kopf"><small>Werkstatt · Orbit 1</small><h2>Selberbauen</h2></div>
+    <div id="ws-teile"></div>
+    <div id="ws-info"></div>
+  </aside>
+  <aside class="ws-rechts">
+    <label class="ws-name">Name <input id="ws-name" maxlength="24" autocomplete="off"></label>
+    <div id="ws-werte"></div>
+    <ul id="ws-pruef"></ul>
+    <div id="ws-kosten"></div>
+    <div class="ws-knoepfe"><button type="button" id="ws-bauen" class="btn pri">Schiff bauen</button><button type="button" id="ws-hangar" class="btn">Ins Hangar stellen</button><button type="button" id="ws-zu" class="btn">Schließen</button></div>
+  </aside>
+  <div class="ws-leiste">
+    <button type="button" id="ws-vorlage" class="btn">Vorlage: Einfacher Sammler</button><button type="button" id="ws-zurueck" class="btn">Rückgängig</button><button type="button" id="ws-leeren" class="btn">Leeren</button><button type="button" id="ws-spiegel" class="btn">Spiegeln: an</button>
+    <button type="button" id="ws-runter" class="btn" aria-label="Ebene runter">▼</button><span id="ws-ebene">Ebene 0</span><button type="button" id="ws-hoch" class="btn" aria-label="Ebene hoch">▲</button>
+  </div>
+  <div class="ws-hilfe">Linksklick setzen · Rechtsklick entfernen · rechts ziehen drehen · Mausrad zoomen · R / F Ebene · M Spiegeln · Strg+Z zurück · Esc schließen</div>
+</div>
 <section id="dialog" class="screen dim" hidden><div class="panel small" id="d-box"></div></section>
 
 <div id="fade"></div>
