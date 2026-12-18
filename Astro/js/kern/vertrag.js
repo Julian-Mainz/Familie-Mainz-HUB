@@ -35,7 +35,7 @@ export const SCHROTT = ['schraube', 'blech', 'kabel', 'panel', 'gold'];
 export const FIGUREN = ['werner', 'rumms', 'luxx', 'kowalski', 'hank'];
 
 // Räume der Station. „geplant“ = im Konzept, noch nicht gebaut
-export const RAEUME = ['schleuse', 'gang', 'atrium', 'werner', 'rumms', 'schauraum', 'leitstelle', 'aussichtsdeck', 'quartier', 'hangar', 'wohnring', 'krankenstation', 'lager', 'werkstatt'];
+export const RAEUME = ['schleuse', 'gang', 'atrium', 'werner', 'rumms', 'schauraum', 'leitstelle', 'aussichtsdeck', 'quartier', 'hangar', 'wohnring', 'krankenstation', 'lager', 'werkstatt', 'garten', 'maschinen'];
 export const RAEUME_GEPLANT = [];          // Café steht im Atrium (Bild 24)
 
 // Bewohner (laufende Roboter, Aussehen in robots.js)
@@ -48,7 +48,7 @@ export const TEILE = ['wand', 'wand-tuer', 'fenster', 'rahmen', 'boden', 'decke'
 export const EINRICHTUNG = ['koje', 'spind', 'schreibtisch', 'regal', 'trophaeen', 'vitrine', 'kiste', 'griff', 'bodentext', 'konsole', 'stuhl', 'holotisch', 'bildschirmwand',
     'theke', 'lochwand', 'laserregal', 'warnlampe', 'gasflasche', 'feuerloescher', 'korb', 'container', 'hangartor', 'laufkran',
     'cafetheke', 'hocker', 'sitzecke', 'sofa', 'tisch', 'pflanzwand', 'pflanzkuebel', 'fernrohr', 'infotafel', 'holotafel', 'poster',
-    'medbett', 'medschrank', 'trennwand', 'hochregal', 'kabinentuer', 'bank', 'pinnwand'];
+    'medbett', 'medschrank', 'trennwand', 'hochregal', 'kabinentuer', 'bank', 'pinnwand', 'hydroregal', 'reaktor', 'batterieschrank', 'wassertank'];
 
 // Modelle, die als .glb-Datei kommen können (Ordner Astro/modelle/<id>.glb)
 export const MODELLE = ['test-kiste', 'k1', 'b1', 'mf40'];

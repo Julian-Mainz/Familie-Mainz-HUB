@@ -198,7 +198,7 @@ export const RAEUME = {
             { teil: 'kiste', pos: [20, -55.85], y: 6, farbe: 0xeaa81b, breite: 1, hoehe: 0.8, tiefe: 0.8 },
             { teil: 'gasflasche', pos: [19.2, -46.5] }, { teil: 'gasflasche', pos: [19.7, -46.9], farbe: 0xb34d22 },
             { teil: 'bodentext', pos: [44, 0.5], text: 'ACHTUNG · FLUGBETRIEB', breite: 12, hoehe: 1.1, farbe: 'rgba(234,168,27,.7)' },
-            { teil: 'bodentext', pos: [75.1, -42.4], text: 'FRACHTLAGER', breite: 6, hoehe: 0.9, farbe: 'rgba(34,211,238,.7)' },   // Teil 2: Kisten vom Versorgungsfrachter
+            { teil: 'bodentext', pos: [75.1, -36.6], text: 'FRACHTLAGER', breite: 6, hoehe: 0.9, farbe: 'rgba(34,211,238,.7)' },   // Teil 2: Kisten vom Versorgungsfrachter
         ],
         schilder: [
             { text: 'HANGAR – HANK & DROHNEN', farbe: '#eaa81b', pos: [24, 7.5, 15.8], blick: PI, w: 10, h: 1.4, sub: 'Landefelder · Drohnenstart' },
@@ -287,8 +287,49 @@ export const RAEUME = {
             { teil: 'kiste', pos: [-44.6, 3.85], blick: PI, farbe: 0xeaa81b, breite: 1, hoehe: 0.8, tiefe: 0.8 }, { teil: 'kiste', pos: [-44.6, 3.85], y: 0.8, blick: PI, farbe: 0xb34d22, breite: 0.8, hoehe: 0.6, tiefe: 0.6 },
             { teil: 'bodentext', pos: [-37, 0.6], text: 'LAGER // FRACHTUMSCHLAG', breite: 6, hoehe: 0.6, farbe: 'rgba(234,168,27,.6)' },
         ],
+        schilder: [                                        // Teil 2: Durchgänge zu Hydrokultur-Garten und Maschinenraum
+            { text: 'HYDROKULTUR', farbe: '#86efac', pos: [-28.2, 4.4, -4], blick: -PI / 2, w: 3.4, h: 0.55 },
+            { text: 'MASCHINENRAUM', farbe: '#67e8f9', pos: [-45.8, 4.4, -5], blick: PI / 2, w: 3.8, h: 0.55 },
+        ],
         bewohner: [{ id: 'frachtbot', weg: [[-44, -1.5], [-30, -1.5], [-30, -8.6], [-44, -8.6]], art: 'runde', tempo: 1.6, pause: 1.5 }],
         lichter: [[-37, 8.4, -1.5, 0xfff1da, 40, 16], [-37, 8.4, -8.6, 0xfff1da, 40, 16]],
+    },
+    // ---------- Teil 2 (T2-3): Räume für die Stations-Module (eigener Entwurf) ----------
+    garten: {                                              // Hydrokultur-Garten: Pflanzregale unter violettem Licht, wächst mit der Ausbaustufe
+        name: 'Hydrokultur-Garten', grundriss: [-28, -30, -18, 4], hoehe: 6,
+        stil: { wandTextur: 'w-atrium', wandTon: 0xdfe8df, deckeTextur: 'd-platten', wand: 0xd5ddd5, akzent: 0x86efac, boden: 'b-gummi', kachel: 2, bodenFarbe: 0x7f9a84, decke: 0x5f6e64 },
+        ausstattung: { rohre: true },
+        einrichtung: [
+            { teil: 'hydroregal', pos: [-23, -9], blick: PI / 2, breite: 5, modul: 'hydro', ab: 1 }, { teil: 'hydroregal', pos: [-18.15, -9], blick: -PI / 2, breite: 5, tiefe: 1, wand: true, modul: 'hydro', ab: 1 },
+            { teil: 'hydroregal', pos: [-27.85, -11], blick: PI / 2, breite: 4, tiefe: 1, wand: true, modul: 'hydro', ab: 1 },
+            { teil: 'hydroregal', pos: [-23, -15], blick: PI / 2, breite: 5, modul: 'hydro', ab: 2 }, { teil: 'hydroregal', pos: [-18.15, -15], blick: -PI / 2, breite: 5, tiefe: 1, wand: true, modul: 'hydro', ab: 2 },
+            { teil: 'hydroregal', pos: [-27.85, -15], blick: PI / 2, breite: 5, tiefe: 1, wand: true, modul: 'hydro', ab: 2 },
+            { teil: 'hydroregal', pos: [-23, -21], blick: PI / 2, breite: 5, modul: 'hydro', ab: 3 }, { teil: 'hydroregal', pos: [-18.15, -21], blick: -PI / 2, breite: 5, tiefe: 1, wand: true, modul: 'hydro', ab: 3 },
+            { teil: 'hydroregal', pos: [-27.85, -21], blick: PI / 2, breite: 5, tiefe: 1, wand: true, modul: 'hydro', ab: 3 },
+            { teil: 'hydroregal', pos: [-23, -27], blick: PI / 2, breite: 5, modul: 'hydro', ab: 4 }, { teil: 'hydroregal', pos: [-18.15, -27], blick: -PI / 2, breite: 5, tiefe: 1, wand: true, modul: 'hydro', ab: 4 },
+            { teil: 'hydroregal', pos: [-27.85, -27], blick: PI / 2, breite: 5, tiefe: 1, wand: true, modul: 'hydro', ab: 4 },
+            { teil: 'terminal', pos: [-23, 3.85], blick: PI, text: 'HYDROKULTUR', zeilen: ['Ausbau bei Kowalski: 4 Stufen', 'Je Stufe +1 Portion/min', 'Braucht Strom und Wasser'] },
+            { teil: 'pflanzkuebel', pos: [-27.85, 2], blick: PI / 2, breite: 1.4 }, { teil: 'pflanzkuebel', pos: [-18.15, 2], blick: -PI / 2, breite: 1.4 },
+            { teil: 'bodentext', pos: [-23, -3.6], text: 'HYDROKULTUR-GARTEN', breite: 5, hoehe: 0.55, farbe: 'rgba(134,239,172,.6)' },
+        ],
+        lichter: [[-23, 5.6, -1, 0xfff1da, 14, 10], [-23, 5.6, -12, 0xf5e1ff, 22, 13], [-23, 5.6, -24, 0xf5e1ff, 22, 13]],
+    },
+    maschinen: {                                           // Maschinenraum: Reaktor, Akkuschränke, Wassertanks – je nach Ausbaustufe
+        name: 'Maschinenraum', grundriss: [-68, -14, -46, 4], hoehe: 9,
+        stil: { wandTextur: 'w-lochblech', wandTon: 0xb8c0c8, wand: 0x6f7a86, akzent: 0x67e8f9, boden: 'b-stahl', kachel: 4, bodenFarbe: 0x9aa0a6, decke: 0x3d444c },
+        ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
+        einrichtung: [
+            { teil: 'reaktor', pos: [-60, -6], radius: 2.4, hoehe: 7, modul: 'reaktor', ab: 1 },
+            { teil: 'reaktor', pos: [-52.5, -10.2], radius: 1.5, hoehe: 5, modul: 'reaktor', ab: 2 }, { teil: 'reaktor', pos: [-52.5, 0.2], radius: 1.5, hoehe: 5, modul: 'reaktor', ab: 3 },
+            { teil: 'batterieschrank', pos: [-66, 3.85], blick: PI, modul: 'batterie', ab: 1 }, { teil: 'batterieschrank', pos: [-63.2, 3.85], blick: PI, modul: 'batterie', ab: 2 },
+            { teil: 'batterieschrank', pos: [-60.4, 3.85], blick: PI, modul: 'batterie', ab: 3 }, { teil: 'batterieschrank', pos: [-57.6, 3.85], blick: PI, modul: 'batterie', ab: 4 },
+            { teil: 'wassertank', pos: [-67.85, -11.2], blick: PI / 2, modul: 'recycler', ab: 1 }, { teil: 'wassertank', pos: [-67.85, -6.4], blick: PI / 2, modul: 'recycler', ab: 2 },
+            { teil: 'wassertank', pos: [-67.85, -1.6], blick: PI / 2, modul: 'recycler', ab: 3 },
+            { teil: 'terminal', pos: [-50, 3.85], blick: PI, text: 'MASCHINENRAUM', zeilen: ['Reaktor · Akkus · Wasser-Recycler', 'Ausbau bei Kowalski', 'Kein Zutritt ohne Helm'] },
+            { teil: 'feuerloescher', pos: [-46.6, -12.4], blick: -PI / 2 }, { teil: 'gasflasche', pos: [-47, 2.6] },
+            { teil: 'bodentext', pos: [-56, -1.8], text: 'MASCHINENRAUM // ENERGIE', breite: 6, hoehe: 0.6, farbe: 'rgba(103,232,249,.55)' },
+        ],
+        lichter: [[-57, 8.4, -5, 0xe0f2ff, 50, 18], [-50, 8.4, -5, 0xfff1da, 20, 12]],
     },
 };
 
@@ -307,6 +348,8 @@ export const TUEREN = [
     { id: 'wohnring-krankenstation', zwischen: ['wohnring', 'krankenstation'], achse: 'z', bei: 16, von: -42, bis: -39, hoehe: 3.0 },
     { id: 'wohnring-lager', zwischen: ['wohnring', 'lager'], achse: 'z', bei: 4, von: -41, bis: -35, hoehe: 3.6, rahmen: 'warn' },
     { id: 'hangar-werkstatt', zwischen: ['hangar', 'werkstatt'], achse: 'x', bei: 6, von: -33, bis: -25, hoehe: 8, rahmen: 'warn' },
+    { id: 'lager-garten', zwischen: ['lager', 'garten'], achse: 'x', bei: -28, von: -6, bis: -2, hoehe: 3.6 },                    // Teil 2
+    { id: 'lager-maschinen', zwischen: ['lager', 'maschinen'], achse: 'x', bei: -46, von: -7, bis: -3, hoehe: 3.6, rahmen: 'warn' },
 ];
 
 // Hilfen für den Stationsbau

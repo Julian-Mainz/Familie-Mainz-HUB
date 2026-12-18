@@ -3,7 +3,7 @@ import * as THREE from '../three.module.min.js';
 import { UPGRADES, UP, TABS, TOOLS, SECTORS, MISSIONS, ACH, TOTAL, KINDS, UNLOCK_PCT, CHARGE_PRICE } from './data.js';
 import { PORTS, AIRLOCK, GATE_POS, DOCK } from './station.js';
 import { PREIS } from './wirtschaft.js';
-import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, BESTELLUNG, FRACHT, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa, bestelle, lagerSumme, korbSumme, korbPreis } from './daten/betrieb.js';
+import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, BESTELLUNG, FRACHT, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa, bestelle, lagerSumme, korbSumme, korbPreis, K, MODULE, stufe, baueModul, bewohnerAktiv, garten, solarKw, reaktorKw } from './daten/betrieb.js';
 const uhrzeit = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 const dauer = m => !isFinite(m) ? 'hält' : m < 1 ? 'unter 1 min' : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min`;
 
@@ -181,46 +181,56 @@ export class UI {
         $('s-title').textContent = vendor ? vendor.name : 'Werkstatt'; $('s-sub').textContent = vendor ? vendor.job : 'Wertstoffhof Orbit 1';
         $('shop').hidden = false; this.renderShop();
     }
-    tabs() { const st = this.G.state, t = this.vendor ? TABS.filter(([id]) => this.vendor.tabs.includes(id)) : TABS; return t.filter(([id]) => id !== 'betrieb' || st.betrieb); }
+    tabs() { const st = this.G.state, t = this.vendor ? TABS.filter(([id]) => this.vendor.tabs.includes(id)) : TABS; return t.filter(([id]) => !['betrieb', 'ausbau'].includes(id) || st.betrieb); }
     // ---------- Teil 2: Stationsbetrieb ----------
     // Kleine Anzeige unten rechts: fünf Werte der Station
     stationBox() {
         const st = this.G.state, b = st.betrieb, el = $('h-station'); if (!el) return; el.hidden = !b; if (!b) return;
         const s = bilanz(st).saldo, aus = b.ab.length;
         const html = `<div class="sw-kopf"><span>Station</span><em class="${s < 0 ? 'neg' : ''}">${s >= 0 ? '+' : '−'}${fmt(Math.abs(s))} kW${aus ? ` · ${aus} aus` : ''}</em></div>` + WERTE.map(w => {
-            const r = Math.max(0, Math.min(1, b[w.id] / w.max())), c = r <= 0 ? 'leer' : r < 0.1 ? 'krit' : r < 0.25 ? 'low' : '';
+            const r = Math.max(0, Math.min(1, b[w.id] / w.max(b))), c = r <= 0 ? 'leer' : r < 0.1 ? 'krit' : r < 0.25 ? 'low' : '';
             return `<div class="sw ${c}"><span>${w.kurz}</span><i><b style="width:${(r * 100).toFixed(1)}%"></b></i><em>${esc(w.fmt(b))}</em></div>`; }).join('');
         const f = b.flug, fz = f ? `<div class="sw-fracht">${f.phase === 'anflug' ? `Frachter kommt in ${uhrzeit(f.t)}` : f.phase === 'angedockt' ? 'Frachter entlädt im Hangar' : 'Frachter legt ab'}</div>` : '';
         const html2 = html + fz;
         if (el._h !== html2) { el.innerHTML = html2; el._h = html2; } el.classList.toggle('alarm', aus > 0 || WERTE.some(w => b[w.id] <= 0));
     }
+    // T2-3: Station ausbauen – Module mit Stufen
+    ausbauHtml() {
+        const st = this.G.state, b = st.betrieb;
+        const karten = MODULE.map(m => { const s = stufe(b, m.id), n = m.preise.length, voll = s >= n, preis = voll ? 0 : m.preise[s];
+            const pips = Array.from({ length: n }, (_, i) => `<i class="${i < s ? 'on' : ''}"></i>`).join('');
+            return `<div class="card bt-modul${voll ? ' voll' : ''}"><div class="ch"><div><h4>${esc(m.name)}</h4><small style="color:var(--mut)">Stufe ${s} von ${n}</small></div><div class="bt-pips">${pips}</div></div>
+                <div class="val">${esc(m.wirkung(s))}</div>${voll ? '' : `<p>Nächste Stufe: <b>${esc(m.wirkung(s + 1))}</b></p>`}<p class="bt-info">${esc(m.info)}</p>
+                ${voll ? '<div class="max">Voll ausgebaut</div>' : `<button type="button" class="buy" data-modul="${m.id}"${st.credits >= preis ? '' : ' disabled'}><span>Stufe ${s + 1} bauen</span><span class="c">${coin}${fmt(preis)}</span></button>`}</div>`; }).join('');
+        return `<p class="note" style="margin-top:0">Jedes Modul ist außen an der Station zu sehen. Hydrokultur-Garten und Maschinenraum liegen hinter dem Lager.</p><div class="cards">${karten}</div>`;
+    }
     betriebHtml() {
         const st = this.G.state, b = st.betrieb, bil = bilanz(st), bar = (r, c = '') => `<div class="bar ${c}"><i style="width:${(Math.max(0, Math.min(1, r)) * 100).toFixed(1)}%"></i></div>`;
         const lief = id => { const L = LIEFERUNG.find(x => x.id === id); return `<button type="button" class="buy" data-liefer="${id}"${st.credits >= L.preis ? '' : ' disabled'}><span>${esc(L.name)}${L.id === 'wartung' ? ' (+25 %)' : L.id === 'filter' ? '' : ` +${fmt(L.menge)} ${esc(L.einheit)}`}</span><span class="c">${coin}${fmt(L.preis)}</span></button>`; };
         const zustand = v => !laeuft(st, v.id) ? (b.an[v.id] === false ? '<em class="aus">von dir aus</em>' : '<em class="aus">kein Strom</em>') : '<em class="an">an</em>';
-        const strom = `<div class="card bt-strom"><div class="ch"><span class="ic">${ICON.akku || ''}</span><div><h4>Strom</h4><small style="color:var(--mut)">Speicher ${Math.round(b.e / BASIS.batterie * 100)} % · ${fmt(b.e)} von ${fmt(BASIS.batterie)} kWh</small></div></div>${bar(b.e / BASIS.batterie)}
-            <div class="val">Erzeugt ${fmt(bil.erzeugt)} kW · verbraucht ${fmt(bil.verbraucht)} kW · <span class="${bil.saldo < 0 ? 'neg' : 'pos'}">${bil.saldo >= 0 ? '+' : '−'}${fmt(Math.abs(bil.saldo))} kW</span></div>
-            <p>${bil.saldo < 0 ? `Der Speicher reicht noch ${dauer(reichweite(st, 'e'))}. Danach wird abgeschaltet: Läden → Werkstatt → Drohnen → Recycler.` : 'Die Solarflügel decken den Verbrauch. Schlechter Zustand senkt die Leistung.'}</p>
-            <table class="bt-tab">${VERBRAUCHER.map(v => `<tr><td>${esc(v.name)}<small>${esc(v.info)}</small></td><td>${fmt(v.kw(st))} kW</td><td>${zustand(v)}</td><td>${v.fest ? '<small>immer an</small>' : `<button type="button" class="tgl${b.an[v.id] === false ? '' : ' on'}" data-schalt="${v.id}">${b.an[v.id] === false ? 'Einschalten' : 'Ausschalten'}</button>`}</td></tr>`).join('')}</table></div>`;
-        const vorrat = (id, titel, rest, extra, knopf) => { const w = WERTE.find(x => x.id === id), r = b[id] / w.max();
+        const strom = `<div class="card bt-strom"><div class="ch"><span class="ic">${ICON.akku || ''}</span><div><h4>Strom</h4><small style="color:var(--mut)">Speicher ${Math.round(b.e / K(b).e * 100)} % · ${fmt(b.e)} von ${fmt(K(b).e)} kWh</small></div></div>${bar(b.e / K(b).e)}
+            <div class="val">Erzeugt ${fmt(bil.erzeugt)} kW (Solar ${fmt(solarKw(b))}${stufe(b, 'reaktor') ? ` · Reaktor ${fmt(reaktorKw(b))}` : ''}) · verbraucht ${fmt(bil.verbraucht)} kW · <span class="${bil.saldo < 0 ? 'neg' : 'pos'}">${bil.saldo >= 0 ? '+' : '−'}${fmt(Math.abs(bil.saldo))} kW</span></div>
+            <p>${bil.saldo < 0 ? `Der Speicher reicht noch ${dauer(reichweite(st, 'e'))}. Danach wird abgeschaltet: Läden → Werkstatt → Hydrokultur → Drohnen → Recycler.` : 'Die Erzeugung deckt den Verbrauch. Schlechter Zustand senkt die Solarleistung, ohne Treibstoff steht der Reaktor.'}</p>
+            <table class="bt-tab">${VERBRAUCHER.filter(v => !v.nurMit || stufe(b, v.nurMit)).map(v => `<tr><td>${esc(v.name)}<small>${esc(v.info)}</small></td><td>${fmt(v.kw(st))} kW</td><td>${zustand(v)}</td><td>${v.fest ? '<small>immer an</small>' : `<button type="button" class="tgl${b.an[v.id] === false ? '' : ' on'}" data-schalt="${v.id}">${b.an[v.id] === false ? 'Einschalten' : 'Ausschalten'}</button>`}</td></tr>`).join('')}</table></div>`;
+        const vorrat = (id, titel, rest, extra, knopf) => { const w = WERTE.find(x => x.id === id), r = b[id] / w.max(b);
             return `<div class="card${r < 0.25 ? ' knapp' : ''}"><div class="ch"><div><h4>${titel}</h4><small style="color:var(--mut)">${esc(w.fmt(b))}</small></div></div>${bar(r, r < 0.1 ? 'rot' : r < 0.25 ? 'gelb' : '')}<div class="val">${rest}</div><p>${extra}</p>${knopf}</div>`; };
         const leute = bewohnerDa(b).length;
         const vorraete = `<div class="cards">` +
-            vorrat('n', 'Nahrung', `reicht noch ${dauer(reichweite(st, 'n'))}`, `${leute} Bewohner essen ${String(leute * BASIS.portionen).replace('.', ',')} Portionen je Minute, der kleine Garten im Wohnring liefert ${String(BASIS.garten).replace('.', ',')}.`, lief('nahrung')) +
+            vorrat('n', 'Nahrung', `reicht noch ${dauer(reichweite(st, 'n'))}`, `${leute} Bewohner essen ${String(leute * BASIS.portionen).replace('.', ',')} Portionen je Minute, Garten und Hydrokultur liefern ${String(garten(st)).replace('.', ',')}.`, lief('nahrung')) +
             vorrat('w', 'Wasser', `reicht noch ${dauer(reichweite(st, 'w'))}`, `Filter ${Math.round(b.filter * 100)} % – der Recycler gewinnt ${Math.round(rueckgewinnung(b) * 100)} % zurück. Ohne Wasser gibt es an Schleuse und Ports keinen Sauerstoff.`, `<div class="row2">${lief('wasser')}${lief('filter')}</div>`) +
             vorrat('t', 'Treibstoff', `reicht noch ${dauer(reichweite(st, 't'))}`, 'Hält die Station in ihrer Lage. Ist er leer, driftet sie und der Zustand sinkt schneller.', lief('treibstoff')) +
             vorrat('z', 'Zustand', b.z < 0.3 ? 'Recycler zahlt nur 70 %' : `Solarleistung ${Math.round((0.5 + 0.5 * b.z) * 100)} %`, 'Die Station altert. Unter 30 % stockt der Recycler, die Solarflügel liefern weniger.', lief('wartung')) + '</div>';
-        const leuteHtml = `<div class="bt-leute">${BEWOHNER.map(x => { const p = b.bew[x.id], ok = x.ok(b, st);
+        const leuteHtml = `<div class="bt-leute">${bewohnerAktiv(b).map(x => { const p = b.bew[x.id], ok = x.ok(b, st);
             return `<div class="bw${p.weg ? ' weg' : ''}"><div><b>${esc(x.name)}</b><small>${esc(x.job)}</small></div><div class="bw-z">${p.weg ? '<em class="aus">ausgezogen</em>' : `${bar(p.z, p.z < 0.25 ? 'rot' : p.z < 0.5 ? 'gelb' : '')}<small>${p.z >= 0.5 ? `zahlt ${BASIS.miete} ★/min` : 'zahlt keine Miete'}</small>`}</div><div class="bw-w ${ok ? 'ok' : ''}">${ok ? '✓' : '✗'} ${esc(x.wunsch)}</div></div>`; }).join('')}</div>`;
         // Lieferungen mit dem Frachter (T2-2)
-        const korb = this.korb || (this.korb = {}), f = b.flug, frei = FRACHT.lagerMax - lagerSumme(b), nk = korbSumme(korb), preis = korbPreis(korb);
+        const korb = this.korb || (this.korb = {}), f = b.flug, frei = K(b).lager - lagerSumme(b), nk = korbSumme(korb), preis = korbPreis(korb);
         const status = !f ? `<b class="pos">bereit</b> – Lieferzeit ${uhrzeit(FRACHT.lieferzeit)} min` : f.phase === 'anflug' ? `unterwegs mit ${f.n} ${f.n === 1 ? 'Kiste' : 'Kisten'} – Ankunft in <b>${uhrzeit(f.t)}</b>` : f.phase === 'angedockt' ? '<b>angedockt</b> – entlädt im Hangar' : 'legt ab';
-        const lieferung = `<div class="card bt-fracht"><div class="ch"><div><h4>${esc(FRACHT.name)}</h4><small style="color:var(--mut)">Frachtlager im Hangar: ${lagerSumme(b)} von ${FRACHT.lagerMax} Kisten · der Fracht-Roboter füllt nach, sobald eine Kiste ganz hineinpasst</small></div></div>
+        const lieferung = `<div class="card bt-fracht"><div class="ch"><div><h4>${esc(FRACHT.name)}</h4><small style="color:var(--mut)">Frachtlager im Hangar: ${lagerSumme(b)} von ${K(b).lager} Kisten · der Fracht-Roboter füllt nach, sobald eine Kiste ganz hineinpasst</small></div></div>
             <div class="val">${status}</div>
             <div class="bt-lager">${BESTELLUNG.map(x => `<span style="--k:#${x.farbe.toString(16).padStart(6, '0')}"><i></i>${esc(x.name)} <b>${b.lager[x.id]}</b></span>`).join('')}</div>
             <table class="bt-tab bt-korb">${BESTELLUNG.map(x => `<tr><td>${esc(x.name)}<small>je Kiste ${x.id === 'ersatzteile' ? '+25 % Zustand' : x.id === 'filter' ? 'neue Filter' : `${fmt(x.menge)} ${esc(x.einheit)}`}</small></td><td>${fmt(x.preis)} ★</td><td class="bt-menge"><button type="button" data-korb="${x.id}:-1"${(korb[x.id] | 0) ? '' : ' disabled'}>−</button><b>${korb[x.id] | 0}</b><button type="button" data-korb="${x.id}:1"${f || nk >= frei ? ' disabled' : ''}>+</button></td></tr>`).join('')}</table>
             <button type="button" class="buy" data-bestellen="1"${f || !nk || st.credits < preis ? ' disabled' : ''}><span>${f ? 'Frachter ist unterwegs' : nk ? `${nk} ${nk === 1 ? 'Kiste' : 'Kisten'} bestellen (inkl. ${fmt(FRACHT.flug)} ★ Flug)` : 'Kisten auswählen'}</span><span class="c">${coin}${fmt(preis)}</span></button></div>`;
-        return `${strom}<h3 class="bt-h">Lieferungen</h3>${lieferung}<h3 class="bt-h">Vorräte · Notlieferung kommt sofort, kostet aber mehr</h3>${vorraete}<h3 class="bt-h">Bewohner im Wohnring · ${leute} von ${BEWOHNER.length}</h3>${leuteHtml}`;
+        return `${strom}<h3 class="bt-h">Lieferungen</h3>${lieferung}<h3 class="bt-h">Vorräte · Notlieferung kommt sofort, kostet aber mehr</h3>${vorraete}<h3 class="bt-h">Bewohner im Wohnring · ${leute} von ${K(b).leute}${K(b).leute < BEWOHNER.length ? ' · mehr Kabinen mit dem Wohnmodul' : ''}</h3>${leuteHtml}`;
     }
     renderShop() {
         const G = this.G, st = G.state; $('s-money').textContent = fmt(st.credits);
@@ -230,6 +240,7 @@ export class UI {
         const main = $('s-main'), keep = main.scrollTop;
         if (this.tab === 'sektoren') main.innerHTML = this.secHtml();
         else if (this.tab === 'betrieb') main.innerHTML = this.betriebHtml();
+        else if (this.tab === 'ausbau') main.innerHTML = this.ausbauHtml();
         else if (this.tab === 'erfolge') main.innerHTML = this.achHtml();
         else main.innerHTML = `<div class="cards">${UPGRADES.filter(u => u.tab === this.tab && (!u.req || u.req(st))).map(u => this.card(u)).join('')}${this.tab === 'waffen' ? this.chargeCard() : ''}</div>`;
         main.scrollTop = keep;
@@ -279,6 +290,7 @@ export class UI {
         if (b.dataset.buy) { const u = UP[b.dataset.buy], lv = st.up[u.id], cost = u.costs[lv]; if (lv >= u.vals.length - 1 || st.credits < cost) { G.sound.deny(); return; }
             st.credits -= cost; st.up[u.id]++; G.sound.buy(); G.afterBuy(u.id); this.renderShop(); this.hotbar(); return; }
         if (b.dataset.unlock) { const i = +b.dataset.unlock, d = SECTORS[i]; if (!this.canUnlock(i) || st.credits < d.cost) { G.sound.deny(); return; } st.credits -= d.cost; st.unlocked = i + 1; G.sound.buy(); G.radio('unlock'); G.afterBuy('sector'); this.renderShop(); return; }
+        if (b.dataset.modul) { const m = MODULE.find(x => x.id === b.dataset.modul), grund = baueModul(st, b.dataset.modul); if (grund) { this.flash(grund); G.sound.deny(); } else { G.sound.buy(); this.ereignis(`Ausgebaut: ${m.name} Stufe ${stufe(st.betrieb, m.id)}`, 'ok'); G.save && G.save(); } this.renderShop(); return; }
         if (b.dataset.korb) { const [id, d] = b.dataset.korb.split(':'), k = this.korb || (this.korb = {}); k[id] = Math.max(0, (k[id] | 0) + (+d)); G.sound.tone(700, 0.04, 'square', 0.04, 1, 0); this.renderShop(); return; }
         if (b.dataset.bestellen) { const grund = bestelle(st, this.korb || {}); if (grund) { this.flash(grund); G.sound.deny(); } else { G.sound.buy(); this.ereignis(`Bestellt: ${FRACHT.name} startet – Ankunft in ${uhrzeit(FRACHT.lieferzeit)}`, 'ok'); this.korb = {}; G.save && G.save(); } this.renderShop(); return; }
         if (b.dataset.liefer) { if (kaufe(st, b.dataset.liefer)) { G.sound.buy(); this.ereignis(`Notlieferung: ${LIEFERUNG.find(x => x.id === b.dataset.liefer).name}`, 'ok'); G.save && G.save(); } else G.sound.deny(); this.renderShop(); return; }

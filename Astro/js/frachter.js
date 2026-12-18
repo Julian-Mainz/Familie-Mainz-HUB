@@ -8,8 +8,8 @@ import { BESTELLUNG, FRACHT } from './daten/betrieb.js';
 
 const V = () => new THREE.Vector3();
 const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
-// Frachtlager im Hangar: 2 × 3 Plätze, je zwei Kisten hoch (12 Kisten), zwischen Treppe und Kraftfeld
-export const LAGERPLATZ = { x: [73.6, 76.6], z: [-50.2, -47.4, -44.6], kiste: 1.6 };
+// Frachtlager im Hangar: 2 × 5 Plätze zwischen Treppe und Kraftfeld, bis zu vier Kisten hoch (mit Lagermodul bis 36 Kisten)
+export const LAGERPLATZ = { x: [73.6, 76.6], z: [-50.2, -47.4, -44.6, -41.8, -39.0], kiste: 1.6 };
 const INNEN = { x: 80 + 15, y: 6, z: -32 };                 // angedockt hinter dem Kraftfeld, Bug zum Hangar
 
 function kistenMat(x) {
@@ -61,7 +61,7 @@ export class Frachter {
         const I = this.G.interior, hatte = this.kisten.children.length; this.kisten.clear(); I.koll.entfernen('fracht'); if (!b) { if (hatte) I.buildGrid(); return; }
         const liste = []; BESTELLUNG.forEach(x => { for (let i = 0; i < b.lager[x.id]; i++) liste.push(x.id); });
         const K = LAGERPLATZ.kiste, plaetze = []; for (const z of LAGERPLATZ.z) for (const x of LAGERPLATZ.x) plaetze.push([x, z]);
-        liste.slice(0, FRACHT.lagerMax).forEach((id, i) => { const [x, z] = plaetze[i % plaetze.length], lage = Math.floor(i / plaetze.length);
+        liste.slice(0, plaetze.length * 4).forEach((id, i) => { const [x, z] = plaetze[i % plaetze.length], lage = Math.floor(i / plaetze.length);
             const m = new THREE.Mesh(this.geo, this.mats[id]); m.position.set(x, K / 2 + lage * K + 0.01, z); m.rotation.y = ((i * 37) % 7 - 3) * 0.02; m.castShadow = m.receiveShadow = true; m.userData.kiste = id; this.kisten.add(m);
             if (lage === 0) I.koll.box(x - K / 2 - 0.1, z - K / 2 - 0.1, x + K / 2 + 0.1, z + K / 2 + 0.1, 'fracht'); });
         I.buildGrid();                                   // Laufraster neu: man läuft nicht durch die Kisten

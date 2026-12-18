@@ -2,6 +2,20 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 18.12.2026 (8)
+
+### Astro räumt auf 1.20: Station ausbauen (Schritt T2-3)
+- Neuer Reiter „Station ausbauen“ bei Kowalski mit 7 Modulen (27 Stufen, zusammen 1.495.000 ★): Solarflügel (+60 kW je Stufe), Batteriebank (+400 kWh), Reaktor (80/160/260 kW, braucht 0,02 t Treibstoff je Minute und Stufe), Hydrokultur (+1 Portion/min, 15 kW und 1 l Wasser je Stufe), Wasser-Recycler (+3 % Rückgewinnung, Filter halten länger), Lagermodul (+6 Kisten, größere Tanks), Wohnmodul (+2 Bewohner).
+- Neue Räume Hydrokultur-Garten und Maschinenraum hinter dem Lager (Durchgänge mit Schildern); Pflanzregale, Reaktoren, Akkuschränke und Wassertanks erscheinen mit der Ausbaustufe, samt Kollision und Laufraster.
+- Neue Einrichtung: hydroregal, reaktor, batterieschrank, wassertank.
+- Außen: Gewächshäuser (60°), Wohnkapseln (120°), Batteriekästen (240°) und Wassertanks (300°) am Ring, weitere Solarflügel an den Auslegern, Reaktor mit Kühlflächen unter dem Rumpf, Container-Gestell auf dem Rumpf; alles mit Kollision.
+- Stationsbetrieb: Kapazitäten aus den Modulen, Verbraucher Hydrokultur (wird nach der Werkstatt abgeschaltet), 8 weitere Bewohner mit Namen und Wünschen.
+- Frachtlager im Hangar mit 10 Stellplätzen, bis zu vier Kisten hoch.
+- Tests: tbetrieb.mjs und tbetrieb.cjs erweitert, tgeometrie prüft mit allen Modulen, tfund mit 16 Räumen.
+- Windows-Programm des Spiels 1.20.0.
+- Geänderte Dateien: Astro/js/daten/betrieb.js, Astro/js/daten/raeume.js, Astro/js/kern/moebel.js, Astro/js/kern/vertrag.js, Astro/js/interior.js, Astro/js/station.js, Astro/js/frachter.js, Astro/js/ui.js, Astro/js/data.js, Astro/index.html, Astro/style.css, Astro/tests/tbetrieb.mjs, Astro/tests/tbetrieb.cjs, Astro/tests/tgeometrie.cjs, Astro/tests/tfund.cjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 18.12.2026 (7)
 
 ### Astro räumt auf 1.19: Versorgungsfrachter und Frachtlager (Schritt T2-2)

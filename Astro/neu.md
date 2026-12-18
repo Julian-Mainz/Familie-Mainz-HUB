@@ -1,7 +1,9 @@
-**Der Versorgungsfrachter kommt (1.19)**
+**Station ausbauen (1.20)**
 
-- In der **Leitstelle bei Kowalski** unter „Stationsbetrieb“ → **Lieferungen**: Kisten mit Nahrung, Wasser, Treibstoff, Filtern und Ersatzteilen in den Warenkorb legen und bestellen
-- Der **Frachter VF-2 „Pelikan“** braucht 3 Minuten. Draußen siehst du ihn anfliegen und am Hangartor andocken, im Hangar steht er hinter dem Kraftfeld
-- Die Kisten landen im neuen **Frachtlager im Hangar** (Platz für 12). Der **Fracht-Roboter** füllt daraus nach, sobald eine Kiste ganz in den Tank passt
-- Der Frachter kostet weniger als die Hälfte der Notlieferung, dazu 500 ★ für den Flug. Die Notlieferung gibt es weiter, wenn es schnell gehen muss
-- Unten links in der Stationsanzeige siehst du, wann der Frachter ankommt
+- Bei **Kowalski** gibt es den neuen Reiter **„Station ausbauen“** mit 7 Modulen und zusammen 27 Stufen:
+  - **Solarflügel** (bis 600 kW), **Batteriebank** (bis 2.200 kWh), **Reaktor** (Strom aus Treibstoff, bis 260 kW)
+  - **Hydrokultur** (bis 4,5 Portionen je Minute – damit wird die Station satt), **Wasser-Recycler** (Filter halten länger)
+  - **Lagermodul** (bis 36 Kisten im Frachtlager, größere Tanks), **Wohnmodul** (bis 16 Bewohner – mehr Miete, mehr Verbrauch)
+- **Zwei neue Räume** hinter dem Lager: der **Hydrokultur-Garten** mit Pflanzregalen unter violettem Licht und der **Maschinenraum** mit Reaktor, Akkuschränken und Wassertanks – sie füllen sich mit jeder Ausbaustufe
+- **Außen** wächst die Station mit: Gewächshäuser und Wohnkapseln am Ring, Batteriekästen und Wassertanks, weitere Solarflügel, der Reaktor unter dem Rumpf und Container auf dem Rumpf
+- **8 neue Bewohner** mit Namen und Wünschen ziehen mit dem Wohnmodul ein
