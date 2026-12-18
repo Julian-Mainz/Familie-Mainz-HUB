@@ -125,7 +125,7 @@ export class Interior {
     doorFrame(ax, at, a, b, h, m = 'metall') { setze(this.scene, this.koll, 'rahmen', { breite: b - a, hoehe: h, m, staerke: m === 'warn' ? 0.3 : 0.22 }, ax === 'z' ? a : at, 0, ax === 'z' ? at : a, ax === 'z' ? 0 : -Math.PI / 2, 'rahmen'); }
     // Schild: dunkle Platte mit hinterleuchteter Schrift (ry: Blickrichtung der Schrift)
     plate(text, color, x, y, z, ry, w, h, opt = {}) {
-        const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; this.scene.add(g);
+        const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.userData.schild = text; this.scene.add(g);
         const px = 220, cw = Math.min(2048, Math.round(w * px)), ch = Math.round(cw * h / w);
         const t = canvasTex(cw, ch, (c, W, H) => {
             const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#141a26'); gr.addColorStop(1, '#0a0e16'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
@@ -231,7 +231,7 @@ export class Interior {
         for (const [rid, r] of Object.entries(RAEUME)) {
             (r.figuren || []).forEach(f => this.robot(f.id, f.pos[0], f.pos[1], f.blick));
             (r.zonen || []).forEach(z => this.inter.push(this.zone(z)));
-            (r.schilder || []).forEach(t => this.plate(t.text, t.farbe, ...t.pos, t.blick, t.w, t.h, { ...(t.sub ? { sub: t.sub } : {}), ...(t.haengen ? { hang: t.haengen } : {}) }));
+            (r.schilder || []).forEach(t => this.plate(t.text, t.farbe, ...this.schildPos(rid, t), t.blick, t.w, t.h, { ...(t.sub ? { sub: t.sub } : {}), ...(t.haengen ? { hang: t.haengen } : {}) }));
             (r.gelaender || []).forEach(g => { const [ax, az] = g.von, [bx, bz] = g.bis; setze(this.scene, this.koll, 'gelaender', { laenge: Math.hypot(bx - ax, bz - az), abstand: g.abstand || 1 }, ax, 0, az, -Math.atan2(bz - az, bx - ax), 'gelaender'); });
             (r.einrichtung || []).forEach(e => this.einrichten(rid, e));
             (r.bewohner || []).forEach(b => { const rb = new Robot(b.id), [x, z] = b.weg[0]; rb.group.position.set(x, 0, z); rb.group.rotation.y = b.blick || 0; this.scene.add(rb.group);
@@ -253,12 +253,15 @@ export class Interior {
     // Echte Werkzeug-Modelle an der Lochwand (Werner)
     werkzeugeZeigen({ pos: [x, z], blick = 0, ids, hoehe = 2.3, abstand = 1.5 }) {
         const T = this.G.tools; if (!T) return;
-        ids.forEach((id, i) => { const m = T.models[id].clone(); m.visible = true; m.scale.setScalar(id === 'net' ? 1.6 : 2.2); const along = (i - (ids.length - 1) / 2) * abstand;
-            m.position.set(x + Math.cos(blick) * along + Math.sin(blick) * 0.25, hoehe, z - Math.sin(blick) * along + Math.cos(blick) * 0.25); m.rotation.set(0, blick, 0.25); this.scene.add(m); });
+        // Die Modelle sind in echter Größe (Bild 16): längs an der Wand aufgehängt, der Kescher steht hochkant – nichts ragt durch die Wand
+        ids.forEach((id, i) => { const m = T.models[id].clone(); m.visible = true; m.scale.setScalar(1); m.rotation.order = 'YXZ'; const along = (i - (ids.length - 1) / 2) * abstand, ab = id === 'vac' ? 0.36 : 0.3;
+            m.position.set(x + Math.cos(blick) * along + Math.sin(blick) * ab, id === 'net' ? hoehe - 1.25 : hoehe, z - Math.sin(blick) * along + Math.cos(blick) * ab);
+            if (id === 'net') m.rotation.set(Math.PI / 2, blick + Math.PI, 0); else m.rotation.set(0, blick + Math.PI / 2, 0);
+            m.userData.werkzeugAnzeige = id; this.scene.add(m); });
     }
     // Einrichtung aus den Daten: Möbel setzen, Kollision anmelden, Bildschirme, Sterne, Bewegung übernehmen
     einrichten(rid, e) {
-        const t = TEIL_INFO[e.teil] ? { bildschirme: [], sterne: [], ...teil(e.teil, e) } : moebel(e.teil, e), [x, z] = e.pos, ry = e.blick || 0; t.objekt.position.set(x, e.y || 0, z); t.objekt.rotation.y = ry; t.objekt.userData.raum = rid; this.scene.add(t.objekt);
+        const t = TEIL_INFO[e.teil] ? { bildschirme: [], sterne: [], ...teil(e.teil, e) } : moebel(e.teil, e), [x, z] = e.pos, ry = e.blick || 0; t.objekt.position.set(x, e.y || 0, z); t.objekt.rotation.y = ry; t.objekt.userData.raum = rid; t.objekt.userData.einrichtung = { raum: rid, teil: e.teil }; this.scene.add(t.objekt);
         if (t.kollision.length && !e.ohneKollision) this.koll.uebernehmen(t.kollision, x, z, ry, 'moebel:' + e.teil);
         t.bildschirme.forEach(b => this.lifeObj.screens.push({ ...b, raum: rid }));
         this.starSlots.push(...t.sterne); if (t.belebt) this.belebt.push({ raum: rid, f: t.belebt });
@@ -275,6 +278,16 @@ export class Interior {
         (e.gelaender || []).forEach(g => { const [ax, az] = g.von, [bx, bz] = g.bis; setze(this.scene, this.koll, 'gelaender', { laenge: Math.hypot(bx - ax, bz - az), abstand: 1.2 }, ax, h, az, -Math.atan2(bz - az, bx - ax), 'gelaender'); });
         this.hoehen.push((x, z) => x > x0 && x < x1 && z > z0 && z < z1 ? h : null);
         this.ebenen.push({ ...e, raum: rid });
+    }
+    // Wandschilder mit genug Abstand zur Wand (Wand 0,15 m, an Fensterbrüstungen und Rohren mehr) – sonst stecken sie in der Wand
+    schildPos(rid, t) {
+        const r = RAEUME[rid], [x0, z0, x1, z1] = r.grundriss, [x, y, z] = t.pos; if (t.haengen) return [x, y, z];
+        const nx = Math.round(Math.sin(t.blick || 0) * 1000) / 1000, nz = Math.round(Math.cos(t.blick || 0) * 1000) / 1000, anX = Math.abs(nx) > Math.abs(nz);
+        const wand = anX ? (nx > 0 ? x0 : x1) : (nz > 0 ? z0 : z1), ab = anX ? Math.abs(x - wand) : Math.abs(z - wand); if (ab > 1.2) return [x, y, z];   // frei im Raum
+        const seite = anX ? (nx > 0 ? 'x0' : 'x1') : (nz > 0 ? 'z0' : 'z1'), entlang = anX ? z : x, halb = t.w / 2;
+        const fenster = (r.fenster || []).some(f => f.seite === seite && entlang + halb > f.von && entlang - halb < f.bis), rohr = (r.ausstattung || {}).rohre && y + t.h / 2 > r.hoehe - 1.1;
+        const soll = rohr ? 0.68 : fenster ? 0.34 : 0.22; if (ab >= soll) return [x, y, z];
+        return anX ? [wand + Math.sign(nx) * soll, y, z] : [x, y, wand + Math.sign(nz) * soll];
     }
     // Interaktionszone aus den Daten → Eintrag mit Text und Aktion
     zone(z) {

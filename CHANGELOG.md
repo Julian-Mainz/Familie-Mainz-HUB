@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 18.12.2026 (4)
+
+### Astro räumt auf 1.16.1: Prüfung der Station – Schilder, Kräne und Werkzeugwand repariert
+- Wandschilder: Abstand zur Wand wird beim Bau berechnet (Wand, Fensterbrüstung, Rohre); Wandpfeiler entfallen hinter Schildern und an der Wand stehenden Möbeln. Betroffen waren u. a. „Werkstatt“, „Hangar – Hank & Drohnen“, „Schrottdepot“, „Achtung – Flugbetrieb“, „Leitstelle“, „Luxx Beratung“.
+- Laufkräne: Seil und Hub werden aus Raumhöhe und Mindesthöhe begrenzt, Schienen enden vor der Wand. Werkstatt-Kran ohne Last, unter den Deckenträgern; Hangar-Kran höher, Last über geparkten Schiffen.
+- Werners Werkzeugwand: Werkzeuge in echter Größe längs an der Wand (vorher ragte eins in die Krankenstation).
+- Werkstatt: Bauteile-Container an die Wand gerückt; Wandschablone „H-01“ aus dem neuen Werkstatt-Tor verschoben.
+- Neuer Test Astro/tests/tgeometrie.cjs (Schilder, Durchdringungen, Kräne, Kollision aller Möbel).
+- Windows-Programm des Spiels 1.16.1.
+- Geänderte Dateien: Astro/js/interior.js, Astro/js/deko.js, Astro/js/kern/moebel.js, Astro/js/daten/raeume.js, Astro/tests/tgeometrie.cjs (neu), Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 18.12.2026 (3)
 
 ### Astro räumt auf 1.16: Anzeige nach Bild 27, Drohnen nach Bild 26, Drehen und Cockpit beim Selberbauen

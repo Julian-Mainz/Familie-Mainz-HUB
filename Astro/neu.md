@@ -1,9 +1,8 @@
-**Anzeige nach Bild 27, Drohnen nach Bild 26, Drehen und eigenes Cockpit beim Selberbauen (1.16)**
+**Prüfung der Station: Schilder, Kräne und Werkzeugwand repariert (1.16.1)**
 
-- **Mini-Radar** unten rechts: Station, Sektoren, Drohnen, Wracks, Fundstücke und dein geparktes Schiff – in Blickrichtung, mit Höhe
-- **Ereignis-Liste** rechts: gesammelte Teile, Drohnen-Lieferungen, Abgabeport bereit, Funde der Scouts
-- **Sauerstoff** im Anzug: reicht draußen 20 Minuten, füllt sich an Schleuse, Ports, in Station und Schiff; leer holt dich der Notruf
-- **Rucksack nach Sorten**: Schrauben, Bleche, Kabel, Panels, Goldbolzen
-- **Zielinfo** für Netzpakete und Wracksegmente im Blick
-- **Drohnen nach Bild 26**: neue Sammler D-01, dazu Greifer D-02 (holen Segmente und Netzpakete heim) und Scout D-03 (markieren Goldbolzen, spüren Sternsplitter auf)
-- **Selberbauen**: Teile mit T drehen (Keil, Laser, Greifarm, Solarflügel, Scheinwerfer, Rumpf, Tank, Laderaum), halbdurchsichtige Vorschau, eigenes Cockpit mit Bauplan-Bildschirm
+- **Schilder** hängen jetzt sauber vor der Wand – keine Wandpfeiler mehr davor oder dahinter, an Fensterbrüstungen und Rohren mit mehr Abstand (Hangar, Schauraum, Leitstelle, Werkstatt)
+- **Laufkran in der Werkstatt** fährt nicht mehr in den Boden, die Schienen enden vor der Wand
+- **Hangar-Kran** hängt höher, die Last schwebt über jedem geparkten Schiff (auch über dem MF-40)
+- **Werners Werkzeugwand** zeigt die Werkzeuge in echter Größe – vorher ragte ein Werkzeug durch die Wand in die Krankenstation
+- Bauteile-Container in der Werkstatt steht an der Wand, Wandschablone „H-01“ nicht mehr im Werkstatt-Tor
+- Neuer Test prüft die ganze Station automatisch auf solche Fehler

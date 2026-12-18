@@ -13,6 +13,7 @@ Browser-Tests mit Playwright (Chromium, WebGL über SwiftShader). Sie laden das 
 | `twirtschaft.mjs` | Ohne Browser: Durchrechnung über alle 8 Sektoren (Freischaltung, laufende Kosten, Schiffe, Spielzeit) und Preise der Bauteile; `md` gibt die Tabelle für `konzept/WIRTSCHAFT.md` aus |
 | `tbau.cjs` | Selberbauen: Werkstatt, Bau-Terminal, Maus im Bau-Editor, Prüfung, Bauen und Bezahlen, Umbau mit Erstattung, Hangar, Fliegen, Saugen, Landen, Speichern und Neuladen (`shots` macht Bilder) |
 | `tanzeige.cjs` | Anzeige nach Bild 27 (Rucksack nach Sorten, Ereignisse, Radar, Sauerstoff mit Notruf, Zielinfo), Drohnen nach Bild 26 (Greifer holt Segment, Scout ortet Gold), Drehen beim Selberbauen, Eigenbau-Cockpit (`shots` macht Bilder) |
+| `tgeometrie.cjs` | Geometrie der Station: kein Schild in Wand oder hinter Pfeilern, nichts ragt durch Wände, Laufkräne bleiben über Boden und Schiffen, alle Möbel haben Kollision |
 | `tspiel.cjs` | Spielablauf: fangen, abgeben, Wrack, Schiff kaufen, starten, saugen, landen, Spielstand |
 
 Starten (aus dem Repo-Ordner):

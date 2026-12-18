@@ -53,6 +53,11 @@ export function dress(I, ROOMS) {
 
     // ---------- Geräte und Möbel zuerst (sie melden Wandstellen ohne Pfeiler an) ----------
     props(I, B, mat, block, keep); atrium(I, B, mat, block);
+    // Möbel und Schilder aus den Raumdaten, die an einer Wand stehen: dort keine Wandpfeiler (sonst stecken sie ineinander)
+    S.updateMatrixWorld(true);
+    S.traverse(o => { const u = o.userData; if (!(u.schild || (u.einrichtung && !['laufkran', 'bodentext'].includes(u.einrichtung.teil)))) return; const b = new THREE.Box3().setFromObject(o); if (b.isEmpty()) return;
+        for (const g of I.segs) { if (g.y0 !== 0) continue; if (g.ax === 'x') { if (Math.min(Math.abs(b.min.x - g.at), Math.abs(b.max.x - g.at)) < 0.9 && b.max.z > g.a && b.min.z < g.b) keep('x', g.at, b.min.z - 0.35, b.max.z + 0.35); }
+            else if (Math.min(Math.abs(b.min.z - g.at), Math.abs(b.max.z - g.at)) < 0.9 && b.max.x > g.a && b.min.x < g.b) keep('z', g.at, b.min.x - 0.35, b.max.x + 0.35); } });
 
     // ---------- Wandverkleidung je Wandstück und Raumseite ----------
     for (const g of I.segs) {
@@ -94,7 +99,7 @@ export function dress(I, ROOMS) {
     floorMarks(I, ROOMS);
     // ---------- Schablonen an den Wänden ----------
     [['x', -24, 1, 17.4, 'P-01'], ['x', -24, 1, 42.6, 'P-02'], ['x', 24, -1, 18.4, 'P-03'], ['x', 24, -1, 42.6, 'P-04'], ['z', 44, -1, -20.6, 'P-05'], ['z', 16, 1, -9.4, 'P-06'], ['z', 16, 1, 21.5, 'P-07'],
-        ['x', 6, 1, -28, 'H-01'], ['x', 6, 1, 15, 'H-02'], ['z', -56, 1, 30, 'H-03'], ['z', 16, 1, 30, 'S-01'], ['z', 16, 1, 90, 'S-02'],
+        ['x', 6, 1, -21, 'H-01'], ['x', 6, 1, 15, 'H-02'], ['z', -56, 1, 30, 'H-03'], ['z', 16, 1, 30, 'S-01'], ['z', 16, 1, 90, 'S-02'],
         ['x', -3, 1, 8.1, 'DRUCKSCHOTT 07'], ['x', 3, -1, 14.4, 'C-01'], ['x', -3, 1, 4.6, 'SCHLEUSE 1']].forEach(([ax, at, sd, along, text]) => stencil(I, ax, at, sd, along, 2.15, text));
 }
 
