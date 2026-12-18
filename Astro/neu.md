@@ -1,9 +1,10 @@
-**Wirtschaft: Strom und Treibstoff kosten, Preise für alle 8 Sektoren neu abgestimmt (1.14)**
+**Selberbauen: eigene Schiffe aus festen Bauteilen in der neuen Werkstatt (1.15)**
 
-- **Strom:** Laden des Anzug-Akkus kostet 0,15 ★ je Energie – bis 25 % lädt Kowalski gratis
-- **Treibstoff:** Tanken im Hangar kostet je nach Schiff 2.500 bis 25.000 ★ für eine volle Füllung, mit leerer Kasse nur teilweise
-- **Notruf** kostet 3 % vom Guthaben (25 bis 8.000 ★), **Abschleppen** 1 % vom Schiffspreis
-- **Neue Preise:** Schiffe deutlich günstiger (K1 200.000, B1 700.000, MF-40 1,2 Millionen ★), die hinteren Sektoren billiger, die vorderen etwas teurer, Drohnen flacher (höchstens 30)
-- **Wracks** bringen etwas weniger, damit der Schrott die Haupteinnahme bleibt
-- **Anzeige nach Bild 27:** Kompass mit Richtung und Abstand zur Station, Wert im Rucksack, Warnung kurz vor voll
-- Luxx zeigt Tankpreis und Abschleppgebühr, das Quartier deine Ausgaben für Strom, Treibstoff und Gebühren
+- **Neue Werkstatt** neben dem Hangar: Montageplatz mit deinem Schiff als Modell, Werkbank, Lochwand, Laufkran, Bau-Terminal und Mechaniker-Roboter
+- **Bau-Editor** mit 3D-Raster: 11 feste Bauteile – Cockpit, Rumpfblock, Rumpfkeil, Triebwerk, Tank, Laderaum, Saugdüse, Schneidlaser-Turm, Greifarm, Solarflügel, Scheinwerfer
+- **Bedienung:** Linksklick setzt, Rechtsklick entfernt, rechts ziehen dreht, Mausrad zoomt, R/F wechselt die Ebene, M spiegelt, Strg+Z macht rückgängig
+- **Werte live:** Tempo aus Schub und Masse, Laderaum, Saugleistung, Tank, Laser, Greifweite – dazu eine Prüfung, ob das Schiff fliegen kann
+- **Vorlage „Einfacher Sammler“** zum Loslegen (117.900 ★)
+- **Bezahlt wird beim Bauen**, Umbauen gibt für abgebaute Teile die Hälfte zurück
+- Dein Eigenbau fliegt wie die Schiffe von Luxx: starten im Hangar, saugen, landen, tanken – und er wird gespeichert
+- Neuer Erfolg „Selbst gebaut“

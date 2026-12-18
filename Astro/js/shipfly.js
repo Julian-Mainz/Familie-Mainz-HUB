@@ -4,13 +4,14 @@
 // Je Schiff ein eigenes Cockpit nach den Konzeptbildern 28–30, Treibstoff (Tank), Ausbaustufen und Kollisionskapsel.
 import * as THREE from '../three.module.min.js';
 import { schleppGebuehr as schleppPreis, tankKosten } from './wirtschaft.js';
-import { SHIPS, buildShip, SCHIFF_AUSBAU, ausbauStufe } from './ships.js';
+import { SHIPS, buildShip, SCHIFF_AUSBAU, ausbauStufe, schiffDef, EIGEN } from './ships.js';
+const EIGEN_TEILE = () => EIGEN.teile;
 import { KINDS, UP } from './data.js';
 import { DOCK, PORTS, AIRLOCK } from './station.js';
 import { EARTH_C, EARTH_R, SUN_DIR, pbr } from './gfx.js';
 import { dotTexture } from './world.js';
 
-export const shipDef = id => SHIPS.find(s => s.id === id);
+export const shipDef = id => schiffDef(id);
 const V = () => new THREE.Vector3();
 const FONT = (w, s) => `${w} ${s}px "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif`;
 
@@ -50,7 +51,12 @@ export class Flight {
         this.glows = []; m.traverse(o => { if (o.isMesh && o.material.emissive && o.material.emissive.getHex() === 0x7cc4ff) { o.material = o.material.clone(); this.glows.push(o.material);
             const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTexture(0.4), color: 0x9fd8ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); o.add(sp); sp.position.z = 0.4; this.glowSprites = (this.glowSprites || []); this.glowSprites.push(sp); } });
         this.holder.quaternion.copy(q); this.holder.position.copy(p);
-        this.useCockpit(id); this.drawDash(true);
+        if (id === 'eigen') {   // Eigenbau: Sitz im Cockpit-Teil, Saugpunkt an der vordersten Saugdüse
+            const T = EIGEN_TEILE() || [], cock = T.find(t => t[0] === 'cockpit'), ds = T.filter(t => t[0] === 'duese'), vorn = ds.length ? Math.min(...ds.map(t => t[3])) : 0, front = ds.filter(t => t[3] === vorn);
+            const vs = m.userData.versatz || [0, 0, 0], welt = t => P3(t[1] * 2 - vs[0], t[2] * 2 + vs[1] - c.y, t[3] * 2 - vs[2]);   // Modell ist um 180° gedreht: Raster und Flugrichtung stimmen überein
+            if (cock) this.seat = welt(cock).add(P3(0, 0.55, 0));
+            if (front.length) { const mx = front.reduce((a, t) => a + t[1], 0) / front.length * 2, my = front.reduce((a, t) => a + t[2], 0) / front.length * 2 - c.y; this.nozzle = P3(mx - vs[0], my + vs[1], box.min.z - 0.3); } }
+        this.useCockpit(id === 'eigen' ? 'k1' : id); this.drawDash(true);
     }
     // ---------- Cockpits (eigene kleine Szene je Schiff, wird über die Welt gezeichnet) – nach Bild 28 (K1), 29 (B1), 30 (MF-40) ----------
     useCockpit(id) { if (!this.cockpits[id]) this.cockpits[id] = this.buildCockpit(id); const c = this.cockpits[id]; this.cs = c.scene; this.ck = c; this.G._vm = null; }
@@ -182,7 +188,7 @@ export class Flight {
         this.thrust += ((wish.lengthSq() > 0.01 ? (this.boost ? 1 : 0.6) : 0.08) - this.thrust) * Math.min(1, dt * 4);
         // Treibstoff: Verbrauch nach Schub; leer = nur Restschub (Steuerdüsen), N = Hank schleppt ab
         const leer = this.fuel <= 0; if (leer) this.boost = false;
-        this.fuel = this.fuel - (wish.lengthSq() > 0.01 ? (this.boost ? 2 : 1) : 0.03) * dt / this.tankSek;
+        this.fuel = this.fuel - (wish.lengthSq() > 0.01 ? (this.boost ? 2 : 1) : 0.03) * dt / this.tankSek * (1 - (this.def.spar || 0));   // Solarflügel sparen
         if (this.fuel <= 0 && !this.leerGemeldet) { this.leerGemeldet = true; G.ui.flash(`Tank leer! Nur noch Steuerdüsen. Taste N: Hank schleppt dich ab (${this.schleppGebuehr().toLocaleString('de-DE')} ★)`); G.sound.deny(); }
         else if (this.fuel > 0.2) this.leerGemeldet = false;
         if (this.fuel > 0 && this.fuel < 0.2 && !this.knappGemeldet) { this.knappGemeldet = true; G.ui.flash('Treibstoff knapp – zurück zum Hangar tanken'); }

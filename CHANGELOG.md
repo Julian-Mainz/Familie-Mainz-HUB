@@ -2,6 +2,20 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 18.12.2026 (2)
+
+### Astro räumt auf 1.15: Selberbauen – eigene Schiffe aus festen Bauteilen in der Werkstatt (Fahrplan Schritt 7)
+- Neuer Raum Werkstatt neben dem Hangar (eigener Entwurf, ohne Bild): Montageplatz mit dem Eigenbau als drehendem Modell, Werkbank, Lochwand, Laufkran, Hochregal, Bauteile-Container, Bau-Terminal, Mechaniker „Schrauber“; Tor zum Hangar mit Warnrahmen.
+- Bau-Editor: 3D-Raster mit 2-m-Zellen, 11 feste Bauteile, Linksklick setzen, Rechtsklick entfernen, Ansicht drehen und zoomen, Ebenen, Spiegeln, Rückgängig, Vorlage „Einfacher Sammler“, Name des Schiffs.
+- Werte aus den Teilen (Tempo aus Schub und Masse, Laderaum, Saugleistung, Reichweite, Tank, Laser, Greifweite, Spareffekt) und Prüfung (Cockpit, Triebwerk mit freier Rückseite, Saugdüse mit freier Front, alles verbunden).
+- Bezahlt wird beim Bauen in Sternmünzen; Umbauen erstattet abgebaute Teile zur Hälfte.
+- Der Eigenbau fliegt wie die Luxx-Schiffe (Hangar, Cockpit-Ansicht, Saugen, Kollision, Tanken, Abschleppen) und steht im Spielstand (Version 6).
+- Neuer Erfolg „Selbst gebaut“, Hilfe erklärt das Selberbauen, Preisliste in Astro/konzept/WIRTSCHAFT.md.
+- Neue Tests Astro/tests/tbau.cjs (im Browser) und Bauteil-Prüfungen in twirtschaft.mjs.
+- Windows-Programm des Spiels 1.15.0.
+- Geänderte Dateien: Astro/js/daten/bauteile.js (neu), Astro/js/bau/werkstatt.js (neu), Astro/js/ships.js, Astro/js/shipfly.js, Astro/js/funde.js, Astro/js/main.js, Astro/js/interior.js, Astro/js/robots.js, Astro/js/save.js, Astro/js/data.js, Astro/js/daten/raeume.js, Astro/js/kern/vertrag.js, Astro/index.html, Astro/style.css, Astro/konzept/VERTRAG.md, Astro/konzept/WIRTSCHAFT.md, Astro/tests/*, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 18.12.2026 (1)
 
 ### Astro räumt auf 1.14: Wirtschaft – Strom und Treibstoff kosten, Preise für alle 8 Sektoren neu abgestimmt (Fahrplan Schritt 6)

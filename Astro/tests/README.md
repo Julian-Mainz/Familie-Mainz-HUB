@@ -10,7 +10,8 @@ Browser-Tests mit Playwright (Chromium, WebGL über SwiftShader). Sie laden das 
 | `tschiffe.cjs` | Schiffe: Ausbau, Treibstoff, Abschleppen, Cockpits, Kollisionskapsel (`shots` als 3. Argument macht Bilder) |
 | `twerkzeug.cjs` | Ausrüstung: Rolle je Werkzeug (Gold, Sternsplitter, Solarpanel, Netzpaket, Panzerung, Segmente, Sprengung), Anzug-Akku mit Notruf und Laden, Fundstücke im Spielstand (`shots` macht Bilder) |
 | `tkosten.cjs` | Wirtschaft im Spiel: Strom, Grundversorgung, Tanken mit leerer Kasse, Teleporter-Gebühr, Anzeige nach Bild 27 (`shots` macht ein Bild) |
-| `twirtschaft.mjs` | Ohne Browser: Durchrechnung über alle 8 Sektoren (Freischaltung, laufende Kosten, Schiffe, Spielzeit); `md` gibt die Tabelle für `konzept/WIRTSCHAFT.md` aus |
+| `twirtschaft.mjs` | Ohne Browser: Durchrechnung über alle 8 Sektoren (Freischaltung, laufende Kosten, Schiffe, Spielzeit) und Preise der Bauteile; `md` gibt die Tabelle für `konzept/WIRTSCHAFT.md` aus |
+| `tbau.cjs` | Selberbauen: Werkstatt, Bau-Terminal, Maus im Bau-Editor, Prüfung, Bauen und Bezahlen, Umbau mit Erstattung, Hangar, Fliegen, Saugen, Landen, Speichern und Neuladen (`shots` macht Bilder) |
 | `tspiel.cjs` | Spielablauf: fangen, abgeben, Wrack, Schiff kaufen, starten, saugen, landen, Spielstand |
 
 Starten (aus dem Repo-Ordner):

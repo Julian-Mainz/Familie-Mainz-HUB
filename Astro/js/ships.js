@@ -5,7 +5,8 @@ import * as THREE from '../three.module.min.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr } from './gfx.js';
-import { SCHIFF_PREIS } from './wirtschaft.js';
+import { SCHIFF_PREIS, TANK_PREIS } from './wirtschaft.js';
+import { ZELLE, schiffWerte, sauber } from './daten/bauteile.js';
 
 // Ausbaustufen je Schiff (bei Luxx): je zwei Stufen, Preis als Anteil am Schiffspreis
 export const SCHIFF_AUSBAU = [
@@ -38,6 +39,8 @@ function mats() {
         duese: new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0x7cc4ff, emissiveIntensity: 3 }),
         kern: new THREE.MeshStandardMaterial({ color: 0x020608, emissive: 0x67e8f9, emissiveIntensity: 2.2 }),
         licht: new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xfff4dd, emissiveIntensity: 5 }),
+        gruen: new THREE.MeshStandardMaterial({ color: 0, emissive: 0x00ff66, emissiveIntensity: 3 }), laserL: new THREE.MeshStandardMaterial({ color: 0, emissive: 0xff8a2a, emissiveIntensity: 4 }),
+        solar: new THREE.MeshStandardMaterial({ color: 0x14306e, metalness: 0.6, roughness: 0.25, emissive: 0x0a1a40, emissiveIntensity: 0.4 }),
         navR: new THREE.MeshStandardMaterial({ color: 0, emissive: 0xef4444, emissiveIntensity: 5 }), navG: new THREE.MeshStandardMaterial({ color: 0, emissive: 0x22c55e, emissiveIntensity: 5 }),
     };
     return MAT;
@@ -183,4 +186,48 @@ function mf40() {
 
 // genau auf die Maße des Bauplans bringen (L × B × H)
 const DIM = { k1: [12.9 / 12.0, 8.2 / 8.5, 4.1 / 4.4], b1: [28 / 29.5, 18.5 / 18.9, 1], mf40: [56 / 56.3, 16.4 / 16.8, 11.2 / 12.1] };
-export function buildShip(id) { const g = id === 'k1' ? k1() : id === 'mf40' ? mf40() : b1(), d = DIM[id] || DIM.b1, w = new THREE.Group(); g.scale.set(d[1], d[2], d[0]); w.add(g); return w; }
+export function buildShip(id) { if (id === 'eigen') return eigenesModell(EIGEN.teile || []); const g = id === 'k1' ? k1() : id === 'mf40' ? mf40() : b1(), d = DIM[id] || DIM.b1, w = new THREE.Group(); g.scale.set(d[1], d[2], d[0]); w.add(g); return w; }
+
+// ---------- Eigenbau (Fahrplan Schritt 7): Schiffe aus festen Bauteilen ----------
+// Raster: vorne −Z. Im Modell (wie bei den anderen Schiffen) zeigt der Bug nach +Z, darum Zelle (x, y, z) → (−x, y, −z) · ZELLE.
+export const EIGEN = { def: null, teile: null };
+export function setzeEigenesSchiff(bau) {
+    if (!bau || !Array.isArray(bau.teile) || !bau.teile.length) { EIGEN.def = EIGEN.teile = null; delete SCHIFF_PREIS.eigen; delete TANK_PREIS.eigen; return null; }
+    EIGEN.teile = sauber(bau.teile); EIGEN.def = schiffWerte(EIGEN.teile, bau.name || 'Eigenbau'); SCHIFF_PREIS.eigen = EIGEN.def.price; TANK_PREIS.eigen = EIGEN.def.tankPreis; return EIGEN.def;
+}
+export const schiffDef = id => id === 'eigen' ? EIGEN.def : SHIPS.find(s => s.id === id);
+export const zelleZuModell = (x, y, z) => [-x * ZELLE, y * ZELLE, -z * ZELLE];
+let KEIL = null;
+function keilGeo() {
+    if (KEIL) return KEIL; const h = ZELLE / 2 - 0.02, sh = new THREE.Shape([new THREE.Vector2(-h, -h), new THREE.Vector2(-h, h), new THREE.Vector2(h, -h * 0.55), new THREE.Vector2(h, -h)]);
+    KEIL = new THREE.ExtrudeGeometry(sh, { depth: 2 * h, bevelEnabled: false }); KEIL.translate(0, 0, -h); KEIL.rotateY(-Math.PI / 2); KEIL.computeVertexNormals(); return KEIL;
+}
+// ein Bauteil in den Baukasten-Bauer legen (p = Zellmitte im Modell)
+function bauteil(b, art, p, [gx, , gz]) {
+    const [x, y, z] = p, h = ZELLE / 2 - 0.02;
+    if (art === 'rumpf') { b.box('weiss', 2 * h, 2 * h, 2 * h, p, undefined, 0.12); b.box('grau', 2 * h + 0.02, 0.05, 0.05, [x, y + h * 0.55, z]); b.box('grau', 0.05, 2 * h + 0.02, 0.05, [x + h * 0.55, y, z + h]); }
+    else if (art === 'keil') { b.add('weiss', keilGeo().clone(), p); b.box('orange', 2 * h + 0.02, 0.1, 0.1, [x, y - h * 0.55, z + h * 0.6]); }
+    else if (art === 'cockpit') { b.box('weiss', 2 * h, 1.15, 2 * h, [x, y - 0.4, z], undefined, 0.15); b.box('orange', 2 * h + 0.03, 0.12, 2 * h + 0.03, [x, y + 0.1, z]);
+        b.add('glas', new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), [x, y + 0.16, z + 0.08], undefined, [0.85, 0.72, 0.92]); b.torusZ('dunkel', 0.86, 0.05, [x, y + 0.18, z + 0.08]);
+        b.nav([x - h - 0.02, y - 0.3, z], gx < 0); b.nav([x + h + 0.02, y - 0.3, z], gx >= 0); }
+    else if (art === 'triebwerk') { b.box('dunkel', 1.7, 1.7, 0.4, [x, y, z + 0.78]); b.engine(0.72, 1.5, [x, y, z - 0.15]); }
+    else if (art === 'tank') { b.cylZ('orange', 0.78, 0.78, 1.7, p, 28); for (const dz of [-0.55, 0.55]) b.torusZ('dunkel', 0.79, 0.07, [x, y, z + dz]); b.box('dunkel', 1.7, 0.3, 1.9, [x, y - 0.8, z]); b.cylZ('metall', 0.5, 0.5, 1.96, p, 20); }
+    else if (art === 'container') b.box((gx + gz) % 2 ? 'cBlau' : 'cOrange', 2 * h, 2 * h, 2 * h, p, undefined, 0.04);
+    else if (art === 'duese') { b.box('dunkel', 1.5, 1.5, 0.5, [x, y, z - 0.72]);
+        b.add('metall', new THREE.LatheGeometry([new THREE.Vector2(0.45, 0), new THREE.Vector2(0.55, 0.5), new THREE.Vector2(0.82, 1.3), new THREE.Vector2(0.78, 1.35), new THREE.Vector2(0.5, 0.6)], 28), [x, y, z - 0.5], [Math.PI / 2, 0, 0]);
+        b.own('gruen', new THREE.TorusGeometry(0.82, 0.05, 8, 32), [x, y, z + 0.86]); for (let i = 0; i < 4; i++) b.box('dunkel', 1.5, 0.04, 0.04, [x, y, z + 0.6], [0, 0, i * Math.PI / 4], 0); }
+    else if (art === 'laser') { b.box('dunkel', 1.6, 0.7, 1.6, [x, y - 0.6, z]); b.box('grau', 1.1, 0.7, 1.2, [x, y + 0.05, z], undefined, 0.1); b.cylZ('dunkel', 0.13, 0.16, 1.3, [x, y + 0.1, z + 0.6], 14); b.own('laserL', new THREE.TorusGeometry(0.15, 0.04, 8, 16), [x, y + 0.1, z + 1.25]); b.box('orange', 1.12, 0.1, 1.22, [x, y + 0.42, z]); }
+    else if (art === 'greifer') { b.cylY('dunkel', 0.4, 0.5, [x, y - 0.7, z - 0.3]); b.box('gelb', 0.3, 0.3, 1.3, [x, y - 0.3, z + 0.05], [-0.5, 0, 0]); b.box('gelb', 0.26, 0.26, 1.0, [x, y + 0.15, z + 0.6], [0.3, 0, 0]);
+        for (const s of [-1, 1]) b.box('dunkel', 0.1, 0.5, 0.35, [x + s * 0.2, y + 0.05, z + 1.0], [0, s * 0.4, 0], 0.02); }
+    else if (art === 'solar') { b.box('grau', 0.25, 0.25, 2 * h, [x, y, z]); b.box('solar', 2 * h, 0.06, 1.6, [x, y + 0.16, z], undefined, 0); b.box('grau', 2 * h + 0.02, 0.08, 0.06, [x, y + 0.16, z + 0.8]); b.box('grau', 2 * h + 0.02, 0.08, 0.06, [x, y + 0.16, z - 0.8]); }
+    else if (art === 'licht') { b.box('grau', 1.0, 0.6, 0.7, [x, y - 0.3, z + 0.5], undefined, 0.08); b.own('licht', new THREE.CircleGeometry(0.22, 18), [x - 0.22, y - 0.3, z + 0.86]); b.own('licht', new THREE.CircleGeometry(0.22, 18), [x + 0.22, y - 0.3, z + 0.86]); b.box('dunkel', 0.4, 0.7, 0.4, [x, y - 0.75, z + 0.3]); }
+}
+// ganzes Schiff (Teile je Material zusammengefasst – schnell im Flug)
+export function eigenesModell(teile) {
+    const b = new SB(); teile.forEach(([art, x, y, z]) => bauteil(b, art, zelleZuModell(x, y, z), [x, y, z])); const g = b.done(), w = new THREE.Group(); w.add(g);
+    // mittig ausrichten (x/z) und auf den Boden stellen (y), damit Kollision, Hangar und Kamera passen
+    const xs = teile.map(t => t[1]), ys = teile.map(t => t[2]), zs = teile.map(t => t[3]), mitte = a => a.length ? (Math.min(...a) + Math.max(...a)) / 2 : 0;
+    const v = [mitte(xs) * ZELLE, ZELLE / 2 - (ys.length ? Math.min(...ys) : 0) * ZELLE, mitte(zs) * ZELLE]; g.position.set(...v); w.userData = { eigen: true, versatz: v }; return w;
+}
+// einzelnes Teil (für die Werkstatt: lässt sich anklicken und entfernen)
+export function teilModell(art, x, y, z) { const b = new SB(); bauteil(b, art, [0, 0, 0], [x, y, z]); const g = b.done(); g.position.set(...zelleZuModell(x, y, z)); g.userData = { art, zelle: [x, y, z] }; return g; }

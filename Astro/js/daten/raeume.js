@@ -186,12 +186,11 @@ export const RAEUME = {
         stil: { wand: 0x7d8783, akzent: 0x4ade80, boden: 'hangarboden', kachel: 4, bodenFarbe: 0xd8dcd8, decke: 0x7b827b },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         kraftfeld: 'x1',                                   // offene Seite zum All, durch ein Kraftfeld gesichert
-        fenster: [{ seite: 'z0', von: 12, bis: 74, bruestung: 9, oben: 19, teilung: 10.3 }, { seite: 'x0', von: -50, bis: -8, bruestung: 9.6, oben: 19, teilung: 10.5 }],
+        fenster: [{ seite: 'z0', von: 12, bis: 74, bruestung: 9, oben: 19, teilung: 10.3 }, { seite: 'x0', von: -50, bis: -38, bruestung: 9.6, oben: 19, teilung: 12 }, { seite: 'x0', von: -10, bis: 4, bruestung: 11, oben: 19, teilung: 14 }],
         ebenen: [{ grundriss: [10, -56, 70, -52], hoehe: 6, gelaender: [{ von: [10, -52], bis: [65.8, -52] }, { von: [68.2, -52], bis: [70, -52] }, { von: [10, -52], bis: [10, -55.9] }, { von: [70, -52], bis: [70, -55.9] }] }],
         treppen: [{ pos: [68, -43], breite: 2, stufen: 20, stufeH: 0.3, stufeT: 0.45, blick: PI }],
         einrichtung: [
             { teil: 'laufkran', pos: [43, -20], spannweite: 73.4, hoehe: 17, bahn: 28 },
-            { teil: 'hangartor', pos: [6.15, -29], blick: PI / 2, breite: 14, hoehe: 8.6 },
             { teil: 'container', pos: [37, 15.85], blick: PI, aufschrift: 'ORBIT-1' }, { teil: 'container', pos: [37, 15.85], y: 2.6, blick: PI, farbe: 0xb34d22 },
             { teil: 'container', pos: [43.4, 15.85], blick: PI, farbe: 0xb34d22, aufschrift: 'SCHROTT' }, { teil: 'container', pos: [58, 15.85], blick: PI, farbe: 0x6b7280 },
             { teil: 'container', pos: [64.4, 15.85], blick: PI, aufschrift: 'DEPOT-01' }, { teil: 'container', pos: [64.4, 15.85], y: 2.6, blick: PI, farbe: 0xeaa81b },
@@ -203,6 +202,7 @@ export const RAEUME = {
         schilder: [
             { text: 'HANGAR – HANK & DROHNEN', farbe: '#eaa81b', pos: [24, 7.5, 15.8], blick: PI, w: 10, h: 1.4, sub: 'Landefelder · Drohnenstart' },
             { text: 'SCHROTTDEPOT', farbe: '#eaa81b', pos: [52, 7, 15.8], blick: PI, w: 6, h: 1 },
+            { text: 'WERKSTATT', farbe: '#22d3ee', pos: [6.15, 9.6, -29], blick: PI / 2, w: 7, h: 1.2, sub: 'Selberbauen · eigene Schiffe' },
             { text: 'ACHTUNG – FLUGBETRIEB', farbe: '#fbbf24', pos: [40, 8.1, -55.8], blick: 0, w: 9, h: 0.9 },
         ],
         landefeld: { pos: [48, -20], r: 30 },
@@ -252,6 +252,28 @@ export const RAEUME = {
         bewohner: [{ id: 'doc', weg: [[-41.3, 25.6], [-36.8, 25.6], [-36.8, 21], [-43.6, 21]], art: 'runde', tempo: 0.8, pause: 2.5 }],
         lichter: [[-40, 4, 23, 0xf0fbff, 22, 12]],
     },
+    werkstatt: {                                           // Fahrplan Schritt 7 (eigener Entwurf, ohne Bild): Montageplatz, Werkbank, Lochwand, Bau-Terminal
+        name: 'Werkstatt', grundriss: [-18, -36, 6, -12], hoehe: 10,
+        stil: { wand: 0x6f7a86, akzent: 0x22d3ee, boden: 'hangarboden', kachel: 4, bodenFarbe: 0xb9c0c6, decke: 0x4b535c },
+        ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
+        fenster: [{ seite: 'x0', von: -32, bis: -16, bruestung: 1.4, oben: 7.4, teilung: 4 }],
+        einrichtung: [
+            { teil: 'laufkran', pos: [-6, -24], spannweite: 23.4, hoehe: 8.4, bahn: 10 },
+            { teil: 'lochwand', pos: [-12, -12.15], blick: PI, breite: 8, hoehe: 2.6, unten: 1.1 },
+            { teil: 'theke', pos: [-12, -13.1], blick: PI, breite: 6.5, farbe: 0x6b7280 },
+            { teil: 'terminal', pos: [-2.5, -12.15], blick: PI, text: 'WERKSTATT', zeilen: ['Selberbauen aus festen Bauteilen', 'Bezahlt wird beim Bauen', 'E: Bau-Editor öffnen'] },
+            { teil: 'hochregal', pos: [-14, -35.85], hoehe: 4.5, ebenen: 3 },
+            { teil: 'container', pos: [-3.5, -34.78], laenge: 6.06, aufschrift: 'BAUTEILE', farbe: 0x2a5578 },
+            { teil: 'kiste', pos: [-17.4, -24.5], blick: PI / 2, farbe: 0xeaa81b, breite: 1, hoehe: 0.8, tiefe: 0.8 }, { teil: 'kiste', pos: [-17.4, -24.5], y: 0.8, blick: PI / 2, farbe: 0xb34d22, breite: 0.8, hoehe: 0.6, tiefe: 0.6 },
+            { teil: 'gasflasche', pos: [4.9, -14.4] }, { teil: 'feuerloescher', pos: [5.8, -21.5], blick: -PI / 2 },
+            { teil: 'bodentext', pos: [-7, -16.6], text: 'WERKSTATT // SELBERBAUEN', breite: 7, hoehe: 0.7, farbe: 'rgba(34,211,238,.6)' },
+        ],
+        montage: { pos: [-7, -24.5], r: 6 },                 // Montageplatz: zeigt den Eigenbau als Modell
+        zonen: [{ pos: [-2.5, -13.6], r: 2.6, text: 'Werkstatt: eigenes Schiff bauen', aktion: 'werkstatt' }, { pos: [-7, -24.5], r: 7.5, text: 'Am Montageplatz bauen', aktion: 'werkstatt' }],
+        schilder: [{ text: 'WERKSTATT – SELBERBAUEN', farbe: '#22d3ee', pos: [5.85, 6.6, -29], blick: -PI / 2, w: 8, h: 1.2, sub: 'Feste Bauteile · eigene Schiffe' }],
+        bewohner: [{ id: 'schrauber', weg: [[-15, -15.8], [-1.5, -15.8], [-1.5, -17.5]], art: 'pendel', tempo: 1, pause: 2.2 }],
+        lichter: [[-7, 9.4, -24.5, 0xe0f2ff, 60, 22], [-12, 9.4, -15, 0xfff1da, 30, 14]],
+    },
     lager: {                                               // Hochregale, Container, Fracht-Roboter
         name: 'Lager', grundriss: [-46, -12, -28, 4], hoehe: 9,
         stil: { wand: 0x8f969c, akzent: 0xeaa81b, boden: 'hangarboden', kachel: 4, bodenFarbe: 0xa8adb2, decke: 0x4b5056 },
@@ -283,6 +305,7 @@ export const TUEREN = [
     { id: 'atrium-wohnring', zwischen: ['atrium', 'wohnring'], achse: 'z', bei: 16, von: -23.4, bis: -20.6, hoehe: 3.4 },
     { id: 'wohnring-krankenstation', zwischen: ['wohnring', 'krankenstation'], achse: 'z', bei: 16, von: -42, bis: -39, hoehe: 3.0 },
     { id: 'wohnring-lager', zwischen: ['wohnring', 'lager'], achse: 'z', bei: 4, von: -41, bis: -35, hoehe: 3.6, rahmen: 'warn' },
+    { id: 'hangar-werkstatt', zwischen: ['hangar', 'werkstatt'], achse: 'x', bei: 6, von: -33, bis: -25, hoehe: 8, rahmen: 'warn' },
 ];
 
 // Hilfen für den Stationsbau

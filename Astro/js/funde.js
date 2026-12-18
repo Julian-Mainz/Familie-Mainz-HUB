@@ -65,7 +65,7 @@ export class Funde {
     hinweis(t) { if (performance.now() - this.hinweisT > 3000) { this.hinweisT = performance.now(); this.G.ui.flash(t); } }
     // Schiff: alles in Greifweite (Rumpf + 10 m) und im Saugkegel wird eingeholt
     schiff(noz, fwd, saugt, def) {
-        const R = (this.G.flight.radius || 6) + 10;
+        const R = (this.G.flight.radius || 6) + 10 + ((this.G.flight.def && this.G.flight.def.greif) || 0);   // Greifarme am Eigenbau greifen weiter
         for (const f of [...this.list]) { if (f.zug) continue; const d = f.p.distanceTo(noz); if (d - f.r < R || (saugt && d < def.range && f.p.clone().sub(noz).normalize().dot(fwd) > Math.cos(def.cone))) this.ziehen(f, 0.8); }
     }
     // ---------- Jedes Bild ----------

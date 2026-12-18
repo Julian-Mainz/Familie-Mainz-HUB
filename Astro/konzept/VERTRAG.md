@@ -17,7 +17,7 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Was | Version |
 |---|---|
 | Vertrag | 1 |
-| Spielstand | 5 (1 = bis Astro 1.5; 2 = ab 1.6: Schiff „b7“ heißt „b1“; 3 = ab 1.12: Schiffs-Ausbau „shipUp“ und Tankstand „shipFuel“; 4 = ab 1.13: Anzug-Akku „akku“, Fundstücke „funde“, geknackte Wracks „wreckOpen“; 5 = ab 1.14: höchstens 30 Drohnen, Strom-Restbetrag „stromOffen“) |
+| Spielstand | 6 (1 = bis Astro 1.5; 2 = ab 1.6: Schiff „b7“ heißt „b1“; 3 = ab 1.12: Schiffs-Ausbau „shipUp“ und Tankstand „shipFuel“; 4 = ab 1.13: Anzug-Akku „akku“, Fundstücke „funde“, geknackte Wracks „wreckOpen“; 5 = ab 1.14: höchstens 30 Drohnen, Strom-Restbetrag „stromOffen“; 6 = ab 1.15: Eigenbau „bau“) |
 | Speicher-Schlüssel | `astro-aufraeumen-v1` (bleibt fest, auch im Konto) |
 
 ## IDs
@@ -25,13 +25,14 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Bereich | IDs |
 |---|---|
 | Sektoren (Reihenfolge = Freischaltung) | `parkbucht`, `satelliten-friedhof`, `schrauben-ring`, `kabelsalat-nebel`, `raketen-allee`, `panel-schwarm`, `grosse-wolke`, `chaos-kern` |
-| Schiffe | `k1` (Kehrfix K1), `b1` (Bergungsschlepper B1, alt: `b7`), `mf40` (Müllfrachter MF-40) |
+| Schiffe | `k1` (Kehrfix K1), `b1` (Bergungsschlepper B1, alt: `b7`), `mf40` (Müllfrachter MF-40), `eigen` (Eigenbau aus der Werkstatt) |
+| Bauteile (Eigenbau) | `cockpit`, `rumpf`, `keil`, `triebwerk`, `tank`, `container`, `duese`, `laser`, `greifer`, `solar`, `licht`; Spielstand „bau“ = { name, teile: [[art, x, y, z], …] }, Raster 2 m, vorne = −Z |
 | Werkzeuge (Taste 1–6) | `net` (Kescher), `vac` (Saugi 3000), `beam` (Traktorstrahl), `nade` (Netzgranate), `laser` (Schneidlaser), `charge` (Sprengladung) |
 | Schrottarten | `schraube`, `blech`, `kabel`, `panel`, `gold` |
 | Figuren | `werner`, `rumms`, `luxx`, `kowalski`, `hank` |
-| Räume (gebaut) | `schleuse`, `gang`, `atrium`, `werner`, `rumms`, `schauraum`, `leitstelle`, `aussichtsdeck`, `quartier`, `hangar`, `wohnring`, `krankenstation`, `lager` |
-| Räume (geplant) | `werkstatt` (das Café steht im Atrium) |
-| Bewohner | `doc`, `frachtbot`, `crew1`, `crew2`, `barista` |
+| Räume (gebaut) | `schleuse`, `gang`, `atrium`, `werner`, `rumms`, `schauraum`, `leitstelle`, `aussichtsdeck`, `quartier`, `hangar`, `wohnring`, `krankenstation`, `lager`, `werkstatt` |
+| Räume (geplant) | – (das Café steht im Atrium) |
+| Bewohner | `doc`, `frachtbot`, `crew1`, `crew2`, `barista`, `schrauber` |
 | Baukasten-Teile | `wand`, `wand-tuer`, `fenster`, `rahmen`, `boden`, `decke`, `treppe`, `gelaender`, `saeule`, `terminal` |
 | Einrichtung | `koje`, `spind`, `schreibtisch`, `regal`, `trophaeen`, `vitrine`, `kiste`, `griff`, `bodentext`, `konsole`, `stuhl`, `holotisch`, `bildschirmwand`, `theke`, `lochwand`, `laserregal`, `warnlampe`, `gasflasche`, `feuerloescher`, `korb`, `container`, `hangartor`, `laufkran`, `cafetheke`, `hocker`, `sitzecke`, `sofa`, `tisch`, `pflanzwand`, `pflanzkuebel`, `fernrohr`, `infotafel`, `holotafel`, `poster`, `medbett`, `medschrank`, `trennwand`, `hochregal`, `kabinentuer`, `bank`, `pinnwand` |
 | Modelle (.glb in `Astro/modelle/`) | `test-kiste`, `k1`, `b1`, `mf40` |
@@ -39,7 +40,7 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Schiffs-Ausbau | `tank`, `lader`, `duese` (je 2 Stufen) |
 | Fundstücke | `paket` (Netzpaket der Netzgranate), `seg` (Wracksegment vom Schneidlaser) |
 | Ausbau Anzug | `akku` (Anzug-Akku, Upgrade bei Werner) |
-| Aktionen in Interaktionszonen | `schleuse-raus`, `haendler:<figur>`, `schiffe`, `schiff:<schiff>`, `erfolge`, `landefeld`, `info` |
+| Aktionen in Interaktionszonen | `schleuse-raus`, `haendler:<figur>`, `schiffe`, `schiff:<schiff>`, `erfolge`, `landefeld`, `info`, `werkstatt` |
 
 ## Wo was steht
 

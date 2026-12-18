@@ -20,6 +20,25 @@ Fahrplan Schritt 6. Alles läuft in Sternmünzen (★). Alle Preise für laufend
 | Bergungsschlepper B1 | 700.000 ★ | wie oben |
 | Müllfrachter MF-40 | 1.200.000 ★ | wie oben |
 
+## Selberbauen (ab 1.15)
+
+Bauteile kauft man in der Werkstatt. Bezahlt wird beim Bauen; abgebaute Teile geben die Hälfte zurück.
+
+| Bauteil | Preis | Wirkung |
+|---|---|---|
+| Cockpit | 25.000 ★ | Pflicht, genau eins |
+| Rumpfblock / Rumpfkeil | 600 / 900 ★ | Struktur |
+| Triebwerk | 12.000 ★ | Schub: Tempo = 15 + 700 × Triebwerke ÷ Masse (höchstens 95 m/s) |
+| Treibstofftank | 5.000 ★ | +90 s Flugzeit (Grundtank 60 s); Tankfüllung 1.000 + 600 ★ je Tank |
+| Laderaum | 10.000 ★ | +600 Teile (Grundlast 200) |
+| Saugdüse | 20.000 ★ | +40 Teile/s |
+| Schneidlaser-Turm | 35.000 ★ | +500 Schaden/s |
+| Greifarm | 12.000 ★ | +4 m Greifweite für Pakete und Segmente |
+| Solarflügel | 6.000 ★ | −8 % Treibstoff (höchstens −40 %) |
+| Scheinwerfer | 800 ★ | Optik |
+
+Die Vorlage „Einfacher Sammler“ kostet 117.900 ★ (69 m/s, 1.400 Teile, 80 Teile/s) und ist am Ende von Sektor 4 bezahlbar. Ein Eigenbau mit den Werten des K1 kostet etwa 94 % des K1-Preises.
+
 ## Durchrechnung über alle 8 Sektoren
 
 Ein typischer Spielverlauf (Einkaufsliste `SPIELPLAN` in `js/wirtschaft.js`). Der Test `tests/twirtschaft.mjs` rechnet ihn bei jeder Änderung neu und prüft:

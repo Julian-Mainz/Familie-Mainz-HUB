@@ -28,7 +28,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
  const lt=await p.evaluate(()=>{const G=ASTRO,I=G.interior;I.pos.set(29.5,0,48);I.pos.y=0;G.player.yaw=Math.PI/2;G.player.keys.add('KeyW');G.step(3);G.player.keys.delete('KeyW');return I.pos.x;});check(lt>26.7,'Beratungstheke hält');
  // Wohnflügel und Bewohner
  const wege=await p.evaluate(()=>{const I=ASTRO.interior;let schlecht=0;for(const b of I.bewohner){for(let k=0;k<b.weg.length-1;k++){const [ax,az]=b.weg[k],[bx,bz]=b.weg[k+1],L=Math.hypot(bx-ax,bz-az);for(let t=0;t<=L;t+=0.1){const x=ax+(bx-ax)*t/L,z=az+(bz-az)*t/L;if(!I.koll.frei(x,z,0.4)||!I.free(x,z))schlecht++;}}}return {schlecht,n:I.bewohner.length};});
- check(wege.schlecht===0&&wege.n===5,'5 Bewohner, alle Wege frei '+JSON.stringify(wege));
+ check(wege.schlecht===0&&wege.n===6,'6 Bewohner, alle Wege frei '+JSON.stringify(wege));
  const lauf=await p.evaluate(()=>{const G=ASTRO,I=G.interior;I.pos.set(0,0,3);I.pos.y=0;const s0={};I.bewohner.forEach(b=>s0[b.id]=b.strecke);let fest=0;for(let i=0;i<1200;i++){G.step(0.1);if(i%10===0)I.bewohner.forEach(b=>{if(!I.koll.frei(b.x,b.z,0.3))fest++;});}const r={};I.bewohner.forEach(b=>r[b.id]=Math.round(b.strecke-s0[b.id]));return {r,fest};});
  check(lauf.r.crew1>40&&lauf.r.crew2>40&&lauf.r.doc>25&&lauf.r.frachtbot>60&&lauf.fest===0,'Bewohner laufen 2 Minuten ohne Hängenbleiben '+JSON.stringify(lauf));
  const warte=await p.evaluate(()=>{const G=ASTRO,I=G.interior,b=I.bewohner.find(x=>x.id==='frachtbot');b.x=-40;b.z=-1.5;b.i=1;b.warte=0;I.pos.set(-38.9,0,-1.5);I.pos.y=0;const s0=b.strecke;for(let i=0;i<30;i++)G.step(0.1);const s1=b.strecke;I.pos.set(0,0,3);for(let i=0;i<30;i++)G.step(0.1);return {gewartet:+(s1-s0).toFixed(2),weiter:+(b.strecke-s1).toFixed(2)};});

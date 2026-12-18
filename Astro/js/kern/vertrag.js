@@ -5,7 +5,7 @@
 // Die gleiche Liste steht lesbar in Astro/konzept/VERTRAG.md.
 
 export const VERTRAG = 1;                  // Version dieses Vertrags
-export const SPIELSTAND_VERSION = 5;       // 1 = bis Astro 1.5, 2 = ab Fundament (Schiff „b7“ heißt „b1“), 3 = ab 1.12 (Schiffs-Ausbau und Tankstand), 4 = ab 1.13 (Anzug-Akku, Fundstücke), 5 = ab 1.14 (höchstens 30 Drohnen, Strom-Restbetrag)
+export const SPIELSTAND_VERSION = 6;       // 1 = bis Astro 1.5, 2 = ab Fundament (Schiff „b7“ heißt „b1“), 3 = ab 1.12 (Schiffs-Ausbau und Tankstand), 4 = ab 1.13 (Anzug-Akku, Fundstücke), 5 = ab 1.14 (höchstens 30 Drohnen, Strom-Restbetrag), 6 = ab 1.15 (Eigenbau „bau“)
 
 // Maßstab und Achsen (gilt für Code-Modelle und .glb-Dateien)
 export const EINHEIT = 'm';                // 1 Einheit = 1 Meter
@@ -19,6 +19,8 @@ export const SEKTOREN = ['parkbucht', 'satelliten-friedhof', 'schrauben-ring', '
 // Schiffe (Spielstand „ships“, „shipSel“). alt → neu
 export const SCHIFFE = ['k1', 'b1', 'mf40'];
 export const SCHIFFE_ALT = { b7: 'b1' };
+export const EIGENBAU = 'eigen';                       // Schiff aus der Werkstatt (Teile im Spielstand „bau“)
+export const BAUTEIL_IDS = ['cockpit', 'rumpf', 'keil', 'triebwerk', 'tank', 'container', 'duese', 'laser', 'greifer', 'solar', 'licht'];
 
 // Werkzeuge (Spielstand „tool“, Taste 1–6)
 export const WERKZEUGE = ['net', 'vac', 'beam', 'nade', 'laser', 'charge'];
@@ -33,11 +35,11 @@ export const SCHROTT = ['schraube', 'blech', 'kabel', 'panel', 'gold'];
 export const FIGUREN = ['werner', 'rumms', 'luxx', 'kowalski', 'hank'];
 
 // Räume der Station. „geplant“ = im Konzept, noch nicht gebaut
-export const RAEUME = ['schleuse', 'gang', 'atrium', 'werner', 'rumms', 'schauraum', 'leitstelle', 'aussichtsdeck', 'quartier', 'hangar', 'wohnring', 'krankenstation', 'lager'];
-export const RAEUME_GEPLANT = ['werkstatt'];          // Café steht im Atrium (Bild 24)
+export const RAEUME = ['schleuse', 'gang', 'atrium', 'werner', 'rumms', 'schauraum', 'leitstelle', 'aussichtsdeck', 'quartier', 'hangar', 'wohnring', 'krankenstation', 'lager', 'werkstatt'];
+export const RAEUME_GEPLANT = [];          // Café steht im Atrium (Bild 24)
 
 // Bewohner (laufende Roboter, Aussehen in robots.js)
-export const BEWOHNER = ['doc', 'frachtbot', 'crew1', 'crew2', 'barista'];
+export const BEWOHNER = ['doc', 'frachtbot', 'crew1', 'crew2', 'barista', 'schrauber'];
 
 // Baukasten-Teile
 export const TEILE = ['wand', 'wand-tuer', 'fenster', 'rahmen', 'boden', 'decke', 'treppe', 'gelaender', 'saeule', 'terminal'];
@@ -55,7 +57,7 @@ export const MODELLE = ['test-kiste', 'k1', 'b1', 'mf40'];
 export const SCHIFF_AUSBAU_IDS = ['tank', 'lader', 'duese'];
 
 // Aktionen in Interaktionszonen der Raumdaten: „art“ oder „art:ziel“
-export const AKTIONEN = ['schleuse-raus', 'haendler', 'schiffe', 'schiff', 'erfolge', 'landefeld', 'info'];
+export const AKTIONEN = ['schleuse-raus', 'haendler', 'schiffe', 'schiff', 'erfolge', 'landefeld', 'info', 'werkstatt'];
 
 // Prüft Daten gegen den Vertrag; gibt eine Liste mit Fehlern zurück (leer = alles gut)
 export function pruefe({ sectors = [], ships = [], tools = [], kinds = [], raeume = {}, tueren = [] } = {}) {
