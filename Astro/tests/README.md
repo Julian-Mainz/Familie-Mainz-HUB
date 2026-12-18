@@ -14,6 +14,8 @@ Browser-Tests mit Playwright (Chromium, WebGL über SwiftShader). Sie laden das 
 | `tbau.cjs` | Selberbauen: Werkstatt, Bau-Terminal, Maus im Bau-Editor, Prüfung, Bauen und Bezahlen, Umbau mit Erstattung, Hangar, Fliegen, Saugen, Landen, Speichern und Neuladen (`shots` macht Bilder) |
 | `tanzeige.cjs` | Anzeige nach Bild 27 (Rucksack nach Sorten, Ereignisse, Radar, Sauerstoff mit Notruf, Zielinfo), Drohnen nach Bild 26 (Greifer holt Segment, Scout ortet Gold), Drehen beim Selberbauen, Eigenbau-Cockpit (`shots` macht Bilder) |
 | `tgeometrie.cjs` | Geometrie der Station: kein Schild in Wand oder hinter Pfeilern, nichts ragt durch Wände, Laufkräne bleiben über Boden und Schiffen, alle Möbel haben Kollision |
+| `tbetrieb.cjs` | Teil 2, Stationsbetrieb im Spiel: Start nach sauberem Orbit, Stationsanzeige, Spielstand v8, Leitstelle (Strom, Vorräte, Bewohner), Notlieferung, Schalter, Stromausfall schließt Läden, Recycler, Sauerstoff, Drohnen (`shots` macht Bilder) |
+| `tbetrieb.mjs` | Ohne Browser: Strombilanz, Abschalt-Reihenfolge ohne Hin- und Herschalten, Bewohner ziehen aus und wieder ein, Miete, Warnungen, Drift ohne Treibstoff, Laufzeiten der Vorräte |
 | `tspiel.cjs` | Spielablauf: fangen, abgeben, Wrack, Schiff kaufen, starten, saugen, landen, Spielstand |
 
 Starten (aus dem Repo-Ordner):
