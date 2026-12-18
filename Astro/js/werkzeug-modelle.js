@@ -29,13 +29,13 @@ export function mats() {
     MATS = {
         dunkel: pbr('metall', { repeat: 0.4, color: 0x30353c, env: 1 }),          // eloxiertes Dunkelmetall
         titan: pbr('metall', { repeat: 0.4, color: 0xc4c8cd, env: 1.3 }),          // gebürstetes Titan
-        weiss: pbr('lack', { repeat: 0.3, color: FARBE.weiss, env: 0.7 }),        // Industrieweiß / Verbundkunststoff
-        rost: pbr('lack', { repeat: 0.3, color: FARBE.rost, env: 0.6 }),          // rost-oranger Tank
-        gelb: pbr('lack', { repeat: 0.3, color: FARBE.gelb, env: 0.6 }),          // gelbe Schutzbügel
-        blau: pbr('lack', { repeat: 0.3, color: FARBE.blau, env: 0.6 }),          // dunkelblaue Enddeckel
-        rahmen: pbr('lack', { repeat: 0.3, color: FARBE.rahmen, env: 0.5 }),      // dunkelgrauer Rahmen
+        weiss: pbr('werkzeug', { repeat: 1.5, color: FARBE.weiss, env: 0.7 }),        // Industrieweiß / Verbundkunststoff
+        rost: pbr('werkzeug', { repeat: 1.5, color: FARBE.rost, env: 0.6 }),          // rost-oranger Tank
+        gelb: pbr('werkzeug', { repeat: 1.5, color: FARBE.gelb, env: 0.6 }),          // gelbe Schutzbügel
+        blau: pbr('werkzeug', { repeat: 1.5, color: FARBE.blau, env: 0.6 }),          // dunkelblaue Enddeckel
+        rahmen: pbr('werkzeug', { repeat: 1.5, color: FARBE.rahmen, env: 0.5 }),      // dunkelgrauer Rahmen
         kupfer: pbr('metall', { repeat: 0.4, color: 0xc77a3e, env: 1.2 }),
-        gummi: pbr('kabel', { repeat: 2, color: 0x17191c, env: 0.3 }),
+        gummi: pbr('gummi', { repeat: 3, env: 0.3 }),
         streifen: new THREE.MeshStandardMaterial({ map: streifen(), roughness: 0.55, metalness: 0.1 }),
         gitter: new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.6, metalness: 0.8 }),
         glas: new THREE.MeshStandardMaterial({ color: 0x0b1418, roughness: 0.15, metalness: 0.3 }),

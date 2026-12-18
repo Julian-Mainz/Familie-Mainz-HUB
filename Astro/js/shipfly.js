@@ -64,7 +64,7 @@ export class Flight {
         const eigen = id === 'eigen'; if (eigen) id = 'k1';   // Eigenbau: Einsitzer-Kanzel wie der K1, aber mit eigenem Bauplan-Bildschirm
         const s = new THREE.Scene(), ck = { scene: s, id, schirme: {}, teile: {} };
         s.add(new THREE.AmbientLight(0x2a3346, 0.9)); const sun = ck.sun = new THREE.DirectionalLight(0xfff1dc, 2.5); s.add(sun); if (this.G.gfx) s.environment = this.G.gfx.envTex;
-        const fr = pbr('metall', { color: 0x2b3038, env: 1 }), lack = pbr('lack', { repeat: 0.5, color: 0xd8dad3, env: 0.8 }), dunkel = pbr('metall', { color: 0x1d2127, env: 0.8 }), gelb = pbr('lack', { repeat: 0.5, color: 0xeaa81b, env: 0.8 }), warn = pbr('warn', { repeat: 1, env: 0.5 });
+        const fr = pbr('metall', { color: 0x2b3038, env: 1 }), lack = pbr('robolack', { repeat: 1, color: 0xdcded8, env: 0.8 }), dunkel = pbr('metall', { color: 0x1d2127, env: 0.8 }), gelb = pbr('lack', { repeat: 0.5, color: 0xeaa81b, env: 0.8 }), warn = pbr('warn', { repeat: 1, env: 0.5 });
         const em = (c, i = 2) => new THREE.MeshStandardMaterial({ color: 0, emissive: c, emissiveIntensity: i });
         const box = (w, h, d, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); s.add(o); return o; };
         const zyl = (r1, r2, h, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 16), m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); s.add(o); return o; };
@@ -91,7 +91,7 @@ export class Flight {
         } else if (id === 'b1') {
             // Bild 29: Arbeitsbrücke, freie Sicht auf zwei Greifarme, Seilwinde links, Scheinwerfer-Schalter rechts, Wrack-Zielmonitor in der Mitte
             schirm('winde', 0.46, 0.28, -0.95, -0.38, -0.78, -0.35, 0.25); schirm('ziel', 0.56, 0.36, 0, -0.36, -0.84); schirm('lader', 0.36, 0.22, -0.45, -0.4, -0.82); schirm('radar', 0.36, 0.22, 0.45, -0.4, -0.82); schirm('licht', 0.46, 0.28, 0.95, -0.38, -0.78, -0.35, -0.25);
-            zyl(0.12, 0.12, 0.3, dunkel, -1.25, -0.5, -0.55, 0, 0, Math.PI / 2); zyl(0.1, 0.1, 0.31, pbr('kabel', { color: 0x3b3b3b }), -1.25, -0.5, -0.55, 0, 0, Math.PI / 2);   // Seilwinde
+            zyl(0.12, 0.12, 0.3, dunkel, -1.25, -0.5, -0.55, 0, 0, Math.PI / 2); zyl(0.1, 0.1, 0.31, pbr('gummi', { repeat: 2 }), -1.25, -0.5, -0.55, 0, 0, Math.PI / 2);   // Seilwinde
             schalter(8, 1.05, -0.7, -0.64, 0.5, -0.18);
             knueppel(0.55, -0.72, -0.5); knueppel(-0.55, -0.72, -0.5);
             for (const sx of [-1, 1]) {                                                 // Greifarme vor den Seitenscheiben
@@ -111,7 +111,7 @@ export class Flight {
             zyl(0.05, 0.07, 0.3, dunkel, 0, -0.62, -0.62, 0.4); const horn = ck.teile.horn = new THREE.Group(); horn.position.set(0, -0.5, -0.55); horn.rotation.x = 0.35; s.add(horn);
             const hb = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 24, Math.PI), dunkel); hb.rotation.z = Math.PI; horn.add(hb); for (const sx of [-1, 1]) { const g = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 10), dunkel); g.position.set(sx * 0.2, 0.06, 0); horn.add(g); }
             horn.add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.04), fr)); schalter(6, -1.0, -0.7, -0.6, 0.5, -0.18); schalter(6, 1.0, -0.7, -0.6, 0.5, -0.18);
-            zyl(0.035, 0.03, 0.09, pbr('lack', { color: 0xe5e7eb }), -0.75, -0.48, -0.55);           // Kaffeebecher
+            zyl(0.035, 0.03, 0.09, pbr('werkzeug', { color: 0xeef0f2 }), -0.75, -0.48, -0.55);           // Kaffeebecher
         }
         return ck;
     }

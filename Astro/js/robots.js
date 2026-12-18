@@ -22,7 +22,7 @@ const STYLE = {
 export class Robot {
     constructor(id) {
         const st = this.st = STYLE[id] || STYLE.werner; this.id = id;
-        const lack = pbr('lack', { repeat: 0.4, ao: true, color: st.body, env: 0.9 }), trim = pbr('metall', { repeat: 0.5, color: st.trim, env: 1.1 }), dunkel = pbr('metall', { repeat: 0.5, color: 0x2a2e34, env: 0.9 }), chrom = pbr('metall', { repeat: 0.5, color: 0xd8dde3, env: 1.4 });
+        const lack = pbr('robolack', { repeat: 1.2, ao: true, color: st.body, env: 0.9 }), trim = pbr('metall', { repeat: 0.5, color: st.trim, env: 1.1 }), dunkel = pbr('metall', { repeat: 0.5, color: 0x2a2e34, env: 0.9 }), chrom = pbr('metall', { repeat: 0.5, color: 0xd8dde3, env: 1.4 });
         const glow = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: st.glow, emissiveIntensity: 3 });
         const g = this.group = new THREE.Group(), body = this.body = new THREE.Group(); g.add(body);
         const add = (parent, geo, m, p, r) => { const o = new THREE.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o; };
@@ -62,11 +62,11 @@ export class Robot {
         if (id === 'werner') {
             add(head, new THREE.SphereGeometry(0.28, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), pbr('lack', { repeat: 0.4, color: 0xfacc15 }), [0, 0.36, 0]);
             add(head, new THREE.CylinderGeometry(0.33, 0.33, 0.02, 32), pbr('lack', { repeat: 0.4, color: 0xfacc15 }), [0, 0.37, 0.03]);
-            add(body, new THREE.TorusGeometry(0.25, 0.045, 8, 32), pbr('kabel', { color: 0x5b3a1f }), [0, 0.86, 0], [Math.PI / 2, 0, 0]);
+            add(body, new THREE.TorusGeometry(0.25, 0.045, 8, 32), pbr('leder', { repeat: 2, color: 0x7a4e2a }), [0, 0.86, 0], [Math.PI / 2, 0, 0]);
             add(body, new THREE.BoxGeometry(0.08, 0.16, 0.06), dunkel, [0.22, 0.8, 0.12]); add(body, new THREE.CylinderGeometry(0.015, 0.015, 0.22, 8), chrom, [-0.2, 0.82, 0.14], [0.2, 0, 0]);
         }
         if (id === 'rumms') {
-            add(head, new THREE.TorusGeometry(0.255, 0.035, 8, 32), pbr('kabel', { color: 0x1c1f24 }), [0, 0.24, 0], [Math.PI / 2, 0, 0]);
+            add(head, new THREE.TorusGeometry(0.255, 0.035, 8, 32), pbr('gummi', { repeat: 2 }), [0, 0.24, 0], [Math.PI / 2, 0, 0]);
             [-1, 1].forEach(s => add(head, new THREE.CylinderGeometry(0.075, 0.075, 0.06, 20), new THREE.MeshStandardMaterial({ color: 0x220a00, emissive: 0xff7a1a, emissiveIntensity: 0.8, roughness: 0.1 }), [s * 0.1, 0.3, 0.2], [Math.PI / 2, 0, 0]));
             const stripe = add(body, new THREE.BoxGeometry(0.74, 0.12, 0.45), pbr('warn', { repeat: 0.5 }), [0, 0.96, 0]);
             add(this.arms[1].el, new THREE.CylinderGeometry(0.1, 0.12, 0.3, 16), dunkel, [0, -0.15, 0]);
@@ -77,10 +77,10 @@ export class Robot {
             add(body, new THREE.ConeGeometry(0.06, 0.12, 4), trim, [-0.06, 1.48, 0.22], [0, 0, Math.PI / 2]); add(body, new THREE.ConeGeometry(0.06, 0.12, 4), trim, [0.06, 1.48, 0.22], [0, 0, -Math.PI / 2]);
         }
         if (id === 'kowalski') {
-            add(head, new THREE.CylinderGeometry(0.27, 0.27, 0.1, 32), pbr('kabel', { color: 0x334155 }), [0, 0.39, 0]);
-            add(head, new THREE.CylinderGeometry(0.2, 0.2, 0.02, 32, 1, false, -Math.PI / 2, Math.PI), pbr('kabel', { color: 0x334155 }), [0, 0.35, 0.16]);
-            const mug = add(this.arms[0].hand, new THREE.CylinderGeometry(0.05, 0.045, 0.11, 20), pbr('lack', { repeat: 0.3, color: 0xf1f1ec }), [0, -0.1, 0.06]);
-            add(this.arms[0].hand, new THREE.TorusGeometry(0.03, 0.01, 8, 16, Math.PI), pbr('lack', { repeat: 0.3, color: 0xf1f1ec }), [0.06, -0.1, 0.06], [0, 0, -Math.PI / 2]);
+            add(head, new THREE.CylinderGeometry(0.27, 0.27, 0.1, 32), pbr('stoff', { repeat: 2, color: 0x3d4b60 }), [0, 0.39, 0]);
+            add(head, new THREE.CylinderGeometry(0.2, 0.2, 0.02, 32, 1, false, -Math.PI / 2, Math.PI), pbr('stoff', { repeat: 2, color: 0x3d4b60 }), [0, 0.35, 0.16]);
+            const mug = add(this.arms[0].hand, new THREE.CylinderGeometry(0.05, 0.045, 0.11, 20), pbr('werkzeug', { repeat: 1, color: 0xf6f6f2 }), [0, -0.1, 0.06]);
+            add(this.arms[0].hand, new THREE.TorusGeometry(0.03, 0.01, 8, 16, Math.PI), pbr('werkzeug', { repeat: 1, color: 0xf6f6f2 }), [0.06, -0.1, 0.06], [0, 0, -Math.PI / 2]);
             this.arms[0].el.rotation.x = -1.3;
         }
         if (id === 'hank') {

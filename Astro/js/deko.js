@@ -11,7 +11,7 @@ import { RAEUME, raumBei } from './daten/raeume.js';
 import { material } from './kern/material.js';
 
 // Raumstil aus den Raumdaten: Wandfarbe, Leitfarbe (Streifen, Lichter), Boden, Deckenfarbe
-export const STYLE = Object.fromEntries(Object.entries(RAEUME).map(([id, r]) => [id, { wall: r.stil.wand, acc: r.stil.akzent, floor: r.stil.boden, ftile: r.stil.kachel, fcol: r.stil.bodenFarbe, ceil: r.stil.decke }]));
+export const STYLE = Object.fromEntries(Object.entries(RAEUME).map(([id, r]) => [id, { wall: r.stil.wand, acc: r.stil.akzent, floor: r.stil.boden, ftile: r.stil.kachel, fcol: r.stil.bodenFarbe, ceil: r.stil.decke, wtex: r.stil.wandTextur, wton: r.stil.wandTon ?? 0xffffff, ctex: r.stil.deckeTextur }]));
 const mit = was => Object.keys(RAEUME).filter(id => (RAEUME[id].ausstattung || {})[was]);
 const PILLARS = mit('pfeiler'), PIPES = mit('rohre');
 const V = (x, y, z) => new THREE.Vector3(x, y, z);

@@ -48,9 +48,9 @@ const BAU = {
         b.k(W, 0.12, d, 0, 1.75, d / 2, rahmen);                                          // Decke der Nische
         for (const sx of [-1, 1]) b.k(0.12, 1.75, d, sx * (W / 2 - 0.06), 0.875, d / 2, rahmen);
         b.k(W - 0.24, 1.2, 0.05, 0, 1.15, 0.03, 'polster');                               // Rückwand gepolstert
-        b.k(W - 0.3, 0.18, d - 0.15, 0, 0.64, d / 2 - 0.03, eigen('matratze', () => new THREE.MeshStandardMaterial({ color: 0x5b6470, roughness: 0.95 })), 0.06);
-        b.k(0.55, 0.12, 0.35, -W / 2 + 0.5, 0.79, 0.3, eigen('kissen', () => new THREE.MeshStandardMaterial({ color: 0xd8dad3, roughness: 0.9 })), 0.05);
-        b.k(W * 0.55, 0.06, d - 0.2, 0.3, 0.75, d / 2, eigen('decke', () => new THREE.MeshStandardMaterial({ color: 0x3f4a3c, roughness: 0.95 })), 0.03);
+        b.k(W - 0.3, 0.18, d - 0.15, 0, 0.64, d / 2 - 0.03, eigen('matratze', () => pbr('stoff', { repeat: 3, ao: true, color: 0x6a7482, env: 0.3 })), 0.06);
+        b.k(0.55, 0.12, 0.35, -W / 2 + 0.5, 0.79, 0.3, eigen('kissen', () => pbr('stoff', { repeat: 4, color: 0xeceee8, env: 0.3 })), 0.05);
+        b.k(W * 0.55, 0.06, d - 0.2, 0.3, 0.75, d / 2, eigen('bettdecke', () => pbr('stoff', { repeat: 2, ao: true, color: 0x4d5a49, env: 0.3 })), 0.03);
         b.k(W - 0.6, 0.05, 0.06, 0, 1.66, 0.25, leuchtMaterial(0xfff1d6, 1.6));            // Leselicht
         b.schirm(0.42, 0.26, 0.55, 1.15, 0.07, STATUS('ASTRO', ['Akku 100 %', 'Schicht 07:00']));
         for (let i = 0; i < 3; i++) { b.k(0.74, 0.82, 0.5, -W / 2 + 0.42 + i * 0.78, 2.25, 0.25, 'panzer', 0.03); b.k(0.12, 0.12, 0.01, -W / 2 + 0.42 + i * 0.78, 2.45, 0.505, 'warnLicht'); }   // Staufächer
@@ -75,7 +75,7 @@ const BAU = {
         b.k(0.62, 0.38, 0.03, -0.25, 1.12, 0.22, 'dunkel'); b.schirm(0.58, 0.34, -0.25, 1.12, 0.24, STATUS(text, ['E = ansehen', 'Teile · Sternsplitter'], '#fde68a'));
         b.k(0.42, 0.26, 0.03, 0.42, 1.08, 0.25, 'dunkel'); b.schirm(0.38, 0.22, 0.42, 1.08, 0.27, 'radar');
         b.k(0.5, 0.02, 0.16, -0.25, 0.82, 0.52, 'dunkel'); b.zyl(0.04, 0.035, 0.1, 0.75, 0.86, 0.55, 'weiss');
-        if (wand) { b.k(1.3, 0.8, 0.03, -W / 2 + 0.75, 1.75, 0.02, eigen('lochwand', () => pbr('gitter', { repeat: 1, color: 0x6b7280, env: 0.6 })));
+        if (wand) { b.k(1.3, 0.8, 0.03, -W / 2 + 0.75, 1.75, 0.02, eigen('lochwand', () => pbr('w-lochblech', { repeat: 1, color: 0x8a919b, env: 0.6 })));
             [['rotLack', -0.35], ['gelb', -0.15], ['metall', 0.05], ['blau', 0.25]].forEach(([m, x]) => b.k(0.05, 0.32, 0.04, -W / 2 + 0.75 + x, 1.72, 0.05, m)); }
         b.box(-W / 2, 0, W / 2, 0.85); return b.fertig();
     },
@@ -296,7 +296,7 @@ const BAU = {
     hocker({ farbe = 0x1c3d5a }) { const b = new Bau(); b.zyl(0.22, 0.26, 0.04, 0, 0.02, 0, 'dunkel', 16); b.zyl(0.035, 0.035, 0.7, 0, 0.37, 0, 'metall', 8); b.zyl(0.2, 0.2, 0.08, 0, 0.75, 0, lackFarbe(farbe), 16); b.koll.push({ art: 'kreis', x: 0, z: 0, r: 0.22 }); return b.fertig(); },
     // Sitzecke: zwei Polsterbänke mit Tisch dazwischen
     sitzecke({ breite = 1.8, farbe = 0x6b4f3a }) {
-        const b = new Bau(), m = eigen('leder' + farbe, () => new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.65 }));
+        const b = new Bau(), m = eigen('leder' + farbe, () => pbr('leder', { repeat: 2, ao: true, color: new THREE.Color(farbe).multiplyScalar(1.25), env: 0.6 }));
         for (const s of [-1, 1]) { b.k(breite, 0.45, 0.6, 0, 0.225, s * 0.95, m, 0.06); b.k(breite, 0.7, 0.18, 0, 0.7, s * 1.25, m, 0.06); }
         b.zyl(0.06, 0.08, 0.7, 0, 0.35, 0, 'metall', 10); b.k(breite - 0.3, 0.05, 0.8, 0, 0.72, 0, 'dunkel', 0.02);
         b.zyl(0.05, 0.04, 0.1, -0.3, 0.8, 0.1, 'weiss', 10); b.zyl(0.05, 0.04, 0.1, 0.35, 0.8, -0.15, 'weiss', 10);
@@ -304,7 +304,7 @@ const BAU = {
     },
     // Lounge-Sofa (Schauraum)
     sofa({ breite = 2.4, farbe = 0x8a8f96 }) {
-        const b = new Bau(), m = eigen('stoff' + farbe, () => new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.9 }));
+        const b = new Bau(), m = eigen('stoff' + farbe, () => pbr('stoff', { repeat: 2, ao: true, color: new THREE.Color(farbe).multiplyScalar(1.25), env: 0.3 }));
         b.k(breite, 0.42, 0.85, 0, 0.21, 0.45, m, 0.08); b.k(breite, 0.5, 0.2, 0, 0.62, 0.1, m, 0.08); for (const s of [-1, 1]) b.k(0.2, 0.62, 0.85, s * (breite / 2 - 0.1), 0.31, 0.45, m, 0.08);
         b.box(-breite / 2, 0, breite / 2, 0.9); return b.fertig();
     },
@@ -358,7 +358,7 @@ const BAU = {
     medbett({}) {
         const b = new Bau(), weiss = lackFarbe(0xe8ebee);
         b.k(0.9, 0.5, 2.1, 0, 0.25, 1.15, weiss, 0.05); b.k(0.95, 0.12, 2.15, 0, 0.56, 1.15, 'rahmen');
-        b.k(0.85, 0.1, 2.0, 0, 0.66, 1.15, eigen('liege', () => new THREE.MeshStandardMaterial({ color: 0x9fb4c4, roughness: 0.8 })), 0.04); b.k(0.5, 0.1, 0.3, 0, 0.76, 0.35, 'weiss', 0.04);
+        b.k(0.85, 0.1, 2.0, 0, 0.66, 1.15, eigen('liege', () => pbr('leder', { repeat: 2, color: 0xb2c6d6, env: 0.5 })), 0.04); b.k(0.5, 0.1, 0.3, 0, 0.76, 0.35, 'weiss', 0.04);
         const bogen = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.07, 10, 32, Math.PI), weiss); bogen.position.set(0, 0.62, 1.2); b.g.add(bogen);
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.015, 6, 32, Math.PI), leuchtMaterial(0x22d3ee, 2.4, 0)); ring.position.set(0, 0.62, 1.27); b.g.add(ring);
         b.k(0.1, 1.6, 0.1, -0.7, 0.8, 0.1, 'rahmen'); b.k(0.6, 0.4, 0.05, -0.7, 1.75, 0.15, 'dunkel');
@@ -377,7 +377,7 @@ const BAU = {
     // Trennwand mit Stoffbahn
     trennwand({ breite = 2.2, hoehe = 1.9 }) {
         const b = new Bau(), W = breite; for (const sx of [-1, 1]) { b.k(0.05, hoehe, 0.05, sx * W / 2, hoehe / 2, 0, 'metall'); b.k(0.35, 0.04, 0.35, sx * W / 2, 0.02, 0, 'rahmen'); }
-        b.k(W, 0.04, 0.04, 0, hoehe, 0, 'metall'); b.k(W - 0.06, hoehe - 0.35, 0.02, 0, hoehe / 2 + 0.12, 0, eigen('vorhang', () => new THREE.MeshStandardMaterial({ color: 0x9cc9c4, roughness: 0.95, side: THREE.DoubleSide })));
+        b.k(W, 0.04, 0.04, 0, hoehe, 0, 'metall'); b.k(W - 0.06, hoehe - 0.35, 0.02, 0, hoehe / 2 + 0.12, 0, eigen('vorhang', () => pbr('stoff', { repeat: 3, color: 0xb0dcd6, env: 0.3, side: THREE.DoubleSide })));
         b.box(-W / 2, -0.15, W / 2, 0.15); return b.fertig();
     },
     // Hochregal mit Paletten und Kisten
@@ -385,7 +385,7 @@ const BAU = {
         const b = new Bau(), W = breite, orange = lackFarbe(0xd9822b), blau = lackFarbe(MARKE.cargoBlue);
         for (const sx of [-W / 2, 0, W / 2]) for (const sz of [0.05, tiefe - 0.05]) b.k(0.1, hoehe, 0.1, sx, hoehe / 2, sz, blau);
         for (let e = 0; e < ebenen; e++) { const y = 0.15 + e * (hoehe - 0.3) / ebenen; b.k(W, 0.12, 0.08, 0, y, 0.05, orange); b.k(W, 0.12, 0.08, 0, y, tiefe - 0.05, orange);
-            for (const sx of [-W / 4, W / 4]) { b.k(W / 2 - 0.3, 0.12, tiefe - 0.15, sx, y + 0.12, tiefe / 2, eigen('palette', () => pbr('lack', { repeat: 0.5, color: 0x8a6a44, env: 0.4 })));
+            for (const sx of [-W / 4, W / 4]) { b.k(W / 2 - 0.3, 0.12, tiefe - 0.15, sx, y + 0.12, tiefe / 2, eigen('palette', () => pbr('holz', { repeat: 1, color: 0xd8c3a0, env: 0.4 })));
                 const h = 0.6 + ((e + (sx > 0)) % 3) * 0.25; b.k(W / 2 - 0.5, h, tiefe - 0.3, sx, y + 0.18 + h / 2, tiefe / 2, ['container', 'lackO', 'panzer', 'containerO'][(e * 2 + (sx > 0)) % 4], 0.03); } }
         b.k(W, 0.1, 0.06, 0, 0.12, tiefe + 0.02, 'warn');
         b.box(-W / 2 - 0.05, 0, W / 2 + 0.05, tiefe); return b.fertig();
