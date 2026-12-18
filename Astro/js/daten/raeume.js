@@ -51,7 +51,7 @@ export const RAEUME = {
             { teil: 'sitzecke', pos: [-7.2, 39.6] }, { teil: 'sitzecke', pos: [7.2, 39.6], farbe: 0x4a5560 },
             { teil: 'pflanzwand', pos: [6.6, 16.15], breite: 2.4 },
             { teil: 'terminal', pos: [-4.3, 16.15], text: 'STATION', zeilen: ['Leitstelle ▲ Nord', 'Läden ◄ West', 'Luxx ► Ost', 'Hangar ▼ Süd'] },
-            { teil: 'laufkran', pos: [0, 30], spannweite: 47.4, hoehe: 11.2, bahn: 10, seil: 1, hub: 0.5 },
+            { teil: 'laufkran', pos: [0, 30], spannweite: 47, hoehe: 11.2, bahn: 10, seil: 1, hub: 0.5 },
         ],
         bewohner: [
             { id: 'crew2', weg: [[12.5, 19.5], [12.5, 38.4], [14, 41.5], [14, 46.4]], art: 'pendel', tempo: 1.2, pause: 4 },
@@ -66,7 +66,7 @@ export const RAEUME = {
         ausstattung: { rohre: true },
         figuren: [{ id: 'werner', pos: [-26.6, 23.5], blick: PI / 2 }],
         zonen: [{ pos: [-23, 23.5], r: 2.6, text: 'Mit Werner sprechen (Werkzeug & Ausrüstung)', aktion: 'haendler:werner' }],
-        werkzeuge: { pos: [-33.95, 23.5], blick: PI / 2, ids: ['net', 'vac', 'beam', 'nade'], hoehe: 2.4, abstand: 1.4 },
+        werkzeuge: { pos: [-33.95, 23.5], blick: PI / 2, ids: ['net', 'vac', 'beam', 'nade'], hoehe: 2.4, abstand: 1.5 },
         einrichtung: [
             { teil: 'theke', pos: [-25.2, 23.5], blick: PI / 2, breite: 5.4 },
             { teil: 'lochwand', pos: [-33.85, 23.5], blick: PI / 2, breite: 7, hoehe: 2.3, unten: 1.2 },
@@ -190,7 +190,7 @@ export const RAEUME = {
         ebenen: [{ grundriss: [10, -56, 70, -52], hoehe: 6, gelaender: [{ von: [10, -52], bis: [65.8, -52] }, { von: [68.2, -52], bis: [70, -52] }, { von: [10, -52], bis: [10, -55.9] }, { von: [70, -52], bis: [70, -55.9] }] }],
         treppen: [{ pos: [68, -43], breite: 2, stufen: 20, stufeH: 0.3, stufeT: 0.45, blick: PI }],
         einrichtung: [
-            { teil: 'laufkran', pos: [43, -20], spannweite: 73.4, hoehe: 17, bahn: 28 },
+            { teil: 'laufkran', pos: [43, -20], spannweite: 73, hoehe: 19.6, bahn: 28, seil: 0.9, hub: 0.6, frei: 12.8 },   // Last bleibt über geparkten Schiffen (MF-40: 11,2 m)
             { teil: 'container', pos: [37, 15.85], blick: PI, aufschrift: 'ORBIT-1' }, { teil: 'container', pos: [37, 15.85], y: 2.6, blick: PI, farbe: 0xb34d22 },
             { teil: 'container', pos: [43.4, 15.85], blick: PI, farbe: 0xb34d22, aufschrift: 'SCHROTT' }, { teil: 'container', pos: [58, 15.85], blick: PI, farbe: 0x6b7280 },
             { teil: 'container', pos: [64.4, 15.85], blick: PI, aufschrift: 'DEPOT-01' }, { teil: 'container', pos: [64.4, 15.85], y: 2.6, blick: PI, farbe: 0xeaa81b },
@@ -202,8 +202,8 @@ export const RAEUME = {
         schilder: [
             { text: 'HANGAR – HANK & DROHNEN', farbe: '#eaa81b', pos: [24, 7.5, 15.8], blick: PI, w: 10, h: 1.4, sub: 'Landefelder · Drohnenstart' },
             { text: 'SCHROTTDEPOT', farbe: '#eaa81b', pos: [52, 7, 15.8], blick: PI, w: 6, h: 1 },
-            { text: 'WERKSTATT', farbe: '#22d3ee', pos: [6.15, 9.6, -29], blick: PI / 2, w: 7, h: 1.2, sub: 'Selberbauen · eigene Schiffe' },
-            { text: 'ACHTUNG – FLUGBETRIEB', farbe: '#fbbf24', pos: [40, 8.1, -55.8], blick: 0, w: 9, h: 0.9 },
+            { text: 'WERKSTATT', farbe: '#22d3ee', pos: [6.3, 9.6, -29], blick: PI / 2, w: 7, h: 1.2, sub: 'Selberbauen · eigene Schiffe' },
+            { text: 'ACHTUNG – FLUGBETRIEB', farbe: '#fbbf24', pos: [40, 8.1, -55.6], blick: 0, w: 9, h: 0.9 },
         ],
         landefeld: { pos: [48, -20], r: 30 },
         figuren: [{ id: 'hank', pos: [19, 9], blick: 0 }],
@@ -258,12 +258,12 @@ export const RAEUME = {
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         fenster: [{ seite: 'x0', von: -32, bis: -16, bruestung: 1.4, oben: 7.4, teilung: 4 }],
         einrichtung: [
-            { teil: 'laufkran', pos: [-6, -24], spannweite: 23.4, hoehe: 8.4, bahn: 10 },
+            { teil: 'laufkran', pos: [-6, -24], spannweite: 23, hoehe: 7.8, bahn: 9.6, seil: 1, hub: 0.5, last: false, frei: 4.2 },
             { teil: 'lochwand', pos: [-12, -12.15], blick: PI, breite: 8, hoehe: 2.6, unten: 1.1 },
             { teil: 'theke', pos: [-12, -13.1], blick: PI, breite: 6.5, farbe: 0x6b7280 },
             { teil: 'terminal', pos: [-2.5, -12.15], blick: PI, text: 'WERKSTATT', zeilen: ['Selberbauen aus festen Bauteilen', 'Bezahlt wird beim Bauen', 'E: Bau-Editor öffnen'] },
             { teil: 'hochregal', pos: [-14, -35.85], hoehe: 4.5, ebenen: 3 },
-            { teil: 'container', pos: [-3.5, -34.78], laenge: 6.06, aufschrift: 'BAUTEILE', farbe: 0x2a5578 },
+            { teil: 'container', pos: [-3.5, -35.83], laenge: 6.06, aufschrift: 'BAUTEILE', farbe: 0x2a5578 },
             { teil: 'kiste', pos: [-17.4, -24.5], blick: PI / 2, farbe: 0xeaa81b, breite: 1, hoehe: 0.8, tiefe: 0.8 }, { teil: 'kiste', pos: [-17.4, -24.5], y: 0.8, blick: PI / 2, farbe: 0xb34d22, breite: 0.8, hoehe: 0.6, tiefe: 0.6 },
             { teil: 'gasflasche', pos: [4.9, -14.4] }, { teil: 'feuerloescher', pos: [5.8, -21.5], blick: -PI / 2 },
             { teil: 'bodentext', pos: [-7, -16.6], text: 'WERKSTATT // SELBERBAUEN', breite: 7, hoehe: 0.7, farbe: 'rgba(34,211,238,.6)' },

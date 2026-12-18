@@ -259,20 +259,23 @@ const BAU = {
         return b.fertig();
     },
     // Laufkran: Brücke quer durch die Halle (entlang x), fährt entlang z; Katze mit Seil, Haken und Container
-    laufkran({ spannweite = 70, hoehe = 17, bahn = 28, seil = 6, hub = 3 }) {
+    // Laufkran: Brücke fährt ±bahn, Katze quer, Haken auf und ab. frei = Mindesthöhe der Unterkante über dem Boden (Last oder Haken),
+    // damit nichts in den Boden, in Möbel oder in geparkte Schiffe fährt; Seil und Hub werden passend begrenzt.
+    laufkran({ spannweite = 70, hoehe = 17, bahn = 28, seil = 6, hub = 3, last = true, frei = 3 }) {
+        const unten = last ? 3.7 : 0.45, maxTief = Math.max(0.3, hoehe - 1.6 - unten - frei); seil = Math.min(seil, maxTief); hub = Math.max(0, Math.min(hub, seil, maxTief - seil));
         const b = new Bau(), S = spannweite, gelb = lackFarbe(MARKE.hazardYellow), bruecke = new THREE.Group(); b.g.add(bruecke);
         const mk = (w, h, d, x, y, z, m, par = bruecke) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(m)); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
         for (const sz of [-0.9, 0.9]) { mk(S, 0.9, 0.35, 0, hoehe, sz, gelb); mk(S, 0.12, 0.6, 0, hoehe + 0.5, sz, gelb); mk(S, 0.12, 0.6, 0, hoehe - 0.5, sz, gelb); }
         for (let x = -S / 2 + 2; x < S / 2; x += 4) mk(0.12, 0.9, 1.8, x, hoehe, 0, gelb);
         for (const sx of [-1, 1]) { mk(1.2, 1.4, 3.4, sx * (S / 2 - 0.6), hoehe + 0.2, 0, 'dunkel'); mk(0.3, 0.4, 3.4, sx * (S / 2 - 0.6), hoehe + 0.5, 0, 'warn'); }
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const o = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, bahn * 2 + 6), material('dunkel')); o.position.set(sx * (S / 2 - 0.6), hoehe + 1.1, 0); b.g.add(o); if (sz > 0) break; }
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const o = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, bahn * 2 + 3.4), material('dunkel')); o.position.set(sx * (S / 2 - 0.6), hoehe + 1.1, 0); b.g.add(o); if (sz > 0) break; }
         const katze = new THREE.Group(); bruecke.add(katze); mk(2.6, 1.2, 2.4, 0, hoehe - 0.9, 0, 'dunkel', katze); mk(2.7, 0.2, 2.5, 0, hoehe - 0.2, 0, gelb, katze);
         const seilM = mk(0.05, 1, 0.05, 0, 0, 0, 'metall', katze), haken = new THREE.Group(); katze.add(haken);
         mk(1.2, 0.25, 0.6, 0, 0.2, 0, gelb, haken); mk(0.06, 0.6, 0.06, -0.4, -0.15, 0, 'metall', haken); mk(0.06, 0.6, 0.06, 0.4, -0.15, 0, 'metall', haken);
-        const last = moebel('container', { laenge: 4.2, hoehe: 2.2, tiefe: 2.2, farbe: MARKE.rustOrange }).objekt; last.position.set(0, -2.6, -1.1); haken.add(last);
-        let t = 0; b.belebt = dt => { t += dt; bruecke.position.z = Math.sin(t * 0.05) * bahn; katze.position.x = Math.sin(t * 0.09 + 1) * (S / 2 - 6);
+        if (last) { const l = moebel('container', { laenge: 4.2, hoehe: 2.2, tiefe: 2.2, farbe: MARKE.rustOrange }).objekt; l.position.set(0, -2.6, -1.1); haken.add(l); }
+        let t = 0; const lauf = dt => { t += dt; bruecke.position.z = Math.sin(t * 0.05) * bahn; katze.position.x = Math.sin(t * 0.09 + 1) * (S / 2 - 6);
             const tief = seil + Math.sin(t * 0.13) * hub; seilM.scale.y = tief; seilM.position.y = hoehe - 1.5 - tief / 2; haken.position.y = hoehe - 1.6 - tief; };
-        return b.fertig();
+        lauf(0); b.belebt = lauf; return b.fertig();
     },
     // ---------- Café, Aussichtsdeck, Schauraum ----------
     // Café-Theke (Bild 24): Rückwand mit Regalen und Menütafel, Kaffeemaschinen, Theke mit Leuchtkante, Vordach mit Schild
