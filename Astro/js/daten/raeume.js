@@ -198,6 +198,7 @@ export const RAEUME = {
             { teil: 'kiste', pos: [20, -55.85], y: 6, farbe: 0xeaa81b, breite: 1, hoehe: 0.8, tiefe: 0.8 },
             { teil: 'gasflasche', pos: [19.2, -46.5] }, { teil: 'gasflasche', pos: [19.7, -46.9], farbe: 0xb34d22 },
             { teil: 'bodentext', pos: [44, 0.5], text: 'ACHTUNG · FLUGBETRIEB', breite: 12, hoehe: 1.1, farbe: 'rgba(234,168,27,.7)' },
+            { teil: 'bodentext', pos: [75.1, -42.4], text: 'FRACHTLAGER', breite: 6, hoehe: 0.9, farbe: 'rgba(34,211,238,.7)' },   // Teil 2: Kisten vom Versorgungsfrachter
         ],
         schilder: [
             { text: 'HANGAR – HANK & DROHNEN', farbe: '#eaa81b', pos: [24, 7.5, 15.8], blick: PI, w: 10, h: 1.4, sub: 'Landefelder · Drohnenstart' },

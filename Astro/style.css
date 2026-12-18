@@ -207,3 +207,10 @@ body.inside .radar-box { display: none; }
 .bt-leute { display: grid; gap: 6px; } .bw { display: grid; grid-template-columns: minmax(150px, 1fr) 160px minmax(0, 1.4fr); gap: 14px; align-items: center; padding: 9px 12px; background: rgba(18, 24, 48, .6); border: 1px solid var(--line); font-size: 14px; }
 .bw b { display: block; font-family: var(--head); font-size: 15px; } .bw small { color: var(--mut); font-size: 12px; } .bw-z .bar { margin-bottom: 3px; } .bw-z .bar i { background: var(--ok); } .bw-w { font-size: 13px; color: var(--mut); } .bw-w.ok { color: var(--txt); } .bw.weg { opacity: .55; }
 @media (max-height: 760px) { .station-box { padding: 5px 9px 6px; gap: 1px; } .sw { font-size: 11px; } .sw-kopf { font-size: 11px; } }
+
+/* Teil 2: Lieferungen */
+.sw-fracht { margin-top: 3px; font-size: 12px; color: var(--cyan); letter-spacing: .4px; }
+.bt-lager { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0 10px; font-size: 13px; color: var(--mut); } .bt-lager i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; background: var(--k); vertical-align: -1px; } .bt-lager b { color: var(--txt); margin-left: 2px; }
+.bt-korb td:nth-child(2) { color: var(--acc); } .bt-menge { white-space: nowrap; text-align: right; width: 120px; } .bt-menge b { display: inline-block; width: 30px; text-align: center; font-family: var(--head); font-size: 17px; }
+.bt-menge button { width: 30px; height: 30px; border: 1px solid var(--line2); background: none; color: var(--txt); font-size: 18px; cursor: pointer; } .bt-menge button:hover:not(:disabled) { border-color: var(--acc); } .bt-menge button:disabled { opacity: .3; cursor: default; }
+.bt-fracht .buy { margin-top: 12px; width: 100%; } .bt-fracht .val b { color: var(--txt); } .bt-fracht .val b.pos { color: var(--ok); }

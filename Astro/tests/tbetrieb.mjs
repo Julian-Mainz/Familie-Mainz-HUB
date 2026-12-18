@@ -1,5 +1,5 @@
 // Teil 2, Schritt T2-1: Stationsbetrieb ohne Browser prüfen – node Astro/tests/tbetrieb.mjs
-import { neuerBetrieb, schritt, bilanz, laeuft, kaufe, schalte, reichweite, BEWOHNER, BASIS, sauberBetrieb, teil2Offen } from '../js/daten/betrieb.js';
+import { neuerBetrieb, schritt, bilanz, laeuft, kaufe, schalte, reichweite, BEWOHNER, BASIS, sauberBetrieb, teil2Offen, bestelle, korbPreis, lagerSumme, FRACHT, BESTELLUNG, LIEFERUNG } from '../js/daten/betrieb.js';
 const ok = [], bad = []; const check = (c, m) => (c ? ok : bad).push(m);
 const voll = () => ({ finished: true, credits: 1e6, stat: { earned: 0 }, up: { drones: 30, dgreif: 5, dscout: 3 }, betrieb: null });
 const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += h) ev.push(...schritt(st, h)); return ev; };
@@ -43,4 +43,21 @@ const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += 
 // Spielstand säubern
 { const b = sauberBetrieb({ e: 'x', ab: ['laeden', 'quatsch'], bew: { mira: { z: 0.3, weg: true } } }); check(b.e === BASIS.batterie && b.ab.join() === 'laeden' && b.bew.mira.weg && b.bew.theo.z === 0.8 && Object.keys(b.bew).length === BEWOHNER.length, 'kaputter Spielstand wird repariert');
   check(sauberBetrieb(null) === null, 'kein Betrieb bleibt null'); }
+// T2-2: Lieferung mit dem Frachter
+{ const st = voll(); st.up = { drones: 5 }; schritt(st, 0.1); const b = st.betrieb;
+  check(BESTELLUNG.every(x => { const L = LIEFERUNG.find(y => y.id === x.id || (x.id === 'ersatzteile' && y.id === 'wartung')); return L && x.preis < L.preis * 0.5; }), 'Frachter kostet weniger als die halbe Notlieferung');
+  const korb = { nahrung: 3, wasser: 2, ersatzteile: 1 }, preis = korbPreis(korb), c0 = st.credits;
+  check(preis === FRACHT.flug + 3 * 1600 + 2 * 1200 + 3200, 'Preis inkl. Flug ' + preis);
+  check(bestelle(st, {}) && bestelle(st, { nahrung: 13 }), 'leerer Korb und zu viele Kisten werden abgelehnt');
+  check(bestelle(st, korb) === null && c0 - st.credits === preis && b.flug.phase === 'anflug', 'Bestellung aufgegeben, bezahlt');
+  check(/unterwegs/.test(bestelle(st, { wasser: 1 })), 'nur ein Frachter gleichzeitig');
+  const ev = lauf(st, FRACHT.lieferzeit + 1); check(b.flug.phase === 'angedockt' && ev.some(e => /angedockt/.test(e.text)), 'nach der Lieferzeit angedockt');
+  lauf(st, FRACHT.entladen / 2); const halb = lagerSumme(b); check(halb > 0 && halb < 6, 'Kisten kommen nach und nach ins Lager: ' + halb);
+  const ev2 = lauf(st, FRACHT.entladen); check(b.lager.nahrung === 3 && b.lager.wasser === 2 && b.lager.ersatzteile === 1 && b.flug.phase === 'abflug' && ev2.some(e => /im Frachtlager/.test(e.text)), 'alle 6 Kisten im Frachtlager');
+  lauf(st, FRACHT.abflug + 1); check(b.flug === null, 'Frachter ist weg');
+  b.n = 120; b.z = 0.6; const ev3 = lauf(st, 10); check(b.lager.nahrung === 2 && b.n > 210 && ev3.some(e => /Fracht-Roboter: Nahrung/.test(e.text)), 'Fracht-Roboter füllt Nahrung nach: ' + Math.round(b.n));
+  lauf(st, 10); check(b.lager.ersatzteile === 0 && b.z > 0.84, 'und repariert mit Ersatzteilen');
+  check(b.lager.wasser === 2, 'Wasser bleibt im Lager, solange der Tank voll ist');
+  const sb = sauberBetrieb(JSON.parse(JSON.stringify(b))); check(sb.lager.wasser === 2 && sb.flug === null, 'Frachtlager wird gespeichert');
+  bestelle(st, { treibstoff: 1 }); lauf(st, 30); const s2 = sauberBetrieb(JSON.parse(JSON.stringify(st.betrieb))); check(s2.flug && s2.flug.phase === 'anflug' && Math.abs(s2.flug.t - (FRACHT.lieferzeit - 30)) < 1, 'Frachter im Anflug wird mit Restzeit gespeichert'); }
 console.log('OK:\n - ' + ok.join('\n - ')); if (bad.length) { console.log('\nFEHLER:\n - ' + bad.join('\n - ')); process.exit(1); } else console.log('\nALLES OK');
