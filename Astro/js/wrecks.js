@@ -6,7 +6,7 @@ import * as THREE from '../three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr, tex } from './gfx.js';
 import { rng, dotTexture } from './world.js';
-import { SECTORS, WRECK_TYPES, wreckCount, wreckHp, wreckReward, UP, RIESE, RIESE_DAEMPFUNG, GEBIET_AKTIV } from './data.js';
+import { SECTORS, WRECK_TYPES, wreckCount, wreckHp, wreckReward, UP, RIESE, RIESE_DAEMPFUNG, SONDE, GEBIET_AKTIV } from './data.js';
 import { repariere, SCHAEDEN } from './daten/betrieb.js';
 import { sprengladung, mats as wmats } from './werkzeug-modelle.js';
 export const SEGMENT_BONUS = 1.3, SPRENG_ANTEIL = 0.6, PANZER_LASER = 0.1;
@@ -54,6 +54,15 @@ function build(type, seed) {
         for (let k = 0; k < 3; k++) ot(turm, new THREE.ConeGeometry(0.16, 0.5, 4, 1, true), M.grau, [Math.cos(k * 2.1) * 0.45, 2.3, Math.sin(k * 2.1) * 0.45], [Math.PI, 0, 0]);
         const rad = teil('Radiator'); ot(rad, new THREE.BoxGeometry(2.8, 3, 0.1), M.metall, [0, 0, -1.62]); for (let k = -3; k <= 3; k++) ot(rad, new THREE.BoxGeometry(0.06, 2.9, 0.5), M.grau, [k * 0.38, 0, -1.9]);
         g.userData.stuecke = [...g.children];
+    } else if (type === 'sonde') {
+        // Alte Raumsonde: sechseckiger Bus in Goldfolie, große Antennenschüssel, drei Radioisotopen-Ausleger, langer Magnetometermast
+        o(new THREE.CylinderGeometry(1.5, 1.5, 1.1, 6), M.folie); o(new THREE.CylinderGeometry(1.52, 1.52, 0.12, 6), M.grau, [0, 0.6, 0]); o(new THREE.CylinderGeometry(0.9, 1.2, 0.8, 12), M.dunkel, [0, -0.9, 0]);
+        const pts = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return new THREE.Vector2(Math.max(0.03, 2.4 * t), 0.5 * t * t); }); o(new THREE.LatheGeometry(pts, 40), M.weissD, [0, 0.7, 0]);
+        o(new THREE.TorusGeometry(2.4, 0.05, 6, 40), M.grau, [0, 1.2, 0], [Math.PI / 2, 0, 0]); o(new THREE.CylinderGeometry(0.05, 0.05, 1.7, 6), M.metall, [0, 1.6, 0]); o(new THREE.CylinderGeometry(0.16, 0.08, 0.3, 10), M.dunkel, [0, 2.5, 0]);
+        for (let k = 0; k < 3; k++) { const w = k * Math.PI * 2 / 3 + 0.5, x = Math.cos(w), z = Math.sin(w);
+            if (k < 2) { o(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 6), M.metall, [x * 2.6, -0.3, z * 2.6], [0, -w, Math.PI / 2]); const r = o(new THREE.CylinderGeometry(0.28, 0.28, 0.9, 12), M.verbrannt, [x * 3.9, -0.3, z * 3.9], [0, -w, Math.PI / 2]);
+                for (let f = 0; f < 6; f++) o(new THREE.BoxGeometry(0.85, 0.02, 0.3), M.grau, [x * 3.9, -0.3, z * 3.9], [f * Math.PI / 6, -w, Math.PI / 2]); }
+            else o(new THREE.CylinderGeometry(0.025, 0.025, 9, 5), M.metall, [x * 6, -0.2, z * 6], [0, -w, Math.PI / 2]); }
     } else if (type === 'kapsel') {
         o(new THREE.LatheGeometry([new THREE.Vector2(0.01, 2.2), new THREE.Vector2(0.7, 2.1), new THREE.Vector2(1.9, 0), new THREE.Vector2(2.1, -0.3)], 40), M.weiss);
         o(new THREE.SphereGeometry(2.15, 40, 8, 0, Math.PI * 2, Math.PI * 0.75, Math.PI * 0.25), M.verbrannt, [0, 0.2, 0]);
@@ -93,7 +102,7 @@ export class Wrecks {
             const r = rng(5000 + i * 31), d = SECTORS[i];
             for (let j = 0; j < wreckCount(i); j++) {
                 const id = `${i}-${j}`; if ((st.wrecks || []).includes(id)) { r(); r(); r(); r(); r(); continue; }
-                const t0 = WRECK_TYPES[Math.floor(r() * WRECK_TYPES.length)], t = GEBIET_AKTIV.riesen && j < GEBIET_AKTIV.riesen(i) ? RIESE : t0, a = r() * Math.PI * 2, b = (r() - 0.5) * 1, rr = d.r * (0.55 + r() * 0.6);
+                const t0 = WRECK_TYPES[Math.floor(r() * WRECK_TYPES.length)], t = GEBIET_AKTIV.riesen && j < GEBIET_AKTIV.riesen(i) ? RIESE : GEBIET_AKTIV.wracks && GEBIET_AKTIV.wracks[t0.id] === 'sonde' ? SONDE : t0, a = r() * Math.PI * 2, b = (r() - 0.5) * 1, rr = d.r * (0.55 + r() * 0.6);
                 const m = build(t.id, 900 + i * 50 + j), sc = t.size * (1 + i * 0.12); m.scale.setScalar(sc);
                 m.position.set(d.cx + Math.cos(a) * Math.cos(b) * rr, d.cy + Math.sin(b) * rr * 0.6, d.cz + Math.sin(a) * Math.cos(b) * rr); m.rotation.set(r() * 6, r() * 6, r() * 6);
                 const box = new THREE.Box3().setFromObject(m), sph = box.getBoundingSphere(new THREE.Sphere());

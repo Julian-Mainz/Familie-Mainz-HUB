@@ -11,7 +11,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  const zone=await near(-2.5,-13.8);check(/Werkstatt/.test(zone||''),'Bau-Terminal in der Werkstatt: '+zone);
  await p.keyboard.press('KeyE');await W(300);
  const offen=await p.evaluate(()=>({offen:ASTRO.werkstatt.offen,sichtbar:!document.getElementById('werkstatt').hidden,teile:document.querySelectorAll('.ws-teil').length}));
- check(offen.offen&&offen.sichtbar&&offen.teile===11,'Taste E öffnet die Werkstatt mit 11 Bauteilen '+JSON.stringify(offen));
+ check(offen.offen&&offen.sichtbar&&offen.teile===12,'Taste E öffnet die Werkstatt mit 12 Bauteilen '+JSON.stringify(offen));
  // mit der Maus ein Teil setzen und wieder entfernen
  await p.evaluate(()=>{const W=ASTRO.werkstatt;W.art='rumpf';W.orbit.theta=0;W.orbit.phi=0.6;W.orbit.r=30;W.render(0.016);});
  await p.mouse.move(480,250);await p.mouse.down();await p.mouse.up();await W(50);

@@ -20,6 +20,15 @@ const GEO = [
     { id: 'grosser-friedhof', name: 'Großer Friedhof', parts: 90000, per: 4, dist: 1260, ang: 5.35, y: 60, r: 62, cost: 700000, tint: 0xf59e0b },
 ];
 
+// Lagrange-Punkt L1 (T2-7): ausgebrannte Raketenstufen, alte Raumsonden, Sonnenstürme
+const L1 = [
+    { id: 'sattel', name: 'Schwerkraftsattel', parts: 5000, per: 1, dist: 200, ang: 0.9, y: -12, r: 20, cost: 0, tint: 0xfde047 },
+    { id: 'oberstufen', name: 'Feld der Oberstufen', parts: 14000, per: 1, dist: 420, ang: 2.1, y: 28, r: 30, cost: 80000, tint: 0xfb923c },
+    { id: 'sondenruh', name: 'Sondenruh', parts: 30000, per: 2, dist: 640, ang: 3.3, y: -36, r: 40, cost: 220000, tint: 0xa3e635 },
+    { id: 'halo-bahn', name: 'Halo-Bahn', parts: 60000, per: 3, dist: 880, ang: 4.5, y: 48, r: 52, cost: 550000, tint: 0x67e8f9 },
+    { id: 'sonnenwindkante', name: 'Sonnenwindkante', parts: 100000, per: 4, dist: 1120, ang: 5.7, y: -58, r: 64, cost: 1200000, tint: 0xf472b6 },
+];
+
 export const GEBIETE = [
     { id: 'orbit1', name: 'Orbit 1 (Wertstoffhof)', kurz: 'Orbit 1', antrieb: 0, faktor: 1, reise: 8, text: 'Die Heimat der Station. Gereinigt – hier fing alles an.', offen: true },
     { id: 'polar', name: 'Polarbahn', kurz: 'Polarbahn', antrieb: 1, faktor: 2, reise: 8, sektoren: POLAR, offen: true,
@@ -30,7 +39,11 @@ export const GEBIETE = [
         strahlung: 1, riesen: i => 1 + Math.floor(i / 2), erde: { r: 0.42, abstand: 2.1 },
         gewichte: { schraube: 22, blech: 34, kabel: 18, panel: 25, gold: 1 },
         namen: { blech: 'Titanplatte', panel: 'Treibstoffzelle' }, farben: { blech: [0xc7ccd3, 0x9aa3ad, 0xe5e7eb], panel: [0xe8eaed, 0xea580c, 0xf5f5f4] } },
-    { id: 'l1', name: 'Lagrange-Punkt L1', kurz: 'L1', antrieb: 3, faktor: 7, reise: 20, offen: false, text: 'Ausgebrannte Raketenstufen und alte Sonden, Sonnenstürme. Kommt mit Schritt T2-7.' },
+    { id: 'l1', name: 'Lagrange-Punkt L1', kurz: 'L1', antrieb: 3, faktor: 7, reise: 20, sektoren: L1, offen: true,
+        text: 'Zwischen Erde und Sonne, 1,5 Millionen km draußen: ausgebrannte Raketenstufen und alte Raumsonden. Sonnenstürme – Kowalski warnt eine Minute vorher, dann ab in Deckung: Station oder Schiff. Der Frachter braucht hierher dreimal so lange.',
+        strahlung: 1, stuerme: { erstNach: 240, abstand: [480, 840], warnung: 60, dauer: 45 }, liefer: { zeit: 3, preis: 2.5 }, erde: { r: 0.07, abstand: 3.6 },
+        gewichte: { schraube: 26, blech: 30, kabel: 20, panel: 23, gold: 1 }, namen: { blech: 'Goldfolie', panel: 'Sondenteil' }, farben: { blech: [0xe0b04a, 0xc8952e, 0xf2d27a] },
+        wracks: { kapsel: 'sonde', modul: 'sonde' } },
     { id: 'mond', name: 'Mondorbit', kurz: 'Mondorbit', antrieb: 4, faktor: 12, reise: 26, offen: false, text: 'Abgestürzte Lander, Mondgestein, Helium-3. Kommt mit Schritt T2-8.' },
 ];
 export const GEBIET = Object.fromEntries(GEBIETE.map(g => [g.id, g]));
@@ -57,6 +70,8 @@ export function gebietGeschafft(st, id) {
 }
 // Strahlung im aktiven Gebiet (0 = keine)
 export const strahlung = st => gebietVon(st).strahlung || 0;
+// Lieferungen werden teurer und langsamer, je weiter draußen die Station steht (T2-7)
+export const lieferFaktor = st => gebietVon(st).liefer || { zeit: 1, preis: 1 };
 
 // Schattenphasen: 1 = volle Sonne, 0 = Erdschatten (weicher Übergang 20 s)
 export function sonne(st, uhr) {

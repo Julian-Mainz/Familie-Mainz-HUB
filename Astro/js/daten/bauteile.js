@@ -20,11 +20,12 @@ export const BAUTEILE = [
     { id: 'laser', name: 'Schneidlaser-Turm', preis: 35000, masse: 3, farbe: '#ff8a2a', wirkung: '+500 Schaden/s gegen Wracks (rechte Maustaste)', kurz: '+500 Schaden/s' },
     { id: 'greifer', name: 'Greifarm', preis: 12000, masse: 2, farbe: '#eaa81b', wirkung: '+4 m Greifweite für Netzpakete und Wracksegmente', kurz: '+4 m Greifweite' },
     { id: 'solar', name: 'Solarflügel', preis: 6000, masse: 1, farbe: '#1d4ed8', wirkung: '−8 % Treibstoffverbrauch (höchstens −40 %)', kurz: '−8 % Verbrauch' },
+    { id: 'schild', name: 'Schild-Generator', preis: 60000, masse: 2.5, farbe: '#a78bfa', wirkung: 'Schutzfeld gegen Sonnenstürme (L1): erst damit ist ein Eigenbau Deckung im Sturm', kurz: 'Sturm-Deckung' },
     { id: 'licht', name: 'Scheinwerfer', preis: 800, masse: 0.2, farbe: '#fff4dd', wirkung: 'Licht nach vorn – sieht gut aus', kurz: 'Optik' },
 ];
 export const TEIL = Object.fromEntries(BAUTEILE.map(t => [t.id, t]));
 // Diese Teile lassen sich in Vierteldrehungen um die Hochachse drehen (Triebwerke und Saugdüsen zeigen immer nach hinten bzw. vorn)
-export const DREHBAR = ['keil', 'laser', 'greifer', 'solar', 'licht', 'container', 'tank', 'rumpf'];
+export const DREHBAR = ['keil', 'laser', 'greifer', 'solar', 'licht', 'container', 'tank', 'rumpf', 'schild'];
 export const spiegelDrehung = r => (4 - (r | 0)) % 4;
 
 // Vorlage: ein einfaches, flugfähiges Schiff zum Loslegen (ca. 118.000 ★)
@@ -52,7 +53,7 @@ export function schiffWerte(teile, name = 'Eigenbau') {
     const preis = teile.reduce((a, t) => a + (TEIL[t[0]] ? TEIL[t[0]].preis : 0), 0), fmt = v => Math.round(v).toLocaleString('de-DE');
     return {
         id: 'eigen', eigen: true, name, sub: 'Eigenbau aus der Werkstatt', price: preis, cargo, speed, rate, range, cone: 0.5, laser: 500 * L, laserRange: L ? 70 : 0, tank,
-        greif: 4 * Gr, spar: Math.min(0.4, 0.08 * S), masse, tankPreis: 1000 + 600 * T,
+        greif: 4 * Gr, schild: n('schild') > 0, spar: Math.min(0.4, 0.08 * S), masse, tankPreis: 1000 + 600 * T,
         kollision: { laenge: Math.max(ZELLE, laenge), radius: Math.max(ZELLE, Math.max(breite, hoehe) / 2) * 0.9 },
         specs: [['Maße', `${fmt(laenge)} × ${fmt(breite)} × ${fmt(hoehe)} m`], ['Teile', fmt(teile.length)], ['Laderaum', fmt(cargo) + ' Teile'], ['Saugdüsen', `${D} (${fmt(rate)} Teile/s)`], ['Tempo', speed + ' m/s'], ['Masse', fmt(masse) + ' t']],
         text: 'Selbst gebaut in der Werkstatt von Orbit 1 – Teil für Teil.',

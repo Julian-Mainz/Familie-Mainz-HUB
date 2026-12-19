@@ -46,7 +46,7 @@ function basisMats() {
         duese: new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0x7cc4ff, emissiveIntensity: 3 }),
         kern: new THREE.MeshStandardMaterial({ color: 0x020608, emissive: 0x67e8f9, emissiveIntensity: 2.2 }),
         licht: new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xfff4dd, emissiveIntensity: 5 }),
-        gruen: new THREE.MeshStandardMaterial({ color: 0, emissive: 0x00ff66, emissiveIntensity: 3 }), laserL: new THREE.MeshStandardMaterial({ color: 0, emissive: 0xff8a2a, emissiveIntensity: 4 }),
+        gruen: new THREE.MeshStandardMaterial({ color: 0, emissive: 0x00ff66, emissiveIntensity: 3 }), laserL: new THREE.MeshStandardMaterial({ color: 0, emissive: 0xff8a2a, emissiveIntensity: 4 }), schildL: new THREE.MeshStandardMaterial({ color: 0, emissive: 0xa78bfa, emissiveIntensity: 3.2 }),
         solar: new THREE.MeshStandardMaterial({ color: 0x14306e, metalness: 0.6, roughness: 0.25, emissive: 0x0a1a40, emissiveIntensity: 0.4 }),
         navR: new THREE.MeshStandardMaterial({ color: 0, emissive: 0xef4444, emissiveIntensity: 5 }), navG: new THREE.MeshStandardMaterial({ color: 0, emissive: 0x22c55e, emissiveIntensity: 5 }),
     };
@@ -251,6 +251,9 @@ function bauteil(b, art, p, [gx, , gz]) {
     else if (art === 'greifer') { b.cylY('dunkel', 0.4, 0.5, [x, y - 0.7, z - 0.3]); b.box('gelb', 0.3, 0.3, 1.3, [x, y - 0.3, z + 0.05], [-0.5, 0, 0]); b.box('gelb', 0.26, 0.26, 1.0, [x, y + 0.15, z + 0.6], [0.3, 0, 0]);
         for (const s of [-1, 1]) b.box('dunkel', 0.1, 0.5, 0.35, [x + s * 0.2, y + 0.05, z + 1.0], [0, s * 0.4, 0], 0.02); }
     else if (art === 'solar') { b.box('grau', 0.25, 0.25, 2 * h, [x, y, z]); b.box('solar', 2 * h, 0.06, 1.6, [x, y + 0.16, z], undefined, 0); b.box('grau', 2 * h + 0.02, 0.08, 0.06, [x, y + 0.16, z + 0.8]); b.box('grau', 2 * h + 0.02, 0.08, 0.06, [x, y + 0.16, z - 0.8]); }
+    else if (art === 'schild') { b.box('dunkel', 1.7, 0.6, 1.7, [x, y - 0.65, z]); b.cylY('grau', 0.55, 0.5, [x, y - 0.1, z]);
+        b.add('weiss', new THREE.SphereGeometry(0.55, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), [x, y + 0.15, z]); b.own('schildL', new THREE.TorusGeometry(0.62, 0.05, 8, 28), [x, y + 0.15, z], [Math.PI / 2, 0, 0]);
+        for (const [dx, dz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) b.box('orange', 0.18, 0.5, 0.18, [x + dx, y - 0.2, z + dz], undefined, 0.03); }
     else if (art === 'licht') { b.box('grau', 1.0, 0.6, 0.7, [x, y - 0.3, z + 0.5], undefined, 0.08); b.own('licht', new THREE.CircleGeometry(0.22, 18), [x - 0.22, y - 0.3, z + 0.86]); b.own('licht', new THREE.CircleGeometry(0.22, 18), [x + 0.22, y - 0.3, z + 0.86]); b.box('dunkel', 0.4, 0.7, 0.4, [x, y - 0.75, z + 0.3]); }
 }
 // ganzes Schiff (Teile je Material zusammengefasst – schnell im Flug)
