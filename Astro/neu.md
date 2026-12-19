@@ -1,3 +1,11 @@
+**Feinschliff (1.35)**
+
+- Die Station läuft flüssiger: Wände, Böden, Decken und feste Möbel werden zusammengefasst gezeichnet, Räume hinter Wänden gar nicht – im Quartier etwa ein Drittel der Arbeit von vorher
+- Licht nur dort, wo du hinsiehst: ein fester Satz Lampen übernimmt die Lichter der Räume im Blickfeld
+- Neue Einstellung „Auflösung passt sich an“: wird es ruckelig, sinkt die Auflösung in Stufen bis 60 % und steigt wieder, wenn es flüssig läuft. Dazu auf Wunsch eine Anzeige der Bilder pro Sekunde
+- Draußen auf Steg und Pad gewöhnen sich die Augen langsam an das Licht, zurück in der Lounge ebenso – kein Sprung mehr
+- Neue Geräusche: Lüftung und Brummen in der Station, leises Anzugsummen draußen, Luft weicht beim Schritt durch die Pad-Schleuse und strömt beim Zurückkommen, Anzugdüsen am Pad-Rand, Magnetstiefel beim Aufsetzen, Motor des Pad-Lifts
+
 **Neuer Innen-Look (1.34)**
 
 - Die ganze Station innen im Stil von Port Olisar: helle Verbundpaneele mit feinen Fugen, Deckenkassetten, Graphitböden mit hellen Fugen

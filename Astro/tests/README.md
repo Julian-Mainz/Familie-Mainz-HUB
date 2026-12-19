@@ -26,6 +26,7 @@ Browser-Tests mit Playwright (Chromium, WebGL über SwiftShader). Sie laden das 
 | `twartung.cjs` | Teil 2, Wartung: Einschlag mit Meldung und Marke außen, Reparaturgerät an der Schadstelle, Reparaturdrohne, Raffinerie (Abzweig, Produktwahl, Kiste nach 90 s), Schmelzofen im Maschinenraum (`shots` macht Bilder) |
 | `tgrundriss.cjs` | Teil 3, neuer Grundriss: alle Räume im Erdgeschoss zu Fuß erreichbar, Treppe hoch und runter, Geländer am Treppenloch, Leitstelle und Aussichtsdeck oben, acht Landepads mit ASOP-Terminals, ferne Räume ausgeblendet |
 | `tsteg.cjs` | Teil 3, hinaus auf die Stege: Außentür der Pad-Schleuse geht auf, Steg mit Geländer, Pad mit Schwerkraft, Sauerstoff zählt draußen, über den Rand ins All schweben (ohne Abblenden), auf einem Pad wieder aufsetzen, über den Steg zurück hinein, Türen schließen wieder |
+| `tleistung.cjs` | Teil 3, Feinschliff: feste Teile gebündelt (Wände, Böden, Decken, Möbel), Zeichenaufrufe an drei Orten im Rahmen, Räume hinter Wänden werden nicht gezeichnet, Lampen-Satz übernimmt die sichtbaren Lichter, Auflösung sinkt bei wenig Bildern und steigt wieder, Belichtung gleitet zwischen drinnen und draußen, Druckwechsel an der Pad-Schleuse hörbar, von draußen nur Räume mit Fenstern |
 | `tspiel.cjs` | Spielablauf: fangen, abgeben, Wrack, Schiff kaufen, starten, saugen, landen, Spielstand |
 
 Starten (aus dem Repo-Ordner):

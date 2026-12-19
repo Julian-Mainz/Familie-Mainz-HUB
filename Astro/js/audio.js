@@ -52,6 +52,28 @@ export class Sound {
     door() { this.noise(0.6, 600, 0.12, 'lowpass', 2); this.tone(90, 0.5, 'triangle', 0.08, 1.3, 0.2); }
     warp() { this.tone(200, 1.2, 'sawtooth', 0.08, 6, 0.6); this.noise(1.2, 300, 0.12, 'bandpass', 12); }
     // Musik: langsame Akkorde mit weichem Klang, ganz leise
+    // ---- T3-8: Raumklang und Übergänge ----
+    // art: 'innen' (Lüftung und Stationsbrummen), 'anzug' (draußen im Raumanzug: leises Anzugsummen), 'aus' (Schiff, Menü) – weich überblendet
+    raum(art, t = 0.7) {
+        if (!this.ctx) return;
+        if (!this.hum) { this.hum = this.loopTone(55, 0); this.hum.f.frequency.value = 170; this.luft = this.loopNoise('lowpass', 480, 0); this.anzug = this.loopNoise('bandpass', 240, 0); this.anzug.f.Q.value = 2.5; }
+        if (art === this.raumArt) return; this.raumArt = art;
+        this.level(this.hum, art === 'innen' ? 0.03 : 0, t); this.level(this.luft, art === 'innen' ? 0.05 : 0, t); this.level(this.anzug, art === 'anzug' ? 0.025 : 0, t);
+    }
+    // Rauschen mit gleitendem Filter (von f0 nach f1)
+    gleit(dur, f0, f1, vol, type = 'lowpass') { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, s = c.createBufferSource(); s.buffer = this.noiseBuf; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
+        const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.15); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(fl); fl.connect(g); g.connect(this.fx); s.start(t); s.stop(t + dur + 0.05); }
+    // durch die Pad-Schleuse: hinaus = Luft weicht, Anzug dichtet ab (Klick); hinein = Luft strömt zurück, Klang kommt wieder
+    druck(raus) { if (raus) { this.gleit(1.1, 2200, 160, 0.16); setTimeout(() => this.tone(1250, 0.05, 'square', 0.05, 1, 0), 380); this.tone(140, 0.5, 'sine', 0.08, 0.6, 0.1); }
+        else { this.gleit(0.9, 220, 2600, 0.13); this.tone(95, 0.35, 'triangle', 0.08, 1.2, 0.2); } }
+    // Anzugdüsen zünden (vom Pad-Rand ins All)
+    duesen() { this.gleit(0.45, 1600, 500, 0.12, 'bandpass'); this.tone(180, 0.25, 'sine', 0.06, 0.8, 0.1); }
+    // auf einem Pad aufsetzen: Magnetstiefel greifen
+    aufsetzen() { this.tone(70, 0.3, 'sine', 0.2, 0.6, 0.15); this.noise(0.12, 300, 0.18); setTimeout(() => this.tone(480, 0.12, 'triangle', 0.08, 0.75, 0.3), 60); }
+    // Pad-Lift fährt: Motor läuft hoch, hält, läuft aus (sek Fahrzeit)
+    lift(sek = 4) { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(48, t); o.frequency.linearRampToValueAtTime(74, t + 0.8); o.frequency.setValueAtTime(74, t + sek - 0.6); o.frequency.linearRampToValueAtTime(40, t + sek);
+        fl.type = 'lowpass'; fl.frequency.value = 260; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07, t + 0.5); g.gain.setValueAtTime(0.07, t + sek - 0.5); g.gain.linearRampToValueAtTime(0, t + sek); o.connect(fl); fl.connect(g); g.connect(this.fx); o.start(t); o.stop(t + sek + 0.05);
+        this.noise(0.5, 180, 0.12); setTimeout(() => { this.noise(0.35, 260, 0.14); this.tone(60, 0.3, 'sine', 0.12, 0.7, 0.2); }, sek * 1000 - 150); }
     startMusic() {
         const c = this.ctx, chords = [[220, 277.2, 329.6, 415.3], [196, 246.9, 293.7, 370], [174.6, 220, 261.6, 329.6], [196, 246.9, 311.1, 392]]; let k = 0;
         const play = () => {

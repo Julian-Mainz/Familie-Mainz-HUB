@@ -204,6 +204,19 @@ void main(){
         [this.camera, this.farCam].forEach(c => { c.aspect = w / h; c.updateProjectionMatrix(); });
         if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
     }
+    // T3-8: Auflösung passt sich an. Braucht ein Bild im Mittel länger als 1/40 s, sinkt sie in Stufen bis 60 %; läuft es eine Weile mit über 55 Bildern, steigt sie wieder –
+    // aber für 30 s nicht über die Stufe, die zuletzt zu langsam war (sonst pendelt es).
+    anpassen(sek, an = true) {
+        const A = this.aufl || (this.aufl = { k: 1, mittel: 1 / 60, t: 0, basis: this.renderer.getPixelRatio(), grenze: 1, grenzeT: 0 });
+        if (!(sek > 0) || sek > 0.5) return;                                  // Ladepausen, Fenster im Hintergrund
+        A.mittel += (sek - A.mittel) * 0.05; A.t += sek; A.grenzeT -= sek; if (A.grenzeT <= 0) A.grenze = 1; this.fps = 1 / A.mittel;
+        if (!an) { if (A.k !== 1) this.auflSetzen(1); return; }
+        if (A.t < 2) return;
+        if (A.mittel > 1 / 40 && A.k > 0.61) { A.grenze = A.k - 0.05; A.grenzeT = 30; this.auflSetzen(Math.max(0.6, A.k - 0.1)); }
+        else if (A.mittel < 1 / 55 && A.k < 1 && A.t > 5 && A.k + 0.1 <= A.grenze + 1e-6) this.auflSetzen(Math.min(1, A.k + 0.1));
+    }
+    auflSetzen(k) { const A = this.aufl; A.k = Math.round(k * 100) / 100; A.t = 0; this.renderer.setPixelRatio(A.basis * A.k); this.resize(); }
+    auflProzent() { return this.aufl ? this.aufl.k * 100 : 100; }
     setFov(f) { [this.camera, this.farCam].forEach(c => { c.fov = f; c.updateProjectionMatrix(); }); }
     // Teil 2: Gebiet (Polarbahn: Erde gekippt, Pole im Blick) und Erdschatten (k = 1 Sonne, 0 Schatten)
     gebiet(g) { const k = (g && g.erdeKippen) || 0; this.earth.rotation.x = k; this.clouds.rotation.x = k; this.sonneBasis = this.sonneBasis || this.sun.intensity;
@@ -214,7 +227,14 @@ void main(){
         [this.earth, this.clouds, this.atm].forEach(m => { m.scale.setScalar(s); m.position.copy(c); }); this.atm.material.uniforms.uC.value = c; this.atm.material.uniforms.uR.value = this.erdeR;
         this.erdlichtBasis = this.erdlichtBasis || this.earthshine.intensity; this.earthshine.intensity = this.erdlichtBasis * (e ? 0.35 : 1); }
     schatten(k) { this.sonneK = k; this.sonneBasis = this.sonneBasis || this.sun.intensity; this.sun.intensity = this.sonneBasis * (0.12 + 0.88 * k);
-        if (this.expBasis === undefined) this.expBasis = this.renderer.toneMappingExposure; if (!this.inside) this.renderer.toneMappingExposure = this.expBasis * (0.55 + 0.45 * k); else this.renderer.toneMappingExposure = this.expBasis; }
+        if (this.expBasis === undefined) this.expBasis = this.renderer.toneMappingExposure; }
+    // T3-8: Belichtung gleitet beim Wechsel zwischen drinnen (Räume mit Luft) und draußen (All, Stege, Pads) – kein Sprung mehr an Schleuse und Pad-Rand.
+    // imFreien: drinnen, aber auf einem Steg oder Pad (setzt main.js)
+    belichtung(dt) {
+        if (this.expBasis === undefined) this.expBasis = this.renderer.toneMappingExposure;
+        const k = this.sonneK === undefined ? 1 : this.sonneK, ziel = this.expBasis * (!this.inside || this.imFreien ? 0.55 + 0.45 * k : 1), e = this.renderer.toneMappingExposure;
+        this.renderer.toneMappingExposure = Math.abs(ziel - e) < 1e-3 ? ziel : e + (ziel - e) * Math.min(1, dt * 2.2);
+    }
     // Jedes Bild: ferne Kamera folgt der Drehung (Position mit), Schattenbereich folgt dem Spieler, Blendflecken
     update(dt, t) {
         // T3-3: drinnen ist die Weltkamera die zweite Kamera (Blick durch die Fenster in die echte Welt); draußen werden die Räume mitgezeichnet, wenn sie zu sehen sind
@@ -223,8 +243,9 @@ void main(){
             if (this.inside) { cam = c2; zweitAn = true; if (this.zweitPass) { this.zweitPass.scene = this.scene; this.zweitPass.camera = c2; } }
             else { zweitAn = !this.sichtbar || this.sichtbar(this.camera); if (this.zweitPass) { this.zweitPass.scene = this.innenScene; this.zweitPass.camera = c2; } }
             const durch = this.inside || zweitAn; if (durch !== this.durch) { this.durch = durch; if (this.wechsel) this.wechsel(durch); } }
+        if (this.innenScene && this.lichtWahl && (this.inside || zweitAn)) this.lichtWahl(this.inside ? this.camera : this.cam2);   // T3-8: Lampen drinnen auf die sichtbaren Lichter
         this.zweitAn = zweitAn; if (this.zweitPass) { this.zweitPass.enabled = zweitAn; this.nearPass.clearDepth = !zweitAn; }
-        this.farCam.position.copy(cam.position); this.farCam.quaternion.copy(cam.quaternion);
+        this.belichtung(dt); this.farCam.position.copy(cam.position); this.farCam.quaternion.copy(cam.quaternion);
         this.earthU.uTime.value = t; this.earth.rotation.y += dt * 0.0006; this.clouds.rotation.y += dt * 0.00068;
         this.sun.position.copy(cam.position).addScaledVector(SUN_DIR, 300); this.sun.target.position.copy(cam.position);
         // Sonne verdeckt (Erde)? → Blendung aus

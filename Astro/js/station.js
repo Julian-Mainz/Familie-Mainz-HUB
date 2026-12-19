@@ -9,7 +9,7 @@ import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr, tex } from './gfx.js';
 import { prep } from './models.js';
 import { STATION, DECK, HUELLE, LANDEPADS, HALLE, innenNachAussen, aussenNachInnen } from './daten/station.js';
-import { RAEUME, fensterWelt, weltBox } from './daten/raeume.js';
+import { RAEUME, fensterWelt, weltBox, TUEREN } from './daten/raeume.js';
 
 const ANG = 0.35;
 const ROT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -ANG);     // lokal +X → Richtung Sektor 1
@@ -382,7 +382,9 @@ export class Station {
         const p = this.group.worldToLocal(cam.getWorldPosition(new THREE.Vector3())), k = this.aussenKasten, d = Math.hypot(Math.max(k[0] - p.x, 0, p.x - k[3]), Math.max(k[1] - p.y, 0, p.y - k[4]), Math.max(k[2] - p.z, 0, p.z - k[5]));
         if (d > weite || !I) return false;
         if (!this.letzteSicht || this.letzteSicht.distanceToSquared(p) > 4) { this.letzteSicht = p.clone(); const [x, , z] = aussenNachInnen(p.x, p.y, p.z), sicht = 80;
-            I.kulisse(sicht, { x, z }, 200); this.fensterDurch(true, rid => { const [x0, z0, x1, z1] = weltBox(rid); return Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) < sicht - 5; }); }
+            // T3-8: von draußen nur Räume zeichnen, in die man hineinsehen kann – Räume mit Fenstern (auch das Oberlicht) und die Pad-Schleusen mit ihren Lounges
+            if (!this.aussenRaeume) { const S = this.aussenRaeume = new Set(Object.keys(this.fensterMesh)); TUEREN.filter(t => t.aussen).forEach(t => (t.zwischen || []).forEach(r => { S.add(r); (I.nachbarn(r) || []).forEach(q => S.add(q)); })); }
+            I.kulisse(sicht, { x, z }, sicht + 10, this.aussenRaeume); this.fensterDurch(true, rid => { const [x0, z0, x1, z1] = weltBox(rid); return Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) < sicht - 5; }); }
         return true;
     }
     // ---- Teil 2, T2-3 / Teil 3: Stations-Module außen (Stufen aus dem Stationsbetrieb) ----
