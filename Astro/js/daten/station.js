@@ -1,7 +1,7 @@
 // Astro räumt auf – die Station außen als Daten (Teil 3, T3-4 „Neue Außenhülle“).
 // Die Hülle entsteht aus dem Grundriss (raeume.js): jeder Raum bekommt außen eine Hülle genau um seine Wände, Fenster sitzen an denselben Stellen
 // und sind echte Öffnungen (von außen sieht man in die Räume). Hub in der Mitte, vier Streben mit Lounges, acht offene Landepads mit Stegen,
-// die Wertstoffhalle mit den vier Abgabeports an Strebe D. Kein Wohnring, kein Hangar mehr; überall künstliche Schwerkraft.
+// seit T3-9 der Hauptzylinder mit den vier Abgabeports. Kein Wohnring, kein Hangar mehr; überall künstliche Schwerkraft.
 // Lokale Achsen = Stationskoordinaten von innen, nur verschoben: +x zeigt zu Sektor 1 (Strebe D), +z nach Norden (Strebe A), y nach oben.
 import { RAEUME, WELT_IDS, weltBox, lage, PADS } from './raeume.js';
 
@@ -43,21 +43,26 @@ export const FLAECHEN = LANDEPADS.flatMap(P => {
     return out;
 });
 
-// Wertstoffhalle an Strebe D (nur von außen; drinnen ist die Annahme): Kasten lokal, die vier Ports in der Südwand zeigen hinaus (−z)
-export const HALLE = { box: [52, -1.5, -34, 106, 26, -3], ports: [60, 73.5, 87, 100.5], portY: 8.5, portR: 0.82 };   // portR: Größe der Ports gegenüber früher
+// Teil 3 (T3-9 „Außen nach Vorlage“): Hauptzylinder liegend längs der Streben C und D (Achse in x), darin Hub, Werkstatt, Drohnenbucht, Annahme und die Gänge.
+// Räume, die durch die Hülle stoßen (Schauraum, Leitstelle, Aussichtsdeck, Kabinen, Streben A und B), schauen als Module heraus; die Hülle ist dort offen.
+export const ZYLINDER = { x: [-109, 109], y: 6, z: 4, r: 30, kragen: [-104, -66, -30, 104], segA: 120, segX: 1.5 };
+// Abgabeports: auf der Südseite des Zylinders in Höhe der Achse, zeigen hinaus (−z); portZ = Außenfläche
+export const HALLE = { ports: [60, 73.5, 87, 100.5], portY: 6, portZ: ZYLINDER.z - ZYLINDER.r + 0.6, portR: 0.82 };
 export const STATION = {
-    unterdeck: { poly: [[-36, -16], [26, -16], [26, 58], [-36, 58]], y: [-8.5, -1.5] },   // Technikdeck unter dem Hub
-    // Port-Olisar-Art: Mittelturm durch den Hub (oben über dem Glasdach auf vier Beinen, unten unter dem Technikdeck) und drei große Ringe um die Station
-    turm: { oben: [30, 126], unten: [-8.5, -106], r: 3.4, scheiben: [48, 78, 108, -32, -62, -92] },
-    ringe: [{ mitte: [0, 10, 0], achse: [0.7071, 0, -0.7071], r: 120 }, { mitte: [0, 10, 0], achse: [0.7071, 0, 0.7071], r: 120 }, { mitte: [0, 40, 0], achse: [0, 1, 0], r: 117.6 }],
-    ringQuerschnitt: [3.4, 2.6],                                     // Breite (radial) × Dicke
-    solarmasten: [{ p: [0, 100, 0], dir: [1, 0, 0] }, { p: [0, 100, 0], dir: [-1, 0, 0] }, { p: [0, -80, 0], dir: [0, 0, 1] }, { p: [0, -80, 0], dir: [0, 0, -1] }],   // Ausleger am Mittelturm
-    fluegelJeMast: 3,                                              // 4 × 3 = 12 Doppelflügel
-    kraene: [[56, -7, 2.4], [102, -30, 3.9]],                    // x, z, Ausrichtung (auf dem Dach der Wertstoffhalle)
+    // großer flacher Ring unter der Achse (Kastenprofil), Knotenblöcke, Andockmodule außen, Speichen zum Zylinder
+    ring: { mitte: [0, -20, ZYLINDER.z], r: 118, quer: [8, 6], knoten: 8, module: [1, 3, 5, 7] },
+    speichen: [[-60, 1], [-60, -1], [60, 1], [60, -1]],          // x, Seite (+1 Norden, −1 Süden)
+    // Triebwerksblock am Westende über der Lounge C: Gehäuse, vier Düsen nach −x
+    triebwerk: { box: [-131, 10, -17, -109, 37, 25], duesen: [[17, -6], [17, 14], [30, -6], [30, 14]], r: 5.2 },
+    dachdeck: { x: [[-100, -17], [17, 100]], z: [-7, 15], y: 36.4 },     // Deck oben auf dem Zylinder (Container, Kräne, Antenne)
+    solarmasten: [{ p: [-42, 37, 4], dir: [0, 1, 0], laenge: 86 }, { p: [0, -24, 0], dir: [0, -1, 0], laenge: 86 }],   // Gittermasten oben und unten
+    fluegelJeMast: 3,                                              // 2 × 3 = 6 Doppelflügel
+    kraene: [[-74, 4, 0.6], [44, 9, 2.6], [84, -2, -0.9]],          // auf dem Dachdeck: x, z, Ausrichtung
+    luke: [-14, -10, 14, 10],                                      // Öffnung im Zylinder über dem Glasdach des Atriums (x0, z0, x1, z1)
 };
 
 // Teile, die gebaut sein müssen (Prüfung im Test: alle vorhanden, Anzahl stimmt)
 export const BAUPLAN = {
-    hub: 1, turm: 1, ring: 3, strebe: 4, lounge: 4, padschleuse: 8, steg: 8, landepad: 8, oberlicht: 1, unterdeck: 1, wertstoffhalle: 1,
-    abgabeport: 4, luftschleuse: 1, solarmast: 4, solarfluegel: 12, kran: 2, schriftzug: 1, antenne: 1,
+    hauptzylinder: 1, hub: 1, ring: 1, ringknoten: 8, andockmodul: 4, speiche: 4, triebwerk: 1, duese: 4, strebe: 4, lounge: 4, padschleuse: 8, steg: 8, landepad: 8, oberlicht: 1, dachdeck: 1,
+    abgabeport: 4, luftschleuse: 1, solarmast: 2, solarfluegel: 6, kran: 3, schriftzug: 1, antenne: 1, frachtdeck: 1,
 };
