@@ -172,10 +172,16 @@ export class Sector {
         }
         return true;
     }
+    // Der Schrott kommt wieder (T2-9): ein fehlendes Teil zurücklegen
+    zurueck(i) {
+        if (this.alive[i]) return false; this.alive[i] = 1; this.left++;
+        if (this.keys) { this.bucket[i] = 0; this.bl[i] = -1; this.miniSet(i, true); this.lodDirty = true; }
+        return true;
+    }
     flush() {
         if (!this.keys) return;
         this.keys.forEach(K => { const d = K.mr; if (d[1] < 0) return; const a = K.mini.instanceMatrix; if (a.addUpdateRange) { a.clearUpdateRanges && a.clearUpdateRanges(); a.addUpdateRange(d[0] * 16, (d[1] - d[0] + 1) * 16); } a.needsUpdate = true; d[0] = Infinity; d[1] = -1; });
-        if (this.far && (this.farLeft - this.left) > this.n * 0.01) this.refreshFar();
+        if (this.far && (Math.abs(this.farLeft - this.left) > this.n * 0.01 || (this.farLeft === 0 && this.left > 0))) this.refreshFar();
     }
     sphere(c, rad, max, out = []) {
         const r2 = rad * rad, x0 = Math.floor((c.x - rad) / CELL), x1 = Math.floor((c.x + rad) / CELL), y0 = Math.floor((c.y - rad) / CELL), y1 = Math.floor((c.y + rad) / CELL), z0 = Math.floor((c.z - rad) / CELL), z1 = Math.floor((c.z + rad) / CELL);

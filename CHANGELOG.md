@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (7)
+
+### Astro räumt auf 1.26: Der Schrott kommt wieder (Schritt T2-9)
+- Neue reine Logik Astro/js/daten/schrott.js (läuft auch in Node) und Weltteil Astro/js/schrott.js.
+- Nachschub in Teil 2: erstmals nach 5 Minuten, dann alle 10 Minuten kommen 0,4 % der Teile jedes freien Sektors zurück (nur im aktiven Gebiet, nur solange das Spiel läuft). Sector.zurueck in world.js, Staubwolke wird nachgezogen.
+- Ereignisse ab 8 Minuten Teil 2, dann alle 12–20 Minuten im Wechsel (nicht während der Reise): Kollision (2 % eines mindestens halb sauberen Sektors dicht um einen Punkt, drei Segmente), trudelnder Satellit (300 m, 150 s bis zum Einschlag, doppelte Prämie, sonst 2 Schäden und −5 % Zustand; zählt nicht im Spielstand), Meteoritenschauer (20 s Streifen, 1–3 Schäden).
+- Tagesaufträge: neuer Reiter bei Kowalski, je Kalendertag und Gebiet drei Aufträge (Teile sammeln 15 min, Wrack bergen 10 min, Sektor wieder ganz säubern 30 min oder Sternmünzen verdienen 20 min), Bonus nach Gebietsfaktor, einer läuft gleichzeitig, die Uhr läuft nur beim Spielen; laufender Auftrag darf über Mitternacht fertig werden. Anzeige in der Stationsleiste.
+- Spielstand: Felder „schrott“ (Uhren) und „tag“ (Aufträge), Version bleibt 8.
+- Neuer Test Astro/tests/tschrott.cjs, tbetrieb.mjs erweitert.
+- Windows-Programm des Spiels 1.26.0.
+- Geänderte Dateien: Astro/js/daten/schrott.js (neu), Astro/js/schrott.js (neu), Astro/js/world.js, Astro/js/wrecks.js, Astro/js/sturm.js, Astro/js/data.js, Astro/js/main.js, Astro/js/ui.js, Astro/index.html, Astro/style.css, Astro/tests/tschrott.cjs (neu), Astro/tests/tbetrieb.mjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (6)
 
 ### Astro räumt auf 1.25: Mondorbit (Schritt T2-8)

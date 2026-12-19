@@ -4,6 +4,7 @@ import { UPGRADES, UP, TABS, TOOLS, SECTORS, MISSIONS, ACH, TOTAL, KINDS, UNLOCK
 import { PORTS, AIRLOCK, GATE_POS, DOCK } from './station.js';
 import { PREIS } from './wirtschaft.js';
 import { GEBIETE, GEBIET, gebietVon, schattenInfo, strahlung, staub } from './daten/gebiete.js';
+import { annehmen, fortschritt, auftragTitel } from './daten/schrott.js';
 import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, BESTELLUNG, FRACHT, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa, bestelle, lagerSumme, korbSumme, korbPreis, K, MODULE, stufe, baueModul, bewohnerAktiv, garten, solarKw, reaktorKw, reiseGrund, reiseStart, REISEZEIT, SCHAEDEN, RAFF, RAFF_PRODUKTE, DROHNE_REP , stationsStrahlung, SCHILD_SCHUTZ , lieferzeit, sturmPhase , sturmAktiv } from './daten/betrieb.js';
 const uhrzeit = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 const dauer = m => !isFinite(m) ? 'hält' : m < 1 ? 'unter 1 min' : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min`;
@@ -202,7 +203,7 @@ export class UI {
         $('s-title').textContent = vendor ? vendor.name : 'Werkstatt'; $('s-sub').textContent = vendor ? vendor.job : 'Wertstoffhof Orbit 1';
         $('shop').hidden = false; this.renderShop();
     }
-    tabs() { const st = this.G.state, t = this.vendor ? TABS.filter(([id]) => this.vendor.tabs.includes(id)) : TABS; return t.filter(([id]) => !['betrieb', 'ausbau', 'reise'].includes(id) || st.betrieb); }
+    tabs() { const st = this.G.state, t = this.vendor ? TABS.filter(([id]) => this.vendor.tabs.includes(id)) : TABS; return t.filter(([id]) => (!['betrieb', 'ausbau', 'reise'].includes(id) || st.betrieb) && (id !== 'tag' || (st.betrieb && st.finished))); }
     // ---------- Teil 2: Stationsbetrieb ----------
     // Kleine Anzeige unten rechts: fünf Werte der Station
     stationBox() {
@@ -212,13 +213,23 @@ export class UI {
             const r = Math.max(0, Math.min(1, b[w.id] / w.max(b))), c = r <= 0 ? 'leer' : r < 0.1 ? 'krit' : r < 0.25 ? 'low' : '';
             return `<div class="sw ${c}"><span>${w.kurz}</span><i><b style="width:${(r * 100).toFixed(1)}%"></b></i><em>${esc(w.fmt(b))}</em></div>`; }).join('');
         const r = b.reise, si = schattenInfo(st, b.uhr || 0), ns = (b.schaeden || []).length, sr = stationsStrahlung(st), sg = strahlung(st);
-        const sp = sturmPhase(st), stT = b.sturm ? b.sturm.t : 0;
-        const rz = (sp !== 'ruhe' ? `<div class="sw-fracht sw-sturm">${sp === 'warnung' ? `Sonnensturm in ${uhrzeit(stT)} – in Deckung!` : `Sonnensturm! Noch ${uhrzeit(stT)}${this.G.sgenAn ? ' · Schild-Generator an' : ''}`}</div>` : '') + (sg > 0 ? `<div class="sw-fracht ${sr > 0 ? 'sw-strahl' : ''}">${sr > 0 ? `Strahlung · Schild ${Math.round(SCHILD_SCHUTZ[stufe(b, 'schild')] * 100)} %` : 'Strahlung · Schild hält alles ab'}</div>` : '') + (ns ? `<div class="sw-fracht sw-schaden">${ns} ${ns === 1 ? 'Schaden' : 'Schäden'} an der Station${stufe(b, 'repdrohne') ? ' · Drohnen reparieren' : ''}</div>` : '') + (r && r.t > 0 ? `<div class="sw-fracht sw-reise">Reise nach ${esc(GEBIET[r.ziel].kurz)} · ${uhrzeit(r.t)}</div>` : '') + (si ? `<div class="sw-fracht ${si.schatten ? 'sw-schatten' : ''}">${si.schatten ? `Erdschatten – Sonne in ${uhrzeit(si.rest)}` : `Sonne – Erdschatten in ${uhrzeit(si.rest)}`}</div>` : '');
+        const sp = sturmPhase(st), stT = b.sturm ? b.sturm.t : 0, tr = this.G.schrott && this.G.schrott.trudler, ta = st.tag && st.tag.liste.find(x => x.status === 'laeuft');
+        const t2 = (tr ? `<div class="sw-fracht sw-sturm">Satellit im Anflug – Einschlag in ${uhrzeit(tr.c.distanceTo(new tr.c.constructor()) / Math.max(0.1, tr.vel.length()))}</div>` : '') + (ta ? `<div class="sw-fracht">Auftrag: ${esc(auftragTitel(ta))} · ${uhrzeit(ta.rest)} · ${Math.floor(fortschritt(st, ta) * 100)} %</div>` : '');
+        const rz = t2 + (sp !== 'ruhe' ? `<div class="sw-fracht sw-sturm">${sp === 'warnung' ? `Sonnensturm in ${uhrzeit(stT)} – in Deckung!` : `Sonnensturm! Noch ${uhrzeit(stT)}${this.G.sgenAn ? ' · Schild-Generator an' : ''}`}</div>` : '') + (sg > 0 ? `<div class="sw-fracht ${sr > 0 ? 'sw-strahl' : ''}">${sr > 0 ? `Strahlung · Schild ${Math.round(SCHILD_SCHUTZ[stufe(b, 'schild')] * 100)} %` : 'Strahlung · Schild hält alles ab'}</div>` : '') + (ns ? `<div class="sw-fracht sw-schaden">${ns} ${ns === 1 ? 'Schaden' : 'Schäden'} an der Station${stufe(b, 'repdrohne') ? ' · Drohnen reparieren' : ''}</div>` : '') + (r && r.t > 0 ? `<div class="sw-fracht sw-reise">Reise nach ${esc(GEBIET[r.ziel].kurz)} · ${uhrzeit(r.t)}</div>` : '') + (si ? `<div class="sw-fracht ${si.schatten ? 'sw-schatten' : ''}">${si.schatten ? `Erdschatten – Sonne in ${uhrzeit(si.rest)}` : `Sonne – Erdschatten in ${uhrzeit(si.rest)}`}</div>` : '');
         const f = b.flug, fz = rz + (f ? `<div class="sw-fracht">${f.phase === 'anflug' ? `Frachter kommt in ${uhrzeit(f.t)}` : f.phase === 'angedockt' ? 'Frachter entlädt im Hangar' : 'Frachter legt ab'}</div>` : '');
         const html2 = html + fz;
         if (el._h !== html2) { el.innerHTML = html2; el._h = html2; } el.classList.toggle('alarm', aus > 0 || WERTE.some(w => b[w.id] <= 0));
     }
     // T2-4: Reisekarte – die Station zieht in ein anderes Gebiet
+    // Tagesaufträge (T2-9): drei je Kalendertag, einer läuft gleichzeitig
+    tagHtml() {
+        const st = this.G.state, t = st.tag; if (!t) return '<p class="bt-leer">Kowalski stellt gerade die Aufträge für heute zusammen …</p>';
+        const fehlt = (a, p) => a.art === 'teile' ? `${fmt(Math.round(p * a.ziel))} von ${fmt(a.ziel)} Teilen` : a.art === 'verdienen' ? `${fmt(Math.round(p * a.ziel))} von ${fmt(a.ziel)} ★` : a.art === 'sauber' ? `${Math.floor(p * 1000) / 10} % sauber` : p >= 1 ? 'geborgen' : 'noch nicht geborgen';
+        return `<p class="bt-hinweis">Jeden Tag drei neue Aufträge von Kowalski – mit Zeitlimit und Bonus. Einer läuft gleichzeitig; die Uhr läuft nur, solange du spielst.</p><div class="cards bt-tag">${t.liste.map((a, k) => { const p = fortschritt(st, a), anders = a.gebiet !== (st.gebiet || 'orbit1');
+            const status = a.status === 'fertig' ? '<b class="pos">erledigt</b>' : a.status === 'verpasst' ? '<b class="neg">verpasst</b>' : a.status === 'laeuft' ? `<b>läuft</b> – noch ${uhrzeit(a.rest)} · ${fehlt(a, p)}` : `Zeit: ${uhrzeit(a.zeit)} min${anders ? ` · nur in ${esc(GEBIET[a.gebiet].kurz)}` : ''}`;
+            return `<div class="card ${a.status}"><div class="ch"><div><h4>${esc(auftragTitel(a))}</h4><small style="color:var(--mut)">Bonus ${fmt(a.lohn)} ★</small></div></div><div class="val">${status}</div>${a.status === 'laeuft' ? `<div class="bar"><i style="width:${(p * 100).toFixed(1)}%"></i></div>` : ''}
+                ${a.status === 'offen' ? `<button type="button" class="buy" data-tag="${k}"${anders || t.liste.some(x => x.status === 'laeuft') ? ' disabled' : ''}><span>Annehmen</span><span class="c">${coin}${fmt(a.lohn)}</span></button>` : ''}</div>`; }).join('')}</div>`;
+    }
     reiseHtml() {
         const bar = r => `<div class="bar"><i style="width:${(Math.max(0, Math.min(1, r)) * 100).toFixed(1)}%"></i></div>`;
         const G = this.G, st = G.state, b = st.betrieb, hier = st.gebiet || 'orbit1', ctx = { draussen: !G.inside, schiffDraussen: st.shipAt === 'space' }, r = b.reise;
@@ -287,6 +298,7 @@ export class UI {
         else if (this.tab === 'betrieb') main.innerHTML = this.betriebHtml();
         else if (this.tab === 'ausbau') main.innerHTML = this.ausbauHtml();
         else if (this.tab === 'reise') main.innerHTML = this.reiseHtml();
+        else if (this.tab === 'tag') main.innerHTML = this.tagHtml();
         else if (this.tab === 'erfolge') main.innerHTML = this.achHtml();
         else main.innerHTML = `<div class="cards">${UPGRADES.filter(u => u.tab === this.tab && (!u.req || u.req(st))).map(u => this.card(u)).join('')}${this.tab === 'waffen' ? this.chargeCard() : ''}</div>`;
         main.scrollTop = keep;
@@ -336,6 +348,7 @@ export class UI {
         if (b.dataset.buy) { const u = UP[b.dataset.buy], lv = st.up[u.id], cost = u.costs[lv]; if (lv >= u.vals.length - 1 || st.credits < cost) { G.sound.deny(); return; }
             st.credits -= cost; st.up[u.id]++; G.sound.buy(); G.afterBuy(u.id); this.renderShop(); this.hotbar(); return; }
         if (b.dataset.unlock) { const i = +b.dataset.unlock, d = SECTORS[i]; if (!this.canUnlock(i) || st.credits < d.cost) { G.sound.deny(); return; } st.credits -= d.cost; st.unlocked = i + 1; G.sound.buy(); G.radio('unlock'); G.afterBuy('sector'); this.renderShop(); return; }
+        if (b.dataset.tag !== undefined) { const grund = annehmen(st, +b.dataset.tag); if (grund) { this.flash(grund); G.sound.deny(); } else { G.sound.buy(); this.ereignis(`Tagesauftrag angenommen: ${auftragTitel(st.tag.liste[+b.dataset.tag])}`, 'ok'); G.save && G.save(); } this.renderShop(); return; }
         if (b.dataset.raff) { const rf = st.betrieb.raff; if (b.dataset.raff === 'an') rf.an = rf.an === false; else rf.produkt = b.dataset.raff; G.sound.tone(800, 0.06, 'square', 0.05, 1, 0); this.renderShop(); return; }
         if (b.dataset.reise) { const grund = reiseStart(st, b.dataset.reise, { draussen: !G.inside, schiffDraussen: st.shipAt === 'space' }); if (grund) { this.flash(grund); G.sound.deny(); } else { G.sound.buy(); G.save && G.save(); } this.renderShop(); return; }
         if (b.dataset.modul) { const m = MODULE.find(x => x.id === b.dataset.modul), grund = baueModul(st, b.dataset.modul); if (grund) { this.flash(grund); G.sound.deny(); } else { G.sound.buy(); this.ereignis(`Ausgebaut: ${m.name} Stufe ${stufe(st.betrieb, m.id)}`, 'ok'); G.save && G.save(); } this.renderShop(); return; }

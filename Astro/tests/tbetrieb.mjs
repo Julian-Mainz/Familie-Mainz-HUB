@@ -3,6 +3,7 @@ import { gebietWechseln, sonne, schattenInfo, GEBIET, gebietVon } from '../js/da
 import { reiseGrund, reiseStart, REISEZEIT, solarKw, solarRoh } from '../js/daten/betrieb.js';
 import { METEOR, SCHAEDEN, neuerSchaden, repariere, raffinerieAbzweig, RAFF, schadenZahl, DROHNE_REP } from '../js/daten/betrieb.js';
 METEOR.erstNach = 1e9; METEOR.min = METEOR.max = 1e9;   // Einschläge nur, wo der Test sie will
+import { schrottSchritt, nachschubMenge, NACHSCHUB, EREIGNIS, tagesauftraege, tagPruefen, annehmen, tagSchritt, fortschritt, auftragTitel, heute } from '../js/daten/schrott.js';
 import { sturmPhase, sturmAktiv, STURM, lieferzeit } from '../js/daten/betrieb.js';
 import { schiffWerte, VORLAGEN } from '../js/daten/bauteile.js';
 import { VERBRAUCHER, stationsStrahlung, STRAHLUNG, SCHILD_SCHUTZ } from '../js/daten/betrieb.js';
@@ -177,4 +178,31 @@ const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += 
   check(st.gebiet === 'mond' && staub(st) === 1 && lieferzeit(st) === FRACHT.lieferzeit * 2, 'Ankunft am Mond, Lieferzeit doppelt');
   b.filter = 1; lauf(st, 600); const mit = 1 - b.filter; check(Math.abs(mit / ohne - 2) < 0.05, `Mondstaub: Filter verschleißen doppelt (${(ohne * 100).toFixed(2)} % → ${(mit * 100).toFixed(2)} % in 10 min)`);
   b.t = 30; check(reiseStart(st, 'l1', {}) === null, 'Rückreise nach L1 möglich'); }
+// ---------- T2-9: Der Schrott kommt wieder ----------
+{ const st = voll(); st.credits = 1000; st.stat = { caught: 500, earned: 0, wrecks: 0 }; st.unlocked = 3;
+  check(Object.keys(schrottSchritt(st, 1)).length === 0 && !st.schrott, 'in Teil 1 kommt kein Schrott zurück'); st.finished = true; lauf(st, 1);
+  let r = schrottSchritt(st, NACHSCHUB.erstNach - 1); check(!r.nachschub && !r.ereignis, 'erst nach 5 Minuten'); r = schrottSchritt(st, 2); check(r.nachschub && !r.ereignis, 'Nachschub nach 5 Minuten, dann alle 10');
+  r = schrottSchritt(st, NACHSCHUB.takt); check(r.nachschub, 'nächster Nachschub nach 10 Minuten');
+  check(nachschubMenge(10000, 10000) === 40 && nachschubMenge(10000, 3) === 3 && nachschubMenge(10000, 0) === 0 && nachschubMenge(100, 50) === 1, 'je Takt 0,4 % eines Sektors, höchstens was fehlt');
+  st.schrott.ereignisT = 0.5; const arten = new Set(); let vorher = ''; for (let k = 0; k < 30; k++) { st.schrott.ereignisT = 0.5; const e = schrottSchritt(st, 1, Math.random).ereignis; check(!!e && e !== vorher, `Ereignis ${k + 1}: ${e}`); vorher = e; arten.add(e); }
+  ok.splice(ok.length - 30, 30); check(arten.size === 3 && st.schrott.ereignisT >= EREIGNIS.abstand[0] - 1 && st.schrott.ereignisT <= EREIGNIS.abstand[1], 'Ereignisse: Kollision, Trudler, Schauer im Wechsel, alle 12 bis 20 Minuten');
+  st.betrieb.reise = { ziel: 'polar', t: 100 }; check(Object.keys(schrottSchritt(st, 5000)).length === 0, 'während der Reise passiert nichts'); st.betrieb.reise = null;
+  // Tagesaufträge
+  const kand = [{ id: '1-3', name: 'Raketenstufe', sec: 1, reward: 20000 }], fehl = [{ sek: 0, fehlen: 40, count: 2000 }];
+  const a1 = tagesauftraege(st, '2026-12-19', kand, fehl), a2 = tagesauftraege(st, '2026-12-19', kand, fehl), b1 = tagesauftraege(st, '2026-12-20', kand, fehl);
+  check(a1.liste.length === 3 && JSON.stringify(a1) === JSON.stringify(a2) && JSON.stringify(a1.liste.map(a => a.ziel)) !== JSON.stringify(b1.liste.map(a => a.ziel)), `drei Aufträge je Tag, gleich am selben Tag, neu am nächsten: ${a1.liste.map(auftragTitel).join(' | ')}`);
+  check(a1.liste.map(a => a.art).join() === 'teile,wrack,sauber' && a1.liste.every(a => a.lohn > 0 && a.zeit >= 600), 'Teile sammeln, Wrack bergen, Sektor säubern – mit Zeit und Bonus');
+  check(tagesauftraege(st, '2026-12-19').liste.map(a => a.art).join() === 'teile,verdienen', 'ohne Wrack und fast sauberen Sektor: Teile und Verdienen');
+  check(heute(new Date(2026, 11, 19, 23, 59)) === '2026-12-19', 'Datum nach Ortszeit');
+  check(tagPruefen(st, '2026-12-19', kand, fehl) && !tagPruefen(st, '2026-12-19', kand, fehl), 'Liste einmal je Tag angelegt');
+  check(annehmen(st, 0) === null && /laufenden/.test(annehmen(st, 1)), 'einer läuft gleichzeitig');
+  const t0 = st.tag.liste[0]; st.stat.caught += t0.ziel - 1; check(tagSchritt(st, 10).length === 0 && fortschritt(st, t0) < 1 && t0.rest === t0.zeit - 10, 'Teile zählen ab Annahme, Uhr läuft');
+  const c0 = st.credits; st.stat.caught += 1; const ev = tagSchritt(st, 1); check(ev[0] && ev[0].art === 'fertig' && t0.status === 'fertig' && st.credits === c0 + t0.lohn, `erledigt: + ${t0.lohn} ★`);
+  check(/Schon erledigt/.test(annehmen(st, 0)) && annehmen(st, 1) === null, 'danach der nächste');
+  const t1 = st.tag.liste[1]; const ev2 = tagSchritt(st, t1.zeit + 1); check(ev2[0] && ev2[0].art === 'verpasst' && t1.status === 'verpasst', 'Zeit abgelaufen → verpasst');
+  st.wrecks = ['1-3']; check(annehmen(st, 2) === null, 'dritter angenommen'); st.tag.liste[2].art = 'wrack'; st.tag.liste[2].wrack = '1-3'; st.tag.liste[2].ziel = 1; check(tagSchritt(st, 1)[0].art === 'fertig', 'Wrack geborgen → erledigt');
+  check(!tagPruefen(st, '2026-12-19', kand, fehl) && tagPruefen(st, '2026-12-20', kand, fehl) && st.tag.datum === '2026-12-20' && st.tag.liste.every(a => a.status === 'offen'), 'neuer Tag, neue Aufträge');
+  annehmen(st, 0); check(!tagPruefen(st, '2026-12-21', kand, fehl) && st.tag.datum === '2026-12-20', 'ein laufender Auftrag darf über Mitternacht fertig werden');
+  st.tag.liste[0].status = 'fertig'; check(tagPruefen(st, '2026-12-21', kand, fehl), 'danach neue Liste');
+  st.gebiet = 'polar'; check(/^Nur in /.test(annehmen(st, 0) || ''), 'Aufträge gehören zum Gebiet'); check(tagPruefen(st, '2026-12-21', kand, fehl) && st.tag.gebiet === 'polar', 'im neuen Gebiet neue Liste'); }
 console.log('OK:\n - ' + ok.join('\n - ')); if (bad.length) { console.log('\nFEHLER:\n - ' + bad.join('\n - ')); process.exit(1); } else console.log('\nALLES OK');
