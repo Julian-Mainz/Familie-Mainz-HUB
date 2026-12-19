@@ -1,8 +1,11 @@
 // Teil 2, Schritt T2-1: Stationsbetrieb ohne Browser prüfen – node Astro/tests/tbetrieb.mjs
 import { gebietWechseln, sonne, schattenInfo, GEBIET, gebietVon } from '../js/daten/gebiete.js';
 import { reiseGrund, reiseStart, REISEZEIT, solarKw, solarRoh } from '../js/daten/betrieb.js';
+import { METEOR, SCHAEDEN, neuerSchaden, repariere, raffinerieAbzweig, RAFF, schadenZahl, DROHNE_REP } from '../js/daten/betrieb.js';
+METEOR.erstNach = 1e9; METEOR.min = METEOR.max = 1e9;   // Einschläge nur, wo der Test sie will
+import { VERBRAUCHER } from '../js/daten/betrieb.js';
 import { neuerBetrieb, schritt, bilanz, laeuft, kaufe, schalte, reichweite, BEWOHNER, BASIS, sauberBetrieb, teil2Offen, bewohnerAktiv, MODULE, baueModul, stufe, K, erzeugung, garten, bestelle, korbPreis, lagerSumme, FRACHT, BESTELLUNG, LIEFERUNG } from '../js/daten/betrieb.js';
-const ok = [], bad = []; const schalte_ = st => schalte(st, 'hydro'); const check = (c, m) => (c ? ok : bad).push(m);
+const ok = [], bad = []; const VERBR = (st, id) => VERBRAUCHER.find(v => v.id === id).kw(st); const schalte_ = st => schalte(st, 'hydro'); const check = (c, m) => (c ? ok : bad).push(m);
 const voll = () => ({ finished: true, credits: 1e6, stat: { earned: 0 }, up: { drones: 30, dgreif: 5, dscout: 3 }, betrieb: null });
 const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += h) ev.push(...schritt(st, h)); return ev; };
 
@@ -102,4 +105,21 @@ const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += 
   b.uhr = 400; check(solarKw(b, st) === 0 && erzeugung(st) === 0, 'im Erdschatten kein Solarstrom'); b.uhr = 100; check(solarKw(b, st) === solarRoh(b), 'in der Sonne voller Solarstrom');
   const si = schattenInfo(st, 100); check(!si.schatten && si.rest === 260, 'Anzeige: Schatten in 4:20');
   st.gebiet = 'orbit1'; check(sonne(st, 400) === 1 && schattenInfo(st, 400) === null, 'in Orbit 1 kein Erdschatten'); }
+// T2-5: Wartung und Raffinerie
+{ const st = voll(); st.up = { drones: 5 }; schritt(st, 0.1); const b = st.betrieb; st.credits = 1e7; const e0 = erzeugung(st);
+  let n = 0; const z = () => [0.05, 0.3, 0.5, 0.7, 0.9][n++ % 5];
+  const sc = neuerSchaden(b, () => 0.6); check(sc && sc.teil === 'solar' && schadenZahl(b, 'solar') === 1 && erzeugung(st) < e0 * 0.76 && erzeugung(st) > e0 * 0.7 && b.z < 1, 'Einschlag in den Solarflügel: −25 % Strom, Zustand −3 %');
+  check(!Object.keys(SCHAEDEN).filter(k => SCHAEDEN[k].modul).some(k => { const b2 = neuerBetrieb(); for (let i = 0; i < 50; i++) { neuerSchaden(b2); b2.schaeden = []; } return false; }), 'Schäden nur an gebauten Modulen');
+  { const b2 = neuerBetrieb(); const teile = new Set(); for (let i = 0; i < 200; i++) { const x = neuerSchaden(b2); teile.add(x.teil); b2.schaeden = []; } check([...teile].every(t => ['rumpf', 'solar'].includes(t)), 'ohne Module nur Rumpf und Solarflügel: ' + [...teile]); }
+  const leben0 = VERBR(st, 'leben'); b.schaeden.push({ teil: 'rumpf', i: 0, s: 1, rep: 0, id: 'r1' }); check(VERBR(st, 'leben') === leben0 + 15, 'Leck im Rumpf: +15 kW Lebenserhaltung');
+  check(!repariere(b, 'r1', 0.5) && repariere(b, 'r1', 0.6) && schadenZahl(b, 'rumpf') === 0, 'Reparatur in Schritten, dann behoben');
+  baueModul(st, 'repdrohne'); const ev = lauf(st, 75); check(b.schaeden.length === 0 && ev.some(e => /Reparaturdrohne/.test(e.text)), 'Reparaturdrohne behebt den Schaden in gut einer Minute');
+  b.z = 0.8; lauf(st, 600); check(b.z > 0.8 - 0.01, 'Drohne pflegt den Zustand (gleicht die Alterung fast aus): ' + b.z.toFixed(3));
+  METEOR.erstNach = 5; const b3 = neuerBetrieb(); METEOR.erstNach = 1e9; const st3 = voll(); st3.betrieb = b3; st3.up = { drones: 5 }; const ev3 = lauf(st3, 10); check(ev3.some(e => /Mikrometeorit/.test(e.text)) && b3.schaeden.length === 1, 'Mikrometeorit meldet sich');
+  // Raffinerie
+  check(raffinerieAbzweig(st, 1000) === 1000, 'ohne Raffinerie volle Auszahlung');
+  baueModul(st, 'raffinerie'); check(raffinerieAbzweig(st, 1000) === 850 && b.raff.roh === 150, 'Raffinerie Stufe 1: 15 % werden Rohstoff');
+  b.raff.roh = 5000; b.raff.produkt = 'filter'; BESTELLUNG.forEach(x => { b.lager[x.id] = 0; }); b.filter = 1; const ev4 = lauf(st, 95); check(b.lager.filter === 1 && b.raff.roh === 4500 && ev4.some(e => /Raffinerie: Kiste Filtersatz/.test(e.text)), 'nach 90 s eine Kiste Filter im Frachtlager');
+  b.raff.an = false; check(raffinerieAbzweig(st, 1000) === 1000, 'Raffinerie aus: volle Auszahlung');
+  const sb = sauberBetrieb(JSON.parse(JSON.stringify(Object.assign(b, { schaeden: [{ teil: 'solar', i: 1, s: 2, rep: 0.4, id: 'x' }, { teil: 'quatsch' }] })))); check(sb.schaeden.length === 1 && sb.schaeden[0].rep === 0.4 && sb.raff.an === false && sb.raff.roh === 4500, 'Schäden und Raffinerie im Spielstand'); }
 console.log('OK:\n - ' + ok.join('\n - ')); if (bad.length) { console.log('\nFEHLER:\n - ' + bad.join('\n - ')); process.exit(1); } else console.log('\nALLES OK');

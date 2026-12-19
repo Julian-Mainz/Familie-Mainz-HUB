@@ -22,11 +22,12 @@ export const BASIS = {
 
 // Verbraucher: fest = läuft immer; prio = Reihenfolge beim Abschalten (1 zuerst)
 export const VERBRAUCHER = [
-    { id: 'leben', name: 'Lebenserhaltung', kw: st => 70 + 4 * Math.max(0, K(st.betrieb).leute - 8) + 10 * stufe(st.betrieb, 'recycler'), fest: true, info: 'Luft, Wärme, Druck, Wasser-Recycler – bleibt immer an' },
+    { id: 'leben', name: 'Lebenserhaltung', kw: st => 70 + 4 * Math.max(0, K(st.betrieb).leute - 8) + 10 * stufe(st.betrieb, 'recycler') + 15 * schadenZahl(st.betrieb, 'rumpf'), fest: true, info: 'Luft, Wärme, Druck, Wasser-Recycler – bleibt immer an' },
     { id: 'licht', name: 'Licht und Räume', kw: () => 40, fest: true, info: 'Beleuchtung, Türen, Leitstelle' },
     { id: 'laeden', name: 'Läden', kw: () => 35, prio: 1, info: 'Werner, Rumms, Luxx, Hank – ohne Strom geschlossen' },
     { id: 'werkstatt', name: 'Werkstatt', kw: () => 25, prio: 2, info: 'Bau-Terminal und Montageplatz' },
     { id: 'hydro', name: 'Hydrokultur', kw: st => 15 * stufe(st.betrieb, 'hydro'), prio: 3, info: 'Pflanzlicht und Pumpen – ohne Strom wächst nur der kleine Garten', nurMit: 'hydro' },
+    { id: 'raffinerie', name: 'Raffinerie', kw: st => 30 * stufe(st.betrieb, 'raffinerie'), prio: 3, info: 'Schmelzofen – ohne Strom bleibt der Rohstoff liegen', nurMit: 'raffinerie' },
     { id: 'drohnen', name: 'Drohnen laden', kw: st => 3 * (st.up.drones | 0) + 6 * (st.up.dgreif | 0) + 2 * (st.up.dscout | 0), prio: 4, info: 'ohne Strom bleiben alle Drohnen stehen' },
     { id: 'recycler', name: 'Recycler', kw: () => 40, prio: 5, info: 'ohne Strom keine Abgabe von Schrott' },
 ];
@@ -95,11 +96,13 @@ export const MODULE = [
     { id: 'recycler', name: 'Wasser-Recycler', preise: [10000, 25000, 50000], wirkung: s => `+${3 * s} % Rückgewinnung, Filter halten ${s ? Math.round(100 / (1 - 0.25 * s)) : 100} %`, info: 'Tanks im Maschinenraum und am Ring' },
     { id: 'lager', name: 'Lagermodul', preise: [8000, 20000, 40000, 65000], wirkung: s => `${12 + 6 * s} Kisten · ${300 + 100 * s} Port. · ${(1000 + 500 * s).toLocaleString('de-DE')} l · ${20 + 5 * s} t`, info: 'Container-Gestell auf dem Rumpf, größere Tanks' },
     { id: 'antrieb', name: 'Antrieb (Ionentriebwerk)', preise: [50000, 150000, 400000, 900000], wirkung: s => s ? `Reisen bis ${GEBIETE[s].kurz}` : 'kein Antrieb – die Station bleibt in Orbit 1', info: 'Triebwerksring am Heck; Reisen in der Leitstelle unter „Reisekarte“' },
+    { id: 'repdrohne', name: 'Reparaturdrohnen', preise: [20000, 50000, 110000], wirkung: s => s ? `${s} ${s === 1 ? 'Drohne repariert' : 'Drohnen reparieren'} Schäden selbst, ${s} % Zustand je 10 min` : 'keine – Schäden nur mit dem Reparaturgerät', info: 'kleine Drohnen fliegen zu jedem Schaden; pflegen auch den Zustand' },
+    { id: 'raffinerie', name: 'Raffinerie', preise: [25000, 60000, 140000], wirkung: s => s ? `${[0, 15, 20, 25][s]} % des Schrotts werden Rohstoff, Kiste alle ${[0, 90, 60, 40][s]} s, ${30 * s} kW` : 'keine', info: 'Schmelzofen im Maschinenraum: macht aus Schrott Treibstoff, Filter und Ersatzteile für das Frachtlager' },
     { id: 'wohn', name: 'Wohnmodul', preise: [20000, 45000, 80000, 120000], wirkung: s => `${8 + 2 * s} Bewohner`, info: 'je Stufe zwei neue Bewohner, mehr Miete, mehr Verbrauch' },
 ];
 export const stufe = (b, id) => Math.max(0, Math.min(MODULE.find(m => m.id === id).preise.length, ((b && b.mod) || {})[id] | 0));
-export function kapazitaet(mod = {}) { const s = id => mod[id] | 0; return { e: 600 + 400 * s('batterie'), n: 300 + 100 * s('lager'), w: 1000 + 500 * s('lager'), t: 20 + 5 * s('lager'), lager: 12 + 6 * s('lager'), leute: 8 + 2 * s('wohn') }; }
-export const K = b => kapazitaet((b && b.mod) || {});
+export function kapazitaet(mod = {}, schaeden = []) { const s = id => mod[id] | 0; return { e: Math.round((600 + 400 * s('batterie')) * Math.max(0.25, 1 - 0.25 * schaeden.filter(x => x.teil === 'batterie').length)), n: 300 + 100 * s('lager'), w: 1000 + 500 * s('lager'), t: 20 + 5 * s('lager'), lager: 12 + 6 * s('lager'), leute: 8 + 2 * s('wohn') }; }
+export const K = b => kapazitaet((b && b.mod) || {}, (b && b.schaeden) || []);
 export const REAKTOR_KW = [0, 80, 160, 260];
 export function baueModul(st, id) {
     const b = st.betrieb, m = MODULE.find(x => x.id === id); if (!b || !m) return 'Unbekanntes Modul';
@@ -119,7 +122,7 @@ export const WERTE = [
 export const teil2Offen = st => !!(st && st.finished);
 export function neuerBetrieb() {
     const k = kapazitaet({}); return { mod: {}, e: k.e, n: k.n, w: k.w, t: k.t, z: 1, filter: 1, an: {}, ab: [], bew: Object.fromEntries(BEWOHNER.map(x => [x.id, { z: 0.8, weg: false, t: 0 }])),
-        warn: {}, abT: 0, zuT: 0, okT: 0, miete: 0, uhr: 0, lager: leeresLager(), flug: null, roboT: 0, reise: null };
+        warn: {}, abT: 0, zuT: 0, okT: 0, miete: 0, uhr: 0, lager: leeresLager(), flug: null, roboT: 0, reise: null, schaeden: [], metT: METEOR.erstNach, raff: { an: true, produkt: 'treibstoff', roh: 0, fort: 0 } };
 }
 // alten oder fremden Stand auf die richtige Form bringen
 export function sauberBetrieb(o) {
@@ -131,6 +134,9 @@ export function sauberBetrieb(o) {
     const mod = {}; MODULE.forEach(m => { const v = ((o.mod || {})[m.id]) | 0; if (v > 0) mod[m.id] = Math.min(m.preise.length, v); }); b.mod = mod;
     const lg = leeresLager(); BESTELLUNG.forEach(x => { lg[x.id] = Math.max(0, Math.min(K(b).lager, (o.lager || {})[x.id] | 0)); }); b.lager = lg;
     const f = o.flug; b.flug = f && typeof f === 'object' && ['anflug', 'angedockt', 'abflug'].includes(f.phase) ? { teile: Object.fromEntries(BESTELLUNG.map(x => [x.id, Math.max(0, (f.teile || {})[x.id] | 0)])), phase: f.phase, t: Number.isFinite(+f.t) ? +f.t : 0, n: f.n | 0 } : null;
+    b.schaeden = Array.isArray(o.schaeden) ? o.schaeden.filter(x => x && SCHAEDEN[x.teil]).slice(0, 6).map(x => ({ teil: x.teil, i: x.i | 0, s: x.s | 0, rep: Math.max(0, Math.min(1, +x.rep || 0)), id: String(x.id || Math.random().toString(36).slice(2)) })) : [];
+    b.metT = Number.isFinite(+o.metT) ? +o.metT : METEOR.erstNach;
+    const rf = o.raff || {}; b.raff = { an: rf.an !== false, produkt: RAFF_PRODUKTE.includes(rf.produkt) ? rf.produkt : 'treibstoff', roh: Math.max(0, +rf.roh || 0), fort: Math.max(0, Math.min(1, +rf.fort || 0)) };
     const r = o.reise; b.reise = r && GEBIET[r.ziel] ? { ziel: r.ziel, t: Math.max(0, +r.t || 0), von: GEBIET[r.von] ? r.von : 'orbit1' } : null;
     return b;
 }
@@ -142,12 +148,12 @@ export const bewohnerDa = b => bewohnerAktiv(b).filter(x => !b.bew[x.id].weg);
 
 // ---------- Strombilanz ----------
 export const solarRoh = b => (BASIS.solarKw + 60 * stufe(b, 'solar')) * (0.5 + 0.5 * Math.max(0, Math.min(1, b.z)));
-export const solarKw = (b, st) => solarRoh(b) * (st ? sonne(st, b.uhr || 0) : 1);          // im Erdschatten (Polarbahn) liefern die Flügel nichts
-export const reaktorKw = b => b.t > 0 ? REAKTOR_KW[stufe(b, 'reaktor')] : 0;
+export const solarKw = (b, st) => solarRoh(b) * Math.max(0, 1 - 0.25 * schadenZahl(b, 'solar')) * (st ? sonne(st, b.uhr || 0) : 1);          // im Erdschatten (Polarbahn) liefern die Flügel nichts
+export const reaktorKw = b => b.t > 0 ? REAKTOR_KW[stufe(b, 'reaktor')] * (schadenZahl(b, 'reaktor') ? 0.5 : 1) : 0;
 export function erzeugung(st) { const b = st.betrieb; return solarKw(b, st) + reaktorKw(b); }
 // Garten: kleiner Garten im Wohnring + Hydrokultur (nur mit Strom und Wasser)
 export const hydroAn = (st) => { const b = st.betrieb; return stufe(b, 'hydro') > 0 && laeuft(st, 'hydro') && b.w > 0; };
-export const garten = st => BASIS.garten + (hydroAn(st) ? stufe(st.betrieb, 'hydro') : 0);
+export const garten = st => BASIS.garten + (hydroAn(st) ? stufe(st.betrieb, 'hydro') * (schadenZahl(st.betrieb, 'hydro') ? 0.5 : 1) : 0);
 export const treibstoffVerbrauch = b => BASIS.lage + (b.t > 0 ? 0.02 * stufe(b, 'reaktor') : 0);
 export function verbrauch(st, ohne = []) { return VERBRAUCHER.reduce((a, v) => a + (laeuft(st, v.id) && !ohne.includes(v.id) ? v.kw(st) : 0), 0); }
 export function bilanz(st) { const e = erzeugung(st), v = verbrauch(st); return { erzeugt: e, verbraucht: v, saldo: e - v }; }
@@ -162,7 +168,7 @@ export function reichweite(st, id) {
     if (id === 'z') return b.z / BASIS.alterung;
     return Infinity;
 }
-export const rueckgewinnung = b => Math.min(0.99, 0.6 + 0.3 * Math.max(0, Math.min(1, b.filter)) + 0.03 * stufe(b, 'recycler'));
+export const rueckgewinnung = b => Math.max(0.3, Math.min(0.99, 0.6 + 0.3 * Math.max(0, Math.min(1, b.filter)) + 0.03 * stufe(b, 'recycler')) - 0.1 * schadenZahl(b, 'recycler'));
 export const wasserVerbrauch = st => { const b = st.betrieb; return bewohnerDa(b).length * BASIS.wasser * (1 - rueckgewinnung(b)) + (hydroAn(st) ? stufe(b, 'hydro') : 0); };
 
 // ---------- Ein Zeitschritt ----------
@@ -191,10 +197,11 @@ export function schritt(st, dt) {
     b.filter = Math.max(0, b.filter - BASIS.filterVerschleiss * (1 - 0.25 * stufe(b, 'recycler')) * m);
     // Treibstoff und Zustand
     b.t = Math.max(0, b.t - treibstoffVerbrauch(b) * m);
-    b.z = Math.max(0, b.z - (BASIS.alterung + (b.t <= 0 ? BASIS.drift : 0)) * m);
+    b.z = Math.max(0, b.z - (BASIS.alterung * (schadenZahl(b, 'rumpf') ? 2 : 1) + (b.t <= 0 ? BASIS.drift : 0)) * m);
+    if (b.e > K(b).e) b.e = K(b).e;
     // Bewohner: Zufriedenheit folgt den Werten und dem eigenen Wunsch
     const ok = r => Math.max(0, Math.min(1, r / 0.3));
-    const allg = (ok(b.n / K(b).n) + ok(b.w / K(b).w) + (b.ab.length || b.e <= 0 ? 0.4 : 1) + Math.max(0, Math.min(1, (b.z - 0.2) / 0.4))) / 4;
+    const allg = Math.max(0, (ok(b.n / K(b).n) + ok(b.w / K(b).w) + (b.ab.length || b.e <= 0 ? 0.4 : 1) + Math.max(0, Math.min(1, (b.z - 0.2) / 0.4))) / 4 - 0.25 * schadenZahl(b, 'wohn'));
     let zahler = 0;
     for (const x of bewohnerAktiv(b)) {
         const p = b.bew[x.id];
@@ -215,6 +222,19 @@ export function schritt(st, dt) {
         if (bei(REISEZEIT / 2)) out.push({ art: 'ok', text: `Halbe Strecke nach ${g.kurz}` });
         if (bei(30)) out.push({ art: 'ok', text: `Noch 30 Sekunden bis ${g.kurz}`, funk: 'Kowalski hier: Bremsmanöver beginnt. Gleich sind wir da.' });
         if (r.t <= 0) out.push({ art: 'ankunft', text: `Ankunft: ${g.name}`, ziel: r.ziel }); }
+    // Mikrometeoriten (nicht während der ersten Minuten von Teil 2)
+    b.metT = (b.metT ?? METEOR.erstNach) - dt;
+    if (b.metT <= 0) { b.metT = METEOR.min + Math.random() * (METEOR.max - METEOR.min); const sc = neuerSchaden(b);
+        if (sc) out.push({ art: 'warn', text: `Mikrometeorit: ${SCHAEDEN[sc.teil].name}`, funk: `Kowalski hier: Einschlag! ${SCHAEDEN[sc.teil].name} – ${SCHAEDEN[sc.teil].wirkung}. ${stufe(b, 'repdrohne') ? 'Die Reparaturdrohnen sind unterwegs.' : 'Nimm das Reparaturgerät und flick das draußen.'}`, schaden: sc.id }); }
+    // Reparaturdrohnen: jede arbeitet an einem Schaden; ohne Schäden pflegen sie den Zustand
+    const rd = stufe(b, 'repdrohne');
+    if (rd && b.schaeden && b.schaeden.length) { b.schaeden.slice(0, rd).forEach(sc => { sc.drohne = true; if (repariere(b, sc.id, DROHNE_REP(rd) * dt)) out.push({ art: 'ok', text: `Reparaturdrohne: ${SCHAEDEN[sc.teil].name} behoben` }); }); }
+    else if (rd) b.z = Math.min(1, b.z + rd * 0.01 / 600 * dt);
+    // Raffinerie: aus Rohstoff werden Kisten im Frachtlager
+    const rs = stufe(b, 'raffinerie');
+    if (rs && b.raff && b.raff.an !== false && laeuft(st, 'raffinerie')) { const kosten = RAFF.kosten[b.raff.produkt] || 1200;
+        if (b.raff.roh >= kosten && lagerSumme(b) < K(b).lager) { b.raff.fort += dt / RAFF.dauer[rs];
+            if (b.raff.fort >= 1) { b.raff.fort = 0; b.raff.roh -= kosten; b.lager[b.raff.produkt]++; out.push({ art: 'ok', text: `Raffinerie: Kiste ${BESTELLUNG.find(x => x.id === b.raff.produkt).name} fertig` }); } } }
     // Versorgungsfrachter: Anflug → angedockt (Kisten ins Frachtlager) → Abflug
     const f = b.flug;
     if (f) { f.t -= dt;
@@ -236,6 +256,36 @@ export function schritt(st, dt) {
         if (stufe > alt) b.warn[w.id] = stufe; else if (r > 0.3) b.warn[w.id] = 0;
     }
     return out;
+}
+
+// ---------- Wartung (T2-5): Mikrometeoriten beschädigen Teile der Station ----------
+// Jeder Schaden hat eine Wirkung, bis er repariert ist (Reparaturgerät oder Reparaturdrohnen). Ort außen: teil + i (Kapsel) + s (Zufall)
+export const SCHAEDEN = {
+    rumpf: { name: 'Leck im Rumpf', wirkung: 'Lebenserhaltung +15 kW, Station altert doppelt so schnell' },
+    solar: { name: 'Solarflügel getroffen', wirkung: '−25 % Solarstrom' },
+    batterie: { name: 'Batteriekasten beschädigt', wirkung: '−25 % Speicher', modul: 'batterie' },
+    hydro: { name: 'Gewächshaus undicht', wirkung: 'Hydrokultur liefert die Hälfte', modul: 'hydro' },
+    recycler: { name: 'Wassertank leckt', wirkung: '−10 % Rückgewinnung', modul: 'recycler' },
+    reaktor: { name: 'Reaktor-Kühlung gestört', wirkung: 'Reaktor liefert die Hälfte', modul: 'reaktor' },
+    wohn: { name: 'Wohnkapsel ohne Druck', wirkung: 'Bewohner unzufrieden', modul: 'wohn' },
+};
+export const schadenZahl = (b, teil) => (b.schaeden || []).filter(x => x.teil === teil).length;
+export const METEOR = { erstNach: 300, min: 420, max: 780, zustand: 0.03 };
+export function neuerSchaden(b, zufall = Math.random) {
+    const moeglich = Object.keys(SCHAEDEN).filter(k => !SCHAEDEN[k].modul || stufe(b, SCHAEDEN[k].modul) > 0), teil = moeglich[Math.floor(zufall() * moeglich.length)];
+    const sc = { teil, i: Math.floor(zufall() * 4), s: Math.round(zufall() * 1e6), rep: 0, id: Math.round(zufall() * 1e9).toString(36) };
+    b.schaeden = b.schaeden || []; if (b.schaeden.length >= 6) return null; b.schaeden.push(sc); b.z = Math.max(0, b.z - METEOR.zustand); return sc;
+}
+export function repariere(b, id, menge) { const sc = (b.schaeden || []).find(x => x.id === id); if (!sc) return false; sc.rep = Math.min(1, sc.rep + menge); if (sc.rep >= 1) { b.schaeden = b.schaeden.filter(x => x !== sc); return true; } return false; }
+export const DROHNE_REP = s => [0, 1 / 70, 1 / 45, 1 / 30][s] || 0;      // Fortschritt je Sekunde und Drohne
+
+// ---------- Raffinerie (T2-5): ein Teil des abgegebenen Schrotts wird Rohstoff, daraus werden Kisten ----------
+export const RAFF = { anteil: [0, 0.15, 0.2, 0.25], dauer: [0, 90, 60, 40], kosten: { treibstoff: 1200, filter: 500, ersatzteile: 1600 } };
+export const RAFF_PRODUKTE = ['treibstoff', 'filter', 'ersatzteile'];
+// beim Abgeben: gibt zurück, was als Sternmünzen ausgezahlt wird (der Rest geht als Rohstoff in die Raffinerie)
+export function raffinerieAbzweig(st, wert) {
+    const b = st && st.betrieb, s = stufe(b, 'raffinerie'); if (!b || !s || !b.raff || b.raff.an === false || !laeuft(st, 'raffinerie')) return wert;
+    const ab = Math.floor(wert * RAFF.anteil[s]); b.raff.roh += ab; return wert - ab;
 }
 
 // ---------- Reise (T2-4): 3 Minuten, nur aus der Station heraus ----------

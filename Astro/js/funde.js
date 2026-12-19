@@ -50,7 +50,7 @@ export class Funde {
     einsammeln(f) {
         const G = this.G, st = G.state;
         if (f.art === 'seg') {
-            const v = Math.floor(f.wert * UP.rec.vals[st.up.rec]); st.credits += v; st.stat.earned += v; st.stat.segmente = (st.stat.segmente || 0) + 1;
+            const v0 = Math.floor(f.wert * UP.rec.vals[st.up.rec]), v = this.G.raffinerie ? this.G.raffinerie(v0) : v0; st.credits += v; st.stat.earned += v; st.stat.segmente = (st.stat.segmente || 0) + 1;
             G.ui.flash(`Wracksegment geborgen: + ${fmt(v)} ★`, true); G.sound.cash(); this.weg(f); return true;
         }
         const raum = this.raum(); if (raum <= 0) { f.p.copy(f.zug.von); f.zug = null; this.hinweis(G.flying ? 'Laderaum voll – das Paket wartet hier' : 'Rucksack voll – das Paket wartet hier'); return false; }

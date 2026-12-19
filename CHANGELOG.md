@@ -2,6 +2,21 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (3)
+
+### Astro räumt auf 1.22: Wartung und Raffinerie (Schritt T2-5)
+- Mikrometeoriten (erstmals nach 5 Minuten Teil 2, dann alle 7–13 Minuten, höchstens 6 Schäden): Rumpf (+15 kW Lebenserhaltung, doppelte Alterung), Solarflügel (−25 %), Batterie (−25 % Speicher), Hydrokultur (halb), Wasser-Recycler (−10 % Rückgewinnung), Reaktor (halb), Wohnkapsel (Bewohner unzufrieden); Zustand −3 % je Einschlag. Nur an gebauten Modulen.
+- Schäden außen sichtbar (neue Datei Astro/js/wartung.js): rotes Blinklicht, Ring, Funken, austretende Luft; Lage aus den Modul-Kapseln (station.schadenPunkt).
+- Reparaturgerät flickt den Schaden, an dem der Strahl vorbeigeht (Anzeige mit Fortschritt), sonst wie bisher den Zustand.
+- Modul Reparaturdrohnen (3 Stufen, 20.000–110.000 ★): fliegen vom Hangartor zu den Schäden (70/45/30 s je Schaden), pflegen sonst den Zustand.
+- Modul Raffinerie (3 Stufen, 25.000–140.000 ★, 30 kW je Stufe): 15/20/25 % des abgegebenen Schrotts (Rucksack, Schiff, Drohnen, Segmente) werden Rohstoff; Kiste Treibstoff (1.200), Filter (500) oder Ersatzteile (1.600) alle 90/60/40 s ins Frachtlager. Schmelzofen im Maschinenraum (neue Einrichtung „schmelzofen“), Ofen-Kapsel außen am Ring.
+- Leitstelle: Abschnitte Wartung und Raffinerie im Reiter „Stationsbetrieb“; Stationsanzeige meldet Schäden.
+- Spielstand: Schäden, Einschlag-Uhr und Raffinerie im Feld „betrieb“, Version bleibt 8.
+- Neuer Test Astro/tests/twartung.cjs, tbetrieb.mjs erweitert.
+- Windows-Programm des Spiels 1.22.0.
+- Geänderte Dateien: Astro/js/wartung.js (neu), Astro/js/daten/betrieb.js, Astro/js/station.js, Astro/js/wrecks.js, Astro/js/main.js, Astro/js/ui.js, Astro/js/shipfly.js, Astro/js/drones.js, Astro/js/funde.js, Astro/js/kern/moebel.js, Astro/js/kern/vertrag.js, Astro/js/daten/raeume.js, Astro/index.html, Astro/style.css, Astro/tests/twartung.cjs (neu), Astro/tests/tbetrieb.mjs, Astro/tests/tbetrieb.cjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (2)
 
 ### Astro räumt auf 1.21.1: Ankunftsmeldung lässt sich schließen

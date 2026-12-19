@@ -439,6 +439,16 @@ const BAU = {
         b.k(0.06, hoehe * 0.6, 0.06, r * 0.72, hoehe * 0.45, z + r * 0.72, eigen('pegel', () => new THREE.MeshStandardMaterial({ color: 0x0b2540, emissive: 0x38bdf8, emissiveIntensity: 1.6 })));
         b.koll.push({ art: 'kreis', x: 0, z, r: r + 0.2 }); return b.fertig();
     },
+    // Schmelzofen der Raffinerie (T2-5): Ofenblock mit glühender Öffnung, Trichter oben, Ausgabe mit fertigen Barren
+    schmelzofen({ breite = 4.6, hoehe = 3.4, tiefe = 2.2 }) {
+        const b = new Bau(), glut = eigen('ofenglut', () => new THREE.MeshStandardMaterial({ color: 0x1a0500, emissive: 0xff7a1a, emissiveIntensity: 3 })), ofen = metallFarbe(0x4a4f56);
+        b.k(breite, hoehe - 0.6, tiefe, 0, (hoehe - 0.6) / 2, tiefe / 2, ofen, 0.06); b.k(breite + 0.1, 0.25, tiefe + 0.1, 0, 0.12, tiefe / 2, 'dunkel');
+        b.k(1.4, 0.7, 0.06, -0.6, 1.3, tiefe + 0.03, glut); b.k(1.7, 0.95, 0.1, -0.6, 1.3, tiefe + 0.02, 'dunkel'); b.k(1.8, 0.12, 0.14, -0.6, 1.84, tiefe + 0.04, 'warn');
+        b.zyl(0.55, 0.25, 0.8, 1.2, hoehe - 0.2, tiefe / 2, 'metall', 16); b.zyl(0.18, 0.18, 0.9, -1.6, hoehe + 0.05, tiefe * 0.3, 'dunkel', 10);
+        b.k(1.2, 0.5, 0.9, 1.35, 0.55, tiefe + 0.45, 'dunkel'); for (let i = 0; i < 3; i++) b.k(0.3, 0.12, 0.6, 1.0 + i * 0.35, 0.86, tiefe + 0.45, eigen('barren', () => new THREE.MeshStandardMaterial({ color: 0xb8bec6, metalness: 0.9, roughness: 0.3 })));
+        b.schirm(0.7, 0.4, 1.3, 2.1, tiefe + 0.011, (g, w, h) => { g.fillStyle = '#140802'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff9a3c'; g.font = FONT(700, 40); g.fillText('1.480 °C', 12, 52); g.fillRect(12, 64, (w - 24) * 0.7, 14); });
+        b.box(-breite / 2 - 0.05, 0, breite / 2 + 0.05, tiefe + 0.95); return b.fertig();
+    },
     // Kabinentür (geschlossen) mit Nummer, Namensschild und Statuslampe
     kabinentuer({ nummer = 'W-01', name = '', frei = false }) {
         const b = new Bau(); b.k(1.6, 2.6, 0.1, 0, 1.3, 0.05, 'rahmen'); b.k(1.3, 2.3, 0.06, 0, 1.15, 0.12, 'panzer', 0.02);

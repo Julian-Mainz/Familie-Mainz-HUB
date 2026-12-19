@@ -19,8 +19,9 @@ import { Sound } from './audio.js';
 import * as Save from './save.js';
 import { pruefe as pruefeVertrag } from './kern/vertrag.js';
 import { RAEUME, TUEREN } from './daten/raeume.js';
-import { schritt as betriebSchritt, laeuft, recyclerFaktor } from './daten/betrieb.js';
+import { schritt as betriebSchritt, laeuft, recyclerFaktor, raffinerieAbzweig } from './daten/betrieb.js';
 import { Frachter } from './frachter.js';
+import { Wartung } from './wartung.js';
 import { GEBIET, gebietWechseln, gebietVon, sonne } from './daten/gebiete.js';
 
 const $ = id => document.getElementById(id);
@@ -78,7 +79,7 @@ function newGame(state) {
     if (state.player) { G.player.pos.fromArray(state.player.p); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
     G.player.update(0, state); setzeEigenesSchiff(state.bau); G.gfx.gebiet && G.gfx.gebiet(gebietVon(state));   // Eigenbau vor dem Hangar anmelden
-    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.frachter = new Frachter(G);
+    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.frachter = new Frachter(G); G.wartung = new Wartung(G);
     if (state.shipSel && state.shipAt === 'hangar') G.interior.setHangarShip(state.shipSel); else if (state.shipAt === 'space') G.flight.parkFromSave();
     G.world.update(G.camera.position, 0); G.drones.sync();
     // Offline-Arbeit der Drohnen
@@ -112,14 +113,16 @@ G.checkStar = (range, kescher) => {
         if (!kescher) { G.tools.hinweis('stern', 'Der Sternsplitter ist zu empfindlich – fang ihn mit dem Kescher (Taste 1)', 6000); return; }
         st.found.push(i); if (s.starObj) s.starObj.visible = false; const v = 1000 * (i + 1) * (i + 1); st.credits += v; st.stat.earned += v; G.sound.star(); G.ui.flash(`Sternsplitter gefunden! + ${fmt(v)} ★`, true); G.radio('star', 1, st.found.length === 1 ? RADIO.star[0] : RADIO.star[1]); G.scanMarks = G.scanMarks.filter(m => !m.star); });
 };
-G.droneDeliver = (parts, value) => { const v = Math.floor(value * UP.rec.vals[G.state.up.rec]); G.state.credits += v; G.state.stat.earned += v; };
+G.raffinerie = v => raffinerieAbzweig(G.state, v);     // Teil 2: ein Teil des Schrotts geht als Rohstoff in die Raffinerie
+G.droneDeliver = (parts, value) => { const v = G.raffinerie(Math.floor(value * UP.rec.vals[G.state.up.rec])); G.state.credits += v; G.state.stat.earned += v; };
 G.onDroneTake = (s, got, offline) => { const st = G.state; st.total += got * s.def.per; if (!offline) st.stat.drone += got * s.def.per; if (s.left <= 0 && !offline) sectorDone(s); };
 G.sectorDone = s => sectorDone(s);
 function sectorDone(s) { G.ui.flash(`Sektor ${s.def.i + 1} ist sauber!`, true); G.radio('sector', 1); }
 function sell(auto) {
     const st = G.state; if (!st.bag.n) return;
     if (!laeuft(st, 'recycler')) { if (!G.recyclerT || performance.now() - G.recyclerT > 3000) { G.recyclerT = performance.now(); G.ui.flash('Recycler ohne Strom – Abgabe gerade nicht möglich'); G.sound.deny(); } return; }
-    const fee = auto ? 1 - PREIS.teleAnteil : 1, v = Math.floor(st.bag.value * UP.rec.vals[st.up.rec] * fee * recyclerFaktor(st));
+    const fee = auto ? 1 - PREIS.teleAnteil : 1; let v = Math.floor(st.bag.value * UP.rec.vals[st.up.rec] * fee * recyclerFaktor(st));
+    const vRoh = v; v = G.raffinerie(v); if (vRoh > v) G.ui.ereignis && G.ui.ereignis(`Raffinerie: ${fmt(vRoh - v)} ★ als Rohstoff`, 'ok');
     st.credits += v; st.stat.earned += v; st.stat.sold += st.bag.n;
     G.ui.flash(`${fmt(st.bag.n)} Teile abgegeben: + ${fmt(v)} ★`, true); G.sound.cash(); if (!auto) G.radio('sold', 0.35);
     st.bag.n = 0; st.bag.value = 0; st.bag.parts = 0; st.bag.k = [0, 0, 0, 0, 0, 0]; save();
@@ -402,7 +405,7 @@ function tick(dt) {
     else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 250, 45 + Math.sin(menuT * 2) * 8, Math.sin(menuT) * 250); G.camera.lookAt(0, -35, 0); }
     if (!run && G.playing) droneUpd(dt);
     if (run) betriebTick(dt);
-    G.frachter.update(run ? dt : 0);
+    G.frachter.update(run ? dt : 0); G.wartung.update(run ? dt : 0);
     G.station.update(dt, st); G.world.update(G.inside ? G.player.pos : G.camera.position, dt);
 }
 G.step = (sec, h = 1 / 30) => { for (let t = 0; t < sec; t += h) tick(h); };
