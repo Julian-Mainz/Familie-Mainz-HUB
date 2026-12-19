@@ -26,7 +26,7 @@ export const SECTORS = [
     { id: 'chaos-kern', name: 'Kern des Chaos', parts: 400000, per: 4, dist: 1465, ang: 2.9, y: 60, r: 88, cost: 900000, tint: 0xef4444 },
 ];
 if (GEBIET_AKTIV.sektoren) SECTORS.splice(0, SECTORS.length, ...GEBIET_AKTIV.sektoren.map(d => ({ ...d })));   // anderes Gebiet: dessen Sektoren
-if (GEBIET_AKTIV.faktor !== 1) KINDS.forEach(k => { k.value *= GEBIET_AKTIV.faktor; if (GEBIET_AKTIV.gewichte && GEBIET_AKTIV.gewichte[k.id] !== undefined) k.weight = GEBIET_AKTIV.gewichte[k.id]; });
+if (GEBIET_AKTIV.faktor !== 1) KINDS.forEach(k => { const g = GEBIET_AKTIV; k.value *= g.faktor; if (g.gewichte && g.gewichte[k.id] !== undefined) k.weight = g.gewichte[k.id]; if (g.namen && g.namen[k.id]) k.name = g.namen[k.id]; if (g.farben && g.farben[k.id]) k.colors = g.farben[k.id]; });
 SECTORS.forEach((s, i) => { s.i = i; s.count = Math.round(s.parts / s.per); s.cx = Math.cos(s.ang) * s.dist; s.cz = Math.sin(s.ang) * s.dist; s.cy = s.y; });
 export const UNLOCK_PCT = 0.5;
 
@@ -38,6 +38,7 @@ export const UPGRADES = [
     { id: 'jet', tab: 'ausruestung', icon: 'jet', name: 'Jetpack', unit: 'm/s', desc: 'Grundtempo beim Fliegen. Mit Umschalt doppelt so schnell.', vals: [8, 11, 15, 20, 28, 38, 50], costs: [80, 400, 2000, 8000, 30000, 100000] },
     { id: 'scan', tab: 'ausruestung', icon: 'scan', name: 'Scanner', unit: 'm', desc: 'Taste F: zeigt Goldbolzen und piept in der Nähe des Sternsplitters.', vals: [0, 60, 120, 250], costs: [500, 4000, 25000], fmt: v => v ? v + ' m' : 'nicht vorhanden' },
     { id: 'akku', tab: 'ausruestung', icon: 'akku', name: 'Anzug-Akku', unit: 'Energie', desc: 'Jetpack und Werkzeuge ziehen Strom, der Kescher fast keinen. Geladen wird an der Schleuse, an den Abgabeports und in der Station – Strom kostet 0,15 ★ je Energie, bis 25 % gratis. Leer treibst du nur noch – Taste N ruft den Notruf (3 % vom Guthaben).', vals: [100, 160, 250, 400, 600, 900], costs: [300, 1500, 6000, 25000, 90000] },
+    { id: 'strahl', tab: 'ausruestung', icon: 'strahl', name: 'Strahlenschutz', unit: '%', desc: 'Teil 2: Bleibeschichtung und Dosimeter für den Anzug. Im GEO-Friedhof sammelt sich draußen Strahlung an – ohne Schutz musst du nach 10 Minuten rein. An Schleuse, Ports, in der Station und im Schiff baut sich die Dosis wieder ab.', vals: [0, 50, 80, 95], costs: [15000, 60000, 200000], req: s => !!s.betrieb, fmt: v => v ? v + ' % Schutz' : 'nicht vorhanden' },
     { id: 'tele', tab: 'ausruestung', icon: 'tele', name: 'Rucksack-Teleporter', unit: '', desc: 'Ist der Rucksack voll, wird er sofort zum Recycler gebeamt (10 % Gebühr).', vals: [0, 1], costs: [25000], fmt: v => v ? 'eingebaut' : 'nicht vorhanden' },
     // Werkzeuge
     { id: 'net', tab: 'werkzeuge', icon: 'net', name: 'Kescher', unit: 'm', desc: 'Präzise und fast ohne Strom. Nur der Kescher lässt Goldbolzen heil und fängt den Sternsplitter. Stufen erhöhen die Reichweite.', vals: [3.2, 4, 5, 6.5], costs: [40, 200, 1200] },
@@ -45,6 +46,7 @@ export const UPGRADES = [
     { id: 'beam', tab: 'werkzeuge', icon: 'beam', name: 'Traktorstrahl', unit: 'Teile/s', desc: 'Langer, schmaler Strahl mit der größten Reichweite. Zieht alles auf seiner Linie heran – auch Solarpanels, Netzpakete und Wracksegmente.', vals: [0, 30, 60, 120, 240], costs: [4000, 20000, 80000, 300000], fmt: v => v ? v + ' Teile/s' : 'nicht vorhanden', range: [0, 28, 38, 50, 65] },
     { id: 'nade', tab: 'werkzeuge', icon: 'nade', name: 'Netzgranate', unit: 'm', desc: 'Taste 4 oder rechte Maustaste: bündelt eine ganze Schrottwolke aus der Ferne zu einem Paket – auch wenn der Rucksack gerade voll ist. Einholen mit Saugi oder Traktorstrahl.', vals: [0, 4, 6, 9, 13], costs: [1500, 9000, 40000, 160000], fmt: v => v ? 'Radius ' + v + ' m' : 'nicht vorhanden' },
     { id: 'rep', tab: 'werkzeuge', icon: 'rep', name: 'Reparaturgerät', unit: '%/s', desc: 'Taste 7 (Teil 2): Linke Maustaste halten. Repariert die Station von außen (Zustand steigt) und Wracks vor dem Zerlegen – reparierte Wracks bringen 50 % mehr. Braucht Strom aus dem Anzug.', vals: [0, 1, 2, 4], costs: [8000, 30000, 90000], req: s => !!s.betrieb, fmt: v => v ? `${v} % Zustand/s` : 'nicht vorhanden' },
+    { id: 'harp', tab: 'werkzeuge', icon: 'harp', name: 'Harpune', unit: '×', desc: 'Taste 8 (Teil 2): Für die riesigen Funksatelliten im GEO-Friedhof, die für den Schneidlaser zu groß sind. Linksklick schießt die Harpune ins Wrack, Maustaste halten zieht am Seil, bis ein Stück abreißt und zu dir kommt. Stück für Stück. Ziehen braucht Strom.', vals: [0, 1, 1.6, 2.5], costs: [40000, 120000, 320000], req: s => !!s.betrieb, fmt: v => v ? `Zugkraft × ${String(v).replace('.', ',')}` : 'nicht vorhanden', range: [0, 45, 60, 80] },
     // Automatik
     { id: 'drones', tab: 'automatik', icon: 'drone', name: 'Sammler D-01', unit: 'Drohnen', desc: 'Fliegen selbstständig ins Einsatzgebiet, sammeln und liefern ab. Arbeiten auch, wenn das Spiel zu ist (dann halb so schnell, höchstens 8 Stunden).', vals: Array.from({ length: 31 }, (_, i) => i), costs: geo(1000, 1.2, 30), fmt: v => v + (v === 1 ? ' Drohne' : ' Drohnen') },
     { id: 'dgreif', tab: 'automatik', icon: 'drone', name: 'Greifer D-02', unit: 'Drohnen', desc: 'Schwere Bergungsdrohne: holt Wracksegmente und Netzpakete selbstständig zur Station und liefert sie ab.', vals: [0, 1, 2, 3, 4, 5], costs: [15000, 40000, 100000, 250000, 600000], req: s => s.up.drones > 0 },
@@ -81,6 +83,7 @@ export const TOOLS = [
     { id: 'laser', key: '5', name: 'Schneidlaser', need: s => s.up.laser > 0 },
     { id: 'charge', key: '6', name: 'Sprengladung', need: s => s.up.boom > 0 },
     { id: 'rep', key: '7', name: 'Reparaturgerät', need: s => s.up.rep > 0, teil2: true },
+    { id: 'harp', key: '8', name: 'Harpune', need: s => s.up.harp > 0, teil2: true },
 ];
 
 // Aufträge (der Reihe nach). check(s) → erledigt; reward in ★
@@ -160,6 +163,9 @@ export const WRECK_TYPES = [
     { id: 'tank', name: 'Treibstofftank', hp: 0.8, size: 0.75, panzer: true },
     { id: 'modul', name: 'Stationsmodul', hp: 1.6, size: 1.2, panzer: true },
 ];
+// Riesiger Funksatellit (GEO-Friedhof, T2-6): zu groß für Laser und Ladung, mit der Harpune Stück für Stück bergen
+export const RIESE = { id: 'funksat', name: 'Funksatellit', hp: 6, size: 2.2, riesig: true };
+export const RIESE_DAEMPFUNG = 0.05;   // so viel kommt vom Laser und von Ladungen an
 export const wreckCount = i => 4 + i * 2;
 export const wreckHp = (i, t) => Math.round(400 * Math.pow(i + 1, 1.7) * t.hp);
 export const wreckReward = (i, t) => Math.round(wreckHp(i, t) * 1.2 * GEBIET_AKTIV.faktor);

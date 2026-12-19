@@ -225,4 +225,35 @@ export function reparaturgeraet() {
     return g;
 }
 
-export const BAU = { net: kescher, vac: saugi, beam: traktor, nade: granate, laser: schneidlaser, charge: sprengladung, rep: reparaturgeraet };
+// Harpune (Teil 2, T2-6): Rohr mit eingelegtem Speer, Seiltrommel an der Seite, Druckgasflasche unten
+export function harpunenSpeer() {
+    const M = mats(), g = new THREE.Group(), a = baukasten(g);
+    a(zyl(0.011, 0.5, 10), M.titan, [0, 0, -0.25], ZR);
+    a(new THREE.ConeGeometry(0.028, 0.1, 12), M.dunkel, [0, 0, -0.55], [-Math.PI / 2, 0, 0]);
+    for (let k = 0; k < 3; k++) { const w = k * Math.PI * 2 / 3; a(box(0.006, 0.05, 0.004), M.dunkel, [Math.cos(w) * 0.022, Math.sin(w) * 0.022, -0.47], [0.5 * Math.sin(w), -0.5 * Math.cos(w), w]); }
+    a(new THREE.TorusGeometry(0.014, 0.004, 6, 12), M.gelb, [0, 0, -0.02]);
+    return g;
+}
+export function harpune() {
+    const M = mats(), g = new THREE.Group(), a = baukasten(g);
+    a(zyl(0.042, 0.56, 22), M.rahmen, [0, 0.03, -0.5], ZR); a(zyl(0.05, 0.05, 22), M.gelb, [0, 0.03, -0.77], ZR);
+    a(zyl(0.03, 0.02, 16), M.dunkel, [0, 0.03, -0.8], ZR);
+    const speer = harpunenSpeer(); speer.position.set(0, 0.03, -0.3); g.add(speer); g.userData.speer = speer;
+    a(box(0.012, 0.02, 0.3), M.weiss, [0, 0.085, -0.5]); a(box(0.02, 0.04, 0.02), M.gelb, [0, 0.1, -0.7]);
+    // Seiltrommel rechts
+    a(zyl(0.06, 0.07, 24), M.weiss, [0.085, 0.0, -0.32], [0, 0, Math.PI / 2]);
+    a(zyl(0.048, 0.075, 24), M.kupfer, [0.085, 0.0, -0.32], [0, 0, Math.PI / 2]);
+    for (const x of [0.048, 0.122]) a(new THREE.TorusGeometry(0.06, 0.006, 6, 24), M.dunkel, [x, 0, -0.32], [0, Math.PI / 2, 0]);
+    a(box(0.05, 0.015, 0.03), M.rahmen, [0.125, -0.05, -0.32]);
+    // Druckgasflasche unter dem Rohr
+    a(zyl(0.032, 0.22, 18), M.rost, [0, -0.07, -0.46], ZR); a(zyl(0.033, 0.015, 18), M.dunkel, [0, -0.07, -0.36], ZR);
+    a(box(0.002, 0.03, 0.07), M.gruen, [-0.0431, 0.04, -0.36]);
+    // Griff und Schaft
+    a(box(0.04, 0.14, 0.05, 0.012), M.gummi, [0, -0.1, -0.08], [-0.3, 0, 0]);
+    a(box(0.08, 0.1, 0.22, 0.014), M.rahmen, [0, 0.02, -0.16]);
+    a(box(0.035, 0.12, 0.05), M.gummi, [0, -0.02, 0.06]);
+    g.userData.tip = new THREE.Vector3(0, 0.03, -0.82);
+    return g;
+}
+
+export const BAU = { net: kescher, vac: saugi, beam: traktor, nade: granate, laser: schneidlaser, charge: sprengladung, rep: reparaturgeraet, harp: harpune };

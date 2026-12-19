@@ -27,7 +27,7 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
   G.ui.t=1;G.ui.hud(1);return {ab,offen,alarm:document.getElementById('h-station').classList.contains('alarm'),feed:[...document.querySelectorAll('#feed div')].map(d=>d.textContent)};});
  check(aus.ab[0]==='laeden'&&!aus.offen&&aus.alarm&&aus.feed.some(t=>/Stromausfall/.test(t)),'Stromausfall: Läden zu, Werner geschlossen '+JSON.stringify(aus));
  // Recycler aus → keine Abgabe
- const rec=await p.evaluate(()=>{const G=ASTRO,st=G.state;import('./js/daten/betrieb.js').then(m=>m.schalte(st,'recycler'));return null;});
+ const rec=await p.evaluate(async()=>{const G=ASTRO,st=G.state,m=await import('./js/daten/betrieb.js');m.schalte(st,'recycler');return null;});
  const rec2=await p.evaluate(()=>{const G=ASTRO,st=G.state;st.bag.n=10;st.bag.value=100;const c=st.credits;G.teleportBag();return {n:st.bag.n,dc:st.credits-c,lauf:G.laeuft('recycler')};});
  check(rec2.n===10&&rec2.dc===0&&!rec2.lauf,'Recycler ohne Strom: Rucksack bleibt voll '+JSON.stringify(rec2));
  const rec3=await p.evaluate(async()=>{const G=ASTRO,st=G.state,m=await import('./js/daten/betrieb.js');m.schalte(st,'recycler');const c=st.credits;G.teleportBag();return {n:st.bag.n,dc:st.credits-c};});
@@ -76,7 +76,7 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
  const aus2=await p.evaluate(()=>{const G=ASTRO,st=G.state;st.credits=300000;G.openVendor('kowalski');G.ui.tab='ausbau';G.ui.renderShop();const m=document.getElementById('s-main');const karten=m.querySelectorAll('.bt-modul').length;
   const c0=st.credits;m.querySelector('[data-modul="hydro"]').click();m.querySelector('[data-modul="hydro"]').click();m.querySelector('[data-modul="batterie"]').click();document.getElementById('s-main').querySelector('[data-modul="reaktor"]').click();
   const tabs=[...document.querySelectorAll('#s-tabs button')].map(b=>b.textContent);return {karten,tabs,mod:{...st.betrieb.mod},bezahlt:c0-st.credits};});
- check(aus2.karten===10&&aus2.tabs.some(t=>/Station ausbauen/.test(t))&&aus2.mod.hydro===2&&aus2.mod.batterie===1&&aus2.mod.reaktor===1&&aus2.bezahlt===12000+30000+10000+60000,'Station ausbauen bei Kowalski '+JSON.stringify(aus2));
+ check(aus2.karten===11&&aus2.tabs.some(t=>/Station ausbauen/.test(t))&&aus2.mod.hydro===2&&aus2.mod.batterie===1&&aus2.mod.reaktor===1&&aus2.bezahlt===12000+30000+10000+60000,'Station ausbauen bei Kowalski '+JSON.stringify(aus2));
  if(SHOTS){await p.evaluate(()=>{document.getElementById('s-main').scrollTop=0;});await p.screenshot({path:'/home/claude/t/zst/t2-ausbau.png'});}
  const sicht=await p.evaluate(()=>{const G=ASTRO,I=G.interior;G.shopOpen=false;document.getElementById('shop').hidden=true;G.paused=false;G.step(0.2);
   const an=I.modulTeile.filter(m=>m.obj.visible).map(m=>m.e.modul+m.e.ab);const aussen=G.station.modGruppe.children.length;return {an,aussen,raeume:Object.keys((G.interior.G&&1)?{}:{}).length};});

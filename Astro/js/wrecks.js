@@ -6,7 +6,7 @@ import * as THREE from '../three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr, tex } from './gfx.js';
 import { rng, dotTexture } from './world.js';
-import { SECTORS, WRECK_TYPES, wreckCount, wreckHp, wreckReward, UP } from './data.js';
+import { SECTORS, WRECK_TYPES, wreckCount, wreckHp, wreckReward, UP, RIESE, RIESE_DAEMPFUNG, GEBIET_AKTIV } from './data.js';
 import { repariere, SCHAEDEN } from './daten/betrieb.js';
 import { sprengladung, mats as wmats } from './werkzeug-modelle.js';
 export const SEGMENT_BONUS = 1.3, SPRENG_ANTEIL = 0.6, PANZER_LASER = 0.1;
@@ -17,6 +17,7 @@ function mats() {
     MATS = { weiss: pbr('wrack', { repeat: 1, ao: true, color: 0xeeeef0 }), orange: pbr('wrack', { repeat: 1, ao: true, color: 0xe08a34 }), grau: pbr('wrack', { repeat: 1, ao: true, color: 0x7a818c }),
         metall: pbr('metall', { repeat: 1.5 }), dunkel: pbr('metall', { repeat: 1.5, color: 0x2a2e34 }), folie: pbr('folie', { repeat: 2, color: 0xdcae55 }), solar: pbr('solar', { repeat: 1 }), haut: pbr('haut', { repeat: 1, ao: true }),
         verbrannt: pbr('wrack', { repeat: 1.5, ao: true, color: 0x3a312b }) };
+    MATS.weissD = MATS.weiss.clone(); MATS.weissD.side = THREE.DoubleSide;
     return MATS;
 }
 function build(type, seed) {
@@ -32,6 +33,27 @@ function build(type, seed) {
         o(new RoundedBoxGeometry(3, 3.6, 3, 2, 0.15), M.folie);
         [-1, 1].forEach(s => { o(new THREE.CylinderGeometry(0.08, 0.08, 2, 8), M.metall, [s * 2.4, 0, 0], [0, 0, Math.PI / 2]); const w = new THREE.BoxGeometry(7, 0.08, 2.4); o(w, M.solar, [s * 6.8, 0, 0], [0.3 * s, 0, 0]); });
         o(new THREE.SphereGeometry(1.6, 24, 8, 0, Math.PI * 2, 0, 0.9), M.weiss, [0, 2.6, 0.5], [-0.5, 0, 0]); o(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 6), M.metall, [0, 2.4, 0.4]);
+    } else if (type === 'funksat') {
+        // Riesiger Funksatellit (GEO-Friedhof): jedes Kind der Gruppe ist ein Stück, das die Harpune einzeln abreißt; der Kern kommt zuletzt
+        const teil = (name, kern) => { const s = new THREE.Group(); s.userData.name = name; if (kern) s.userData.kern = true; g.add(s); return s; };
+        const ot = (s, geo, m, p, rot) => { const x = new THREE.Mesh(geo, m); if (p) x.position.set(...p); if (rot) x.rotation.set(...rot); x.castShadow = x.receiveShadow = true; s.add(x); return x; };
+        const schuessel = (s, r, p) => { const pts = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return new THREE.Vector2(Math.max(0.02, r * t), 0.32 * r * t * t); }); const d = ot(s, new THREE.LatheGeometry(pts, 36), M.weissD, p, [-Math.PI / 2, 0, 0]);
+            ot(s, new THREE.TorusGeometry(r, 0.05, 6, 36), M.grau, [p[0], p[1], p[2] + 0.32 * r]); for (let k = 0; k < 3; k++) { const w = k * Math.PI * 2 / 3, a = new THREE.Vector3(p[0] + Math.cos(w) * r * 0.9, p[1] + Math.sin(w) * r * 0.9, p[2] + 0.3 * r), f = new THREE.Vector3(p[0], p[1], p[2] + r * 0.95);
+                ot(s, new THREE.CylinderGeometry(0.03, 0.03, a.distanceTo(f), 6), M.metall, [(a.x + f.x) / 2, (a.y + f.y) / 2, (a.z + f.z) / 2]).quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), f.clone().sub(a).normalize()); }
+            ot(s, new THREE.CylinderGeometry(0.12, 0.18, 0.35, 12), M.dunkel, [p[0], p[1], p[2] + r * 0.95], [Math.PI / 2, 0, 0]); return d; };
+        const kern = teil('Satellitenkern', true);
+        ot(kern, new RoundedBoxGeometry(3, 3.4, 3, 2, 0.12), M.folie); ot(kern, new THREE.BoxGeometry(3.1, 0.2, 3.1), M.weiss, [0, 1.8, 0]); ot(kern, new THREE.BoxGeometry(3.1, 0.2, 3.1), M.weiss, [0, -1.8, 0]);
+        ot(kern, new THREE.LatheGeometry([new THREE.Vector2(0.3, 0), new THREE.Vector2(0.45, -0.5), new THREE.Vector2(0.8, -1.3)], 24), M.dunkel, [0, -1.9, 0]);
+        for (const [x, z] of [[1.2, 1.2], [-1.2, 1.2], [1.2, -1.2], [-1.2, -1.2]]) ot(kern, new THREE.CylinderGeometry(0.08, 0.14, 0.3, 8), M.metall, [x, -2.05, z]);
+        for (const s of [-1, 1]) ot(kern, new THREE.CylinderGeometry(0.14, 0.14, 1.2, 10), M.metall, [s * 2.1, 0, 0], [0, 0, Math.PI / 2]);
+        [-1, 1].forEach((s, k) => { const st = teil('Parabolantenne'); ot(st, new THREE.CylinderGeometry(0.1, 0.1, 1.2, 8), M.metall, [s * 1.1, 0.9, 1.9], [Math.PI / 2, 0, 0]); schuessel(st, 1.7 - k * 0.25, [s * 1.1, 0.9 - k * 0.2, 2.5]); });
+        [-1, 1].forEach(s => [0, 1].forEach(k => { const st = teil('Solarpaneel'), x = s * (4.25 + k * 3.35);
+            ot(st, new THREE.BoxGeometry(3.2, 0.07, 1.9), M.solar, [x, 0, 0], [0.25 * s, 0, 0]); ot(st, new THREE.BoxGeometry(3.25, 0.1, 0.08), M.metall, [x, 0, 0.98]); ot(st, new THREE.BoxGeometry(3.25, 0.1, 0.08), M.metall, [x, 0, -0.98]);
+            ot(st, new THREE.CylinderGeometry(0.05, 0.05, 3.4, 6), M.metall, [x, 0, 0], [0, 0, Math.PI / 2]); }));
+        const turm = teil('Antennenturm'); ot(turm, new THREE.CylinderGeometry(0.28, 0.35, 1.6, 12), M.weiss, [0, 2.7, 0]); schuessel(turm, 0.6, [0, 3.4, 0.2]);
+        for (let k = 0; k < 3; k++) ot(turm, new THREE.ConeGeometry(0.16, 0.5, 4, 1, true), M.grau, [Math.cos(k * 2.1) * 0.45, 2.3, Math.sin(k * 2.1) * 0.45], [Math.PI, 0, 0]);
+        const rad = teil('Radiator'); ot(rad, new THREE.BoxGeometry(2.8, 3, 0.1), M.metall, [0, 0, -1.62]); for (let k = -3; k <= 3; k++) ot(rad, new THREE.BoxGeometry(0.06, 2.9, 0.5), M.grau, [k * 0.38, 0, -1.9]);
+        g.userData.stuecke = [...g.children];
     } else if (type === 'kapsel') {
         o(new THREE.LatheGeometry([new THREE.Vector2(0.01, 2.2), new THREE.Vector2(0.7, 2.1), new THREE.Vector2(1.9, 0), new THREE.Vector2(2.1, -0.3)], 40), M.weiss);
         o(new THREE.SphereGeometry(2.15, 40, 8, 0, Math.PI * 2, Math.PI * 0.75, Math.PI * 0.25), M.verbrannt, [0, 0.2, 0]);
@@ -71,12 +93,14 @@ export class Wrecks {
             const r = rng(5000 + i * 31), d = SECTORS[i];
             for (let j = 0; j < wreckCount(i); j++) {
                 const id = `${i}-${j}`; if ((st.wrecks || []).includes(id)) { r(); r(); r(); r(); r(); continue; }
-                const t = WRECK_TYPES[Math.floor(r() * WRECK_TYPES.length)], a = r() * Math.PI * 2, b = (r() - 0.5) * 1, rr = d.r * (0.55 + r() * 0.6);
+                const t0 = WRECK_TYPES[Math.floor(r() * WRECK_TYPES.length)], t = GEBIET_AKTIV.riesen && j < GEBIET_AKTIV.riesen(i) ? RIESE : t0, a = r() * Math.PI * 2, b = (r() - 0.5) * 1, rr = d.r * (0.55 + r() * 0.6);
                 const m = build(t.id, 900 + i * 50 + j), sc = t.size * (1 + i * 0.12); m.scale.setScalar(sc);
                 m.position.set(d.cx + Math.cos(a) * Math.cos(b) * rr, d.cy + Math.sin(b) * rr * 0.6, d.cz + Math.sin(a) * Math.cos(b) * rr); m.rotation.set(r() * 6, r() * 6, r() * 6);
                 const box = new THREE.Box3().setFromObject(m), sph = box.getBoundingSphere(new THREE.Sphere());
                 const rep = (st.wreckRep || []).includes(id), w = { id, sec: i, type: t, mesh: m, hp: wreckHp(i, t), max: wreckHp(i, t), reward: wreckReward(i, t) * (rep ? 1.5 : 1), repariert: rep, repProz: rep ? 1 : 0, r: sph.radius * 0.85, c: sph.center.clone(), panzer: !!t.panzer && !(st.wreckOpen || []).includes(id), spin: new THREE.Vector3((r() - .5) * 0.06, (r() - .5) * 0.06, (r() - .5) * 0.06), flash: 0 };
-                if (w.panzer) this.panzerung(w); m.userData.wreck = w; this.G.scene.add(m); this.list.push(w);
+                if (w.panzer) this.panzerung(w);
+                if (m.userData.stuecke) { w.stuecke = m.userData.stuecke; w.weg = new Set(((st.wreckStuecke || {})[id] || []).filter(k => k >= 0 && k < w.stuecke.length)); w.weg.forEach(k => m.remove(w.stuecke[k])); }
+                m.userData.wreck = w; this.G.scene.add(m); this.list.push(w);
             } });
     }
     // Panzerplatten mit Warnstreifen (fallen ab, wenn eine Ladung sie knackt)
@@ -105,13 +129,13 @@ export class Wrecks {
         return best;
     }
     damage(w, amount, viaCharge) {
-        if (w.dead) return; w.hp -= amount; w.flash = 1;
+        if (w.dead) return; if (w.type.riesig) amount *= RIESE_DAEMPFUNG; w.hp -= amount; w.flash = 1;
         if (w.hp <= 0) this.destroy(w, viaCharge);
     }
     destroy(w, viaCharge) {
         const G = this.G, st = G.state; w.dead = true; this.boom(w.c, w.r * 1.2, true);
         G.scene.remove(w.mesh); this.list.splice(this.list.indexOf(w), 1); this.charges = this.charges.filter(c => { if (c.w === w) { c.mesh.parent && c.mesh.parent.remove(c.mesh); return false; } return true; });
-        st.wrecks = st.wrecks || []; st.wrecks.push(w.id); st.stat.wrecks = (st.stat.wrecks || 0) + 1; if (viaCharge) st.stat.boomKill = (st.stat.boomKill || 0) + 1;
+        st.wrecks = st.wrecks || []; st.wrecks.push(w.id); st.stat.wrecks = (st.stat.wrecks || 0) + 1; if (st.wreckStuecke) delete st.wreckStuecke[w.id]; if (viaCharge) st.stat.boomKill = (st.stat.boomKill || 0) + 1;
         if (viaCharge) { const v = Math.floor(w.reward * SPRENG_ANTEIL * UP.rec.vals[st.up.rec]); st.credits += v; st.stat.earned += v;
             G.ui.flash(`${w.type.name} zersprengt: + ${v.toLocaleString('de-DE')} ★ – mit dem Schneidlaser wäre mehr drin gewesen`, true); }
         else { const k = 4 + Math.min(3, Math.floor(w.sec / 2)) + (Math.random() < 0.5 ? 1 : 0), wert = w.reward * SEGMENT_BONUS / k, gr = Math.max(0.9, Math.min(3.2, w.r * 0.22));
@@ -119,6 +143,26 @@ export class Wrecks {
             G.ui.flash(`${w.type.name} zerlegt: ${k} Segmente – mit Traktorstrahl oder Kescher bergen`, true); }
         G.radio('wreck', 0.7); G.save();
         if (this.target === w) this.target = null;
+    }
+    // Harpune (T2-6): Stück am Funksatelliten, das dem Treffer am nächsten ist (der Kern zuletzt)
+    naechstesStueck(w, p) {
+        if (!w.stuecke) return null; const rest = w.stuecke.filter((s, k) => !w.weg.has(k)), wahl = rest.length > 1 ? rest.filter(s => !s.userData.kern) : rest, b = new THREE.Box3(), c = new THREE.Vector3(); let best = null, bd = Infinity;
+        for (const s of wahl) { b.setFromObject(s).getCenter(c); const d = c.distanceTo(p); if (d < bd) { bd = d; best = s; } } return best;
+    }
+    // Stück abgerissen: fliegt als Fundstück zu Astro und wird dort bezahlt
+    stueckAb(w, s) {
+        const G = this.G, st = G.state, k = w.stuecke.indexOf(s); if (k < 0 || w.weg.has(k)) return; w.weg.add(k); st.wreckStuecke = st.wreckStuecke || {}; st.wreckStuecke[w.id] = [...w.weg];
+        const box = new THREE.Box3().setFromObject(s), mitte = box.getCenter(new THREE.Vector3()), gr = box.getSize(new THREE.Vector3()).length() / 2;
+        const huelle = new THREE.Group(); huelle.position.copy(mitte); G.scene.add(huelle); huelle.updateMatrixWorld(); huelle.attach(s);
+        const f = G.funde.segment(mitte, w.reward * SEGMENT_BONUS / w.stuecke.length, 'funksat', Math.max(1, gr * 0.5), null, huelle); G.funde.ziehen(f, 1.6);
+        st.stat.stuecke = (st.stat.stuecke || 0) + 1; for (let j = 0; j < 24; j++) this.spark(mitte, 5); G.sound.boom && G.sound.boom(false);
+        const rest = w.stuecke.length - w.weg.size; G.ui.flash(rest ? `${s.userData.name || 'Stück'} abgerissen – noch ${rest} ${rest === 1 ? 'Stück' : 'Stücke'} am ${w.type.name}` : `${w.type.name} ganz geborgen`, true);
+        if (!rest) this.geborgen(w); G.save();
+    }
+    geborgen(w) {
+        const G = this.G, st = G.state; w.dead = true; G.scene.remove(w.mesh); this.list.splice(this.list.indexOf(w), 1);
+        st.wrecks = st.wrecks || []; st.wrecks.push(w.id); st.stat.wrecks = (st.stat.wrecks || 0) + 1; st.stat.riesen = (st.stat.riesen || 0) + 1; if (st.wreckStuecke) delete st.wreckStuecke[w.id];
+        G.radio('wreck', 1, 'Kowalski hier: Ein ganzer Funksatellit, Stück für Stück. Respekt, Astro.'); if (this.target === w) this.target = null;
     }
     // Explosion: Blitz, Schockwelle, Trümmer
     boom(pos, size, big) {
@@ -145,7 +189,7 @@ export class Wrecks {
         if (on) {
             const hit = this.pick(origin, dir, range), end = hit ? hit.point : origin.clone().addScaledVector(dir, range);
             [this.beam_, this.beamGlow].forEach((b, k) => { b.visible = true; b.position.copy(tip).lerp(end, 0.5); b.scale.set(G.flying ? 3 : 1, tip.distanceTo(end), G.flying ? 3 : 1); b.lookAt(end); b.rotateX(Math.PI / 2); b.material.opacity = (k ? 0.3 : 0.85) + Math.sin(performance.now() / 30) * 0.1; });
-            if (hit) { this.damage(hit.w, dps * dt * (hit.w.panzer ? PANZER_LASER : 1)); if (hit.w.panzer && G.tools) G.tools.hinweis('panzer', 'Gepanzert – der Laser kommt kaum durch. Erst mit einer Sprengladung (Taste 6) aufknacken', 8000); this.hitGlow.visible = true; this.hitGlow.position.copy(end); this.hitGlow.scale.setScalar((G.flying ? 3 : 1.6) + Math.random() * 0.8); for (let k = 0; k < 3; k++) this.spark(end, 7); } else this.hitGlow.visible = false;
+            if (hit) { this.damage(hit.w, dps * dt * (hit.w.panzer ? PANZER_LASER : 1)); if (hit.w.type.riesig && G.tools) G.tools.hinweis('riese', `${hit.w.type.name}: viel zu groß für den Laser – mit der Harpune (Taste 8) Stück für Stück bergen`, 8000); if (hit.w.panzer && G.tools) G.tools.hinweis('panzer', 'Gepanzert – der Laser kommt kaum durch. Erst mit einer Sprengladung (Taste 6) aufknacken', 8000); this.hitGlow.visible = true; this.hitGlow.position.copy(end); this.hitGlow.scale.setScalar((G.flying ? 3 : 1.6) + Math.random() * 0.8); for (let k = 0; k < 3; k++) this.spark(end, 7); } else this.hitGlow.visible = false;
             G.sound.level(G.sound.laser || { g: { gain: { setTargetAtTime() {} } } }, hit ? 0.09 : 0.05, 0.05);
         } else { this.beam_.visible = this.beamGlow.visible = this.hitGlow.visible = false; if (G.sound.laser) G.sound.level(G.sound.laser, 0, 0.05); }
     }

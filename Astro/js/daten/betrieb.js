@@ -1,4 +1,4 @@
-import { GEBIET, GEBIETE, gebietVon, sonne } from './gebiete.js';
+import { GEBIET, GEBIETE, gebietVon, sonne, strahlung, gebietGeschafft } from './gebiete.js';
 // Astro räumt auf – Teil 2, Schritt T2-1: Stationsbetrieb (Energie, Nahrung, Wasser, Treibstoff, Zustand, Bewohner).
 // Reine Spiellogik ohne three.js: läuft im Spiel und direkt in Node (Test Astro/tests/tbetrieb.mjs).
 // Zeit: dt in Sekunden; Raten stehen „je Minute“ und gelten nur, solange das Spiel läuft (offline geht nichts kaputt).
@@ -98,12 +98,17 @@ export const MODULE = [
     { id: 'antrieb', name: 'Antrieb (Ionentriebwerk)', preise: [50000, 150000, 400000, 900000], wirkung: s => s ? `Reisen bis ${GEBIETE[s].kurz}` : 'kein Antrieb – die Station bleibt in Orbit 1', info: 'Triebwerksring am Heck; Reisen in der Leitstelle unter „Reisekarte“' },
     { id: 'repdrohne', name: 'Reparaturdrohnen', preise: [20000, 50000, 110000], wirkung: s => s ? `${s} ${s === 1 ? 'Drohne repariert' : 'Drohnen reparieren'} Schäden selbst, ${s} % Zustand je 10 min` : 'keine – Schäden nur mit dem Reparaturgerät', info: 'kleine Drohnen fliegen zu jedem Schaden; pflegen auch den Zustand' },
     { id: 'raffinerie', name: 'Raffinerie', preise: [25000, 60000, 140000], wirkung: s => s ? `${[0, 15, 20, 25][s]} % des Schrotts werden Rohstoff, Kiste alle ${[0, 90, 60, 40][s]} s, ${30 * s} kW` : 'keine', info: 'Schmelzofen im Maschinenraum: macht aus Schrott Treibstoff, Filter und Ersatzteile für das Frachtlager' },
+    { id: 'schild', name: 'Strahlungsschild', preise: [40000, 120000, 300000], wirkung: s => s ? `${Math.round(SCHILD_SCHUTZ[s] * 100)} % Schutz vor Strahlung` : 'kein Schild – im GEO-Friedhof leidet die Station', info: 'Schildplatten am Ring; schützt Station, Bewohner und Garten im GEO-Friedhof (später auch am L1)' },
     { id: 'wohn', name: 'Wohnmodul', preise: [20000, 45000, 80000, 120000], wirkung: s => `${8 + 2 * s} Bewohner`, info: 'je Stufe zwei neue Bewohner, mehr Miete, mehr Verbrauch' },
 ];
 export const stufe = (b, id) => Math.max(0, Math.min(MODULE.find(m => m.id === id).preise.length, ((b && b.mod) || {})[id] | 0));
 export function kapazitaet(mod = {}, schaeden = []) { const s = id => mod[id] | 0; return { e: Math.round((600 + 400 * s('batterie')) * Math.max(0.25, 1 - 0.25 * schaeden.filter(x => x.teil === 'batterie').length)), n: 300 + 100 * s('lager'), w: 1000 + 500 * s('lager'), t: 20 + 5 * s('lager'), lager: 12 + 6 * s('lager'), leute: 8 + 2 * s('wohn') }; }
 export const K = b => kapazitaet((b && b.mod) || {}, (b && b.schaeden) || []);
 export const REAKTOR_KW = [0, 80, 160, 260];
+// Strahlung (T2-6): was davon an der Station ankommt, 0 = nichts; der Schild hält einen Teil ab
+export const SCHILD_SCHUTZ = [0, 0.6, 0.85, 1];
+export const STRAHLUNG = { alterung: 2, zufrieden: 0.3, garten: 0.5, hinflug: 0.06 };
+export const stationsStrahlung = st => { const b = st && st.betrieb; return strahlung(st) * (1 - SCHILD_SCHUTZ[stufe(b, 'schild')]); };
 export function baueModul(st, id) {
     const b = st.betrieb, m = MODULE.find(x => x.id === id); if (!b || !m) return 'Unbekanntes Modul';
     const s = stufe(b, id); if (s >= m.preise.length) return 'Schon voll ausgebaut'; if (st.credits < m.preise[s]) return 'Nicht genug Sternmünzen';
@@ -153,7 +158,7 @@ export const reaktorKw = b => b.t > 0 ? REAKTOR_KW[stufe(b, 'reaktor')] * (schad
 export function erzeugung(st) { const b = st.betrieb; return solarKw(b, st) + reaktorKw(b); }
 // Garten: kleiner Garten im Wohnring + Hydrokultur (nur mit Strom und Wasser)
 export const hydroAn = (st) => { const b = st.betrieb; return stufe(b, 'hydro') > 0 && laeuft(st, 'hydro') && b.w > 0; };
-export const garten = st => BASIS.garten + (hydroAn(st) ? stufe(st.betrieb, 'hydro') * (schadenZahl(st.betrieb, 'hydro') ? 0.5 : 1) : 0);
+export const garten = st => (BASIS.garten + (hydroAn(st) ? stufe(st.betrieb, 'hydro') * (schadenZahl(st.betrieb, 'hydro') ? 0.5 : 1) : 0)) * (1 - STRAHLUNG.garten * Math.min(1, stationsStrahlung(st)));
 export const treibstoffVerbrauch = b => BASIS.lage + (b.t > 0 ? 0.02 * stufe(b, 'reaktor') : 0);
 export function verbrauch(st, ohne = []) { return VERBRAUCHER.reduce((a, v) => a + (laeuft(st, v.id) && !ohne.includes(v.id) ? v.kw(st) : 0), 0); }
 export function bilanz(st) { const e = erzeugung(st), v = verbrauch(st); return { erzeugt: e, verbraucht: v, saldo: e - v }; }
@@ -197,11 +202,14 @@ export function schritt(st, dt) {
     b.filter = Math.max(0, b.filter - BASIS.filterVerschleiss * (1 - 0.25 * stufe(b, 'recycler')) * m);
     // Treibstoff und Zustand
     b.t = Math.max(0, b.t - treibstoffVerbrauch(b) * m);
-    b.z = Math.max(0, b.z - (BASIS.alterung * (schadenZahl(b, 'rumpf') ? 2 : 1) + (b.t <= 0 ? BASIS.drift : 0)) * m);
+    const sr = stationsStrahlung(st);
+    b.z = Math.max(0, b.z - (BASIS.alterung * (schadenZahl(b, 'rumpf') ? 2 : 1) * (1 + STRAHLUNG.alterung * sr) + (b.t <= 0 ? BASIS.drift : 0)) * m);
+    if (sr > 0 && !b.strahlGemeldet) { b.strahlGemeldet = true; out.push({ art: 'warn', text: 'Strahlung trifft die Station', funk: `Kowalski hier: Hier draußen ist die Strahlung hart. Die Station altert schneller, der Garten wächst schlechter und die Bewohner sind unruhig. Ein Strahlungsschild bei mir unter „Station ausbauen“ hilft.` }); }
+    if (sr <= 0) b.strahlGemeldet = false;
     if (b.e > K(b).e) b.e = K(b).e;
     // Bewohner: Zufriedenheit folgt den Werten und dem eigenen Wunsch
     const ok = r => Math.max(0, Math.min(1, r / 0.3));
-    const allg = Math.max(0, (ok(b.n / K(b).n) + ok(b.w / K(b).w) + (b.ab.length || b.e <= 0 ? 0.4 : 1) + Math.max(0, Math.min(1, (b.z - 0.2) / 0.4))) / 4 - 0.25 * schadenZahl(b, 'wohn'));
+    const allg = Math.max(0, (ok(b.n / K(b).n) + ok(b.w / K(b).w) + (b.ab.length || b.e <= 0 ? 0.4 : 1) + Math.max(0, Math.min(1, (b.z - 0.2) / 0.4))) / 4 - 0.25 * schadenZahl(b, 'wohn') - STRAHLUNG.zufrieden * Math.min(1, sr));
     let zahler = 0;
     for (const x of bewohnerAktiv(b)) {
         const p = b.bew[x.id];
@@ -218,7 +226,8 @@ export function schritt(st, dt) {
     // Reise: Countdown, Meldungen; bei 0 meldet „ankunft“ (main.js wechselt das Gebiet und lädt neu)
     if (b.reise && b.reise.t > 0) { const r = b.reise, vor = r.t; r.t = Math.max(0, r.t - dt); const g = GEBIET[r.ziel];
         const bei = s => vor > s && r.t <= s;
-        if (bei(REISEZEIT - 0.01)) out.push({ art: 'ok', text: `Triebwerke gezündet – Reise nach ${g.kurz}`, funk: `Kowalski hier: Alle festhalten! Wir verlassen ${GEBIET[r.von].kurz}. Drei Minuten bis ${g.kurz}.` });
+        const hin = (g.strahlung || 0) * (1 - SCHILD_SCHUTZ[stufe(b, 'schild')]); if (hin > 0) b.z = Math.max(0, b.z - STRAHLUNG.hinflug * hin * (vor - r.t) / REISEZEIT);   // Strahlung beim Hinflug
+        if (bei(REISEZEIT - 0.01)) out.push({ art: 'ok', text: `Triebwerke gezündet – Reise nach ${g.kurz}`, funk: `Kowalski hier: Alle festhalten! Wir verlassen ${GEBIET[r.von].kurz}. Drei Minuten bis ${g.kurz}.${hin > 0 ? ' Unterwegs geht es durch den Strahlungsgürtel – ohne vollen Schild kostet das Zustand.' : ''}` });
         if (bei(REISEZEIT / 2)) out.push({ art: 'ok', text: `Halbe Strecke nach ${g.kurz}` });
         if (bei(30)) out.push({ art: 'ok', text: `Noch 30 Sekunden bis ${g.kurz}`, funk: 'Kowalski hier: Bremsmanöver beginnt. Gleich sind wir da.' });
         if (r.t <= 0) out.push({ art: 'ankunft', text: `Ankunft: ${g.name}`, ziel: r.ziel }); }
@@ -295,6 +304,7 @@ export function reiseGrund(st, ziel, ctx = {}) {
     if ((st.gebiet || 'orbit1') === ziel) return 'Die Station ist schon hier';
     if (!g.offen) return 'Dieses Gebiet kommt in einem späteren Schritt';
     if (b.reise) return 'Die Station ist schon unterwegs';
+    const vorher = GEBIETE[GEBIETE.indexOf(g) - 1]; if (GEBIETE.indexOf(g) > 1 && !(st.gebiete && st.gebiete[ziel]) && !gebietGeschafft(st, vorher.id)) return `Erst ${vorher.kurz} ganz säubern`;
     if (stufe(b, 'antrieb') < Math.max(g.antrieb, gebietVon(st).antrieb)) return `Dafür braucht der Antrieb Stufe ${Math.max(g.antrieb, gebietVon(st).antrieb)}`;
     if (b.t < g.reise + 0.01 && ziel !== 'orbit1' || b.t < gebietVon(st).reise && ziel === 'orbit1') return `Zu wenig Treibstoff – die Reise braucht ${ziel === 'orbit1' ? gebietVon(st).reise : g.reise} t`;
     if (b.flug) return 'Erst die Lieferung des Frachters abwarten';

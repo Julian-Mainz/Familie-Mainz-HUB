@@ -2,6 +2,22 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (4)
+
+### Astro räumt auf 1.23: GEO-Friedhof (Schritt T2-6)
+- Gebiet 3 GEO-Friedhof ist offen: 5 Sektoren (Friedhofstor, Antennenwald, Titanfeld, Ring der Funkriesen, Großer Friedhof) mit sehr weiten Abständen (220 bis 1.260 m), Schrott × 4, Titanplatten und Treibstoffzellen statt Blech und Solarpanels. Reise mit Antrieb Stufe 2 und 14 t Treibstoff.
+- Neu: Ein Gebiet gilt erst als Ziel, wenn das vorige ganz sauber ist (GEO erst nach der Polarbahn; schon besuchte Gebiete bleiben erreichbar).
+- Himmel: Erde kleiner und weiter weg, weniger Erdlicht.
+- Riesige Funksatelliten (1 bis 3 je Sektor) aus 9 Stücken (2 Parabolantennen, 4 Solarpaneele, Antennenturm, Radiator, Kern). Laser und Ladungen machen nur 5 %.
+- Harpune (Taste 8, 3 Stufen, 40.000–320.000 ★, Reichweite 45–80 m; neue Datei Astro/js/harpune.js): Speer schießen, Seil spannen, Stück reißt ab und fliegt als Fundstück zu Astro (130 % der Prämie verteilt auf die Stücke). Der Kern kommt zuletzt, abgerissene Stücke werden je Wrack gespeichert (Feld „wreckStuecke“ im Gebiet). Seil reißt bei zu großem Abstand. Anzeige mit Seilspannung.
+- Strahlung am Anzug: Dosis steigt draußen in 10 Minuten auf 100 %, Strahlenschutz (Ausrüstung, 50/80/95 %, 15.000–200.000 ★) bremst; Abbau an Schleuse, Ports, im Schiff; bei 100 % Notruf. Neue Anzeige „Strahlung“ unter Sauerstoff, nur in Gebieten mit Strahlung.
+- Strahlung an der Station: ohne Schild Alterung × 3, Garten halb, Bewohner unzufriedener, Hinflug kostet bis 6 % Zustand. Modul Strahlungsschild (3 Stufen, 40.000–300.000 ★, 60/85/100 % Schutz) mit bleigrauen Schalen und gelben Rändern um den Ring.
+- Testfix: tbetrieb.cjs wartet beim Abschalten des Recyclers auf das Modul.
+- Neuer Test Astro/tests/tgeo.cjs, tbetrieb.mjs und treise.cjs erweitert.
+- Windows-Programm des Spiels 1.23.0.
+- Geänderte Dateien: Astro/js/harpune.js (neu), Astro/js/daten/gebiete.js, Astro/js/daten/betrieb.js, Astro/js/data.js, Astro/js/wrecks.js, Astro/js/funde.js, Astro/js/tools.js, Astro/js/werkzeug-modelle.js, Astro/js/station.js, Astro/js/gfx.js, Astro/js/main.js, Astro/js/ui.js, Astro/js/kern/vertrag.js, Astro/index.html, Astro/style.css, Astro/tests/tgeo.cjs (neu), Astro/tests/tbetrieb.mjs, Astro/tests/tbetrieb.cjs, Astro/tests/treise.cjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (3)
 
 ### Astro räumt auf 1.22: Wartung und Raffinerie (Schritt T2-5)

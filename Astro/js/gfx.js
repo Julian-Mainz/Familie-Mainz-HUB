@@ -132,7 +132,7 @@ void main(){
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }` }));
-        atm.position.copy(EARTH_C); this.far.add(atm);
+        atm.position.copy(EARTH_C); this.far.add(atm); this.atm = atm;
         const moon = new THREE.Mesh(new THREE.SphereGeometry(900, 96, 48), new THREE.MeshStandardMaterial({ map: tex('mond.jpg'), roughness: 1, metalness: 0 }));
         moon.position.set(-14000, 5200, -26000); this.far.add(moon);
         const ml = new THREE.DirectionalLight(0xffffff, 3); ml.position.copy(SUN_DIR).multiplyScalar(1000).add(moon.position); ml.target = moon; this.far.add(ml, ml.target);
@@ -198,7 +198,11 @@ void main(){
     }
     setFov(f) { [this.camera, this.farCam].forEach(c => { c.fov = f; c.updateProjectionMatrix(); }); }
     // Teil 2: Gebiet (Polarbahn: Erde gekippt, Pole im Blick) und Erdschatten (k = 1 Sonne, 0 Schatten)
-    gebiet(g) { const k = (g && g.erdeKippen) || 0; this.earth.rotation.x = k; this.clouds.rotation.x = k; this.sonneBasis = this.sonneBasis || this.sun.intensity; }
+    gebiet(g) { const k = (g && g.erdeKippen) || 0; this.earth.rotation.x = k; this.clouds.rotation.x = k; this.sonneBasis = this.sonneBasis || this.sun.intensity;
+        // weiter draußen (GEO-Friedhof): Erde kleiner und weiter weg, weniger Erdlicht
+        const e = g && g.erde, s = e ? e.r : 1, c = EARTH_C.clone().multiplyScalar(e ? e.abstand : 1); this.erdeC = c; this.erdeR = EARTH_R * s;
+        [this.earth, this.clouds, this.atm].forEach(m => { m.scale.setScalar(s); m.position.copy(c); }); this.atm.material.uniforms.uC.value = c; this.atm.material.uniforms.uR.value = this.erdeR;
+        this.erdlichtBasis = this.erdlichtBasis || this.earthshine.intensity; this.earthshine.intensity = this.erdlichtBasis * (e ? 0.35 : 1); }
     schatten(k) { this.sonneK = k; this.sonneBasis = this.sonneBasis || this.sun.intensity; this.sun.intensity = this.sonneBasis * (0.12 + 0.88 * k);
         if (this.expBasis === undefined) this.expBasis = this.renderer.toneMappingExposure; if (!this.inside) this.renderer.toneMappingExposure = this.expBasis * (0.55 + 0.45 * k); else this.renderer.toneMappingExposure = this.expBasis; }
     // Jedes Bild: ferne Kamera folgt der Drehung (Position mit), Schattenbereich folgt dem Spieler, Blendflecken
@@ -208,7 +212,7 @@ void main(){
         this.earthU.uTime.value = t; this.earth.rotation.y += dt * 0.0006; this.clouds.rotation.y += dt * 0.00068;
         this.sun.position.copy(cam.position).addScaledVector(SUN_DIR, 300); this.sun.target.position.copy(cam.position);
         // Sonne verdeckt (Erde)? → Blendung aus
-        const ro = cam.position.clone().sub(EARTH_C), b = ro.dot(SUN_DIR), c = ro.lengthSq() - EARTH_R * EARTH_R * 1.02, hidden = b < 0 && b * b - c > 0;
+        const ro = cam.position.clone().sub(this.erdeC || EARTH_C), b = ro.dot(SUN_DIR), c = ro.lengthSq() - (this.erdeR || EARTH_R) ** 2 * 1.02, hidden = b < 0 && b * b - c > 0;
         const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.farCam.quaternion), sp = SUN_DIR.clone().multiplyScalar(40000).add(this.farCam.position).project(this.farCam), on = !this.inside && !hidden && fwd.dot(SUN_DIR) > 0.2 && Math.abs(sp.x) < 1.3 && Math.abs(sp.y) < 1.3;
         const fade = on ? Math.max(0, 1 - Math.hypot(sp.x, sp.y) / 1.6) : 0; this.sunVisible = !hidden;
         const imSchatten = this.sonneK !== undefined && this.sonneK < 0.5;

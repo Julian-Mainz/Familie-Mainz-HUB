@@ -3,8 +3,8 @@ import * as THREE from '../three.module.min.js';
 import { UPGRADES, UP, TABS, TOOLS, SECTORS, MISSIONS, ACH, TOTAL, KINDS, UNLOCK_PCT, CHARGE_PRICE } from './data.js';
 import { PORTS, AIRLOCK, GATE_POS, DOCK } from './station.js';
 import { PREIS } from './wirtschaft.js';
-import { GEBIETE, GEBIET, gebietVon, schattenInfo } from './daten/gebiete.js';
-import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, BESTELLUNG, FRACHT, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa, bestelle, lagerSumme, korbSumme, korbPreis, K, MODULE, stufe, baueModul, bewohnerAktiv, garten, solarKw, reaktorKw, reiseGrund, reiseStart, REISEZEIT, SCHAEDEN, RAFF, RAFF_PRODUKTE, DROHNE_REP } from './daten/betrieb.js';
+import { GEBIETE, GEBIET, gebietVon, schattenInfo, strahlung } from './daten/gebiete.js';
+import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, BESTELLUNG, FRACHT, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa, bestelle, lagerSumme, korbSumme, korbPreis, K, MODULE, stufe, baueModul, bewohnerAktiv, garten, solarKw, reaktorKw, reiseGrund, reiseStart, REISEZEIT, SCHAEDEN, RAFF, RAFF_PRODUKTE, DROHNE_REP , stationsStrahlung, SCHILD_SCHUTZ } from './daten/betrieb.js';
 const uhrzeit = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 const dauer = m => !isFinite(m) ? 'hält' : m < 1 ? 'unter 1 min' : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min`;
 
@@ -31,6 +31,8 @@ export const ICON = {
     gate: P('<path d="M12 2l8 5v10l-8 5-8-5V7z"/><circle cx="12" cy="12" r="4"/>'),
     laser: P('<rect x="3" y="9" width="10" height="6" rx="1"/><path d="M13 12h3M18 12h3M6 15v4"/><path d="M19 9l2-2M19 15l2 2"/>'),
     rep: P('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>'),
+    harp: P('<path d="M4 20L17 7"/><path d="M14 4l6 0 0 6"/><path d="M15.5 8.5l-3-1M15.5 8.5l1 3"/><path d="M4 20c-1-3 2-5 4-4s1 4-2 4"/>'),
+    strahl: P('<circle cx="12" cy="12" r="1.6"/><path d="M12 10.4V4a8 8 0 0 0-6.9 4l5.5 3.2M13.4 11.2l5.5-3.2A8 8 0 0 0 12 4M10.6 12.8l-5.5 3.2a8 8 0 0 0 13.8 0l-5.5-3.2"/>'),
     charge: P('<rect x="4" y="9" width="16" height="10" rx="2"/><path d="M8 9V6h8v3"/><circle cx="16" cy="14" r="1.5"/><path d="M7 14h5"/>'),
     boom: P('<path d="M12 2l2 6 6-3-3 6 6 2-6 2 3 6-6-3-2 6-2-6-6 3 3-6-6-2 6-2-3-6 6 3z"/>'),
     ship: P('<path d="M12 2c3 3 4 7 4 11l3 4h-4l-1 3h-4l-1-3H5l3-4c0-4 1-8 4-11z"/><circle cx="12" cy="10" r="2"/>'),
@@ -98,6 +100,7 @@ export class UI {
         const warn = $('h-bagwarn'); warn.hidden = !(bn >= cap * 0.85 && bn < cap && !G.inside); warn.textContent = fly ? 'Laderaum beinah voll → zum Hangar' : 'Rucksack beinah voll → zum Abgabeport';
         this.kompass();
         const o2 = st.o2 ?? 1; $('h-o2').textContent = Math.ceil(o2 * 100) + ' %'; $('h-o2bar').style.width = o2 * 100 + '%'; $('h-akkubox').classList.toggle('o2low', o2 < 0.2);
+        { const sb = $('h-strahlbox'), an = strahlung(st) > 0, d = st.dosis || 0; sb.hidden = !an; if (an) { $('h-strahl').textContent = Math.floor(d * 100) + ' %'; $('h-strahlbar').style.width = d * 100 + '%'; sb.classList.toggle('hoch', d >= 0.75); } }
         // Rucksack nach Sorten (Bild 27)
         const so = $('h-sorten'), k = st.bag.k; so.hidden = fly || !st.bag.n || !k; if (!so.hidden) { const html = KINDS.map((x, i) => k[i] ? `<span>${esc(x.name)}: <b>${fmt(k[i])}</b></span>` : '').join('') + (k[5] ? `<span>Gemischt: <b>${fmt(k[5])}</b></span>` : ''); if (so._h !== html) { so.innerHTML = html; so._h = html; } }
         this.feedTick(); if (!G.inside) this.radar(); this.stationBox();
@@ -129,9 +132,12 @@ export class UI {
         const repZ = G.tools.cur === 'rep' && G.wrecks && G.wrecks.repZiel;
         if (repZ && repZ.art === 'schaden') { wb.hidden = false; const sc = repZ.sc, html = `${esc(SCHAEDEN[sc.teil].name)} · Reparatur ${Math.round(sc.rep * 100)} %<div class="bar"><i style="width:${(sc.rep * 100).toFixed(1)}%;background:var(--cyan)"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
         else if (repZ && repZ.art === 'station' && G.state.betrieb) { wb.hidden = false; const z = G.state.betrieb.z, html = `Station · Zustand ${Math.round(z * 100)} %${z >= 1 ? ' · <em>heil</em>' : ''}<div class="bar"><i style="width:${(z * 100).toFixed(1)}%;background:var(--cyan)"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
+        else if (G.tools.cur === 'harp' && G.harpune && (G.harpune.fest || (w && w.type.riesig))) { wb.hidden = false; const H = G.harpune, a = H.anker, ww = a ? a.w : w, rest = ww.stuecke ? ww.stuecke.length - ww.weg.size : 0;
+            const html = a ? `${esc(a.stueck.userData.name || 'Stück')} · Seil ${Math.round(H.spannung * 100)} %<small>Maustaste halten – noch ${rest} ${rest === 1 ? 'Stück' : 'Stücke'} am ${esc(ww.type.name)}</small><div class="bar"><i style="width:${(H.spannung * 100).toFixed(1)}%;background:var(--acc)"></i></div>` : `${esc(ww.type.name)} · noch ${rest} von ${ww.stuecke.length} Stücken · ${fmt(ww.reward * 1.3 / ww.stuecke.length)} ★ je Stück<small>Linksklick: Harpune schießen</small>`;
+            if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
         else if (w && (G.tools.cur === 'laser' || G.tools.cur === 'charge' || G.tools.cur === 'rep' || w.hp < w.max)) { wb.hidden = false; const html = G.tools.cur === 'rep' ? `${esc(w.type.name)} · ${w.repariert ? '<em>repariert – Prämie +50 %</em>' : `Reparatur ${Math.round((w.repProz || 0) * 100)} %`}<div class="bar"><i style="width:${((w.repProz || 0) * 100).toFixed(1)}%;background:var(--cyan)"></i></div>` : `${esc(w.type.name)}${w.panzer ? ' · <em>gepanzert</em>' : ''}${w.repariert ? ' · <em>repariert</em>' : ''} · ${fmt(w.reward)} ★<div class="bar"><i style="width:${Math.max(0, w.hp / w.max * 100)}%"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
         else { const F = G.funde, f = !G.inside && !G.flying && F ? F.aufStrahl(G.camera.position, G.player.dir, 90, 1.5, ['paket', 'seg']).sort((a, b) => a.p.distanceTo(G.camera.position) - b.p.distanceTo(G.camera.position))[0] : null;
-            if (f) { wb.hidden = false; const dd = fmt(f.p.distanceTo(G.camera.position)), html = f.art === 'seg' ? `[+] Wracksegment · ${fmt(f.wert * UP.rec.vals[st.up.rec])} ★ · ${dd} m<small>Traktorstrahl (3) oder Kescher (1)${f.drohne ? ' · Greifer unterwegs' : ''}</small>` : `[+] Netzpaket · ${fmt(f.n)} Teile · ${dd} m<small>Saugi (2) oder Traktorstrahl (3)${f.drohne ? ' · Greifer unterwegs' : ''}</small>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
+            if (f) { wb.hidden = false; const dd = fmt(f.p.distanceTo(G.camera.position)), html = f.art === 'seg' ? `[+] ${f.typ === 'funksat' ? 'Satellitenteil' : 'Wracksegment'} · ${fmt(f.wert * UP.rec.vals[st.up.rec])} ★ · ${dd} m<small>Traktorstrahl (3) oder Kescher (1)${f.drohne ? ' · Greifer unterwegs' : ''}</small>` : `[+] Netzpaket · ${fmt(f.n)} Teile · ${dd} m<small>Saugi (2) oder Traktorstrahl (3)${f.drohne ? ' · Greifer unterwegs' : ''}</small>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
             else wb.hidden = true; }
         const cr = $('cross'); cr.className = G.tools.cur === 'vac' ? 'ring' : G.tools.cur === 'beam' ? 'beam' : '';
         this.hotbarCd();
@@ -198,8 +204,8 @@ export class UI {
         const html = `<div class="sw-kopf"><span>Station</span><em class="${s < 0 ? 'neg' : ''}">${s >= 0 ? '+' : '−'}${fmt(Math.abs(s))} kW${aus ? ` · ${aus} aus` : ''}</em></div>` + WERTE.map(w => {
             const r = Math.max(0, Math.min(1, b[w.id] / w.max(b))), c = r <= 0 ? 'leer' : r < 0.1 ? 'krit' : r < 0.25 ? 'low' : '';
             return `<div class="sw ${c}"><span>${w.kurz}</span><i><b style="width:${(r * 100).toFixed(1)}%"></b></i><em>${esc(w.fmt(b))}</em></div>`; }).join('');
-        const r = b.reise, si = schattenInfo(st, b.uhr || 0), ns = (b.schaeden || []).length;
-        const rz = (ns ? `<div class="sw-fracht sw-schaden">${ns} ${ns === 1 ? 'Schaden' : 'Schäden'} an der Station${stufe(b, 'repdrohne') ? ' · Drohnen reparieren' : ''}</div>` : '') + (r && r.t > 0 ? `<div class="sw-fracht sw-reise">Reise nach ${esc(GEBIET[r.ziel].kurz)} · ${uhrzeit(r.t)}</div>` : '') + (si ? `<div class="sw-fracht ${si.schatten ? 'sw-schatten' : ''}">${si.schatten ? `Erdschatten – Sonne in ${uhrzeit(si.rest)}` : `Sonne – Erdschatten in ${uhrzeit(si.rest)}`}</div>` : '');
+        const r = b.reise, si = schattenInfo(st, b.uhr || 0), ns = (b.schaeden || []).length, sr = stationsStrahlung(st), sg = strahlung(st);
+        const rz = (sg > 0 ? `<div class="sw-fracht ${sr > 0 ? 'sw-strahl' : ''}">${sr > 0 ? `Strahlung · Schild ${Math.round(SCHILD_SCHUTZ[stufe(b, 'schild')] * 100)} %` : 'Strahlung · Schild hält alles ab'}</div>` : '') + (ns ? `<div class="sw-fracht sw-schaden">${ns} ${ns === 1 ? 'Schaden' : 'Schäden'} an der Station${stufe(b, 'repdrohne') ? ' · Drohnen reparieren' : ''}</div>` : '') + (r && r.t > 0 ? `<div class="sw-fracht sw-reise">Reise nach ${esc(GEBIET[r.ziel].kurz)} · ${uhrzeit(r.t)}</div>` : '') + (si ? `<div class="sw-fracht ${si.schatten ? 'sw-schatten' : ''}">${si.schatten ? `Erdschatten – Sonne in ${uhrzeit(si.rest)}` : `Sonne – Erdschatten in ${uhrzeit(si.rest)}`}</div>` : '');
         const f = b.flug, fz = rz + (f ? `<div class="sw-fracht">${f.phase === 'anflug' ? `Frachter kommt in ${uhrzeit(f.t)}` : f.phase === 'angedockt' ? 'Frachter entlädt im Hangar' : 'Frachter legt ab'}</div>` : '');
         const html2 = html + fz;
         if (el._h !== html2) { el.innerHTML = html2; el._h = html2; } el.classList.toggle('alarm', aus > 0 || WERTE.some(w => b[w.id] <= 0));

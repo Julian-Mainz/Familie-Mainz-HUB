@@ -11,12 +11,25 @@ const POLAR = [
     { id: 'polarwirbel', name: 'Großer Polarwirbel', parts: 70000, per: 3, dist: 720, ang: 5.4, y: 48, r: 58, cost: 320000, tint: 0xf0abfc },
 ];
 
+// GEO-Friedhof (T2-6): sehr weite Abstände zwischen den Sektoren, riesige Funksatelliten (Harpune), Strahlung
+const GEO = [
+    { id: 'friedhofstor', name: 'Friedhofstor', parts: 4000, per: 1, dist: 220, ang: 0.3, y: 14, r: 18, cost: 0, tint: 0xfcd34d },
+    { id: 'antennenwald', name: 'Antennenwald', parts: 12000, per: 1, dist: 470, ang: 1.55, y: -30, r: 28, cost: 40000, tint: 0xfde68a },
+    { id: 'titanfeld', name: 'Titanfeld', parts: 26000, per: 2, dist: 730, ang: 2.85, y: 42, r: 38, cost: 120000, tint: 0xcbd5e1 },
+    { id: 'funkriesen', name: 'Ring der Funkriesen', parts: 50000, per: 3, dist: 990, ang: 4.1, y: -52, r: 50, cost: 300000, tint: 0xfb7185 },
+    { id: 'grosser-friedhof', name: 'Großer Friedhof', parts: 90000, per: 4, dist: 1260, ang: 5.35, y: 60, r: 62, cost: 700000, tint: 0xf59e0b },
+];
+
 export const GEBIETE = [
     { id: 'orbit1', name: 'Orbit 1 (Wertstoffhof)', kurz: 'Orbit 1', antrieb: 0, faktor: 1, reise: 8, text: 'Die Heimat der Station. Gereinigt – hier fing alles an.', offen: true },
     { id: 'polar', name: 'Polarbahn', kurz: 'Polarbahn', antrieb: 1, faktor: 2, reise: 8, sektoren: POLAR, offen: true,
         text: 'Tote Erdbeobachtungs-Satelliten über den Polen. Lange Erdschatten-Phasen: die Solarflügel liefern dann nichts.',
         schatten: { zyklus: 600, dauer: 240 }, gewichte: { schraube: 30, blech: 26, kabel: 22, panel: 21, gold: 0.5 }, erdeKippen: 1.15 },
-    { id: 'geo', name: 'GEO-Friedhof', kurz: 'GEO-Friedhof', antrieb: 2, faktor: 4, reise: 14, offen: false, text: 'Riesige Funksatelliten im Friedhofsorbit. Strahlung beim Hinflug. Kommt mit Schritt T2-6.' },
+    { id: 'geo', name: 'GEO-Friedhof', kurz: 'GEO-Friedhof', antrieb: 2, faktor: 4, reise: 14, sektoren: GEO, offen: true,
+        text: 'Riesige Funksatelliten im Friedhofsorbit, 36.000 km über der Erde. Strahlung: der Anzug braucht Strahlenschutz, die Station einen Strahlungsschild. Die Sektoren liegen sehr weit auseinander.',
+        strahlung: 1, riesen: i => 1 + Math.floor(i / 2), erde: { r: 0.42, abstand: 2.1 },
+        gewichte: { schraube: 22, blech: 34, kabel: 18, panel: 25, gold: 1 },
+        namen: { blech: 'Titanplatte', panel: 'Treibstoffzelle' }, farben: { blech: [0xc7ccd3, 0x9aa3ad, 0xe5e7eb], panel: [0xe8eaed, 0xea580c, 0xf5f5f4] } },
     { id: 'l1', name: 'Lagrange-Punkt L1', kurz: 'L1', antrieb: 3, faktor: 7, reise: 20, offen: false, text: 'Ausgebrannte Raketenstufen und alte Sonden, Sonnenstürme. Kommt mit Schritt T2-7.' },
     { id: 'mond', name: 'Mondorbit', kurz: 'Mondorbit', antrieb: 4, faktor: 12, reise: 26, offen: false, text: 'Abgestürzte Lander, Mondgestein, Helium-3. Kommt mit Schritt T2-8.' },
 ];
@@ -24,8 +37,8 @@ export const GEBIET = Object.fromEntries(GEBIETE.map(g => [g.id, g]));
 export const gebietVon = st => GEBIET[(st && st.gebiet) || 'orbit1'] || GEBIET.orbit1;
 
 // Felder des Spielstands, die zu einem Gebiet gehören (beim Reisen eingepackt und ausgepackt)
-export const GEBIETS_FELDER = ['unlocked', 'sec', 'found', 'wrecks', 'wreckOpen', 'wreckRep', 'funde', 'droneTarget'];
-export function leeresGebiet(n) { return { unlocked: 1, sec: Array.from({ length: n }, () => ({ a: '', done: 0, cur: 0 })), found: [], wrecks: [], wreckOpen: [], wreckRep: [], funde: [], droneTarget: -1 }; }
+export const GEBIETS_FELDER = ['unlocked', 'sec', 'found', 'wrecks', 'wreckOpen', 'wreckRep', 'wreckStuecke', 'funde', 'droneTarget'];
+export function leeresGebiet(n) { return { unlocked: 1, sec: Array.from({ length: n }, () => ({ a: '', done: 0, cur: 0 })), found: [], wrecks: [], wreckOpen: [], wreckRep: [], wreckStuecke: {}, funde: [], droneTarget: -1 }; }
 export const sektorZahl = id => id === 'orbit1' ? 8 : (GEBIET[id].sektoren || []).length;
 // Gebiet wechseln: aktuelles einpacken, Ziel auspacken (oder neu anlegen)
 export function gebietWechseln(st, ziel) {
@@ -36,6 +49,14 @@ export function gebietWechseln(st, ziel) {
 }
 // Ist ein Gebiet ganz sauber? (für das aktive Gebiet aus den Sektoren, sonst aus dem eingepackten Stand)
 export function gebietSauber(sec, defs) { return defs.length > 0 && defs.every((d, i) => (sec[i] && sec[i].done) >= d.count); }
+// Ist ein Gebiet geschafft (alle Sektoren sauber)? Erst dann geht es ins nächste (T2-6)
+export function gebietGeschafft(st, id) {
+    if (id === 'orbit1') return !!st.finished; if ((st.gebieteSauber || []).includes(id)) return true;
+    const defs = (GEBIET[id].sektoren || []).map(d => ({ count: Math.round(d.parts / d.per) })), sec = (st.gebiet || 'orbit1') === id ? st.sec : st.gebiete && st.gebiete[id] && st.gebiete[id].sec;
+    return !!sec && gebietSauber(sec, defs);
+}
+// Strahlung im aktiven Gebiet (0 = keine)
+export const strahlung = st => gebietVon(st).strahlung || 0;
 
 // Schattenphasen: 1 = volle Sonne, 0 = Erdschatten (weicher Übergang 20 s)
 export function sonne(st, uhr) {
