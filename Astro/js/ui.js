@@ -4,7 +4,7 @@ import { UPGRADES, UP, TABS, TOOLS, SECTORS, MISSIONS, ACH, TOTAL, KINDS, UNLOCK
 import { PORTS, AIRLOCK, GATE_POS, DOCK } from './station.js';
 import { PREIS } from './wirtschaft.js';
 import { GEBIETE, GEBIET, gebietVon, schattenInfo, strahlung } from './daten/gebiete.js';
-import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, BESTELLUNG, FRACHT, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa, bestelle, lagerSumme, korbSumme, korbPreis, K, MODULE, stufe, baueModul, bewohnerAktiv, garten, solarKw, reaktorKw, reiseGrund, reiseStart, REISEZEIT, SCHAEDEN, RAFF, RAFF_PRODUKTE, DROHNE_REP , stationsStrahlung, SCHILD_SCHUTZ } from './daten/betrieb.js';
+import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, BESTELLUNG, FRACHT, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa, bestelle, lagerSumme, korbSumme, korbPreis, K, MODULE, stufe, baueModul, bewohnerAktiv, garten, solarKw, reaktorKw, reiseGrund, reiseStart, REISEZEIT, SCHAEDEN, RAFF, RAFF_PRODUKTE, DROHNE_REP , stationsStrahlung, SCHILD_SCHUTZ , lieferzeit, sturmPhase , sturmAktiv } from './daten/betrieb.js';
 const uhrzeit = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 const dauer = m => !isFinite(m) ? 'hält' : m < 1 ? 'unter 1 min' : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min`;
 
@@ -33,6 +33,7 @@ export const ICON = {
     rep: P('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>'),
     harp: P('<path d="M4 20L17 7"/><path d="M14 4l6 0 0 6"/><path d="M15.5 8.5l-3-1M15.5 8.5l1 3"/><path d="M4 20c-1-3 2-5 4-4s1 4-2 4"/>'),
     strahl: P('<circle cx="12" cy="12" r="1.6"/><path d="M12 10.4V4a8 8 0 0 0-6.9 4l5.5 3.2M13.4 11.2l5.5-3.2A8 8 0 0 0 12 4M10.6 12.8l-5.5 3.2a8 8 0 0 0 13.8 0l-5.5-3.2"/>'),
+    sgen: P('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M13 7l-3 5h4l-3 5"/>'),
     charge: P('<rect x="4" y="9" width="16" height="10" rx="2"/><path d="M8 9V6h8v3"/><circle cx="16" cy="14" r="1.5"/><path d="M7 14h5"/>'),
     boom: P('<path d="M12 2l2 6 6-3-3 6 6 2-6 2 3 6-6-3-2 6-2-6-6 3 3-6-6-2 6-2-3-6 6 3z"/>'),
     ship: P('<path d="M12 2c3 3 4 7 4 11l3 4h-4l-1 3h-4l-1-3H5l3-4c0-4 1-8 4-11z"/><circle cx="12" cy="10" r="2"/>'),
@@ -100,7 +101,7 @@ export class UI {
         const warn = $('h-bagwarn'); warn.hidden = !(bn >= cap * 0.85 && bn < cap && !G.inside); warn.textContent = fly ? 'Laderaum beinah voll → zum Hangar' : 'Rucksack beinah voll → zum Abgabeport';
         this.kompass();
         const o2 = st.o2 ?? 1; $('h-o2').textContent = Math.ceil(o2 * 100) + ' %'; $('h-o2bar').style.width = o2 * 100 + '%'; $('h-akkubox').classList.toggle('o2low', o2 < 0.2);
-        { const sb = $('h-strahlbox'), an = strahlung(st) > 0, d = st.dosis || 0; sb.hidden = !an; if (an) { $('h-strahl').textContent = Math.floor(d * 100) + ' %'; $('h-strahlbar').style.width = d * 100 + '%'; sb.classList.toggle('hoch', d >= 0.75); } }
+        { const sb = $('h-strahlbox'), an = strahlung(st) > 0 || !!gebietVon(st).stuerme, d = st.dosis || 0; sb.hidden = !an; if (an) { $('h-strahl').textContent = Math.floor(d * 100) + ' %'; $('h-strahlbar').style.width = d * 100 + '%'; sb.classList.toggle('hoch', d >= 0.75); } }
         // Rucksack nach Sorten (Bild 27)
         const so = $('h-sorten'), k = st.bag.k; so.hidden = fly || !st.bag.n || !k; if (!so.hidden) { const html = KINDS.map((x, i) => k[i] ? `<span>${esc(x.name)}: <b>${fmt(k[i])}</b></span>` : '').join('') + (k[5] ? `<span>Gemischt: <b>${fmt(k[5])}</b></span>` : ''); if (so._h !== html) { so.innerHTML = html; so._h = html; } }
         this.feedTick(); if (!G.inside) this.radar(); this.stationBox();
@@ -125,6 +126,7 @@ export class UI {
         else if (G.station.inGate(G.camera.position) && st.unlocked > 1) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Sprungtor benutzen'; }
         else if (G.akkuLeer()) { pr.hidden = false; pr.innerHTML = `Anzug-Akku leer – <kbd>N</kbd>Notruf (${fmt(G.notrufGebuehr())} ★)`; }
         else if (G.station.atAirlock(G.player.pos)) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Luftschleuse – in die Station'; }
+        else if (st.betrieb && sturmPhase(st) !== 'ruhe' && !G.station.imLadefeld(G.player.pos)) { pr.hidden = false; pr.innerHTML = sturmPhase(st) === 'warnung' ? 'Sonnensturm kommt – ab in die Station, ins Schiff oder an Schleuse und Ports' : `Sonnensturm! In Deckung gehen${G.sgenAn ? ' – der Schild-Generator hält einen Teil ab' : ''}`; }
         else if (st.bag.n >= cap) { pr.hidden = false; pr.innerHTML = 'Rucksack voll – zurück zu den Abgabeports'; }
         else pr.hidden = true;
         // Wrack im Visier: Zustand anzeigen
@@ -205,7 +207,8 @@ export class UI {
             const r = Math.max(0, Math.min(1, b[w.id] / w.max(b))), c = r <= 0 ? 'leer' : r < 0.1 ? 'krit' : r < 0.25 ? 'low' : '';
             return `<div class="sw ${c}"><span>${w.kurz}</span><i><b style="width:${(r * 100).toFixed(1)}%"></b></i><em>${esc(w.fmt(b))}</em></div>`; }).join('');
         const r = b.reise, si = schattenInfo(st, b.uhr || 0), ns = (b.schaeden || []).length, sr = stationsStrahlung(st), sg = strahlung(st);
-        const rz = (sg > 0 ? `<div class="sw-fracht ${sr > 0 ? 'sw-strahl' : ''}">${sr > 0 ? `Strahlung · Schild ${Math.round(SCHILD_SCHUTZ[stufe(b, 'schild')] * 100)} %` : 'Strahlung · Schild hält alles ab'}</div>` : '') + (ns ? `<div class="sw-fracht sw-schaden">${ns} ${ns === 1 ? 'Schaden' : 'Schäden'} an der Station${stufe(b, 'repdrohne') ? ' · Drohnen reparieren' : ''}</div>` : '') + (r && r.t > 0 ? `<div class="sw-fracht sw-reise">Reise nach ${esc(GEBIET[r.ziel].kurz)} · ${uhrzeit(r.t)}</div>` : '') + (si ? `<div class="sw-fracht ${si.schatten ? 'sw-schatten' : ''}">${si.schatten ? `Erdschatten – Sonne in ${uhrzeit(si.rest)}` : `Sonne – Erdschatten in ${uhrzeit(si.rest)}`}</div>` : '');
+        const sp = sturmPhase(st), stT = b.sturm ? b.sturm.t : 0;
+        const rz = (sp !== 'ruhe' ? `<div class="sw-fracht sw-sturm">${sp === 'warnung' ? `Sonnensturm in ${uhrzeit(stT)} – in Deckung!` : `Sonnensturm! Noch ${uhrzeit(stT)}${this.G.sgenAn ? ' · Schild-Generator an' : ''}`}</div>` : '') + (sg > 0 ? `<div class="sw-fracht ${sr > 0 ? 'sw-strahl' : ''}">${sr > 0 ? `Strahlung · Schild ${Math.round(SCHILD_SCHUTZ[stufe(b, 'schild')] * 100)} %` : 'Strahlung · Schild hält alles ab'}</div>` : '') + (ns ? `<div class="sw-fracht sw-schaden">${ns} ${ns === 1 ? 'Schaden' : 'Schäden'} an der Station${stufe(b, 'repdrohne') ? ' · Drohnen reparieren' : ''}</div>` : '') + (r && r.t > 0 ? `<div class="sw-fracht sw-reise">Reise nach ${esc(GEBIET[r.ziel].kurz)} · ${uhrzeit(r.t)}</div>` : '') + (si ? `<div class="sw-fracht ${si.schatten ? 'sw-schatten' : ''}">${si.schatten ? `Erdschatten – Sonne in ${uhrzeit(si.rest)}` : `Sonne – Erdschatten in ${uhrzeit(si.rest)}`}</div>` : '');
         const f = b.flug, fz = rz + (f ? `<div class="sw-fracht">${f.phase === 'anflug' ? `Frachter kommt in ${uhrzeit(f.t)}` : f.phase === 'angedockt' ? 'Frachter entlädt im Hangar' : 'Frachter legt ab'}</div>` : '');
         const html2 = html + fz;
         if (el._h !== html2) { el.innerHTML = html2; el._h = html2; } el.classList.toggle('alarm', aus > 0 || WERTE.some(w => b[w.id] <= 0));
@@ -252,13 +255,13 @@ export class UI {
         const leuteHtml = `<div class="bt-leute">${bewohnerAktiv(b).map(x => { const p = b.bew[x.id], ok = x.ok(b, st);
             return `<div class="bw${p.weg ? ' weg' : ''}"><div><b>${esc(x.name)}</b><small>${esc(x.job)}</small></div><div class="bw-z">${p.weg ? '<em class="aus">ausgezogen</em>' : `${bar(p.z, p.z < 0.25 ? 'rot' : p.z < 0.5 ? 'gelb' : '')}<small>${p.z >= 0.5 ? `zahlt ${BASIS.miete} ★/min` : 'zahlt keine Miete'}</small>`}</div><div class="bw-w ${ok ? 'ok' : ''}">${ok ? '✓' : '✗'} ${esc(x.wunsch)}</div></div>`; }).join('')}</div>`;
         // Lieferungen mit dem Frachter (T2-2)
-        const korb = this.korb || (this.korb = {}), f = b.flug, frei = K(b).lager - lagerSumme(b), nk = korbSumme(korb), preis = korbPreis(korb);
-        const status = !f ? `<b class="pos">bereit</b> – Lieferzeit ${uhrzeit(FRACHT.lieferzeit)} min` : f.phase === 'anflug' ? `unterwegs mit ${f.n} ${f.n === 1 ? 'Kiste' : 'Kisten'} – Ankunft in <b>${uhrzeit(f.t)}</b>` : f.phase === 'angedockt' ? '<b>angedockt</b> – entlädt im Hangar' : 'legt ab';
+        const korb = this.korb || (this.korb = {}), f = b.flug, frei = K(b).lager - lagerSumme(b), nk = korbSumme(korb), preis = korbPreis(korb, st), flugPreis = korbPreis({ x: 1 }, st), lz = lieferzeit(st);
+        const status = !f ? `<b class="pos">bereit</b> – Lieferzeit ${uhrzeit(lz)} min${lz > FRACHT.lieferzeit ? ' (weit draußen)' : ''}` : f.phase === 'anflug' ? `unterwegs mit ${f.n} ${f.n === 1 ? 'Kiste' : 'Kisten'} – Ankunft in <b>${uhrzeit(f.t)}</b>` : f.phase === 'angedockt' ? '<b>angedockt</b> – entlädt im Hangar' : 'legt ab';
         const lieferung = `<div class="card bt-fracht"><div class="ch"><div><h4>${esc(FRACHT.name)}</h4><small style="color:var(--mut)">Frachtlager im Hangar: ${lagerSumme(b)} von ${K(b).lager} Kisten · der Fracht-Roboter füllt nach, sobald eine Kiste ganz hineinpasst</small></div></div>
             <div class="val">${status}</div>
             <div class="bt-lager">${BESTELLUNG.map(x => `<span style="--k:#${x.farbe.toString(16).padStart(6, '0')}"><i></i>${esc(x.name)} <b>${b.lager[x.id]}</b></span>`).join('')}</div>
             <table class="bt-tab bt-korb">${BESTELLUNG.map(x => `<tr><td>${esc(x.name)}<small>je Kiste ${x.id === 'ersatzteile' ? '+25 % Zustand' : x.id === 'filter' ? 'neue Filter' : `${fmt(x.menge)} ${esc(x.einheit)}`}</small></td><td>${fmt(x.preis)} ★</td><td class="bt-menge"><button type="button" data-korb="${x.id}:-1"${(korb[x.id] | 0) ? '' : ' disabled'}>−</button><b>${korb[x.id] | 0}</b><button type="button" data-korb="${x.id}:1"${f || nk >= frei ? ' disabled' : ''}>+</button></td></tr>`).join('')}</table>
-            <button type="button" class="buy" data-bestellen="1"${f || !nk || st.credits < preis ? ' disabled' : ''}><span>${f ? 'Frachter ist unterwegs' : nk ? `${nk} ${nk === 1 ? 'Kiste' : 'Kisten'} bestellen (inkl. ${fmt(FRACHT.flug)} ★ Flug)` : 'Kisten auswählen'}</span><span class="c">${coin}${fmt(preis)}</span></button></div>`;
+            <button type="button" class="buy" data-bestellen="1"${f || !nk || st.credits < preis ? ' disabled' : ''}><span>${f ? 'Frachter ist unterwegs' : nk ? `${nk} ${nk === 1 ? 'Kiste' : 'Kisten'} bestellen (inkl. ${fmt(flugPreis)} ★ Flug)` : 'Kisten auswählen'}</span><span class="c">${coin}${fmt(preis)}</span></button></div>`;
         const sch = b.schaeden || [], rd = stufe(b, 'repdrohne');
         const wartung = `<div class="card bt-wartung"><div class="ch"><div><h4>${sch.length ? `${sch.length} ${sch.length === 1 ? 'Schaden' : 'Schäden'} an der Station` : 'Keine Schäden'}</h4><small style="color:var(--mut)">Mikrometeoriten schlagen alle 7 bis 13 Minuten ein. ${rd ? `${rd} Reparaturdrohne${rd > 1 ? 'n' : ''} – je Schaden etwa ${Math.round(1 / DROHNE_REP(rd))} s` : 'Reparieren mit dem Reparaturgerät (Taste 7) draußen an der Stelle – oder Reparaturdrohnen bauen'}</small></div></div>
             ${sch.length ? `<table class="bt-tab">${sch.map(x => `<tr><td>${esc(SCHAEDEN[x.teil].name)}<small>${esc(SCHAEDEN[x.teil].wirkung)}</small></td><td style="width:140px">${bar(x.rep)}<small>${Math.round(x.rep * 100)} %${x.drohne ? ' · Drohne' : ''}</small></td></tr>`).join('')}</table>` : ''}</div>`;
@@ -332,7 +335,7 @@ export class UI {
         if (b.dataset.reise) { const grund = reiseStart(st, b.dataset.reise, { draussen: !G.inside, schiffDraussen: st.shipAt === 'space' }); if (grund) { this.flash(grund); G.sound.deny(); } else { G.sound.buy(); G.save && G.save(); } this.renderShop(); return; }
         if (b.dataset.modul) { const m = MODULE.find(x => x.id === b.dataset.modul), grund = baueModul(st, b.dataset.modul); if (grund) { this.flash(grund); G.sound.deny(); } else { G.sound.buy(); this.ereignis(`Ausgebaut: ${m.name} Stufe ${stufe(st.betrieb, m.id)}`, 'ok'); G.save && G.save(); } this.renderShop(); return; }
         if (b.dataset.korb) { const [id, d] = b.dataset.korb.split(':'), k = this.korb || (this.korb = {}); k[id] = Math.max(0, (k[id] | 0) + (+d)); G.sound.tone(700, 0.04, 'square', 0.04, 1, 0); this.renderShop(); return; }
-        if (b.dataset.bestellen) { const grund = bestelle(st, this.korb || {}); if (grund) { this.flash(grund); G.sound.deny(); } else { G.sound.buy(); this.ereignis(`Bestellt: ${FRACHT.name} startet – Ankunft in ${uhrzeit(FRACHT.lieferzeit)}`, 'ok'); this.korb = {}; G.save && G.save(); } this.renderShop(); return; }
+        if (b.dataset.bestellen) { const grund = bestelle(st, this.korb || {}); if (grund) { this.flash(grund); G.sound.deny(); } else { G.sound.buy(); this.ereignis(`Bestellt: ${FRACHT.name} startet – Ankunft in ${uhrzeit(lieferzeit(st))}`, 'ok'); this.korb = {}; G.save && G.save(); } this.renderShop(); return; }
         if (b.dataset.liefer) { if (kaufe(st, b.dataset.liefer)) { G.sound.buy(); this.ereignis(`Notlieferung: ${LIEFERUNG.find(x => x.id === b.dataset.liefer).name}`, 'ok'); G.save && G.save(); } else G.sound.deny(); this.renderShop(); return; }
         if (b.dataset.schalt) { if (schalte(st, b.dataset.schalt)) G.sound.tone(800, 0.06, 'square', 0.05, 1, 0); this.renderShop(); return; }
         if (b.dataset.target) { const i = +b.dataset.target; st.droneTarget = i; G.sound.tone(800, 0.06, 'square', 0.05, 1, 0); this.renderShop(); return; }

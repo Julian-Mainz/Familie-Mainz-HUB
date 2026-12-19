@@ -39,6 +39,7 @@ export const UPGRADES = [
     { id: 'scan', tab: 'ausruestung', icon: 'scan', name: 'Scanner', unit: 'm', desc: 'Taste F: zeigt Goldbolzen und piept in der Nähe des Sternsplitters.', vals: [0, 60, 120, 250], costs: [500, 4000, 25000], fmt: v => v ? v + ' m' : 'nicht vorhanden' },
     { id: 'akku', tab: 'ausruestung', icon: 'akku', name: 'Anzug-Akku', unit: 'Energie', desc: 'Jetpack und Werkzeuge ziehen Strom, der Kescher fast keinen. Geladen wird an der Schleuse, an den Abgabeports und in der Station – Strom kostet 0,15 ★ je Energie, bis 25 % gratis. Leer treibst du nur noch – Taste N ruft den Notruf (3 % vom Guthaben).', vals: [100, 160, 250, 400, 600, 900], costs: [300, 1500, 6000, 25000, 90000] },
     { id: 'strahl', tab: 'ausruestung', icon: 'strahl', name: 'Strahlenschutz', unit: '%', desc: 'Teil 2: Bleibeschichtung und Dosimeter für den Anzug. Im GEO-Friedhof sammelt sich draußen Strahlung an – ohne Schutz musst du nach 10 Minuten rein. An Schleuse, Ports, in der Station und im Schiff baut sich die Dosis wieder ab.', vals: [0, 50, 80, 95], costs: [15000, 60000, 200000], req: s => !!s.betrieb, fmt: v => v ? v + ' % Schutz' : 'nicht vorhanden' },
+    { id: 'sgen', tab: 'ausruestung', icon: 'sgen', name: 'Schild-Generator', unit: '%', desc: 'Teil 2: Schutzfeld am Anzug gegen Sonnenstürme (L1). Schaltet sich draußen bei Sturm von selbst ein und zieht dann 2 Energie je Sekunde aus dem Akku. Ohne ihn ist die Dosis im Sturm nach 25 Sekunden voll – gegen Stürme hilft Strahlenschutz nicht.', vals: [0, 60, 85, 98], costs: [30000, 110000, 350000], req: s => !!s.betrieb, fmt: v => v ? v + ' % Schutz im Sturm' : 'nicht vorhanden' },
     { id: 'tele', tab: 'ausruestung', icon: 'tele', name: 'Rucksack-Teleporter', unit: '', desc: 'Ist der Rucksack voll, wird er sofort zum Recycler gebeamt (10 % Gebühr).', vals: [0, 1], costs: [25000], fmt: v => v ? 'eingebaut' : 'nicht vorhanden' },
     // Werkzeuge
     { id: 'net', tab: 'werkzeuge', icon: 'net', name: 'Kescher', unit: 'm', desc: 'Präzise und fast ohne Strom. Nur der Kescher lässt Goldbolzen heil und fängt den Sternsplitter. Stufen erhöhen die Reichweite.', vals: [3.2, 4, 5, 6.5], costs: [40, 200, 1200] },
@@ -165,7 +166,9 @@ export const WRECK_TYPES = [
 ];
 // Riesiger Funksatellit (GEO-Friedhof, T2-6): zu groß für Laser und Ladung, mit der Harpune Stück für Stück bergen
 export const RIESE = { id: 'funksat', name: 'Funksatellit', hp: 6, size: 2.2, riesig: true };
-export const RIESE_DAEMPFUNG = 0.05;   // so viel kommt vom Laser und von Ladungen an
+export const RIESE_DAEMPFUNG = 0.05;
+// Alte Raumsonde (L1, T2-7): ersetzt dort Kapseln und Stationsmodule
+export const SONDE = { id: 'sonde', name: 'Alte Raumsonde', hp: 0.9, size: 0.85 };   // so viel kommt vom Laser und von Ladungen an
 export const wreckCount = i => 4 + i * 2;
 export const wreckHp = (i, t) => Math.round(400 * Math.pow(i + 1, 1.7) * t.hp);
 export const wreckReward = (i, t) => Math.round(wreckHp(i, t) * 1.2 * GEBIET_AKTIV.faktor);

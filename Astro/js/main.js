@@ -19,10 +19,11 @@ import { Sound } from './audio.js';
 import * as Save from './save.js';
 import { pruefe as pruefeVertrag } from './kern/vertrag.js';
 import { RAEUME, TUEREN } from './daten/raeume.js';
-import { schritt as betriebSchritt, laeuft, recyclerFaktor, raffinerieAbzweig } from './daten/betrieb.js';
+import { schritt as betriebSchritt, laeuft, recyclerFaktor, raffinerieAbzweig, sturmAktiv } from './daten/betrieb.js';
 import { Frachter } from './frachter.js';
 import { Wartung } from './wartung.js';
 import { Harpune } from './harpune.js';
+import { Sonnensturm } from './sturm.js';
 import { GEBIET, gebietWechseln, gebietVon, sonne, strahlung } from './daten/gebiete.js';
 
 const $ = id => document.getElementById(id);
@@ -80,7 +81,7 @@ function newGame(state) {
     if (state.player) { G.player.pos.fromArray(state.player.p); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
     G.player.update(0, state); setzeEigenesSchiff(state.bau); G.gfx.gebiet && G.gfx.gebiet(gebietVon(state));   // Eigenbau vor dem Hangar anmelden
-    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.frachter = new Frachter(G); G.wartung = new Wartung(G); G.harpune = G.harpune || new Harpune(G);
+    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.frachter = new Frachter(G); G.wartung = new Wartung(G); G.harpune = G.harpune || new Harpune(G); G.sturm = G.sturm || new Sonnensturm(G);
     if (state.shipSel && state.shipAt === 'hangar') G.interior.setHangarShip(state.shipSel); else if (state.shipAt === 'space') G.flight.parkFromSave();
     G.world.update(G.camera.position, 0); G.drones.sync();
     // Offline-Arbeit der Drohnen
@@ -153,7 +154,7 @@ G.notruf = grund => {
 function homeJump() { if (!G.state.up.gate) return; G.sound.warp(); G.player.pos.copy(GATE_POS).add(new THREE.Vector3(0, 0, 0).subVectors(new THREE.Vector3(0, 6, 0), GATE_POS).normalize().multiplyScalar(-8)); G.player.vel.set(0, 0, 0); const to = AIRLOCK.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash('Zurück an der Station', true); }
 
 // ---------- Station betreten / verlassen ----------
-const DOSIS_ZEIT = 600;   // Sekunden draußen ohne Strahlenschutz, bis die Dosis voll ist (bei Strahlung 1)
+const DOSIS_ZEIT = 600, STURM_ZEIT = 25, STURM_STROM = 2;   // Sonnensturm: Dosis voll nach 25 s ohne Schild-Generator; der Generator zieht 2 Energie/s   // Sekunden draußen ohne Strahlenschutz, bis die Dosis voll ist (bei Strahlung 1)
 const fade = on => $('fade').classList.toggle('on', on);
 function startEnter() {
     if (G.entering) return; G.entering = true; G.station.doorWant = 1; G.sound.door(); G.player.vel.set(0, 0, 0);
@@ -362,6 +363,8 @@ function betriebTick(dt) {
     if (!ev.length) return;
     for (const e of ev) { G.ui.ereignis(e.text, e.art === 'warn' ? 'warn' : e.art === 'ok' ? 'ok' : 'port'); if (e.funk) G.radio('betrieb', 1, e.funk); if (e.art === 'warn') G.sound.deny(); }
     if (ev.some(e => e.art === 'start')) save();
+    if (ev.some(e => e.sturm === 'warnung')) [0, 450, 900].forEach(t => setTimeout(() => G.sound.tone(880, 0.28, 'square', 0.07, 0.9, 0.1), t));
+    if (ev.some(e => e.sturm === 'sturm')) { if (!G.inside) G.shake = Math.max(G.shake || 0, 0.8); G.sound.boom && G.sound.boom(true); save(); }
     const an = ev.find(e => e.art === 'ankunft'); if (an) ankunft(an.ziel);
     if (G.shopOpen) G.ui.renderShop();
 }
@@ -375,7 +378,9 @@ function tick(dt) {
         saveT += dt; if (saveT > 15) { saveT = 0; save(); }
     } else if (run && G.flying) {
         st.stat.playMs += dt * 1000;
-        G.flight.update(dt, G.mouse); G.wrecks.update(dt, false, ''); G.flight.holder.position.copy(G.player.pos); G.funde.update(dt); G.laden(5 * dt, true); st.o2 = Math.min(1, (st.o2 ?? 1) + 0.02 * dt); st.dosis = Math.max(0, (st.dosis || 0) - dt / 120);
+        G.flight.update(dt, G.mouse); G.wrecks.update(dt, false, ''); G.flight.holder.position.copy(G.player.pos); G.funde.update(dt); G.laden(5 * dt, true); st.o2 = Math.min(1, (st.o2 ?? 1) + 0.02 * dt);
+        { const ohne = G.flight.def && G.flight.def.eigen && !G.flight.def.schild, d = st.dosis || 0;   // Eigenbau ohne Schild-Generator ist im Sonnensturm keine Deckung
+          if (sturmAktiv(st) && ohne) { st.dosis = Math.min(0.95, d + dt / STURM_ZEIT * 0.5); G.tools.hinweis('sturmEigen', 'Dein Eigenbau hat keinen Schild-Generator – im Sonnensturm schützt er nur halb. Ab in den Hangar!', 20000); } else st.dosis = Math.max(0, d - dt / 120); }
         if (G.shake > 0) { G.camera.position.add(new THREE.Vector3((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(G.shake * 0.5)); G.shake = Math.max(0, G.shake - dt * 1.5); }
         droneUpd(dt);
         G.scanT -= dt; G.scanMarks = G.scanMarks.filter(m => (m.t -= dt) > 0 && (!m.sec || m.sec.alive[m.i]));
@@ -392,8 +397,12 @@ function tick(dt) {
           if (vorher >= 0.2 && st.o2 < 0.2) { G.ui.flash('Sauerstoff unter 20 % – zurück zur Station'); G.radio('akku', 1, 'Kowalski hier: Dein Sauerstoff wird knapp. Komm rein, Astro.'); }
           if (vorher > 0 && st.o2 <= 0) G.notruf('o2'); }
         // Strahlung (T2-6, GEO-Friedhof): Dosis steigt draußen, Strahlenschutz bremst sie; an Schleuse und Ports baut sie sich ab
-        { const s = strahlung(st), vorher = st.dosis || 0;
-          if (s > 0) { const schutz = UP.strahl.vals[st.up.strahl | 0] / 100; st.dosis = G.station.imLadefeld(G.player.pos) ? Math.max(0, vorher - dt / 60) : Math.min(1, vorher + dt * s / DOSIS_ZEIT * (1 - schutz));
+        // Sonnensturm (T2-7, L1): kommt dazu, Strahlenschutz hilft nicht, nur der Schild-Generator (zieht Strom) oder Deckung; an Schleuse und Ports schützt der Rumpf
+        { const s = strahlung(st), sturm = sturmAktiv(st), vorher = st.dosis || 0, lade = G.station.imLadefeld(G.player.pos);
+          if (s > 0 || sturm) { const schutz = UP.strahl.vals[st.up.strahl | 0] / 100; let d = lade ? (sturm ? 0 : -dt / 60) : dt * s / DOSIS_ZEIT * (1 - schutz);
+            const sg = UP.sgen.vals[st.up.sgen | 0] / 100; G.sgenAn = sturm && !lade && sg > 0 && !G.akkuLeer(); if (G.sgenAn) G.strom(STURM_STROM * dt);
+            if (sturm && !lade) d += dt / STURM_ZEIT * (1 - (G.sgenAn ? sg : 0));
+            st.dosis = Math.max(0, Math.min(1, vorher + d));
             if (vorher < 0.75 && st.dosis >= 0.75) { G.ui.flash('Strahlendosis 75 % – zurück zur Station'); G.radio('akku', 1, 'Kowalski hier: Dein Dosimeter tickt, Astro. Komm rein, bevor es ernst wird.'); }
             if (vorher < 1 && st.dosis >= 1) G.notruf('strahlung'); } else st.dosis = 0; }
         G.funde.update(dt);
@@ -412,7 +421,7 @@ function tick(dt) {
     else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 250, 45 + Math.sin(menuT * 2) * 8, Math.sin(menuT) * 250); G.camera.lookAt(0, -35, 0); }
     if (!run && G.playing) droneUpd(dt);
     if (run) betriebTick(dt);
-    G.frachter.update(run ? dt : 0); G.wartung.update(run ? dt : 0); G.harpune.update(run ? dt : 0);
+    G.frachter.update(run ? dt : 0); G.wartung.update(run ? dt : 0); G.harpune.update(run ? dt : 0); G.sturm.update(run ? dt : 0);
     G.station.update(dt, st); G.world.update(G.inside ? G.player.pos : G.camera.position, dt);
 }
 G.step = (sec, h = 1 / 30) => { for (let t = 0; t < sec; t += h) tick(h); };

@@ -2,6 +2,21 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (5)
+
+### Astro räumt auf 1.24: Lagrange-Punkt L1 (Schritt T2-7)
+- Gebiet 4 L1 ist offen: 5 Sektoren (Schwerkraftsattel, Feld der Oberstufen, Sondenruh, Halo-Bahn, Sonnenwindkante), Schrott × 7, Goldfolie und Sondenteile statt Blech und Solarpanels, Strahlung wie im GEO-Friedhof. Reise mit Antrieb Stufe 3 und 20 t Treibstoff, erst wenn der GEO-Friedhof sauber ist. Erde winzig.
+- Neues Wrack „Alte Raumsonde“ (Goldfolien-Bus, Antennenschüssel, Radioisotopen-Ausleger, Magnetometermast) ersetzt in L1 Kapseln und Stationsmodule.
+- Sonnenstürme (Logik in betrieb.js, Feld „sturm“ im Stationsbetrieb): erster nach 4 Minuten, dann alle 8–14 Minuten; 60 s Warnung, 45 s Sturm, nicht während der Reise. Ohne Strahlungsschild 2 Schäden und −5 % Zustand, Stufe 1 ein Schaden, ab Stufe 2 nichts.
+- Anzug im Sturm: Dosis voll nach 25 s, Strahlenschutz hilft nicht. Schild-Generator (Ausrüstung, 60/85/98 %, 30.000–350.000 ★) schaltet sich selbst ein und zieht 2 Energie/s. Deckung: Station, Schiff, Schleuse und Ports.
+- Bauteil Schild-Generator (60.000 ★, Werkstatt): Eigenbau ohne ihn schützt im Sturm nur halb.
+- Sturm sichtbar (neue Datei Astro/js/sturm.js): Sonnenwind-Streifen, glühender Bildschirmrand, mehr Glanz, Knistern; Warnung mit blinkendem Rand, Alarmton, Hinweis in der Mitte und Zeile in der Stationsanzeige.
+- Lieferungen hängen vom Gebiet ab: L1 dreifache Lieferzeit (9 Minuten), 2,5-facher Flugpreis; im Sturm wartet der Frachter.
+- Neuer Test Astro/tests/tl1.cjs, tbetrieb.mjs und tbau.cjs angepasst.
+- Windows-Programm des Spiels 1.24.0.
+- Geänderte Dateien: Astro/js/sturm.js (neu), Astro/js/daten/gebiete.js, Astro/js/daten/betrieb.js, Astro/js/daten/bauteile.js, Astro/js/data.js, Astro/js/wrecks.js, Astro/js/ships.js, Astro/js/shipfly.js, Astro/js/main.js, Astro/js/ui.js, Astro/index.html, Astro/style.css, Astro/tests/tl1.cjs (neu), Astro/tests/tbetrieb.mjs, Astro/tests/tbau.cjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (4)
 
 ### Astro räumt auf 1.23: GEO-Friedhof (Schritt T2-6)

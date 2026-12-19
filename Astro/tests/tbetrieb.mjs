@@ -3,6 +3,8 @@ import { gebietWechseln, sonne, schattenInfo, GEBIET, gebietVon } from '../js/da
 import { reiseGrund, reiseStart, REISEZEIT, solarKw, solarRoh } from '../js/daten/betrieb.js';
 import { METEOR, SCHAEDEN, neuerSchaden, repariere, raffinerieAbzweig, RAFF, schadenZahl, DROHNE_REP } from '../js/daten/betrieb.js';
 METEOR.erstNach = 1e9; METEOR.min = METEOR.max = 1e9;   // Einschläge nur, wo der Test sie will
+import { sturmPhase, sturmAktiv, STURM, lieferzeit } from '../js/daten/betrieb.js';
+import { schiffWerte, VORLAGEN } from '../js/daten/bauteile.js';
 import { VERBRAUCHER, stationsStrahlung, STRAHLUNG, SCHILD_SCHUTZ } from '../js/daten/betrieb.js';
 import { gebietGeschafft, strahlung, leeresGebiet } from '../js/daten/gebiete.js';
 import { neuerBetrieb, schritt, bilanz, laeuft, kaufe, schalte, reichweite, BEWOHNER, BASIS, sauberBetrieb, teil2Offen, bewohnerAktiv, MODULE, baueModul, stufe, K, erzeugung, garten, bestelle, korbPreis, lagerSumme, FRACHT, BESTELLUNG, LIEFERUNG } from '../js/daten/betrieb.js';
@@ -89,7 +91,7 @@ const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += 
 // T2-4: Reise und Polarbahn
 { const st = voll(); st.up = { drones: 5 }; schritt(st, 0.1); const b = st.betrieb; st.credits = 1e7; Object.assign(st, { gebiet: 'orbit1', unlocked: 8, sec: Array.from({ length: 8 }, (_, i) => ({ a: '', done: 100 + i, cur: 0 })), found: [0, 1], wrecks: ['0-1'], wreckOpen: [], wreckRep: [], funde: [], droneTarget: 3 });
   check(/Antrieb Stufe 1/.test(reiseGrund(st, 'polar', {})), 'ohne Antrieb keine Reise'); baueModul(st, 'antrieb');
-  check(/Erst Polarbahn ganz säubern/.test(reiseGrund(st, 'geo', {})), 'GEO-Friedhof erst nach der Polarbahn'); check(/später/.test(reiseGrund(st, 'l1', {})), 'L1 kommt später'); check(/schon hier/.test(reiseGrund(st, 'orbit1', {})), 'Ziel = hier wird abgelehnt');
+  check(/Erst Polarbahn ganz säubern/.test(reiseGrund(st, 'geo', {})), 'GEO-Friedhof erst nach der Polarbahn'); check(/später/.test(reiseGrund(st, 'mond', {})), 'Mondorbit kommt später'); check(/schon hier/.test(reiseGrund(st, 'orbit1', {})), 'Ziel = hier wird abgelehnt');
   check(/in der Station/.test(reiseGrund(st, 'polar', { draussen: true })) && /Schiff/.test(reiseGrund(st, 'polar', { schiffDraussen: true })), 'nur aus der Station, Schiff im Hangar');
   b.t = 5; check(/Treibstoff/.test(reiseGrund(st, 'polar', {})), 'zu wenig Treibstoff'); b.t = 20;
   check(reiseStart(st, 'polar', {}) === null && b.t === 12 && b.reise.t === REISEZEIT, 'Reise startet, kostet 8 t');
@@ -146,4 +148,21 @@ const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += 
   const allgMit = BEWOHNER.slice(0, 8).reduce((a, x) => a + b.bew[x.id].z, 0); check(allgMit > allgOhne, 'Bewohner mit Schild zufriedener');
   st.gebiete = st.gebiete || {}; b.mod.antrieb = 2; b.t = 25; check(reiseStart(st, 'polar', {}) === null, 'Rückreise in die Polarbahn möglich'); b.reise = null; gebietWechseln(st, 'polar'); check(stationsStrahlung(st) === 0 && strahlung(st) === 0, 'in der Polarbahn keine Strahlung');
   const sb = sauberBetrieb(JSON.parse(JSON.stringify(b))); check(sb.mod.schild === 3, 'Schild im Spielstand'); }
+// ---------- T2-7: Lagrange-Punkt L1, Sonnenstürme, Lieferungen weit draußen ----------
+{ const st = voll(); lauf(st, 1); const b = st.betrieb; b.metT = 1e9; b.mod = { antrieb: 3 }; b.t = 25; st.credits = 5e6; st.gebieteSauber = ['polar'];
+  const g = GEBIET.l1; check(g.offen && g.sektoren.length === 5 && g.faktor === 7 && g.stuerme && g.liefer.zeit === 3, 'L1 offen: 5 Sektoren, Schrott × 7, Stürme, Lieferung × 3');
+  check(/Erst GEO-Friedhof ganz säubern/.test(reiseGrund(st, 'l1', {})), 'L1 erst nach dem GEO-Friedhof'); st.gebieteSauber.push('geo');
+  b.mod.antrieb = 2; check(/Antrieb Stufe 3/.test(reiseGrund(st, 'l1', {})), 'Antrieb Stufe 3 nötig'); b.mod.antrieb = 3;
+  check(reiseStart(st, 'l1', {}) === null && b.t === 5, 'Reise nach L1: 20 t Treibstoff'); const zR = b.z; lauf(st, REISEZEIT + 1); check(!b.sturm, 'unterwegs kein Sturm'); b.reise = null; gebietWechseln(st, 'l1'); b.t = 25;
+  check(st.gebiet === 'l1' && sturmPhase(st) === 'ruhe', 'Ankunft in L1, noch Ruhe');
+  const korb = { nahrung: 1 }; check(lieferzeit(st) === FRACHT.lieferzeit * 3 && korbPreis(korb, st) === Math.round(FRACHT.flug * 2.5) + BESTELLUNG.find(x => x.id === 'nahrung').preis, `Frachter: dreimal so lange, Flug 2,5-mal so teuer (${korbPreis(korb, st)} ★)`);
+  let ev = lauf(st, g.stuerme.erstNach + 0.5); check(sturmPhase(st) === 'warnung' && ev.some(e => e.sturm === 'warnung' && /in einer Minute/.test(e.text) && e.funk), 'nach 4 Minuten: Warnung eine Minute vorher');
+  b.schaeden = []; b.z = 1; ev = lauf(st, g.stuerme.warnung); check(sturmAktiv(st) && ev.some(e => e.sturm === 'sturm'), 'dann der Sturm');
+  check(b.schaeden.length === STURM.schaeden && b.z < 0.951, `ohne Schild: ${b.schaeden.length} Schäden, Zustand ${(b.z * 100).toFixed(1)} %`);
+  st.credits = 5e6; check(bestelle(st, korb) === null && b.flug.t === lieferzeit(st), 'Bestellung aufgegeben'); const t0 = b.flug.t; ev = lauf(st, 20); check(b.flug.t === t0 && ev.some(e => /wartet den Sonnensturm ab/.test(e.text)), 'Frachter wartet den Sturm ab');
+  ev = lauf(st, g.stuerme.dauer); check(sturmPhase(st) === 'ruhe' && ev.some(e => e.sturm === 'ende') && b.sturm.t >= g.stuerme.abstand[0] - 30 && b.flug.t < t0, 'Sturm vorbei, nächster in 8 bis 14 Minuten, Frachter fliegt weiter');
+  b.flug = null; b.schaeden = []; baueModul(st, 'schild'); b.sturm.t = 0.5; lauf(st, 1); b.z = 1; lauf(st, g.stuerme.warnung); check(b.schaeden.length === 1 && Math.abs(b.z - (1 - STURM.zustand * 0.4 - METEOR.zustand)) < 0.003, `Schild Stufe 1: ein Schaden (${b.schaeden.length}, Zustand ${(b.z * 100).toFixed(2)} %)`);
+  lauf(st, g.stuerme.dauer + 1); b.schaeden = []; baueModul(st, 'schild'); baueModul(st, 'schild'); b.sturm.t = 0.5; lauf(st, 1); b.z = 1; lauf(st, g.stuerme.warnung); check(b.schaeden.length === 0 && b.z > 0.999, 'Schild Stufe 3: der Sturm prallt ab');
+  b.mod.antrieb = 3; b.t = 25; b.sturm = { phase: 'ruhe', t: 100 }; check(reiseStart(st, 'orbit1', {}) === null, 'Rückreise'); b.reise = null; gebietWechseln(st, 'orbit1'); lauf(st, 1); check(!b.sturm && sturmPhase(st) === 'ruhe' && lieferzeit(st) === FRACHT.lieferzeit, 'in Orbit 1 keine Stürme, normale Lieferzeit');
+  const t = [...VORLAGEN.sammler.teile]; check(!schiffWerte(t).schild && schiffWerte([...t, ['schild', 0, 1, 0]]).schild, 'Bauteil Schild-Generator macht den Eigenbau sturmfest'); }
 console.log('OK:\n - ' + ok.join('\n - ')); if (bad.length) { console.log('\nFEHLER:\n - ' + bad.join('\n - ')); process.exit(1); } else console.log('\nALLES OK');

@@ -1,7 +1,8 @@
-**GEO-Friedhof (1.23)**
+**Lagrange-Punkt L1 (1.24)**
 
-- **Neues Gebiet GEO-Friedhof**, 36.000 km über der Erde: die Erde ist nur noch eine kleine Kugel, die fünf Sektoren liegen sehr weit auseinander, Schrott ist **viermal** so viel wert. Dorthin geht es mit **Antrieb Stufe 2**, sobald die Polarbahn ganz sauber ist
-- **Riesige Funksatelliten** mit Parabolantennen, Solarpaneelen, Antennenturm und Radiator – viel zu groß für den Schneidlaser
-- Neues Werkzeug **Harpune** (Taste 8, bei Werner): Speer ins Wrack schießen, Maustaste halten und am Seil ziehen, bis ein Stück abreißt und zu dir fliegt. Stück für Stück, der Kern zuletzt
-- **Strahlung**: draußen steigt die Strahlendosis (neue Anzeige unter Sauerstoff). Ohne Schutz musst du nach 10 Minuten rein, an Schleuse und Ports baut sie sich ab. **Strahlenschutz** für den Anzug gibt es bei Werner
-- Die Station leidet auch: sie altert schneller, der Garten wächst schlechter, die Bewohner werden unruhig, und schon der Hinflug kostet Zustand. Neues Modul **Strahlungsschild** bei Kowalski – bleigraue Schalen um den Ring
+- **Neues Gebiet L1**, 1,5 Millionen km draußen zwischen Erde und Sonne: die Erde ist nur noch ein Punkt, Schrott ist **siebenmal** so viel wert. Hier treiben ausgebrannte Raketenstufen, Goldfolie, Sondenteile und **alte Raumsonden** mit großer Schüssel. Dorthin geht es mit **Antrieb Stufe 3**, sobald der GEO-Friedhof ganz sauber ist
+- **Sonnenstürme** alle 8 bis 14 Minuten: Kowalski warnt eine Minute vorher, der Bildschirmrand blinkt – dann ab in **Deckung**: Station, Schiff oder an Schleuse und Ports. Draußen ziehen Sonnenwind-Streifen vorbei und die Strahlendosis steigt rasend schnell
+- Neu bei Werner: **Schild-Generator** für den Anzug – schaltet sich im Sturm selbst ein und hält bis zu 98 % ab, solange der Akku Strom hat
+- Neues Bauteil **Schild-Generator** in der Werkstatt: erst damit ist ein Eigenbau im Sturm eine sichere Deckung
+- Der Sturm trifft auch die Station: ohne **Strahlungsschild** gibt es Schäden, ab Stufe 2 prallt er ab
+- Der **Frachter** braucht nach L1 dreimal so lange, der Flug kostet mehr, und im Sturm wartet er ab

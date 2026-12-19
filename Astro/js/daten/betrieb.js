@@ -1,4 +1,4 @@
-import { GEBIET, GEBIETE, gebietVon, sonne, strahlung, gebietGeschafft } from './gebiete.js';
+import { GEBIET, GEBIETE, gebietVon, sonne, strahlung, gebietGeschafft, lieferFaktor } from './gebiete.js';
 // Astro räumt auf – Teil 2, Schritt T2-1: Stationsbetrieb (Energie, Nahrung, Wasser, Treibstoff, Zustand, Bewohner).
 // Reine Spiellogik ohne three.js: läuft im Spiel und direkt in Node (Test Astro/tests/tbetrieb.mjs).
 // Zeit: dt in Sekunden; Raten stehen „je Minute“ und gelten nur, solange das Spiel läuft (offline geht nichts kaputt).
@@ -74,7 +74,8 @@ export const BESTELLUNG = [
 export const FRACHT = { name: 'Frachter VF-2 „Pelikan“', lieferzeit: 180, entladen: 24, abflug: 20, flug: 500 };
 export const lagerSumme = b => Object.values(b.lager || {}).reduce((a, c) => a + (c | 0), 0);
 export const korbSumme = k => Object.values(k || {}).reduce((a, c) => a + (c | 0), 0);
-export const korbPreis = k => korbSumme(k) ? FRACHT.flug + BESTELLUNG.reduce((a, x) => a + (k[x.id] | 0) * x.preis, 0) : 0;
+export const korbPreis = (k, st) => korbSumme(k) ? Math.round(FRACHT.flug * lieferFaktor(st).preis) + BESTELLUNG.reduce((a, x) => a + (k[x.id] | 0) * x.preis, 0) : 0;
+export const lieferzeit = st => FRACHT.lieferzeit * lieferFaktor(st).zeit;
 const leeresLager = () => Object.fromEntries(BESTELLUNG.map(x => [x.id, 0]));
 // Bestellung aufgeben: gibt null zurück, wenn es geklappt hat, sonst den Grund
 export function bestelle(st, korb) {
@@ -83,8 +84,8 @@ export function bestelle(st, korb) {
     if (b.reise) return 'Während der Reise fliegt kein Frachter';
     const n = korbSumme(korb); if (!n) return 'Nichts im Warenkorb';
     if (lagerSumme(b) + n > K(b).lager) return `Im Frachtlager ist nur Platz für ${K(b).lager - lagerSumme(b)} Kisten`;
-    const preis = korbPreis(korb); if (st.credits < preis) return 'Nicht genug Sternmünzen';
-    st.credits -= preis; b.flug = { teile: Object.fromEntries(BESTELLUNG.map(x => [x.id, korb[x.id] | 0])), phase: 'anflug', t: FRACHT.lieferzeit, n }; return null;
+    const preis = korbPreis(korb, st); if (st.credits < preis) return 'Nicht genug Sternmünzen';
+    st.credits -= preis; b.flug = { teile: Object.fromEntries(BESTELLUNG.map(x => [x.id, korb[x.id] | 0])), phase: 'anflug', t: lieferzeit(st), n }; return null;
 }
 
 // ---------- Stations-Module (T2-3): Ausbau bei Kowalski, außen und innen sichtbar ----------
@@ -108,6 +109,10 @@ export const REAKTOR_KW = [0, 80, 160, 260];
 // Strahlung (T2-6): was davon an der Station ankommt, 0 = nichts; der Schild hält einen Teil ab
 export const SCHILD_SCHUTZ = [0, 0.6, 0.85, 1];
 export const STRAHLUNG = { alterung: 2, zufrieden: 0.3, garten: 0.5, hinflug: 0.06 };
+export const STURM = { zustand: 0.05, schaeden: 2 };
+const schadenListe = l => [...new Set(l.map(x => x.teil))].map(t => { const n = l.filter(x => x.teil === t).length; return (n > 1 ? `${n} × ` : '') + SCHAEDEN[t].name; }).join(', ');
+export const sturmPhase = st => { const s = st && st.betrieb && st.betrieb.sturm; return s && gebietVon(st).stuerme ? s.phase : 'ruhe'; };
+export const sturmAktiv = st => sturmPhase(st) === 'sturm';
 export const stationsStrahlung = st => { const b = st && st.betrieb; return strahlung(st) * (1 - SCHILD_SCHUTZ[stufe(b, 'schild')]); };
 export function baueModul(st, id) {
     const b = st.betrieb, m = MODULE.find(x => x.id === id); if (!b || !m) return 'Unbekanntes Modul';
@@ -235,6 +240,17 @@ export function schritt(st, dt) {
     b.metT = (b.metT ?? METEOR.erstNach) - dt;
     if (b.metT <= 0) { b.metT = METEOR.min + Math.random() * (METEOR.max - METEOR.min); const sc = neuerSchaden(b);
         if (sc) out.push({ art: 'warn', text: `Mikrometeorit: ${SCHAEDEN[sc.teil].name}`, funk: `Kowalski hier: Einschlag! ${SCHAEDEN[sc.teil].name} – ${SCHAEDEN[sc.teil].wirkung}. ${stufe(b, 'repdrohne') ? 'Die Reparaturdrohnen sind unterwegs.' : 'Nimm das Reparaturgerät und flick das draußen.'}`, schaden: sc.id }); }
+    // Sonnenstürme (T2-7, L1): Ruhe → eine Minute Warnung → Sturm; trifft die Station je nach Strahlungsschild
+    const sd = gebietVon(st).stuerme;
+    if (sd && !b.reise) { const s = b.sturm || (b.sturm = { phase: 'ruhe', t: sd.erstNach }); s.t -= dt;
+        if (s.t <= 0) {
+            if (s.phase === 'ruhe') { s.phase = 'warnung'; s.t = sd.warnung; out.push({ art: 'warn', sturm: 'warnung', text: 'Sonnensturm in einer Minute – ab in Deckung!', funk: 'Kowalski hier: Die Sonne spuckt! In einer Minute trifft uns ein Sonnensturm. Rein in die Station oder ins Schiff, Astro. Der Schild-Generator am Anzug hält nur einen Teil ab.' }); }
+            else if (s.phase === 'warnung') { s.phase = 'sturm'; s.t = sd.dauer; const schutz = SCHILD_SCHUTZ[stufe(b, 'schild')], neu = [];
+                b.z = Math.max(0, b.z - STURM.zustand * (1 - schutz)); for (let k = 0; k < Math.round(STURM.schaeden * (1 - schutz)); k++) { const sc = neuerSchaden(b); if (sc) neu.push(sc); }
+                out.push({ art: 'warn', sturm: 'sturm', schaden: neu[0] && neu[0].id, text: `Sonnensturm!${neu.length ? ` ${schadenListe(neu)}` : ' Der Strahlungsschild hält.'}`, funk: neu.length ? `Kowalski hier: Er ist da! ${schadenListe(neu)}. Ein stärkerer Strahlungsschild hätte das abgehalten.` : 'Kowalski hier: Er ist da – aber der Schild hält alles ab.' }); }
+            else { s.phase = 'ruhe'; s.t = sd.abstand[0] + Math.random() * (sd.abstand[1] - sd.abstand[0]); out.push({ art: 'ok', sturm: 'ende', text: 'Sonnensturm vorbei' }); }
+        } }
+    else if (!sd && b.sturm) b.sturm = null;
     // Reparaturdrohnen: jede arbeitet an einem Schaden; ohne Schäden pflegen sie den Zustand
     const rd = stufe(b, 'repdrohne');
     if (rd && b.schaeden && b.schaeden.length) { b.schaeden.slice(0, rd).forEach(sc => { sc.drohne = true; if (repariere(b, sc.id, DROHNE_REP(rd) * dt)) out.push({ art: 'ok', text: `Reparaturdrohne: ${SCHAEDEN[sc.teil].name} behoben` }); }); }
@@ -247,6 +263,7 @@ export function schritt(st, dt) {
     // Versorgungsfrachter: Anflug → angedockt (Kisten ins Frachtlager) → Abflug
     const f = b.flug;
     if (f) { f.t -= dt;
+        if (f.phase === 'anflug' && sturmAktiv(st)) { f.t += dt; if (!f.wartet) { f.wartet = true; out.push({ art: 'ok', text: `${FRACHT.name} wartet den Sonnensturm ab` }); } }
         if (f.phase === 'anflug' && f.t <= 0) { f.phase = 'angedockt'; f.t = FRACHT.entladen; out.push({ art: 'ok', text: `${FRACHT.name} hat im Hangar angedockt`, funk: 'Kowalski hier: Der Pelikan ist da. Die Kisten landen im Frachtlager im Hangar, der Fracht-Roboter füllt daraus nach.' }); }
         if (f.phase === 'angedockt') { const rest = BESTELLUNG.reduce((a, x) => a + f.teile[x.id], 0), soll = Math.ceil(f.n * Math.min(1, (1 - f.t / FRACHT.entladen) * 1.25));
             if (f.n - rest < soll) { const x = BESTELLUNG.find(y => f.teile[y.id] > 0); if (x) { f.teile[x.id]--; b.lager[x.id]++; } }
