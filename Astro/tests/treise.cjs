@@ -20,7 +20,10 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  check(/Reise nach Polarbahn · 1:/.test(halb.hud),'Anzeige: Reise läuft '+JSON.stringify(halb));
  if(SHOTS)await p.screenshot({path:'/home/claude/t/zst/t24-unterwegs.png'});
  await Promise.all([p.waitForEvent('load',{timeout:120000}),p.evaluate(()=>{const G=ASTRO;for(let i=0;i<82;i++)G.step(1);})]);
- await nachLaden();
+ await p.waitForFunction(()=>window.__astroReady&&window.ASTRO&&ASTRO.playing,null,{timeout:300000});
+ const dlg=await p.evaluate(()=>{const d=document.getElementById('dialog'),b=d.querySelector('[data-act="ok"]');const offen=!d.hidden;b&&b.click();return {offen,knopf:!!b,zu:d.hidden};});
+ check(dlg.offen&&dlg.knopf&&dlg.zu,'Ankunftsmeldung hat einen Weiter-Knopf und schließt sich '+JSON.stringify(dlg));
+ await W(600); await nachLaden();
  const pol=await p.evaluate(async()=>{const G=ASTRO,D=await import('./js/data.js');return {gebiet:G.state.gebiet,sek:D.SECTORS.length,id:D.SECTORS[0].id,welt:G.world.sectors.length,schraube:D.KINDS[0].value,inside:G.inside,reise:G.state.betrieb.reise,sec0:G.state.sec[0].done,eingepackt:G.state.gebiete.orbit1&&G.state.gebiete.orbit1.sec[0].done};});
  check(pol.gebiet==='polar'&&pol.sek===5&&pol.id==='polar-tor'&&pol.welt===5&&pol.schraube===2&&pol.reise===null&&pol.sec0===0&&pol.eingepackt===vor.sec0,'Ankunft in der Polarbahn: 5 Sektoren, Schrott × 2, Orbit 1 eingepackt '+JSON.stringify(pol));
  // Erdschatten
@@ -39,10 +42,12 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  check(wr&&wr.rep&&wr.liste,'Wrack repariert und gemerkt '+JSON.stringify(wr));
  if(SHOTS){await p.evaluate(()=>{const G=ASTRO;G.player.pitch=-0.75;G.player.yaw+=0.6;for(let i=0;i<3;i++)G.step(0.05);});await p.screenshot({path:'/home/claude/t/zst/t24-polar-himmel.png'});}
  // zurück nach Orbit 1
+ await p.evaluate(()=>{ASTRO.paused=false;document.querySelectorAll('#pause,#clicktip').forEach(e=>e.hidden=true);});
  await rein();
  const back=await p.evaluate(()=>{const G=ASTRO;G.state.betrieb.t=20;G.openVendor('kowalski');G.ui.tab='reise';G.ui.renderShop();const k=document.querySelector('[data-reise="orbit1"]');const frei=k&&!k.disabled;k&&k.click();G.shopOpen=false;document.getElementById('shop').hidden=true;G.paused=false;return {frei,reise:G.state.betrieb.reise&&G.state.betrieb.reise.ziel};});
  check(back.frei&&back.reise==='orbit1','Rückreise gestartet '+JSON.stringify(back));
- await Promise.all([p.waitForEvent('load',{timeout:120000}),p.evaluate(()=>{const G=ASTRO;for(let i=0;i<182;i++)G.step(1);})]);
+ check(back.frei&&back.reise==='orbit1','Rückreise gestartet '+JSON.stringify(back));
+ await Promise.all([p.waitForEvent('load',{timeout:120000}),p.evaluate(()=>{const G=ASTRO;G.paused=false;for(let i=0;i<182;i++){G.paused=false;G.step(1);}})]);
  await nachLaden();
  const o1=await p.evaluate(async()=>{const G=ASTRO,D=await import('./js/data.js');return {gebiet:G.state.gebiet,sek:D.SECTORS.length,welt:G.world.sectors.length,sec0:G.state.sec[0].done,schraube:D.KINDS[0].value,polar:G.state.gebiete.polar&&G.state.gebiete.polar.wreckRep.length};});
  check(o1.gebiet==='orbit1'&&o1.sek===8&&o1.welt===8&&o1.sec0===vor.sec0&&o1.schraube===1&&o1.polar===1,'zurück in Orbit 1: alter Stand, Polarbahn gemerkt '+JSON.stringify(o1));
