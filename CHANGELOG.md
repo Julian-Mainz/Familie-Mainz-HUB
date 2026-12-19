@@ -2,6 +2,16 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (2)
+
+### Astro räumt auf 1.21.1: Ankunftsmeldung lässt sich schließen
+- Fehler: Die Meldung „Ankunft: …“ nach einer Reise (und „… sauber!“ für ein Gebiet) hatte keinen „Weiter“-Knopf und blieb stehen. Beide haben jetzt den Knopf.
+- Jede Meldung schließt sich zusätzlich mit Esc, Enter oder Leertaste.
+- Test treise.cjs prüft den Knopf nach der Ankunft.
+- Windows-Programm des Spiels 1.21.1.
+- Geänderte Dateien: Astro/js/main.js, Astro/index.html, Astro/tests/treise.cjs, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (1)
 
 ### Astro räumt auf 1.21: Reise in die Polarbahn (Schritt T2-4)
