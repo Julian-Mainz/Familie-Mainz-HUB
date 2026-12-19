@@ -199,7 +199,7 @@ G.vendorHello = id => { const v = VENDORS[id]; if (!v || !v.hi.length) return; G
 function shipButton(S) {
     const st = G.state, own = (st.ships || []).includes(S.id), sel = st.shipSel === S.id;
     if (own && sel) return `<button type="button" class="btn" disabled style="opacity:.6;cursor:default">✓ Dein Schiff – steht ${st.shipAt === 'hangar' ? 'im Hangar' : 'draußen'}</button>`;
-    if (own) return `<button type="button" class="btn" data-shipsel="${S.id}">In den Hangar stellen (statt ${shipDef(st.shipSel).name})</button>`;
+    if (own) return `<button type="button" class="btn" data-shipsel="${S.id}">Auf Pad C2 stellen (statt ${shipDef(st.shipSel).name})</button>`;
     const can = st.credits >= S.price;
     return `<button type="button" class="btn${can ? ' pri' : ''}" data-shipbuy="${S.id}"${can ? '' : ' disabled style="opacity:.55;cursor:default"'}>${can ? `Kaufen für ${fmt(S.price)} ★` : `Dir fehlen noch ${fmt(S.price - st.credits)} ★`}</button>`;
 }
@@ -224,7 +224,7 @@ function takeShip(id) {
 G.buyShip = id => {
     const st = G.state, S = shipDef(id); if (!S || st.credits < S.price || (st.ships || []).includes(id)) { G.sound.deny(); return; }
     st.credits -= S.price; st.ships = [...(st.ships || []), id]; G.sound.cash(); takeShip(id); check();
-    setTimeout(() => G.ui.radio(`Glückwunsch zum ${S.name}! Er steht schon auf dem Landefeld im Hangar. Einfach hingehen und E drücken.`, { n: 'Hank', job: 'Hangar', id: 'hank' }), 600);
+    setTimeout(() => G.ui.radio(`Glückwunsch zum ${S.name}! Er steht schon auf Pad C2. Am ASOP-Terminal in einer Lounge kannst du starten.`, { n: 'Hank', job: 'Hangar', id: 'hank' }), 600);
     G.showShips(SHIPS.indexOf(S));
 };
 G.launchShip = () => {

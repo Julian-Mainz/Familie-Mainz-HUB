@@ -2,6 +2,20 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (11)
+
+### Astro räumt auf 1.30: Neuer Grundriss (Teil 3, Schritt T3-3)
+- Innen neu angeordnet nach dem Teil-3-Konzept (Port-Olisar-Art): Hub in der Mitte (Atrium, Café, Werner, Rumms, Schleuse) und vier Streben – A zu Kabinengang, Quartier, Krankenstation und Schauraum, B zum Frachtlager, C zur Werft (Drohnenbucht mit Hank, Werkstatt), D zur Wertstoff-Annahme. Am Ende jeder Strebe eine Lounge mit Fensterfront und zwei ASOP-Terminals, dahinter je zwei Landepads (A1 … D2). Der Hangar entfällt; das eigene Schiff steht auf Pad C2.
+- Bauweise „Vorlagen + LAGE“ (Astro/js/daten/raeume.js): die bisherigen Räume bleiben als Vorlagen in ihren alten Koordinaten, LAGE schiebt jede Vorlage an ihren Platz in der Station (Versatz und Etage). Neue Räume (Treppenhaus, Galerie, Gänge, Lounges, Pads, Frachtlager, Drohnenbucht, Annahme) stehen direkt in Stationskoordinaten. Türen komplett neu in Stationskoordinaten. Neue Helfer: lage, etageVon, weltBox, raumBei mit Höhe, vorlageBei, grenzen; Daten PADS und FRACHTPLATZ.
+- Zwei Etagen (ETAGEN 0 und 6,6 m): oben Galerie mit Leitstelle und Aussichtsdeck, erreichbar über eine echte Treppe (22 Stufen) mit Treppenloch und Geländer. Laufraster, Boden und Zusammenstöße je Etage (Kollisionsformen mit Höhenbereich), Bewohner laufen nur auf ihrer Etage.
+- Aufbau: Wände, Böden und Decken je Etage direkt in Stationskoordinaten; Möbel, Deko und das Atrium-Leben werden in einer Raumgruppe an ihren Platz gehängt. Ferne Räume, Wände und Figuren werden nicht gezeichnet (ab 45 m, Lichter bleiben) – im Hub rund 450 statt über 2000 Zeichenaufrufe.
+- Texte angepasst: Werkstatt „in Strebe C (Werft)“, „Auf Pad C2 stellen“, Frachtlager in Strebe B, ASOP-Terminal statt Landefeld. Alte Spielstände, deren Platz es nicht mehr gibt, wachen im Quartier auf.
+- Außen ist noch die Hülle aus 1.29; die neue Außenhülle zum Grundriss und die Stege zu den Pads folgen in T3-4 und T3-5.
+- Tests: tgrundriss.cjs neu (Erreichbarkeit aller Räume, Treppe hoch und runter, Geländer, Leitstelle und Aussichtsdeck oben, acht Pads mit ASOP, Ausblenden). Angepasst auf Stationskoordinaten: kopf.cjs (Umrechnung Vorlage ↔ Station), tfund, tgeometrie, traeume, tbetrieb, tspiel, tbau, taussen, treise.
+- Windows-Programm des Spiels 1.30.0.
+- Geänderte Dateien: Astro/js/daten/raeume.js, Astro/js/interior.js, Astro/js/deko.js, Astro/js/kern/kollision.js, Astro/js/kern/vertrag.js, Astro/js/frachter.js, Astro/js/station.js, Astro/js/main.js, Astro/js/ui.js, Astro/js/bau/werkstatt.js, Astro/index.html, Astro/tests/kopf.cjs, Astro/tests/tgrundriss.cjs, Astro/tests/tfund.cjs, Astro/tests/tgeometrie.cjs, Astro/tests/traeume.cjs, Astro/tests/tbetrieb.cjs, Astro/tests/tspiel.cjs, Astro/tests/tbau.cjs, Astro/tests/taussen.cjs, Astro/tests/treise.cjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (10)
 
 ### Astro räumt auf 1.29: Neue Außenhülle (Teil 3, Schritt T3-2)

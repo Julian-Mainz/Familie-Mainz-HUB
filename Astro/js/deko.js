@@ -7,7 +7,7 @@ import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr } from './gfx.js';
 import { dotTexture } from './world.js';
 import { SECTORS } from './data.js';
-import { RAEUME, raumBei } from './daten/raeume.js';
+import { RAEUME, raumBei, vorlageBei, lage } from './daten/raeume.js';
 import { material } from './kern/material.js';
 
 // Raumstil aus den Raumdaten: Wandfarbe, Leitfarbe (Streifen, Lichter), Boden, Deckenfarbe
@@ -26,13 +26,17 @@ export function wboxGeo(w, h, d, x, y, z, tile = 4) {
 }
 // Zusammenfassen vieler kleiner Teile je Material zu einem Körper (wenige Zeichenaufrufe)
 class Batch {
-    constructor() { this.m = new Map(); this.mat = new THREE.Matrix4(); }
+    constructor() { this.m = new Map(); this.mat = new THREE.Matrix4(); this.welt = null; }
     put(mat, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
         if (x || y || z || rx || ry || rz) geo.applyMatrix4(this.mat.compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1)));
+        // Teil 3: Teile aus Raumvorlagen an ihren Platz in der Station schieben (welt = Etagenhöhe für Teile, die schon in Stationskoordinaten liegen)
+        if (this.welt != null) { if (this.welt) geo.translate(0, this.welt, 0); }
+        else { geo.computeBoundingBox(); const c = geo.boundingBox.getCenter(V(0, 0, 0)), rid = vorlageBei(c.x, c.z, 1.0);
+            if (rid) { const L = lage(rid); if (!L) return; if (RAEUME[rid].neu) geo.translate(0, L.y0, 0); else geo.translate(L.dx, L.y0, L.dz); } }
         geo = geo.index ? geo.toNonIndexed() : geo; Object.keys(geo.attributes).forEach(a => { if (!['position', 'normal', 'uv'].includes(a)) geo.deleteAttribute(a); });
         if (!this.m.has(mat)) this.m.set(mat, []); this.m.get(mat).push(geo);
     }
-    flush(scene) { for (const [mat, list] of this.m) { const g = mergeGeometries(list); g.computeBoundingSphere(); const o = new THREE.Mesh(g, mat); o.receiveShadow = true; scene.add(o); } this.m.clear(); }
+    flush(scene) { for (const [mat, list] of this.m) { const g = mergeGeometries(list); g.computeBoundingSphere(); const o = new THREE.Mesh(g, mat); o.receiveShadow = true; o.userData.welt = true; scene.add(o); } this.m.clear(); }
 }
 function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.canvas = c; t.userData.draw = draw; return t; }
 const FONT = (w, s) => `${w} ${s}px "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif`;
@@ -42,7 +46,8 @@ const hex = c => '#' + c.toString(16).padStart(6, '0');
 export function dress(I, ROOMS) {
     const M = I.M, B = new Batch(), S = I.scene, block = (x0, z0, x1, z1) => I.koll.box(x0, z0, x1, z1);
     const keeps = I.keeps = I.keeps || [];                                 // Wandstellen ohne Pfeiler: [Achse, Linie, von, bis]
-    const keep = (ax, at, a0, a1) => keeps.push([ax, at, a0, a1]);
+    const keep = (ax, at, a0, a1) => { const m = (a0 + a1) / 2, rid = ax === 'z' ? vorlageBei(m, at, 1.0) : vorlageBei(at, m, 1.0), L = rid && !RAEUME[rid].neu && lage(rid);   // Vorlage → Station
+        if (L) { if (ax === 'z') { at += L.dz; a0 += L.dx; a1 += L.dx; } else { at += L.dx; a0 += L.dz; a1 += L.dz; } } keeps.push([ax, at, a0, a1]); };
     const mat = {};                                                          // zentrale Materialien (kern/material.js)
     for (const k of ['sockel', 'pfeiler', 'gesims', 'rohrG', 'rohr', 'traeger', 'weiss', 'blau', 'gelb', 'grau', 'samt', 'gold']) mat[k] = material(k);
     mat.rot = material('rotLack'); mat.dunkel = M.dunkel; mat.metall = M.metall;
@@ -53,6 +58,7 @@ export function dress(I, ROOMS) {
 
     // ---------- Geräte und Möbel zuerst (sie melden Wandstellen ohne Pfeiler an) ----------
     props(I, B, mat, block, keep); atrium(I, B, mat, block);
+    if (I.einordnen) I.einordnen();                                          // Teil 3: Vorlagen an ihren Platz, bevor Wandstellen gesucht werden
     // Möbel und Schilder aus den Raumdaten, die an einer Wand stehen: dort keine Wandpfeiler (sonst stecken sie ineinander)
     S.updateMatrixWorld(true);
     S.traverse(o => { const u = o.userData; if (!(u.schild || (u.einrichtung && !['laufkran', 'bodentext'].includes(u.einrichtung.teil)))) return; const b = new THREE.Box3().setFromObject(o); if (b.isEmpty()) return;
@@ -61,7 +67,7 @@ export function dress(I, ROOMS) {
 
     // ---------- Wandverkleidung je Wandstück und Raumseite ----------
     for (const g of I.segs) {
-        if (g.y0 !== 0) continue;
+        if (g.y0 !== 0) continue; B.welt = g.basis || 0;
         for (const [e, sd] of [[g.plus, 1], [g.minus, -1]]) {
             if (!e) continue; const k = e.k, h = ROOMS[k][4], face = g.at + sd * 0.15, len = g.b - g.a, mid = (g.a + g.b) / 2;
             const put = (m, along, off, y, w, hh, d, tile = 4) => { const c = face + sd * (off + d / 2); if (g.ax === 'x') B.put(m, wboxGeo(d, hh, w, c, y, along, tile)); else B.put(m, wboxGeo(w, hh, d, along, y, c, tile)); };
@@ -85,6 +91,7 @@ export function dress(I, ROOMS) {
             }
         }
     }
+    B.welt = null;
     // ---------- Deckenträger ----------
     for (const k of mit('traeger')) {
         const [x0, z0, x1, z1, h] = ROOMS[k];
@@ -135,7 +142,7 @@ function floorMarks(I, ROOMS) {
         const a = P(x0 + 1.3, z0 + 1.3), b = P(x1 - 1.3, z1 - 1.3); c.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); c.setLineDash([]);
         c.strokeStyle = teal; c.lineWidth = 0.12 * s; const h = P(0, 30); c.beginPath(); c.arc(h[0], h[1], 7.8 * s, 0, Math.PI * 2); c.stroke(); c.lineWidth = 0.05 * s; c.beginPath(); c.arc(h[0], h[1], 8.2 * s, 0, Math.PI * 2); c.stroke();
         c.strokeStyle = teal; c.lineWidth = 0.1 * s; c.beginPath(); let q = P(0, 16.4); c.moveTo(q[0], q[1]); q = P(0, 21.8); c.lineTo(q[0], q[1]); c.stroke();
-        [[[-15, 26], [-1, 0], '◄ WERKZEUG · SCHROTT-WAFFEN'], [[15, 30], [1, 0], 'SCHIFFE ►'], [[-12, 40.6], [0, 1], 'LEITSTELLE'], [[14, 40.6], [0, 1], 'AUSSICHTSDECK'], [[-13, 19.6], [0, -1], 'QUARTIER'], [[13, 19.6], [0, -1], 'HANGAR']].forEach(([p, d, t]) => {
+        [[[-15, 26], [-1, 0], '◄ WERFT · WERKZEUG · SCHROTT-WAFFEN'], [[15, 30], [1, 0], 'WERTSTOFFHOF ►'], [[-13.8, 40.6], [0, 1], 'TREPPE'], [[21, 40.6], [0, 1], 'WOHNEN'], [[6, 19.6], [0, -1], 'VERSORGUNG']].forEach(([p, d, t]) => {
             const sp = P(p[0] + d[0] * -1.8, p[1] + d[1] * -1.8); if (t.length < 14) arrow(c, s, sp, d, 1.6, teal); label(c, s, P(...p), t, d, t.length > 14 ? 0.5 : 0.62, wht); });
         label(c, s, P(0, 18.2), 'WERTSTOFFHOF ORBIT 1', [0, 1], 0.7, 'rgba(226,232,240,.5)');
     });
@@ -328,7 +335,7 @@ export class Life {
         this.scan = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.012, 4, 96), new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })); this.scan.rotation.x = Math.PI / 2; hg.add(this.scan);
         // Staub im Licht (Promenade und Schauraum)
         const N = 700, pos = new Float32Array(N * 3), seed = new Float32Array(N);
-        for (let i = 0; i < N; i++) { const inS = i > 480; pos.set(inS ? [25 + Math.random() * 36, 0.5 + Math.random() * 10, 17 + Math.random() * 34] : [-23 + Math.random() * 46, 0.4 + Math.random() * 12, 16.5 + Math.random() * 27], i * 3); seed[i] = Math.random() * 100; }
+        for (let i = 0; i < N; i++) { const inS = false; /* Teil 3: Staub nur noch im Atrium */ pos.set(inS ? [25 + Math.random() * 36, 0.5 + Math.random() * 10, 17 + Math.random() * 34] : [-23 + Math.random() * 46, 0.4 + Math.random() * 12, 16.5 + Math.random() * 27], i * 3); seed[i] = Math.random() * 100; }
         const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); dg.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
         this.dustU = { t: { value: 0 }, map: { value: dotTexture(0.6) } };
         this.dust = new THREE.Points(dg, new THREE.ShaderMaterial({ uniforms: this.dustU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -372,12 +379,13 @@ export class Life {
         const I = this.I, t = this.t += dt;
         // Putzi fährt seine Runde und weicht Astro aus
         const p = this.putzi, to = this.path[this.pi], d = to.clone().sub(p.position); d.y = 0; const L = d.length();
-        const near = Math.hypot(I.pos.x - p.position.x, I.pos.z - p.position.z) < 1.3;
+        const og = p.parent || p, px = p.position.x + (og !== p ? og.position.x : 0), pz = p.position.z + (og !== p ? og.position.z : 0), gleich = !I.etage;   // Teil 3: Putzi hängt in der Raumgruppe (Vorlage + Versatz)
+        const near = gleich && Math.hypot(I.pos.x - px, I.pos.z - pz) < 1.3;
         if (L < 0.1) this.pi = (this.pi + 1) % this.path.length; else if (!near) { const want = Math.atan2(d.x, d.z); let dr = want - p.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); p.rotation.y += Math.max(-dt * 1.5, Math.min(dt * 1.5, dr)); if (Math.abs(dr) < 0.4) p.position.addScaledVector(d.normalize(), Math.min(L, dt * 0.9)); }
         this.brushes.forEach((b, i) => b.rotation.y += dt * (near ? 0 : 14) * (i ? 1 : -1)); this.beacon.material.emissiveIntensity = (t % 1) < 0.15 ? 6 : 0.4;
         if (near && !this.hupT) { this.hupT = 2.5; I.G.sound && I.G.sound.tone(880, 0.08, 'square', 0.04, 1, 0); setTimeout(() => I.G.sound && I.G.sound.tone(660, 0.1, 'square', 0.04, 1, 0), 110); }
         this.hupT = Math.max(0, (this.hupT || 0) - dt); if (this.hupT === 0) this.hupT = undefined;
-        const pd = Math.hypot(I.pos.x - p.position.x, I.pos.z - p.position.z); if (pd < 0.75 && pd > 1e-3) { const k = (0.75 - pd) / pd; const nx = I.pos.x + (I.pos.x - p.position.x) * k, nz = I.pos.z + (I.pos.z - p.position.z) * k; if (I.free(nx, nz)) { I.pos.x = nx; I.pos.z = nz; } }
+        const pd = gleich ? Math.hypot(I.pos.x - px, I.pos.z - pz) : 9; if (pd < 0.75 && pd > 1e-3) { const k = (0.75 - pd) / pd; const nx = I.pos.x + (I.pos.x - px) * k, nz = I.pos.z + (I.pos.z - pz) * k; if (I.free(nx, nz, 0)) { I.pos.x = nx; I.pos.z = nz; } }
         // Drohnen
         for (const dr of this.drones) { const a = t * dr.fa + dr.ph, b = t * dr.fb + dr.ph; const nx = dr.cx + Math.sin(a) * dr.ax, nz = dr.cz + Math.sin(b) * dr.az, ny = dr.cy + Math.sin(t * 0.5 + dr.ph) * 0.4;
             const dx = nx - dr.g.position.x, dz = nz - dr.g.position.z; dr.g.position.set(nx, ny, nz); if (dx * dx + dz * dz > 1e-8) dr.g.rotation.set(dz * 3, Math.atan2(dx, dz), -dx * 3); dr.l.material.emissiveIntensity = (t * 2 + dr.ph) % 1 < 0.12 ? 6 : 0.3; }
@@ -387,7 +395,7 @@ export class Life {
         if ((this.ringT = (this.ringT || 0) - dt) <= 0) { this.ringT = 12; this.drawRing(); }
         // Werbung wechseln, Bildschirme
         if ((this.adT -= dt) <= 0) { this.adT = 9; this.L.ads.forEach(a => { a.n += 3; drawAd(a.t, a.n); }); }
-        if ((this.scrT -= dt) <= 0) { this.scrT = 0.12; const r = raumBei(I.pos.x, I.pos.z), hier = this.L.screens.filter(s => s.raum === r);   // je Takt höchstens 6 Bildschirme neu malen
+        if ((this.scrT -= dt) <= 0) { this.scrT = 0.12; const r = raumBei(I.pos.x, I.pos.z, I.pos.y), hier = this.L.screens.filter(s => s.raum === r);   // je Takt höchstens 6 Bildschirme neu malen
             for (let k = 0; k < Math.min(6, hier.length); k++) this.drawScreen(hier[(this.scrN = (this.scrN || 0) + 1) % hier.length], t); }
         if ((this.kioskT -= dt) <= 0) { this.kioskT = 5; if (this.L.kiosk) drawKiosk(this.L.kiosk, I.G); }
         // Flackern

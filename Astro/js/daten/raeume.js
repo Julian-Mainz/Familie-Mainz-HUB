@@ -1,7 +1,10 @@
 // Astro räumt auf – die Station als Daten (Fundament).
 // Jeder Raum ist ein Datensatz: Grundriss, Höhe, Stil, Fenster, Figuren, Interaktionszonen, Schilder, Lichter,
 // Startpunkte und Modell-Plätze. Der Stationsbau (interior.js) liest nur noch diese Liste.
-// Koordinaten in Metern: Boden y = 0, Norden = +Z (Aussichtsdeck), Osten = +X (Schauraum, Hangar). IDs laut kern/vertrag.js.
+// Koordinaten in Metern: Boden y = 0, Norden = +Z, Osten = +X. IDs laut kern/vertrag.js.
+// Teil 3 (T3-3): Die Räume unten in RAEUME sind „Vorlagen“ in ihren alten Koordinaten. LAGE schiebt jede Vorlage an ihren Platz in der neuen Station
+// (Hub mit vier Streben im Port-Olisar-Stil) und auf ihre Etage (y0). Neue Räume (neu: true) stehen direkt in Stationskoordinaten.
+// Die Station liegt bei z ≈ 180–400, also abseits der Vorlagen – so ist jedes Teil eindeutig einem Raum zuzuordnen.
 
 const PI = Math.PI;
 
@@ -30,12 +33,11 @@ export const RAEUME = {
         schilder: [
             { text: 'WERNERS WERKZEUG', farbe: '#eaa81b', pos: [-23.8, 5.1, 23.5], blick: PI / 2, w: 6.8, h: 1.5, sub: 'AUSRÜSTUNG & RECYCLING-TOOLS' },
             { text: 'RUMMS SCHROTTBRECHER', farbe: '#f87171', pos: [-23.8, 5.1, 36.5], blick: PI / 2, w: 6.8, h: 1.5, sub: 'SCHNEIDLASER · SPRENGLADUNGEN' },
-            { text: 'LUXX · SCHIFFE', farbe: '#c4b5fd', pos: [23.8, 8.5, 31], blick: -PI / 2, w: 9, h: 0.75 },
-            { text: 'LEITSTELLE', farbe: '#93c5fd', pos: [-12, 5.6, 43.8], blick: PI, w: 6, h: 1, sub: 'Kowalski · Sektoren & Station' },
-            { text: 'AUSSICHTSDECK', farbe: '#a5f3fc', pos: [14, 7.1, 43.8], blick: PI, w: 7, h: 1, sub: 'Blick auf die Erde' },
-            { text: 'QUARTIER', farbe: '#e2e8f0', pos: [-13, 3.75, 16.2], blick: 0, w: 3.4, h: 0.6 },
-            { text: 'HANGAR', farbe: '#86efac', pos: [13, 4.75, 16.2], blick: 0, w: 4.4, h: 0.85, sub: 'Hank · Drohnen' },
-            { text: 'WOHNRING', farbe: '#7dd3fc', pos: [-22, 4.05, 16.2], blick: 0, w: 4.2, h: 0.75, sub: 'Krankenstation · Lager' },
+            { text: 'STREBE D · WERTSTOFFHOF', farbe: '#86efac', pos: [23.8, 5.6, 30], blick: -PI / 2, w: 7, h: 0.9, sub: 'Annahme · Schleuse 1 · Pads D1 D2' },
+            { text: 'STREBE C · WERFT', farbe: '#22d3ee', pos: [-23.8, 5.6, 30], blick: PI / 2, w: 5.6, h: 0.9, sub: 'Werkstatt · Hank · Pads C1 C2' },
+            { text: 'TREPPE · LEITSTELLE', farbe: '#93c5fd', pos: [-13.8, 4.6, 43.8], blick: PI, w: 5.4, h: 0.85, sub: 'Aussichtsdeck · Galerie' },
+            { text: 'STREBE A · WOHNEN', farbe: '#e2e8f0', pos: [21, 5.6, 43.8], blick: PI, w: 5.6, h: 0.9, sub: 'Quartier · Kabinen · Luxx Schiffe' },
+            { text: 'STREBE B · VERSORGUNG', farbe: '#eaa81b', pos: [0, 5.6, 16.2], blick: 0, w: 6.4, h: 0.9, sub: 'Lager · Garten · Frachtlager' },
         ],
         // Ladenzeile (Bild 09): Körbe vor Werner, Warnlampen, Gasflaschen und Feuerlöscher bei Rumms
         einrichtung: [
@@ -49,12 +51,12 @@ export const RAEUME = {
             { teil: 'hocker', pos: [-2.6, 41.15] }, { teil: 'hocker', pos: [-0.9, 41.15] }, { teil: 'hocker', pos: [0.9, 41.15] }, { teil: 'hocker', pos: [2.6, 41.15] },
             { teil: 'saeule', pos: [-4.6, 43.45], hoehe: 4.4 }, { teil: 'saeule', pos: [4.6, 43.45], hoehe: 4.4 },
             { teil: 'sitzecke', pos: [-7.2, 39.6] }, { teil: 'sitzecke', pos: [7.2, 39.6], farbe: 0x4a5560 },
-            { teil: 'pflanzwand', pos: [6.6, 16.15], breite: 2.4 },
-            { teil: 'terminal', pos: [-4.3, 16.15], text: 'STATION', zeilen: ['Leitstelle ▲ Nord', 'Läden ◄ West', 'Luxx ► Ost', 'Hangar ▼ Süd'] },
+            { teil: 'pflanzwand', pos: [7.2, 16.15], breite: 2.4 },
+            { teil: 'terminal', pos: [-5.3, 16.15], text: 'DEPOT-01', zeilen: ['A Wohnen · Luxx ▲ Nord', 'C Werft ◄ West', 'D Wertstoffhof ► Ost', 'B Versorgung ▼ Süd'] },
             { teil: 'laufkran', pos: [0, 30], spannweite: 47, hoehe: 11.2, bahn: 10, seil: 1, hub: 0.5 },
         ],
         bewohner: [
-            { id: 'crew2', weg: [[12.5, 19.5], [12.5, 38.4], [14, 41.5], [14, 46.4]], art: 'pendel', tempo: 1.2, pause: 4 },
+            { id: 'crew2', weg: [[12.5, 19.5], [12.5, 38.4], [15, 42], [21, 43], [21, 56]], art: 'pendel', tempo: 1.2, pause: 4 },
             { id: 'barista', weg: [[0, 40.2]], blick: PI },
         ],
         zonen: [{ pos: [0, 39], r: 2.2, text: 'Mit Barista Bolt sprechen', aktion: 'info', info: 'Bolt: „Ein Orbit-Latte? Geht aufs Haus – Kowalski zahlt.“' }],
@@ -153,13 +155,12 @@ export const RAEUME = {
         stil: { wandTextur: 'w-holz', deckeTextur: 'd-platten', wand: 0x8f99a6, akzent: 0x67e8f9, boden: 'b-holzdeck', kachel: 2, bodenFarbe: 0xffffff, decke: 0x6c737d },
         ausstattung: { pfeiler: true, rohre: true },
         fenster: [{ seite: 'z1', bruestung: 0, teilung: 4 }],
-        glasboden: 0.45,                                   // ab diesem Anteil der Tiefe ist der Boden aus Glas
         gelaender: [{ von: [4, 50.5], bis: [24, 50.5], abstand: 2 }],
         schilder: [{ text: 'BLICK AUF DIE ERDE', farbe: '#a5f3fc', pos: [14, 0.75, 50.42], blick: PI, w: 1.6, h: 0.26 }],
         einrichtung: [                                     // nach Konzeptbild 23
             { teil: 'fernrohr', pos: [6.6, 49.5] }, { teil: 'fernrohr', pos: [21.4, 49.5] },
             { teil: 'infotafel', pos: [11.3, 49.6], blick: PI, titel: 'ERDE', zeilen: ['Höhe 2.700 km', 'Umlauf 92 Minuten', 'Orbit 1 · 8 Sektoren'] },
-            { teil: 'infotafel', pos: [16.7, 49.6], blick: PI, titel: 'DEPOT-01', zeilen: ['Wertstoffhof Orbit 1', 'Ring 152 m', '4 Abgabeports'] },
+            { teil: 'infotafel', pos: [16.7, 49.6], blick: PI, titel: 'DEPOT-01', zeilen: ['Wertstoffhof Orbit 1', 'Hub · 4 Streben', '8 Landepads'] },
             { teil: 'pflanzkuebel', pos: [4.15, 47.2], blick: PI / 2, breite: 2.4 }, { teil: 'pflanzkuebel', pos: [23.85, 47.2], blick: -PI / 2, breite: 2.4 },
             { teil: 'bodentext', pos: [14, 45.2], text: 'AUSSICHTSDECK // OBSERVATION DECK', breite: 7, hoehe: 0.5, farbe: 'rgba(103,232,249,.6)' },
         ],
@@ -186,7 +187,7 @@ export const RAEUME = {
         lichter: [[-13, 3.4, 12.5, 0xffe4c4, 14, 9], [-10.5, 3.4, 9.3, 0xfff1da, 9, 6]],
     },
     hangar: {
-        name: 'Hangar', grundriss: [6, -56, 80, 16], hoehe: 22,
+        name: 'Hangar', grundriss: [6, -56, 80, 16], hoehe: 22, entfernt: true,   // Teil 3: ersetzt durch Landepads; bleibt nur als Vorlage für die alte Außenhülle
         stil: { wandTextur: 'w-hangar', wandTon: 0xc8ccc8, wand: 0x7d8783, akzent: 0x4ade80, boden: 'hangarboden', kachel: 4, bodenFarbe: 0xd8dcd8, decke: 0x7b827b },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         kraftfeld: 'x1',                                   // offene Seite zum All, durch ein Kraftfeld gesichert
@@ -213,12 +214,11 @@ export const RAEUME = {
         landefeld: { pos: [48, -20], r: 30 },
         figuren: [{ id: 'hank', pos: [19, 9], blick: 0 }],
         zonen: [{ pos: [19, 10.6], r: 2.6, text: 'Mit Hank sprechen (Drohnen)', aktion: 'haendler:hank' }, { pos: [48, -20], r: 12, aktion: 'landefeld' }],
-        modelle: [{ modell: 'test-kiste', pos: [23, 1], blick: 0 }],
         lichter: [[14, 14, 4, 0xe0ffe6, 70, 28], [48, 20, -20, 0xf0fff4, 220, 46], [14, 14, -30, 0xe0ffe6, 70, 28], [40, 18, 8, 0xe0ffe6, 80, 30], [70, 18, -45, 0xe0ffe6, 90, 34]],
     },
     // ---------- Wohnflügel (Teil 4, eigener Entwurf im Stil der Konzeptbilder) ----------
     wohnring: {                                            // Gang im Wohn- und Schwerkraftring: Kabinen, Fenster, Bänke
-        name: 'Wohnring', grundriss: [-46, 4, -20, 16], hoehe: 4.6,
+        name: 'Kabinengang', grundriss: [-46, 4, -20, 16], hoehe: 4.6,
         stil: { wandTextur: 'w-laminat', wandTon: 0xd0ccc4, deckeTextur: 'd-platten', wand: 0xc9c3b8, akzent: 0x38bdf8, boden: 'b-vinyl', kachel: 2, bodenFarbe: 0xa4a8ae, decke: 0x5b616b },
         ausstattung: { rohre: true },
         fenster: [{ seite: 'x0', von: 6, bis: 14, bruestung: 1.0, oben: 3.4, teilung: 2.7 }],
@@ -228,16 +228,16 @@ export const RAEUME = {
             { teil: 'kabinentuer', pos: [-32, 4.15], nummer: 'W-05', name: 'Doc Volt' }, { teil: 'kabinentuer', pos: [-28.5, 4.15], nummer: 'W-06', name: 'frei', frei: true },
             { teil: 'kabinentuer', pos: [-25, 4.15], nummer: 'W-07', name: 'frei', frei: true },
             { teil: 'pinnwand', pos: [-22.4, 4.15], breite: 1.6 },
-            { teil: 'terminal', pos: [-34.2, 4.15], text: 'RING A', zeilen: ['Schwerkraft 0,9 g', 'Drehung 1,8 U/min', 'Kabinen 7 · frei 2'] },
+            { teil: 'terminal', pos: [-34.2, 4.15], text: 'KABINEN A', zeilen: ['Strebe A · Wohnen', 'Kabinen 7 · frei 2', 'Ruhezeit 22–6 Uhr'] },
             { teil: 'bank', pos: [-45.85, 8], blick: PI / 2 }, { teil: 'bank', pos: [-45.85, 12], blick: PI / 2 },
             { teil: 'pflanzkuebel', pos: [-20.15, 5.4], blick: -PI / 2, breite: 1.4 }, { teil: 'pflanzkuebel', pos: [-20.15, 14.6], blick: -PI / 2, breite: 1.4 },
-            { teil: 'bodentext', pos: [-33, 9.6], text: 'WOHNRING // RING A', breite: 5, hoehe: 0.55, farbe: 'rgba(56,189,248,.55)' },
+            { teil: 'bodentext', pos: [-33, 9.6], text: 'KABINENGANG // STREBE A', breite: 5, hoehe: 0.55, farbe: 'rgba(56,189,248,.55)' },
         ],
         schilder: [
             { text: 'KRANKENSTATION', farbe: '#f87171', pos: [-40.5, 3.65, 15.8], blick: PI, w: 3.2, h: 0.5 },
-            { text: 'LAGER', farbe: '#eaa81b', pos: [-38, 4.2, 4.2], blick: 0, w: 3, h: 0.5 },
+            { text: 'STREBE A ►', farbe: '#e2e8f0', pos: [-20.2, 3.6, 10], blick: -PI / 2, w: 2.6, h: 0.45 },
         ],
-        bewohner: [{ id: 'crew1', weg: [[-12, 19], [-22, 17.6], [-22, 12.5], [-27, 10], [-43, 10]], art: 'pendel', tempo: 1.3, pause: 3 }],
+        bewohner: [{ id: 'crew1', weg: [[-23, 10], [-43, 10]], art: 'pendel', tempo: 1.3, pause: 3 }],
         lichter: [[-40, 4.2, 10, 0xffe8cc, 14, 10], [-31, 4.2, 10, 0xffe8cc, 14, 10], [-23, 4.2, 10, 0xffe8cc, 14, 10]],
     },
     krankenstation: {                                      // Med-Bay: zwei Liegen mit Scanner, Medizinschrank, Doc Volt
@@ -338,29 +338,178 @@ export const RAEUME = {
     },
 };
 
-// Durchgänge zwischen zwei Räumen: Wand in Achse („z“ = Wand bei z = bei, läuft in x), von–bis entlang der Wand, Höhe
+// ---------- Teil 3: die neue Station ----------
+// Lage der Vorlagen: d = Verschiebung [x, z], y0 = Bodenhöhe der Etage. Räume, die schon nebeneinander lagen, behalten ihre Türen.
+export const ETAGEN = [0, 6.6];                                     // Erdgeschoss und Obergeschoss (Hub)
+export const LAGE = {
+    atrium: { d: [0, 270] }, werner: { d: [0, 268] }, rumms: { d: [0, 272] },
+    schleuse: { d: [43, 281] }, gang: { d: [43, 281] },
+    schauraum: { d: [0, 300] },
+    leitstelle: { d: [0, 276], y0: ETAGEN[1] }, aussichtsdeck: { d: [0, 276], y0: ETAGEN[1] },
+    quartier: { d: [9, 314] }, wohnring: { d: [38, 326] }, krankenstation: { d: [38, 326] },
+    werkstatt: { d: [-42, 339] },
+    lager: { d: [15, 240] }, garten: { d: [15, 240] }, maschinen: { d: [15, 240] },
+};
+const GANG_STIL = { wandTextur: 'w-gang', wandTon: 0xa9adb2, deckeTextur: 'd-platten', wand: 0xbfc4cb, akzent: 0xf97316, boden: 'b-gummi', kachel: 2, bodenFarbe: 0xffffff, decke: 0x7d838c };
+const LOUNGE_STIL = { wandTextur: 'w-akustik', wandTon: 0xc8ccd2, deckeTextur: 'd-platten', wand: 0x9aa4b0, akzent: 0x38bdf8, boden: 'b-teppich', kachel: 2, bodenFarbe: 0xd8dde4, decke: 0x4b535c, licht: 'warm' };
+const SCHLEUSE_STIL = { wandTextur: 'w-schleuse', wand: 0xb4bac2, akzent: 0xf97316, boden: 'gitter', kachel: 1, bodenFarbe: 0xc9ced6, decke: 0x7d838c };
+const gangLichter = (x0, z0, x1, z1) => { const L = [], lang = x1 - x0 > z1 - z0, n = Math.max(2, Math.round((lang ? x1 - x0 : z1 - z0) / 9));
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; L.push([lang ? x0 + (x1 - x0) * t : (x0 + x1) / 2, 4.0, lang ? (z0 + z1) / 2 : z0 + (z1 - z0) * t, i % 2 ? 0xffd8a8 : 0xfff1da, 12, 9]); } return L; };
+// Landepads außen (Mitte in Stationskoordinaten); das eigene Schiff steht auf C2 und ist durch das Fenster der Lounge C zu sehen
+export const PADS = {
+    A1: { pos: [-14, 388], groesse: 24 }, A2: { pos: [62, 388], groesse: 40 },
+    B1: { pos: [-41, 192], groesse: 40 }, B2: { pos: [35, 192], groesse: 24 },
+    C1: { pos: [-118, 356], groesse: 50 }, C2: { pos: [-152, 300], groesse: 40 },
+    D1: { pos: [118, 356], groesse: 50 }, D2: { pos: [118, 252], groesse: 24 },
+};
+const asop = (pad, pos, blick) => ({ teil: 'terminal', pos, blick, text: 'ASOP · PAD ' + pad, zeilen: ['Schiff rufen · starten', 'Schiff einlagern', 'Landehilfe an'] });
+const asopZone = (pad, pos) => ({ pos, r: 2.2, aktion: 'landefeld', pad });
+const padSchleuse = (pad, grundriss, tuerSeite) => ({ name: 'Schleuse Pad ' + pad, neu: true, grundriss, hoehe: 4, stil: SCHLEUSE_STIL, pad, tuerSeite,
+    zonen: [{ pos: [(grundriss[0] + grundriss[2]) / 2, (grundriss[1] + grundriss[3]) / 2], r: 2.4, text: `Schleuse zu Pad ${pad}`, aktion: 'info', info: `Pad ${pad}: Der Steg nach draußen wird gerade montiert.` }],
+    lichter: [[(grundriss[0] + grundriss[2]) / 2, 3.5, (grundriss[1] + grundriss[3]) / 2, 0x9fd8ff, 10, 8]] });
+Object.assign(RAEUME, {
+    // Hub: Treppenhaus vom Atrium hinauf zur Galerie, von dort Leitstelle und Aussichtsdeck (Obergeschoss)
+    treppenhaus: { name: 'Treppenhaus', neu: true, grundriss: [-24, 314, -12, 321], hoehe: 6, stil: GANG_STIL,
+        deckenloch: [-22.5, 318.2, -17.4, 320.2],
+        treppen: [{ pos: [-12.6, 318.2], breite: 2, stufen: 22, stufeH: 0.3, stufeT: 0.45, blick: -PI / 2 }],
+        schilder: [{ text: 'GALERIE · LEITSTELLE ▲', farbe: '#93c5fd', pos: [-18, 2.6, 314.2], blick: 0, w: 4.4, h: 0.5 }],
+        lichter: [[-15, 5.4, 316.5, 0xfff1da, 14, 9], [-21, 5.4, 316.5, 0xfff1da, 14, 9]] },
+    galerie: { name: 'Galerie', neu: true, grundriss: [-28, 314, 24, 320], hoehe: 4, y0: ETAGEN[1], stil: { ...LOUNGE_STIL, boden: 'b-holzdeck', bodenFarbe: 0xffffff },
+        bodenloch: [-22.5, 318.2, -17.4, 320.2],
+        gelaender: [{ von: [-22.5, 318.05], bis: [-17.25, 318.05], abstand: 1.2 }, { von: [-17.25, 318.05], bis: [-17.25, 319.95], abstand: 1 }],
+        einrichtung: [{ teil: 'bank', pos: [-0.5, 314.4] }, { teil: 'pflanzkuebel', pos: [3, 314.2], breite: 1.4 }, { teil: 'pflanzkuebel', pos: [23.8, 317], blick: -PI / 2, breite: 1.4 },
+            { teil: 'bodentext', pos: [-8, 317], text: 'GALERIE // OBERGESCHOSS', breite: 5, hoehe: 0.5, farbe: 'rgba(147,197,253,.55)' }],
+        schilder: [{ text: 'LEITSTELLE ►', farbe: '#93c5fd', pos: [-22.2, 2.6, 319.8], blick: PI, w: 3.4, h: 0.5 }, { text: '◄ AUSSICHTSDECK', farbe: '#a5f3fc', pos: [1, 2.6, 319.8], blick: PI, w: 3.6, h: 0.5 }],
+        lichter: [[-20, 3.5, 317, 0xffe4c4, 14, 10], [-6, 3.5, 317, 0xffe4c4, 14, 10], [10, 3.5, 317, 0xffe4c4, 14, 10]] },
+    // Strebe A (Norden): Wohnen, Eingang zu Luxx
+    gangA: { name: 'Strebe A', neu: true, grundriss: [18, 314, 24, 380], hoehe: 4.5, stil: GANG_STIL, lichter: gangLichter(18, 314, 24, 380),
+        schilder: [{ text: 'LUXX SCHIFFE ►', farbe: '#c4b5fd', pos: [23.8, 3.9, 345], blick: -PI / 2, w: 3.6, h: 0.5 }, { text: '◄ KABINEN · QUARTIER', farbe: '#e2e8f0', pos: [18.2, 3.9, 331], blick: PI / 2, w: 4.2, h: 0.5 },
+            { text: 'LOUNGE A · PADS A1 A2', farbe: '#38bdf8', pos: [21, 3.9, 379.8], blick: PI, w: 4.6, h: 0.5 }] },
+    loungeA: { name: 'Lounge A', neu: true, grundriss: [8, 380, 34, 396], hoehe: 5, stil: LOUNGE_STIL,
+        fenster: [{ seite: 'z1', von: 12, bis: 30, bruestung: 0.9, oben: 4.2, teilung: 3 }],
+        einrichtung: [asop('A1', [10.5, 380.15], 0), asop('A2', [31.5, 380.15], 0), { teil: 'sitzecke', pos: [17, 392] }, { teil: 'sitzecke', pos: [25, 392], farbe: 0x4a5560 },
+            { teil: 'bodentext', pos: [21, 385], text: 'LOUNGE A // PADS A1 · A2', breite: 6, hoehe: 0.55, farbe: 'rgba(56,189,248,.6)' }],
+        zonen: [asopZone('A1', [10.5, 381.6]), asopZone('A2', [31.5, 381.6])],
+        lichter: [[15, 4.4, 388, 0xffe8cc, 20, 12], [27, 4.4, 388, 0xffe8cc, 20, 12]] },
+    padA1: padSchleuse('A1', [2, 385, 8, 391], 'x0'), padA2: padSchleuse('A2', [34, 385, 40, 391], 'x1'),
+    // Strebe B (Süden): Versorgung
+    gangB: { name: 'Strebe B', neu: true, grundriss: [-3, 200, 3, 286], hoehe: 4.5, stil: GANG_STIL, lichter: gangLichter(-3, 200, 3, 286),
+        schilder: [{ text: '◄ HYDROKULTUR · LAGER', farbe: '#86efac', pos: [-2.8, 3.9, 241], blick: PI / 2, w: 4.4, h: 0.5 }, { text: 'FRACHTLAGER ►', farbe: '#22d3ee', pos: [2.8, 3.9, 241], blick: -PI / 2, w: 3.4, h: 0.5 },
+            { text: 'LOUNGE B · PADS B1 B2', farbe: '#38bdf8', pos: [0, 3.9, 200.2], blick: 0, w: 4.6, h: 0.5 }] },
+    frachtlager: { name: 'Frachtlager', neu: true, grundriss: [3, 220, 27, 250], hoehe: 8, stil: { wandTextur: 'w-beton', wandTon: 0xb0aca4, wand: 0x8f969c, akzent: 0x22d3ee, boden: 'b-beton', kachel: 6, bodenFarbe: 0xa09c96, decke: 0x4b5056 },
+        ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
+        einrichtung: [{ teil: 'container', pos: [26.85, 226], blick: -PI / 2, aufschrift: 'ORBIT-1' }, { teil: 'container', pos: [26.85, 226], y: 2.6, blick: -PI / 2, farbe: 0xb34d22 },
+            { teil: 'container', pos: [26.85, 244], blick: -PI / 2, aufschrift: 'DEPOT-01' }, { teil: 'hochregal', pos: [12, 249.85], blick: PI }, { teil: 'hochregal', pos: [18, 249.85], blick: PI },
+            { teil: 'terminal', pos: [8, 220.15], text: 'FRACHTLAGER', zeilen: ['Versorgungsfrachter: Pad B1', 'Kisten kommen hier an', 'Bestellen bei Kowalski'] },
+            { teil: 'bodentext', pos: [15, 225], text: 'FRACHTLAGER', breite: 6, hoehe: 0.9, farbe: 'rgba(34,211,238,.7)' }],
+        modelle: [{ modell: 'test-kiste', pos: [21, 236], blick: 0 }],
+        lichter: [[10, 7.4, 228, 0xfff1da, 34, 16], [20, 7.4, 242, 0xfff1da, 34, 16]] },
+    loungeB: { name: 'Lounge B', neu: true, grundriss: [-13, 184, 13, 200], hoehe: 5, stil: LOUNGE_STIL,
+        fenster: [{ seite: 'z0', von: -9, bis: 9, bruestung: 0.9, oben: 4.2, teilung: 3 }],
+        einrichtung: [asop('B1', [-10.5, 199.85], PI), asop('B2', [10.5, 199.85], PI), { teil: 'sitzecke', pos: [-4, 189] }, { teil: 'sitzecke', pos: [4, 189], farbe: 0x4a5560 },
+            { teil: 'bodentext', pos: [0, 195], blick: PI, text: 'LOUNGE B // PADS B1 · B2', breite: 6, hoehe: 0.55, farbe: 'rgba(56,189,248,.6)' }],
+        zonen: [asopZone('B1', [-10.5, 198.4]), asopZone('B2', [10.5, 198.4])],
+        lichter: [[-6, 4.4, 192, 0xffe8cc, 20, 12], [6, 4.4, 192, 0xffe8cc, 20, 12]] },
+    padB1: padSchleuse('B1', [-19, 189, -13, 195], 'x0'), padB2: padSchleuse('B2', [13, 189, 19, 195], 'x1'),
+    // Strebe C (Westen): Werft – Werkstatt, Hank, Blick auf das eigene Schiff
+    gangC: { name: 'Strebe C', neu: true, grundriss: [-110, 297, -24, 303], hoehe: 4.5, stil: GANG_STIL, lichter: gangLichter(-110, 297, -24, 303),
+        schilder: [{ text: 'WERKSTATT', farbe: '#22d3ee', pos: [-51, 3.9, 302.8], blick: PI, w: 3, h: 0.5 }, { text: 'DROHNENBUCHT · HANK', farbe: '#eaa81b', pos: [-49, 3.9, 297.2], blick: 0, w: 4.4, h: 0.5 },
+            { text: 'LOUNGE C · PADS C1 C2', farbe: '#38bdf8', pos: [-109.8, 3.9, 300], blick: PI / 2, w: 4.6, h: 0.5 }] },
+    drohnenbucht: { name: 'Drohnenbucht', neu: true, grundriss: [-60, 280, -36, 297], hoehe: 8, stil: { wandTextur: 'w-hangar', wandTon: 0xc8ccc8, wand: 0x7d8783, akzent: 0x4ade80, boden: 'hangarboden', kachel: 4, bodenFarbe: 0xd8dcd8, decke: 0x7b827b },
+        ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
+        drohnenplaetze: { x0: -57, z0: 294, dx: 3.6, dz: -4.6, spalten: 6 },
+        figuren: [{ id: 'hank', pos: [-38.5, 288], blick: -PI / 2 }],
+        zonen: [{ pos: [-40.2, 288], r: 2.6, text: 'Mit Hank sprechen (Drohnen)', aktion: 'haendler:hank' }],
+        einrichtung: [{ teil: 'theke', pos: [-37.4, 288], blick: -PI / 2, breite: 4.4 }, { teil: 'kiste', pos: [-36.6, 281], farbe: 0xeaa81b }, { teil: 'kiste', pos: [-37.8, 281], farbe: 0xb34d22 },
+            { teil: 'gasflasche', pos: [-59.2, 281] }, { teil: 'bodentext', pos: [-50, 283.2], text: 'DROHNENBUCHT // HANK', breite: 6, hoehe: 0.6, farbe: 'rgba(74,222,128,.7)' }],
+        schilder: [{ text: 'HANK & DROHNEN', farbe: '#eaa81b', pos: [-36.2, 5, 288], blick: -PI / 2, w: 5, h: 0.9, sub: 'Drohnen · Reparatur · Bergung' }],
+        lichter: [[-50, 7.4, 288, 0xe0ffe6, 40, 18], [-40, 7.4, 288, 0xe0ffe6, 24, 12]] },
+    loungeC: { name: 'Lounge C', neu: true, grundriss: [-126, 287, -110, 313], hoehe: 5, stil: LOUNGE_STIL,
+        fenster: [{ seite: 'x0', von: 290, bis: 310, bruestung: 0.9, oben: 4.2, teilung: 3 }],
+        einrichtung: [asop('C1', [-110.15, 309.5], -PI / 2), asop('C2', [-110.15, 290.5], -PI / 2), { teil: 'sitzecke', pos: [-120, 296] }, { teil: 'sitzecke', pos: [-120, 304], farbe: 0x4a5560 },
+            { teil: 'bodentext', pos: [-115, 300], blick: PI / 2, text: 'LOUNGE C // PADS C1 · C2', breite: 6, hoehe: 0.55, farbe: 'rgba(56,189,248,.6)' }],
+        zonen: [asopZone('C1', [-111.6, 309.5]), asopZone('C2', [-111.6, 290.5])],
+        lichter: [[-118, 4.4, 294, 0xffe8cc, 20, 12], [-118, 4.4, 306, 0xffe8cc, 20, 12]] },
+    padC1: padSchleuse('C1', [-121, 313, -115, 319], 'z1'), padC2: padSchleuse('C2', [-121, 281, -115, 287], 'z0'),
+    // Strebe D (Osten): Wertstoffhof – Annahme, Schleuse 1 für Ausflüge im Anzug
+    gangD: { name: 'Strebe D', neu: true, grundriss: [24, 297, 110, 303], hoehe: 4.5, stil: GANG_STIL, lichter: gangLichter(24, 297, 110, 303),
+        schilder: [{ text: 'SCHLEUSE 1 · ANZUG', farbe: '#f97316', pos: [43, 3.9, 297.2], blick: 0, w: 4, h: 0.5 }, { text: 'WERTSTOFF-ANNAHME', farbe: '#86efac', pos: [69, 3.9, 302.8], blick: PI, w: 4.4, h: 0.5 },
+            { text: 'LOUNGE D · PADS D1 D2', farbe: '#38bdf8', pos: [109.8, 3.9, 300], blick: -PI / 2, w: 4.6, h: 0.5 }] },
+    annahme: { name: 'Wertstoff-Annahme', neu: true, grundriss: [56, 303, 84, 315], hoehe: 5, stil: { wandTextur: 'w-lochblech', wandTon: 0xb8c0c8, wand: 0x6f7a86, akzent: 0x86efac, boden: 'b-stahl', kachel: 4, bodenFarbe: 0x9aa0a6, decke: 0x3d444c },
+        ausstattung: { rohre: true },
+        einrichtung: [{ teil: 'konsole', pos: [62, 314.6], blick: PI, breite: 2.4, schirme: 2 }, { teil: 'konsole', pos: [70, 314.6], blick: PI, breite: 2.4, schirme: 2, arten: ['radar', 'welle'] }, { teil: 'konsole', pos: [78, 314.6], blick: PI, breite: 2.4, schirme: 2 },
+            { teil: 'stuhl', pos: [62, 313.2] }, { teil: 'stuhl', pos: [70, 313.2] },
+            { teil: 'terminal', pos: [83.85, 309], blick: -PI / 2, text: 'ANNAHME', zeilen: ['4 Abgabeports · außen', 'Brecher läuft', 'Zahlung sofort'] },
+            { teil: 'container', pos: [59, 303.2], laenge: 4.2, aufschrift: 'SCHROTT', farbe: 0xb34d22 },
+            { teil: 'bodentext', pos: [70, 308], text: 'WERTSTOFF-ANNAHME // PORTS 1–4', breite: 7, hoehe: 0.6, farbe: 'rgba(134,239,172,.6)' }],
+        lichter: [[64, 4.4, 309, 0xe0f2ff, 20, 12], [76, 4.4, 309, 0xe0f2ff, 20, 12]] },
+    loungeD: { name: 'Lounge D', neu: true, grundriss: [110, 287, 126, 313], hoehe: 5, stil: LOUNGE_STIL,
+        fenster: [{ seite: 'x1', von: 290, bis: 310, bruestung: 0.9, oben: 4.2, teilung: 3 }],
+        einrichtung: [asop('D1', [110.15, 309.5], PI / 2), asop('D2', [110.15, 290.5], PI / 2), { teil: 'sitzecke', pos: [118, 296] }, { teil: 'sitzecke', pos: [118, 304], farbe: 0x4a5560 },
+            { teil: 'bodentext', pos: [115, 300], blick: -PI / 2, text: 'LOUNGE D // PADS D1 · D2', breite: 6, hoehe: 0.55, farbe: 'rgba(56,189,248,.6)' }],
+        zonen: [asopZone('D1', [111.6, 309.5]), asopZone('D2', [111.6, 290.5])],
+        lichter: [[118, 4.4, 294, 0xffe8cc, 20, 12], [118, 4.4, 306, 0xffe8cc, 20, 12]] },
+    padD1: padSchleuse('D1', [115, 313, 121, 319], 'z1'), padD2: padSchleuse('D2', [115, 281, 121, 287], 'z0'),
+});
+// Lagerplatz der Frachtkisten (Versorgungsfrachter) im Frachtlager
+export const FRACHTPLATZ = { x: [9, 11.4], z: [229, 231.4, 233.8, 236.2, 238.6], kiste: 1.6 };
+
+// Durchgänge zwischen zwei Räumen (Stationskoordinaten): Wand in Achse („z“ = Wand bei z = bei, läuft in x), von–bis entlang der Wand, Höhe ab Etagenboden
 export const TUEREN = [
-    { id: 'schleuse-innen', zwischen: ['schleuse', 'gang'], achse: 'z', bei: 6, von: -1.9, bis: 1.9, hoehe: 3.6, art: 'schleuse' },
-    { id: 'gang-atrium', zwischen: ['gang', 'atrium'], achse: 'z', bei: 16, von: -3, bis: 3, hoehe: 4.5 },
-    { id: 'atrium-werner', zwischen: ['atrium', 'werner'], achse: 'x', bei: -24, von: 20.6, bis: 26.4, hoehe: 3.8 },
-    { id: 'atrium-rumms', zwischen: ['atrium', 'rumms'], achse: 'x', bei: -24, von: 33.6, bis: 39.4, hoehe: 3.8, rahmen: 'warn' },
-    { id: 'atrium-schauraum', zwischen: ['atrium', 'schauraum'], achse: 'x', bei: 24, von: 21, bis: 41, hoehe: 8 },
-    { id: 'atrium-leitstelle', zwischen: ['atrium', 'leitstelle'], achse: 'z', bei: 44, von: -18, bis: -6, hoehe: 4.5 },
-    { id: 'atrium-aussichtsdeck', zwischen: ['atrium', 'aussichtsdeck'], achse: 'z', bei: 44, von: 6, bis: 22, hoehe: 6 },
-    { id: 'atrium-quartier', zwischen: ['atrium', 'quartier'], achse: 'z', bei: 16, von: -15, bis: -11, hoehe: 3.2 },
-    { id: 'atrium-hangar', zwischen: ['atrium', 'hangar'], achse: 'z', bei: 16, von: 10, bis: 16, hoehe: 4 },
-    { id: 'atrium-wohnring', zwischen: ['atrium', 'wohnring'], achse: 'z', bei: 16, von: -23.4, bis: -20.6, hoehe: 3.4 },
-    { id: 'wohnring-krankenstation', zwischen: ['wohnring', 'krankenstation'], achse: 'z', bei: 16, von: -42, bis: -39, hoehe: 3.0 },
-    { id: 'wohnring-lager', zwischen: ['wohnring', 'lager'], achse: 'z', bei: 4, von: -41, bis: -35, hoehe: 3.6, rahmen: 'warn' },
-    { id: 'hangar-werkstatt', zwischen: ['hangar', 'werkstatt'], achse: 'x', bei: 6, von: -33, bis: -25, hoehe: 8, rahmen: 'warn' },
-    { id: 'lager-garten', zwischen: ['lager', 'garten'], achse: 'x', bei: -28, von: -6, bis: -2, hoehe: 3.6 },                    // Teil 2
-    { id: 'lager-maschinen', zwischen: ['lager', 'maschinen'], achse: 'x', bei: -46, von: -7, bis: -3, hoehe: 3.6, rahmen: 'warn' },
+    // Hub
+    { id: 'atrium-werner', zwischen: ['atrium', 'werner'], achse: 'x', bei: -24, von: 288.6, bis: 294.4, hoehe: 3.8 },
+    { id: 'atrium-rumms', zwischen: ['atrium', 'rumms'], achse: 'x', bei: -24, von: 305.6, bis: 311.4, hoehe: 3.8, rahmen: 'warn' },
+    { id: 'atrium-gangC', zwischen: ['atrium', 'gangC'], achse: 'x', bei: -24, von: 297, bis: 303, hoehe: 4.5 },
+    { id: 'atrium-gangD', zwischen: ['atrium', 'gangD'], achse: 'x', bei: 24, von: 297, bis: 303, hoehe: 4.5 },
+    { id: 'atrium-gangA', zwischen: ['atrium', 'gangA'], achse: 'z', bei: 314, von: 18, bis: 24, hoehe: 4.5 },
+    { id: 'atrium-gangB', zwischen: ['atrium', 'gangB'], achse: 'z', bei: 286, von: -3, bis: 3, hoehe: 4.5 },
+    { id: 'atrium-treppenhaus', zwischen: ['atrium', 'treppenhaus'], achse: 'z', bei: 314, von: -15.6, bis: -12.4, hoehe: 3.4 },
+    { id: 'galerie-leitstelle', zwischen: ['galerie', 'leitstelle'], achse: 'z', bei: 320, von: -18, bis: -6, hoehe: 3.6, etage: 1 },
+    { id: 'galerie-aussichtsdeck', zwischen: ['galerie', 'aussichtsdeck'], achse: 'z', bei: 320, von: 6, bis: 22, hoehe: 3.8, etage: 1 },
+    // Strebe A
+    { id: 'gangA-wohnring', zwischen: ['gangA', 'wohnring'], achse: 'x', bei: 18, von: 334, bis: 338, hoehe: 3.4 },
+    { id: 'wohnring-quartier', zwischen: ['wohnring', 'quartier'], achse: 'z', bei: 330, von: -6, bis: -2, hoehe: 3.2 },
+    { id: 'wohnring-krankenstation', zwischen: ['wohnring', 'krankenstation'], achse: 'z', bei: 342, von: -4, bis: -1, hoehe: 3.0 },
+    { id: 'gangA-schauraum', zwischen: ['gangA', 'schauraum'], achse: 'x', bei: 24, von: 321, bis: 341, hoehe: 4.4 },
+    { id: 'gangA-loungeA', zwischen: ['gangA', 'loungeA'], achse: 'z', bei: 380, von: 18, bis: 24, hoehe: 4.5 },
+    { id: 'loungeA-padA1', zwischen: ['loungeA', 'padA1'], achse: 'x', bei: 8, von: 386.5, bis: 389.5, hoehe: 3, art: 'schleuse' },
+    { id: 'loungeA-padA2', zwischen: ['loungeA', 'padA2'], achse: 'x', bei: 34, von: 386.5, bis: 389.5, hoehe: 3, art: 'schleuse' },
+    // Strebe B
+    { id: 'gangB-garten', zwischen: ['gangB', 'garten'], achse: 'x', bei: -3, von: 235, bis: 238.5, hoehe: 3.6 },
+    { id: 'gangB-frachtlager', zwischen: ['gangB', 'frachtlager'], achse: 'x', bei: 3, von: 232, bis: 238, hoehe: 4.4 },
+    { id: 'lager-garten', zwischen: ['lager', 'garten'], achse: 'x', bei: -13, von: 234, bis: 238, hoehe: 3.6 },
+    { id: 'lager-maschinen', zwischen: ['lager', 'maschinen'], achse: 'x', bei: -31, von: 233, bis: 237, hoehe: 3.6, rahmen: 'warn' },
+    { id: 'gangB-loungeB', zwischen: ['gangB', 'loungeB'], achse: 'z', bei: 200, von: -3, bis: 3, hoehe: 4.5 },
+    { id: 'loungeB-padB1', zwischen: ['loungeB', 'padB1'], achse: 'x', bei: -13, von: 190.5, bis: 193.5, hoehe: 3, art: 'schleuse' },
+    { id: 'loungeB-padB2', zwischen: ['loungeB', 'padB2'], achse: 'x', bei: 13, von: 190.5, bis: 193.5, hoehe: 3, art: 'schleuse' },
+    // Strebe C
+    { id: 'gangC-werkstatt', zwischen: ['gangC', 'werkstatt'], achse: 'z', bei: 303, von: -53.5, bis: -48.5, hoehe: 4.4, rahmen: 'warn' },
+    { id: 'gangC-drohnenbucht', zwischen: ['gangC', 'drohnenbucht'], achse: 'z', bei: 297, von: -52, bis: -46, hoehe: 4.4 },
+    { id: 'gangC-loungeC', zwischen: ['gangC', 'loungeC'], achse: 'x', bei: -110, von: 297, bis: 303, hoehe: 4.5 },
+    { id: 'loungeC-padC1', zwischen: ['loungeC', 'padC1'], achse: 'z', bei: 313, von: -119.5, bis: -116.5, hoehe: 3, art: 'schleuse' },
+    { id: 'loungeC-padC2', zwischen: ['loungeC', 'padC2'], achse: 'z', bei: 287, von: -119.5, bis: -116.5, hoehe: 3, art: 'schleuse' },
+    // Strebe D
+    { id: 'gangD-gang', zwischen: ['gangD', 'gang'], achse: 'z', bei: 297, von: 40, bis: 46, hoehe: 4.5 },
+    { id: 'schleuse-innen', zwischen: ['schleuse', 'gang'], achse: 'z', bei: 287, von: 41.1, bis: 44.9, hoehe: 3.6, art: 'schleuse' },
+    { id: 'gangD-annahme', zwischen: ['gangD', 'annahme'], achse: 'z', bei: 303, von: 67, bis: 71, hoehe: 3.6 },
+    { id: 'gangD-loungeD', zwischen: ['gangD', 'loungeD'], achse: 'x', bei: 110, von: 297, bis: 303, hoehe: 4.5 },
+    { id: 'loungeD-padD1', zwischen: ['loungeD', 'padD1'], achse: 'z', bei: 313, von: 116.5, bis: 119.5, hoehe: 3, art: 'schleuse' },
+    { id: 'loungeD-padD2', zwischen: ['loungeD', 'padD2'], achse: 'z', bei: 287, von: 116.5, bis: 119.5, hoehe: 3, art: 'schleuse' },
 ];
 
 // Hilfen für den Stationsbau
-export const raumBox = id => { const r = RAEUME[id]; return [...r.grundriss, r.hoehe]; };
-export function raumBei(x, z) { for (const [id, r] of Object.entries(RAEUME)) { const [x0, z0, x1, z1] = r.grundriss; if (x > x0 && x < x1 && z > z0 && z < z1) return id; } return null; }
+// Lage eines Raums: Verschiebung der Vorlage und Etage; null = Raum ist nicht (mehr) in der Station
+export function lage(id) { const r = RAEUME[id]; if (!r || r.entfernt) return null; if (r.neu) return { dx: 0, dz: 0, y0: r.y0 || 0 }; const L = LAGE[id]; return L ? { dx: L.d[0], dz: L.d[1], y0: L.y0 || 0 } : null; }
+export const etageVon = id => { const L = lage(id); return L ? (L.y0 >= ETAGEN[1] - 0.1 ? 1 : 0) : 0; };
+// Grundriss in Stationskoordinaten
+export function weltBox(id) { const r = RAEUME[id], L = lage(id); if (!L) return null; const [x0, z0, x1, z1] = r.grundriss; return [x0 + L.dx, z0 + L.dz, x1 + L.dx, z1 + L.dz]; }
+export const WELT_IDS = Object.keys(RAEUME).filter(id => lage(id));
+export const raumBox = id => { const b = weltBox(id); return b && [...b, RAEUME[id].hoehe]; };
+// Raum an einer Stelle der Station; y wählt bei übereinanderliegenden Räumen die Etage (ohne y: Erdgeschoss)
+export function raumBei(x, z, y = 0) { let best = null, by = -1; for (const id of WELT_IDS) { const [x0, z0, x1, z1] = weltBox(id), y0 = lage(id).y0; if (x > x0 && x < x1 && z > z0 && z < z1 && y0 <= Math.max(y, 0) + 1 && y0 > by) { best = id; by = y0; } } return best; }
+// Vorlage, in der ein Punkt (alte Koordinaten) liegt – zum Einsortieren beim Aufbau
+export function vorlageBei(x, z, rand = 0.8) { for (const [id, r] of Object.entries(RAEUME)) { if (r.neu) continue; const [x0, z0, x1, z1] = r.grundriss; if (x > x0 - rand && x < x1 + rand && z > z0 - rand && z < z1 + rand) return id; } return null; }
 export function grenzen(rand = 3) {
-    const g = Object.values(RAEUME).map(r => r.grundriss);
+    const g = WELT_IDS.map(weltBox);
     return { bx: [Math.min(...g.map(b => b[0])) - rand, Math.max(...g.map(b => b[2])) + rand], bz: [Math.min(...g.map(b => b[1])) - rand, Math.max(...g.map(b => b[3])) + rand] };
 }

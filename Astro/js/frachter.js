@@ -5,11 +5,12 @@ import * as THREE from '../three.module.min.js';
 import { frachterModell } from './ships.js';
 import { DOCK_AUS, innenPunkt } from './station.js';
 import { BESTELLUNG, FRACHT } from './daten/betrieb.js';
+import { FRACHTPLATZ } from './daten/raeume.js';
 
 const V = () => new THREE.Vector3();
 const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 // Frachtlager im Hangar: 2 × 5 Plätze zwischen Treppe und Kraftfeld, bis zu vier Kisten hoch (mit Lagermodul bis 36 Kisten)
-export const LAGERPLATZ = { x: [73.6, 76.6], z: [-50.2, -47.4, -44.6, -41.8, -39.0], kiste: 1.6 };
+export const LAGERPLATZ = FRACHTPLATZ;                       // Teil 3: im Frachtlager (Strebe B)
 const INNEN = { x: 80 + 15, y: 6, z: -32 };                 // angedockt hinter dem Kraftfeld, Bug zum Hangar
 
 function kistenMat(x) {

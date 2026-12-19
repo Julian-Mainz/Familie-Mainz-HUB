@@ -93,8 +93,8 @@ export class Werkstatt {
         G.save(); this.panel(); return true;
     }
     insHangar() {
-        const G = this.G, st = G.state; if (!(st.ships || []).includes('eigen') || !st.bau) { G.ui.flash('Erst bauen, dann kommt es in den Hangar'); G.sound.deny(); return; }
-        G.takeShip('eigen'); G.ui.radio(`${st.bau.name} steht auf dem Landefeld, Boss. Startklar!`, { n: 'Hank', job: 'Hangar', id: 'hank' }); this.panel();
+        const G = this.G, st = G.state; if (!(st.ships || []).includes('eigen') || !st.bau) { G.ui.flash('Erst bauen, dann kommt es auf Pad C2'); G.sound.deny(); return; }
+        G.takeShip('eigen'); G.ui.radio(`${st.bau.name} steht auf Pad C2, Boss. Startklar!`, { n: 'Hank', job: 'Hangar', id: 'hank' }); this.panel();
     }
     // ---------- Maus und Tasten ----------
     ndc(e) { const r = this.view.getBoundingClientRect(); this.maus.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); }
@@ -155,7 +155,7 @@ export class Werkstatt {
         $('ws-pruef').innerHTML = f.length ? f.map(x => `<li class="nein">${esc(x)}</li>`).join('') : '<li class="ja">Flugfähig</li>';
         $('ws-kosten').innerHTML = `Neue Teile <b>${fmt(k.neu)} ★</b>${k.zurueck ? ` · zurück <b>${fmt(k.zurueck)} ★</b>` : ''}<br>${k.zahlen >= 0 ? 'Zu zahlen' : 'Du bekommst'} <b class="${k.zahlen > st.credits ? 'rot' : ''}">${fmt(Math.abs(k.zahlen))} ★</b> · Konto ${fmt(st.credits)} ★`;
         const b = $('ws-bauen'); b.disabled = !!f.length || k.zahlen > st.credits; b.textContent = gebaut ? 'Umbauen und speichern' : 'Schiff bauen';
-        $('ws-hangar').disabled = !gebaut; $('ws-hangar').textContent = st.shipSel === 'eigen' ? 'Steht im Hangar' : 'Ins Hangar stellen';
+        $('ws-hangar').disabled = !gebaut; $('ws-hangar').textContent = st.shipSel === 'eigen' ? 'Steht auf Pad C2' : 'Auf Pad C2 stellen';
         $('ws-spiegel').textContent = 'Spiegeln: ' + (this.spiegel ? 'an' : 'aus'); $('ws-ebene').textContent = 'Ebene ' + (this.ebene > 0 ? '+' : '') + this.ebene;
         const n = $('ws-name'); if (document.activeElement !== n) n.value = this.name;
     }
