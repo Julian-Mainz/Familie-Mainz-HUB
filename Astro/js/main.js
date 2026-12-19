@@ -1,6 +1,6 @@
 // Astro räumt auf – Hauptprogramm: Start, Spielschleife, Menüs, Verkaufen, Aufträge, Erfolge, Speichern.
 import * as THREE from '../three.module.min.js';
-import { SAVE_KEY, SECTORS, UP, TOOLS, MISSIONS, ACH, RADIO, KINDS, TOTAL, VENDORS, GEBIET_AKTIV } from './data.js';
+import { SAVE_KEY, SECTORS, UP, TOOLS, MISSIONS, ACH, RADIO, KINDS, TOTAL, VENDORS, GEBIET_AKTIV, gebietSetzen } from './data.js';
 import { World, U_TIME, encodeAlive, decodeAlive } from './world.js';
 import { Gfx, MANAGER } from './gfx.js';
 import { Station, SPAWN, PORTS, GATE_POS, AIRLOCK } from './station.js';
@@ -74,11 +74,14 @@ function setupRenderer() {
 // Warten, bis alle Texturen geladen sind (höchstens 25 Sekunden)
 const texReady = new Promise(res => { let done = false; const fin = () => { if (!done) { done = true; res(); } }; MANAGER.onLoad = fin; MANAGER.onError = url => console.warn('Textur fehlt', url); setTimeout(fin, 25000); });
 
+// Gespeicherten Stand der Sektoren übernehmen (welche Teile schon fehlen)
+function sektorenLaden(state) { G.world.sectors.forEach((s, i) => { const sv = state.sec[i]; if (!sv) return; if (sv.a) { s.alive = decodeAlive(sv.a, s.n); s.left = s.alive.reduce((a, b) => a + b, 0); } else if (sv.done >= s.n) { s.alive.fill(0); s.left = 0; } s.cursor = sv.cur || 0; }); }
+const ankunftText = g => `<h2>Ankunft: ${g.name}</h2><p>${g.text}</p><p>${g.faktor > 1 ? `Schrott ist hier <b>${g.faktor}-mal</b> so viel wert. ` : ''}${SECTORS.length} Sektoren warten – der erste ist schon freigegeben. Kowalski hat die Reisekarte in der Leitstelle.</p><button type="button" class="btn pri" data-act="ok">Weiter</button>`;
 function newGame(state) {
     G.state = state;
     // Sektoren: gespeicherten Stand übernehmen
     G.world = new World(G.scene, state, G.settings.quality);
-    G.world.sectors.forEach((s, i) => { const sv = state.sec[i]; if (sv.a) { s.alive = decodeAlive(sv.a, s.n); s.left = s.alive.reduce((a, b) => a + b, 0); } else if (sv.done >= s.n) { s.alive.fill(0); s.left = 0; } s.cursor = sv.cur || 0; });
+    sektorenLaden(state);
     G.station = new Station(G.scene, G.settings.quality);
     G.player = new Player(G.camera, $('c'), G.settings);
     if (state.player) { G.player.pos.fromArray(state.player.p); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
@@ -356,12 +359,21 @@ function frame(now) {
 // Teil 2: Stationsbetrieb – Werte fortschreiben, Meldungen in Ereignisliste und Funk
 G.laeuft = id => laeuft(G.state, id);
 // Reise beendet: Gebiet wechseln, speichern und neu laden (die Sektoren des neuen Gebiets werden beim Start gebaut)
+// Ankunft im neuen Gebiet – seit Teil 3 (T3-1) ohne Neuladen: Sektoren, Wracks, Funde, Drohnen und Himmel werden im laufenden Spiel getauscht
 function ankunft(ziel) {
-    if (G.ankunftLaeuft) return; const st = G.state; save(); G.ankunftLaeuft = true;
-    if (G.drones) G.drones.sync && G.drones.sync();
-    gebietWechseln(st, ziel); st.betrieb.reise = null; st.funde = st.funde || []; Save.store(st);
-    try { sessionStorage.setItem('astro-ankunft', ziel); } catch (e) { /* egal */ }
-    fade(true); setTimeout(() => location.reload(), 700);
+    if (G.ankunftLaeuft || !GEBIET[ziel]) return; const st = G.state; save(); G.ankunftLaeuft = true;
+    gebietWechseln(st, ziel); st.betrieb.reise = null; st.funde = st.funde || [];
+    gebietSetzen(GEBIET[ziel]);
+    G.world.neueSektoren(st); sektorenLaden(st);
+    G.wrecks.leeren(); G.funde.laden(st.funde); G.drones.neu();
+    if (G.schaufunde) G.schaufunde.weg(); if (G.schrott) G.schrott.trudler = null; if (G.harpune) G.harpune.reset();
+    if (G.bohrer) { G.bohrer.ziel = null; G.bohrer.fort = 0; } if (G.schuerf) G.schuerf.drohnen.forEach(d => { d.ziel = null; d.fort = 0; });
+    G.gfx.gebiet(gebietVon(st)); G.gebietFaktor = gebietVon(st).faktor || 1;
+    G.world.update(G.camera.position, 0); G.wrecks.ensure();
+    G.ankunftLaeuft = false; save();
+    G.ui.hotbar(); G.ui.mission(); G.sound.warp && G.sound.warp();
+    document.body.classList.remove('ankunft-blitz'); void document.body.offsetWidth; document.body.classList.add('ankunft-blitz'); setTimeout(() => document.body.classList.remove('ankunft-blitz'), 1200);
+    dialog(ankunftText(GEBIET[ziel]));
 }
 G.ankunft = ankunft;
 function droneUpd(dt) { if (laeuft(G.state, 'drohnen')) G.drones.update(dt); }
@@ -441,9 +453,8 @@ async function boot() {
     await cloudReady();
     { const f = pruefeVertrag({ sectors: SECTORS, ships: SHIPS, tools: TOOLS, kinds: KINDS, raeume: RAEUME, tueren: TUEREN }); if (f.length) console.warn('Schnittstellen-Vertrag:', f); }
     const saved = Save.load();
-    // Spielstand aus dem Konto steht in einem anderen Gebiet als beim Laden der Daten → einmal neu laden
-    if (saved && (saved.gebiet || 'orbit1') !== GEBIET_AKTIV.id) { let schon = false; try { schon = sessionStorage.getItem('astro-gebiet-neu') === '1'; sessionStorage.setItem('astro-gebiet-neu', '1'); } catch (e) { /* egal */ } if (!schon) { location.reload(); return; } }
-    try { sessionStorage.removeItem('astro-gebiet-neu'); } catch (e) { /* egal */ }
+    // Spielstand aus dem Konto steht in einem anderen Gebiet als beim Laden der Daten → Gebiet einfach setzen (früher: neu laden)
+    if (saved && (saved.gebiet || 'orbit1') !== GEBIET_AKTIV.id && GEBIET[saved.gebiet || 'orbit1']) gebietSetzen(GEBIET[saved.gebiet || 'orbit1']);
     const st = saved || Save.fresh();
     newGame(st);
     $('b-play').disabled = true; $('b-play').textContent = 'Lädt …';
@@ -467,7 +478,7 @@ async function boot() {
     $('b-play').onclick = go;
     // nach einer Reise direkt weiterspielen
     let angekommen = null; try { angekommen = sessionStorage.getItem('astro-ankunft'); sessionStorage.removeItem('astro-ankunft'); } catch (e) { /* egal */ }
-    if (angekommen && GEBIET[angekommen]) { const g = GEBIET[angekommen]; G.pendingDialog = `<h2>Ankunft: ${g.name}</h2><p>${g.text}</p><p>${g.faktor > 1 ? `Schrott ist hier <b>${g.faktor}-mal</b> so viel wert. ` : ''}${SECTORS.length} Sektoren warten – der erste ist schon freigegeben. Kowalski hat die Reisekarte in der Leitstelle.</p><button type="button" class="btn pri" data-act="ok">Weiter</button>`; go(); }
+    if (angekommen && GEBIET[angekommen]) { G.pendingDialog = ankunftText(GEBIET[angekommen]); go(); }   // ältere Versionen luden nach der Reise neu
     $('b-new').onclick = () => { if (Date.now() - (G.newArm || 0) < 4000) { Save.wipe(); location.reload(); return; } G.newArm = Date.now(); $('b-new').textContent = 'Alles löschen und neu? Nochmal klicken'; setTimeout(() => { $('b-new').textContent = 'Neues Spiel'; }, 4000); };
     $('b-set').onclick = openSettings; $('b-help').onclick = () => { G.menuOpen = true; $('help').hidden = false; };
     $('b-quit').onclick = () => { save(); window.close(); };

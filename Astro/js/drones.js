@@ -84,6 +84,8 @@ export class Drones {
         for (let i = 0; i < st.unlocked; i++) if (W.sectors[i].built && W.sectors[i].left > 0) return W.sectors[i];
         return null;
     }
+    // Reise ohne Neuladen (T3-1): alle Drohnen zurück ans Hangartor und neu losschicken
+    neu() { for (const d of this.list) { this.G.scene.remove(d.m); if (d.fund) d.fund.drohne = null; } this.list = []; this.sync(); }
     sync() {
         for (const typ of ['sammler', 'greifer', 'scout']) {
             const soll = this.anzahl(typ), ist = this.list.filter(d => d.typ === typ);

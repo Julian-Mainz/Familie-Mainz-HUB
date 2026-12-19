@@ -235,6 +235,12 @@ export class World {
         this.starMesh = star;
         this.sectors = SECTORS.map(d => new Sector(d, this));
     }
+    // Reise ohne Neuladen (T3-1): alle Sektoren abbauen und aus SECTORS (schon auf das neue Gebiet gesetzt) neu anlegen
+    neueSektoren(state) {
+        for (const s of this.sectors) { if (s.group) { this.scene.remove(s.group); s.group.traverse(o => { if (o.isInstancedMesh) o.dispose && o.dispose(); }); }
+            if (s.far) { this.scene.remove(s.far); s.far.geometry.dispose(); s.far.material.dispose(); } if (s.starObj) this.scene.remove(s.starObj); }
+        this.state = state; this.sectors = SECTORS.map(d => new Sector(d, this));
+    }
     // In Sektoren mit Klumpen sehen alle Teile wie Klumpen aus (je Art dieselben Klumpenformen)
     shapesFor(def) { return def.per > 1 ? KINDS.map(() => this.lumps) : this.shapes; }
     update(cam, dt) {

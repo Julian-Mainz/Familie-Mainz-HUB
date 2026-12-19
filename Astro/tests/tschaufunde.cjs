@@ -3,7 +3,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
 (async()=>{const {p,check,ende}=await start(Q);
  await p.click('#b-play');
  await p.evaluate(()=>{const G=ASTRO,st=G.state;G.player.locked=true;G.paused=false;st.intro=true;document.querySelectorAll('#pause,#clicktip,#radio').forEach(e=>e.hidden=true);st.finished=true;st.credits=3000000;G.step(0.5);const b=st.betrieb;b.mod={antrieb:1,solar:2};b.metT=1e9;G.save();});
- await Promise.all([p.waitForEvent('load',{timeout:120000}),p.evaluate(()=>ASTRO.ankunft('polar'))]);
+ await p.evaluate(()=>ASTRO.ankunft('polar'));
  await p.waitForFunction(()=>window.__astroReady&&window.ASTRO&&ASTRO.playing,null,{timeout:300000});
  await p.evaluate(()=>{const d=document.getElementById('dialog'),b=d.querySelector('[data-act="ok"]');b&&b.click();});await W(600);
  await p.evaluate(()=>{window.requestAnimationFrame=()=>0;const G=ASTRO,st=G.state;G.player.locked=true;G.paused=false;document.querySelectorAll('#pause,#clicktip,#radio').forEach(e=>e.hidden=true);st.betrieb.metT=1e9;st.schrott={nachT:1e9,ereignisT:1e9,letzte:''};if(G.inside)G.exitStation();});await W(1500);

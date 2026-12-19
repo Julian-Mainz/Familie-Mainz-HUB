@@ -1,6 +1,5 @@
-**Fundstücke und neue Preise (1.27)**
+**Reise ohne Ladebildschirm (1.28)**
 
-- **Besondere Funde**: In jedem neuen Gebiet treibt in Sektor 3 ein besonderes Stück mit gelbem Leuchtfeuer – ein erhaltener Wettersatellit (Polarbahn), eine alte Funkantenne mit Inschrift (GEO-Friedhof), eine Raumsonde mit goldener Schallplatte (L1) und Teile eines alten Mondlanders (Mondorbit). Kowalski meldet sich, sobald der Sektor frei ist. Nah heranfliegen genügt
-- Die Funde stehen im **Schauraum bei Luxx** an der Ostwand, jeder auf seinem Sockel mit Infotafel
-- Jedes ausgestellte Stück lockt **Besucher** an: alle 10 Minuten gibt es Trinkgeld im Atrium – 20.000 bis 120.000 ★ je Stück
-- **Neue Preise in Teil 2**: Antrieb Stufe 2 bis 4, Strahlungsschild, Harpune, Strahlenschutz, Schild-Generator, Bohrer und Schürfdrohne kosten jetzt deutlich mehr – Geld bleibt bis zum Mond etwas wert. Was du schon hast, behältst du
+- Nach drei Minuten Reise kommt die Station jetzt **ohne Neuladen** im neuen Gebiet an: kurzer heller Blitz, wenn die Triebwerke ausgehen, und schon treiben die neuen Sektoren vor dem Fenster. Du bleibst, wo du bist – in der Leitstelle, draußen im Anzug oder im Schiff
+- Auch wenn ein Spielstand aus dem Konto in einem anderen Gebiet steht, lädt das Spiel nicht mehr extra neu
+- Erster Schritt von Teil 3 „Die begehbare Station“
