@@ -371,7 +371,7 @@ export class Interior {
         else { const S = RAEUME.schleuse.start; this.pos.set(S.pos[0], 0, S.pos[1]); G.player.yaw = S.blick; G.player.pitch = 0; this.airlock.inner = 0; this.airlock.innerWant = 0; this.airlock.state = 'cycleIn'; this.airlock.t = 2.6; G.sound.hiss && G.sound.hiss(2.4); }
         this.vel.set(0, 0, 0); this.vy = 0; this.syncDrones(); this.drawMap(); this.updateStars();
     }
-    startExit() { if (this.airlock.state !== 'idle') return; if (this.pos.z > 6.2) { this.G.ui.flash('Erst in die Schleuse gehen'); return; } this.airlock.state = 'cycleOut'; this.airlock.innerWant = 0; this.airlock.t = 3; this.G.sound.hiss && this.G.sound.hiss(2.6); }
+    startExit() { if (this.airlock.state !== 'idle') return; const rb = this.G.state.betrieb; if (rb && rb.reise) { this.G.ui.flash('Schleuse gesperrt – die Station ist auf Reise'); this.G.sound.deny(); return; } if (this.pos.z > 6.2) { this.G.ui.flash('Erst in die Schleuse gehen'); return; } this.airlock.state = 'cycleOut'; this.airlock.innerWant = 0; this.airlock.t = 3; this.G.sound.hiss && this.G.sound.hiss(2.6); }
     syncDrones() {
         this.droneGroup.clear(); const n = Math.min(12, this.G.state.up.drones), proto = this.G.drones && this.G.drones.proto;
         if (!proto) return; for (let i = 0; i < n; i++) { const d = proto.clone(); const [x, z] = this.dronePads[i]; d.position.set(x, 0.75, z); d.rotation.y = Math.PI; this.droneGroup.add(d); }

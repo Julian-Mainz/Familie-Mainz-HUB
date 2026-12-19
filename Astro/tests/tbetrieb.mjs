@@ -1,4 +1,6 @@
 // Teil 2, Schritt T2-1: Stationsbetrieb ohne Browser prüfen – node Astro/tests/tbetrieb.mjs
+import { gebietWechseln, sonne, schattenInfo, GEBIET, gebietVon } from '../js/daten/gebiete.js';
+import { reiseGrund, reiseStart, REISEZEIT, solarKw, solarRoh } from '../js/daten/betrieb.js';
 import { neuerBetrieb, schritt, bilanz, laeuft, kaufe, schalte, reichweite, BEWOHNER, BASIS, sauberBetrieb, teil2Offen, bewohnerAktiv, MODULE, baueModul, stufe, K, erzeugung, garten, bestelle, korbPreis, lagerSumme, FRACHT, BESTELLUNG, LIEFERUNG } from '../js/daten/betrieb.js';
 const ok = [], bad = []; const schalte_ = st => schalte(st, 'hydro'); const check = (c, m) => (c ? ok : bad).push(m);
 const voll = () => ({ finished: true, credits: 1e6, stat: { earned: 0 }, up: { drones: 30, dgreif: 5, dscout: 3 }, betrieb: null });
@@ -79,5 +81,25 @@ const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += 
 // voll ausgebaut: Strom reicht auch mit allen Drohnen
 { const st = voll(); schritt(st, 0.1); st.credits = 1e8; MODULE.forEach(m => { for (let i = 0; i < m.preise.length; i++) baueModul(st, m.id); });
   const bl = bilanz(st); check(bl.saldo > 0, `alles ausgebaut: +${Math.round(bl.saldo)} kW mit allen Drohnen`);
-  check(bewohnerAktiv(st.betrieb).length === 16, '16 Bewohner'); const summe = MODULE.reduce((a, m) => a + m.preise.reduce((x, y) => x + y, 0), 0); check(summe > 1e6 && summe < 2e6, `alle Module zusammen ${summe.toLocaleString('de-DE')} ★`); }
+  check(bewohnerAktiv(st.betrieb).length === 16, '16 Bewohner'); const summe = MODULE.reduce((a, m) => a + m.preise.reduce((x, y) => x + y, 0), 0); check(summe > 2e6 && summe < 3.5e6, `alle Module zusammen ${summe.toLocaleString('de-DE')} ★`); }
+// T2-4: Reise und Polarbahn
+{ const st = voll(); st.up = { drones: 5 }; schritt(st, 0.1); const b = st.betrieb; st.credits = 1e7; Object.assign(st, { gebiet: 'orbit1', unlocked: 8, sec: Array.from({ length: 8 }, (_, i) => ({ a: '', done: 100 + i, cur: 0 })), found: [0, 1], wrecks: ['0-1'], wreckOpen: [], wreckRep: [], funde: [], droneTarget: 3 });
+  check(/Antrieb Stufe 1/.test(reiseGrund(st, 'polar', {})), 'ohne Antrieb keine Reise'); baueModul(st, 'antrieb');
+  check(/später/.test(reiseGrund(st, 'geo', {})), 'GEO-Friedhof kommt später'); check(/schon hier/.test(reiseGrund(st, 'orbit1', {})), 'Ziel = hier wird abgelehnt');
+  check(/in der Station/.test(reiseGrund(st, 'polar', { draussen: true })) && /Schiff/.test(reiseGrund(st, 'polar', { schiffDraussen: true })), 'nur aus der Station, Schiff im Hangar');
+  b.t = 5; check(/Treibstoff/.test(reiseGrund(st, 'polar', {})), 'zu wenig Treibstoff'); b.t = 20;
+  check(reiseStart(st, 'polar', {}) === null && b.t === 12 && b.reise.t === REISEZEIT, 'Reise startet, kostet 8 t');
+  check(/Reise/.test(bestelle(st, { nahrung: 1 })), 'kein Frachter während der Reise');
+  let ev = lauf(st, REISEZEIT - 1); check(!ev.some(e => e.art === 'ankunft') && ev.some(e => /Triebwerke/.test(e.text)) && ev.some(e => /Halbe Strecke/.test(e.text)), 'Meldungen unterwegs');
+  ev = lauf(st, 2); check(ev.some(e => e.art === 'ankunft' && e.ziel === 'polar'), 'nach 3 Minuten Ankunft');
+  gebietWechseln(st, 'polar'); check(st.gebiet === 'polar' && st.sec.length === 5 && st.unlocked === 1 && st.found.length === 0 && st.droneTarget === -1 && st.gebiete.orbit1.sec[3].done === 103 && st.gebiete.orbit1.found.length === 2, 'Polarbahn frisch, Orbit 1 eingepackt');
+  st.sec[0].done = 777; b.reise = null; check(reiseStart(st, 'orbit1', {}) === null, 'Rückreise möglich'); gebietWechseln(st, 'orbit1');
+  check(st.gebiet === 'orbit1' && st.sec.length === 8 && st.sec[3].done === 103 && st.unlocked === 8 && st.wrecks[0] === '0-1' && st.gebiete.polar.sec[0].done === 777 && !st.gebiete.orbit1, 'zurück in Orbit 1: alles wie vorher, Polarbahn eingepackt');
+  const s2 = sauberBetrieb(JSON.parse(JSON.stringify(Object.assign(b, { reise: { ziel: 'polar', t: 42, von: 'orbit1' } })))); check(s2.reise.t === 42 && s2.reise.ziel === 'polar', 'Reise wird mit Restzeit gespeichert'); b.reise = null; }
+// Schattenphasen der Polarbahn
+{ const st = voll(); st.up = { drones: 5 }; schritt(st, 0.1); st.gebiet = 'polar'; const b = st.betrieb;
+  check(sonne(st, 10) === 1 && sonne(st, 400) === 0 && sonne(st, 590) > 0 && sonne(st, 590) < 1, 'Polarbahn: 6 min Sonne, 4 min Erdschatten');
+  b.uhr = 400; check(solarKw(b, st) === 0 && erzeugung(st) === 0, 'im Erdschatten kein Solarstrom'); b.uhr = 100; check(solarKw(b, st) === solarRoh(b), 'in der Sonne voller Solarstrom');
+  const si = schattenInfo(st, 100); check(!si.schatten && si.rest === 260, 'Anzeige: Schatten in 4:20');
+  st.gebiet = 'orbit1'; check(sonne(st, 400) === 1 && schattenInfo(st, 400) === null, 'in Orbit 1 kein Erdschatten'); }
 console.log('OK:\n - ' + ok.join('\n - ')); if (bad.length) { console.log('\nFEHLER:\n - ' + bad.join('\n - ')); process.exit(1); } else console.log('\nALLES OK');

@@ -14,10 +14,10 @@ import { BAU } from './werkzeug-modelle.js';
 
 const V = () => new THREE.Vector3();
 // Stromverbrauch (Energie je Sekunde bzw. je Einsatz)
-export const STROM = { net: 0.15, vac: 1.5, beam: 2.5, nade: 6, laser: 3 };
+export const STROM = { net: 0.15, vac: 1.5, beam: 2.5, nade: 6, laser: 3, rep: 2 };
 // Lage in der Hand: Maßstab, Griffpunkt vor der Kamera, Drehung
 const HAND = { net: { s: 0.46, p: [0.27, -0.3, -0.5], r: [0.14, 0.26, -0.1] }, vac: { s: 0.52, p: [0.3, -0.3, -0.5], r: [0.08, 0.34, -0.08] }, beam: { s: 0.62, p: [0.31, -0.28, -0.5], r: [0.08, 0.34, -0.08] },
-    nade: { s: 1.15, p: [0.31, -0.26, -0.6], r: [0.35, 0.6, 0.25] }, laser: { s: 0.54, p: [0.3, -0.27, -0.48], r: [0.08, 0.34, -0.08] }, charge: { s: 0.8, p: [0.31, -0.3, -0.7], r: [0.45, -0.6, 0.05] } };
+    nade: { s: 1.15, p: [0.31, -0.26, -0.6], r: [0.35, 0.6, 0.25] }, laser: { s: 0.54, p: [0.3, -0.27, -0.48], r: [0.08, 0.34, -0.08] }, charge: { s: 0.8, p: [0.31, -0.3, -0.7], r: [0.45, -0.6, 0.05] }, rep: { s: 0.6, p: [0.3, -0.27, -0.5], r: [0.08, 0.34, -0.08] } };
 const GOLD_KRATZER = 0.25;   // Goldbolzen, die nicht mit dem Kescher gefangen werden, bringen nur ein Viertel
 
 export class Tools {
@@ -82,6 +82,8 @@ export class Tools {
         if (!down) this._chargeHeld = false;
         this.firing = down && this.cur === 'laser' && !sperre('laser');
         if (this.firing) this.strom('laser', STROM.laser * dt);
+        this.repariert = down && this.cur === 'rep' && !sperre('rep');                // Reparaturgerät (wrecks.js zeigt den Strahl)
+        if (this.repariert) this.strom('rep', STROM.rep * dt);
         // Kescher: präzise, fast ohne Strom, lässt Gold heil, fängt Sternsplitter
         if (down && this.cur === 'net' && this.cool <= 0) {
             this.cool = 0.38; this.swingT = 0; G.sound.swing(); this.strom('net', STROM.net); const R = UP.net.vals[st.up.net];

@@ -23,7 +23,7 @@ export const EIGENBAU = 'eigen';                       // Schiff aus der Werksta
 export const BAUTEIL_IDS = ['cockpit', 'rumpf', 'keil', 'triebwerk', 'tank', 'container', 'duese', 'laser', 'greifer', 'solar', 'licht'];
 
 // Werkzeuge (Spielstand „tool“, Taste 1–6)
-export const WERKZEUGE = ['net', 'vac', 'beam', 'nade', 'laser', 'charge'];
+export const WERKZEUGE = ['net', 'vac', 'beam', 'nade', 'laser', 'charge', 'rep'];
 
 // Fundstücke im All (Spielstand „funde“: { a, p, … }) und gepanzerte Wracks („wreckOpen“ = schon geknackte Wrack-IDs)
 export const FUNDE = ['paket', 'seg'];

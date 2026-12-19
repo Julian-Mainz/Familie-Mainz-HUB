@@ -197,6 +197,10 @@ void main(){
         if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
     }
     setFov(f) { [this.camera, this.farCam].forEach(c => { c.fov = f; c.updateProjectionMatrix(); }); }
+    // Teil 2: Gebiet (Polarbahn: Erde gekippt, Pole im Blick) und Erdschatten (k = 1 Sonne, 0 Schatten)
+    gebiet(g) { const k = (g && g.erdeKippen) || 0; this.earth.rotation.x = k; this.clouds.rotation.x = k; this.sonneBasis = this.sonneBasis || this.sun.intensity; }
+    schatten(k) { this.sonneK = k; this.sonneBasis = this.sonneBasis || this.sun.intensity; this.sun.intensity = this.sonneBasis * (0.12 + 0.88 * k);
+        if (this.expBasis === undefined) this.expBasis = this.renderer.toneMappingExposure; if (!this.inside) this.renderer.toneMappingExposure = this.expBasis * (0.55 + 0.45 * k); else this.renderer.toneMappingExposure = this.expBasis; }
     // Jedes Bild: ferne Kamera folgt der Drehung (Position mit), Schattenbereich folgt dem Spieler, Blendflecken
     update(dt, t) {
         const cam = this.camera; this.farCam.position.copy(cam.position); this.farCam.quaternion.copy(cam.quaternion);
@@ -207,9 +211,10 @@ void main(){
         const ro = cam.position.clone().sub(EARTH_C), b = ro.dot(SUN_DIR), c = ro.lengthSq() - EARTH_R * EARTH_R * 1.02, hidden = b < 0 && b * b - c > 0;
         const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.farCam.quaternion), sp = SUN_DIR.clone().multiplyScalar(40000).add(this.farCam.position).project(this.farCam), on = !this.inside && !hidden && fwd.dot(SUN_DIR) > 0.2 && Math.abs(sp.x) < 1.3 && Math.abs(sp.y) < 1.3;
         const fade = on ? Math.max(0, 1 - Math.hypot(sp.x, sp.y) / 1.6) : 0; this.sunVisible = !hidden;
-        this.sunCore.visible = this.sunHalo.visible = this.sunRays.visible = !hidden; this.sunRays.material.rotation += dt * 0.01;
+        const imSchatten = this.sonneK !== undefined && this.sonneK < 0.5;
+        this.sunCore.visible = this.sunHalo.visible = this.sunRays.visible = !hidden && !imSchatten; this.sunRays.material.rotation += dt * 0.01; if (imSchatten) this.flares.forEach(m => { m.visible = false; });
         const asp = this.camera.aspect;
-        this.flares.forEach(m => { const u = m.userData; m.visible = fade > 0.01; m.position.set(sp.x * (1 - u.t * 2) , sp.y * (1 - u.t * 2), 0); m.scale.set(u.s * 2 / asp, u.s * 2, 1); m.material.opacity = 0.32 * fade; });
+        if (!imSchatten) this.flares.forEach(m => { const u = m.userData; m.visible = fade > 0.01; m.position.set(sp.x * (1 - u.t * 2) , sp.y * (1 - u.t * 2), 0); m.scale.set(u.s * 2 / asp, u.s * 2, 1); m.material.opacity = 0.32 * fade; });
     }
     render() {
         if (this.composer) { this.composer.render(); return; }

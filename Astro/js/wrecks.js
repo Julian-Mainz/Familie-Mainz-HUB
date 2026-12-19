@@ -74,7 +74,7 @@ export class Wrecks {
                 const m = build(t.id, 900 + i * 50 + j), sc = t.size * (1 + i * 0.12); m.scale.setScalar(sc);
                 m.position.set(d.cx + Math.cos(a) * Math.cos(b) * rr, d.cy + Math.sin(b) * rr * 0.6, d.cz + Math.sin(a) * Math.cos(b) * rr); m.rotation.set(r() * 6, r() * 6, r() * 6);
                 const box = new THREE.Box3().setFromObject(m), sph = box.getBoundingSphere(new THREE.Sphere());
-                const w = { id, sec: i, type: t, mesh: m, hp: wreckHp(i, t), max: wreckHp(i, t), reward: wreckReward(i, t), r: sph.radius * 0.85, c: sph.center.clone(), panzer: !!t.panzer && !(st.wreckOpen || []).includes(id), spin: new THREE.Vector3((r() - .5) * 0.06, (r() - .5) * 0.06, (r() - .5) * 0.06), flash: 0 };
+                const rep = (st.wreckRep || []).includes(id), w = { id, sec: i, type: t, mesh: m, hp: wreckHp(i, t), max: wreckHp(i, t), reward: wreckReward(i, t) * (rep ? 1.5 : 1), repariert: rep, repProz: rep ? 1 : 0, r: sph.radius * 0.85, c: sph.center.clone(), panzer: !!t.panzer && !(st.wreckOpen || []).includes(id), spin: new THREE.Vector3((r() - .5) * 0.06, (r() - .5) * 0.06, (r() - .5) * 0.06), flash: 0 };
                 if (w.panzer) this.panzerung(w); m.userData.wreck = w; this.G.scene.add(m); this.list.push(w);
             } });
     }
@@ -148,6 +148,21 @@ export class Wrecks {
             G.sound.level(G.sound.laser || { g: { gain: { setTargetAtTime() {} } } }, hit ? 0.09 : 0.05, 0.05);
         } else { this.beam_.visible = this.beamGlow.visible = this.hitGlow.visible = false; if (G.sound.laser) G.sound.level(G.sound.laser, 0, 0.05); }
     }
+    repStrahl(on, dt) {
+        const G = this.G, st = G.state, cam = G.camera, dir = G.player.dir;
+        if (!this.rep_) { this.rep_ = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); this.rep_.visible = false; G.scene.add(this.rep_); }
+        if (!on) { this.rep_.visible = false; this.repZiel = null; return; }
+        const tip = G.tools.tipWorld(new THREE.Vector3()), R = 14, rate = UP.rep.vals[st.up.rep] / 100, hit = this.pick(cam.position, dir, R);
+        let end = null, ziel = null;
+        if (hit) { const w = hit.w; end = hit.point; ziel = { art: 'wrack', w };
+            if (!w.repariert) { w.repProz = Math.min(1, (w.repProz || 0) + rate * 5 * dt); if (w.repProz >= 1) { w.repariert = true; st.wreckRep = st.wreckRep || []; if (!st.wreckRep.includes(w.id)) st.wreckRep.push(w.id); G.ui.flash(`${w.type.name} repariert – zerlegt bringt es jetzt 50 % mehr`, true); G.sound.tone(990, 0.12, 'sine', 0.08, 1, 0.2); } } }
+        else { const p = G.station.trifft(cam.position, dir, R), b = st.betrieb;
+            if (p) { end = p; ziel = { art: 'station' }; if (b && b.z < 1) { b.z = Math.min(1, b.z + rate * dt); } } }
+        this.repZiel = ziel;
+        if (!end) end = cam.position.clone().addScaledVector(dir, R);
+        const B = this.rep_; B.visible = true; B.position.copy(tip).lerp(end, 0.5); B.scale.set(1, tip.distanceTo(end), 1); B.lookAt(end); B.rotateX(Math.PI / 2); B.material.opacity = 0.6 + Math.random() * 0.35;
+        if (ziel && Math.random() < 0.7) { const S = this.sparks, i = S.i = (S.i + 1) % S.n; S.p.set([end.x, end.y, end.z], i * 3); const v = new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize().multiplyScalar(2 + Math.random() * 3); S.v.set([v.x, v.y, v.z], i * 3); S.life[i] = 1; }
+    }
     update(dt, firing, tool) {
         const G = this.G, st = G.state, cam = G.camera, dir = G.player.dir;
         this.ensure();
@@ -162,6 +177,8 @@ export class Wrecks {
         // Schneidlaser (zu Fuß; im Schiff steuert der Flug den Strahl)
         const lv = st.up.laser;
         if (!G.flying) this.beam(firing && tool === 'laser' && lv > 0, G.tools.tipWorld(new THREE.Vector3()), cam.position, dir, UP.laser.range[lv], UP.laser.vals[lv], dt);
+        // Reparaturgerät (Teil 2): Wrack vor dem Zerlegen reparieren oder die Station von außen
+        this.repStrahl(!G.flying && G.tools.repariert && (st.up.rep | 0) > 0, dt);
         // Sprengladungen ticken
         for (let i = this.charges.length - 1; i >= 0; i--) { const c = this.charges[i]; c.t -= dt; c.lamp.material.emissiveIntensity = (c.t % 0.5) < 0.12 ? 8 : 0.5; if (c.t < 1 && Math.floor(c.t * 8) !== c.last) { c.last = Math.floor(c.t * 8); G.sound.tone(1200, 0.04, 'square', 0.05, 1, 0); }
             if (c.t <= 0) { const p = c.mesh.getWorldPosition(new THREE.Vector3()); c.mesh.parent && c.mesh.parent.remove(c.mesh); this.charges.splice(i, 1); this.boom(p, 3, false); this.knacken(c.w); this.damage(c.w, UP.boom.vals[st.up.boom], true); } }

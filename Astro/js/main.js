@@ -1,6 +1,6 @@
 // Astro räumt auf – Hauptprogramm: Start, Spielschleife, Menüs, Verkaufen, Aufträge, Erfolge, Speichern.
 import * as THREE from '../three.module.min.js';
-import { SAVE_KEY, SECTORS, UP, TOOLS, MISSIONS, ACH, RADIO, KINDS, TOTAL, VENDORS } from './data.js';
+import { SAVE_KEY, SECTORS, UP, TOOLS, MISSIONS, ACH, RADIO, KINDS, TOTAL, VENDORS, GEBIET_AKTIV } from './data.js';
 import { World, U_TIME, encodeAlive, decodeAlive } from './world.js';
 import { Gfx, MANAGER } from './gfx.js';
 import { Station, SPAWN, PORTS, GATE_POS, AIRLOCK } from './station.js';
@@ -21,6 +21,7 @@ import { pruefe as pruefeVertrag } from './kern/vertrag.js';
 import { RAEUME, TUEREN } from './daten/raeume.js';
 import { schritt as betriebSchritt, laeuft, recyclerFaktor } from './daten/betrieb.js';
 import { Frachter } from './frachter.js';
+import { GEBIET, gebietWechseln, gebietVon, sonne } from './daten/gebiete.js';
 
 const $ = id => document.getElementById(id);
 const IS_EXE = /JMainzAstro/.test(navigator.userAgent) || location.protocol === 'app:';
@@ -76,7 +77,7 @@ function newGame(state) {
     G.player = new Player(G.camera, $('c'), G.settings);
     if (state.player) { G.player.pos.fromArray(state.player.p); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
-    G.player.update(0, state); setzeEigenesSchiff(state.bau);   // Eigenbau vor dem Hangar anmelden
+    G.player.update(0, state); setzeEigenesSchiff(state.bau); G.gfx.gebiet && G.gfx.gebiet(gebietVon(state));   // Eigenbau vor dem Hangar anmelden
     G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.frachter = new Frachter(G);
     if (state.shipSel && state.shipAt === 'hangar') G.interior.setHangarShip(state.shipSel); else if (state.shipAt === 'space') G.flight.parkFromSave();
     G.world.update(G.camera.position, 0); G.drones.sync();
@@ -89,7 +90,8 @@ function newGame(state) {
 }
 function syncSectors() { G.world.sectors.forEach((s, i) => { if (s.built) G.state.sec[i].done = s.done; }); }
 function save() {
-    if (!G.state) return; const st = G.state; syncSectors();
+    if (!G.state || G.ankunftLaeuft) return;          // nach dem Gebietswechsel nichts mehr überschreiben (Seite lädt neu)
+    const st = G.state; syncSectors();
     G.world.sectors.forEach((s, i) => { if (!s.built) return; st.sec[i].a = s.left === s.n ? '' : s.left === 0 ? '' : encodeAlive(s.alive); st.sec[i].cur = s.cursor; st.sec[i].done = s.done; });
     if (!G.inside) st.player = { p: G.player.pos.toArray().map(v => Math.round(v * 100) / 100), yaw: G.player.yaw, pitch: G.player.pitch };
     st.inside = G.inside ? G.interior.save() : null; st.flying = !!G.flying; if (G.funde) st.funde = G.funde.speichern();
@@ -209,6 +211,7 @@ G.buyShip = id => {
     G.showShips(SHIPS.indexOf(S));
 };
 G.launchShip = () => {
+    if (G.state.betrieb && G.state.betrieb.reise) { G.ui.flash('Hangar gesperrt – die Station ist auf Reise'); G.sound.deny(); return; }
     fade(true); G.sound.warp();
     setTimeout(() => { G.inside = false; document.body.classList.remove('inside'); G.gfx.setInside(null); G.interior.setHangarShip(null); G.flight.camInit = false; G.flight.launch(); fade(false); save(); }, 500);
 };
@@ -248,6 +251,10 @@ function check() {
     let m = MISSIONS[st.mission];
     while (m && m.check(st)) { st.credits += m.reward; st.stat.earned += m.reward; G.ui.flash(`Auftrag erledigt: ${m.t} (+ ${fmt(m.reward)} ★)`, true); G.sound.buy(); st.mission++; G.ui.mission(); G.ui.missionDone(); m = MISSIONS[st.mission]; }
     ACH.forEach(a => { if (!st.ach.includes(a.id) && a.check(st)) { st.ach.push(a.id); G.ui.flash(`Erfolg: ${a.e} ${a.n}`, true); } });
+    // Teil 2: anderes Gebiet ganz sauber
+    if ((st.gebiet || 'orbit1') !== 'orbit1' && st.sec.every((x, i) => x.done >= SECTORS[i].count) && !(st.gebieteSauber || []).includes(st.gebiet)) {
+        st.gebieteSauber = [...(st.gebieteSauber || []), st.gebiet]; const g = gebietVon(st);
+        dialog(`<h2>${g.name}: sauber!</h2><p>Alle ${SECTORS.length} Sektoren sind leer. Kowalski: „Gut gemacht. Das nächste Ziel steht auf der Reisekarte, sobald der Antrieb dafür bereit ist.“</p>`); save(); }
     if (!st.finished && st.total >= TOTAL) { st.finished = true; dialog(`<h2>Der Orbit ist sauber!</h2><p>Eine Million Teile. Mit einem Kescher angefangen. Kowalski ist sprachlos – zum ersten Mal.</p><p>Du kannst weiterspielen, Sternsplitter suchen und Erfolge sammeln.</p><button type="button" class="btn pri" data-act="ok">Weiter</button>`); }
 }
 
@@ -333,14 +340,27 @@ function frame(now) {
 // Spiellogik (ohne Zeichnen) – auch zum Testen in festen Schritten aufrufbar: ASTRO.step(sekunden)
 // Teil 2: Stationsbetrieb – Werte fortschreiben, Meldungen in Ereignisliste und Funk
 G.laeuft = id => laeuft(G.state, id);
+// Reise beendet: Gebiet wechseln, speichern und neu laden (die Sektoren des neuen Gebiets werden beim Start gebaut)
+function ankunft(ziel) {
+    if (G.ankunftLaeuft) return; const st = G.state; save(); G.ankunftLaeuft = true;
+    if (G.drones) G.drones.sync && G.drones.sync();
+    gebietWechseln(st, ziel); st.betrieb.reise = null; st.funde = st.funde || []; Save.store(st);
+    try { sessionStorage.setItem('astro-ankunft', ziel); } catch (e) { /* egal */ }
+    fade(true); setTimeout(() => location.reload(), 700);
+}
+G.ankunft = ankunft;
 function droneUpd(dt) { if (laeuft(G.state, 'drohnen')) G.drones.update(dt); }
 function betriebTick(dt) {
-    const ev = betriebSchritt(G.state, dt); if (!ev.length) return;
+    const ev = betriebSchritt(G.state, dt), b0 = G.state.betrieb;
+    if (b0) { G.gfx.schatten(sonne(G.state, b0.uhr)); if (b0.reise && b0.reise.t > 0) G.shake = Math.max(G.shake || 0, b0.reise.t > 170 || b0.reise.t < 25 ? 0.35 : 0.06); }
+    if (!ev.length) return;
     for (const e of ev) { G.ui.ereignis(e.text, e.art === 'warn' ? 'warn' : e.art === 'ok' ? 'ok' : 'port'); if (e.funk) G.radio('betrieb', 1, e.funk); if (e.art === 'warn') G.sound.deny(); }
     if (ev.some(e => e.art === 'start')) save();
+    const an = ev.find(e => e.art === 'ankunft'); if (an) ankunft(an.ziel);
     if (G.shopOpen) G.ui.renderShop();
 }
 function tick(dt) {
+    if (G.ankunftLaeuft) return;
     U_TIME.value += dt;
     const st = G.state, run = G.playing && !G.paused;
     if (run && G.inside) {
@@ -392,6 +412,9 @@ async function boot() {
     await cloudReady();
     { const f = pruefeVertrag({ sectors: SECTORS, ships: SHIPS, tools: TOOLS, kinds: KINDS, raeume: RAEUME, tueren: TUEREN }); if (f.length) console.warn('Schnittstellen-Vertrag:', f); }
     const saved = Save.load();
+    // Spielstand aus dem Konto steht in einem anderen Gebiet als beim Laden der Daten → einmal neu laden
+    if (saved && (saved.gebiet || 'orbit1') !== GEBIET_AKTIV.id) { let schon = false; try { schon = sessionStorage.getItem('astro-gebiet-neu') === '1'; sessionStorage.setItem('astro-gebiet-neu', '1'); } catch (e) { /* egal */ } if (!schon) { location.reload(); return; } }
+    try { sessionStorage.removeItem('astro-gebiet-neu'); } catch (e) { /* egal */ }
     const st = saved || Save.fresh();
     newGame(st);
     $('b-play').disabled = true; $('b-play').textContent = 'Lädt …';
@@ -413,6 +436,9 @@ async function boot() {
         save();
     };
     $('b-play').onclick = go;
+    // nach einer Reise direkt weiterspielen
+    let angekommen = null; try { angekommen = sessionStorage.getItem('astro-ankunft'); sessionStorage.removeItem('astro-ankunft'); } catch (e) { /* egal */ }
+    if (angekommen && GEBIET[angekommen]) { const g = GEBIET[angekommen]; G.pendingDialog = `<h2>Ankunft: ${g.name}</h2><p>${g.text}</p><p>${g.faktor > 1 ? `Schrott ist hier <b>${g.faktor}-mal</b> so viel wert. ` : ''}${SECTORS.length} Sektoren warten – der erste ist schon freigegeben. Kowalski hat die Reisekarte in der Leitstelle.</p>`; go(); }
     $('b-new').onclick = () => { if (Date.now() - (G.newArm || 0) < 4000) { Save.wipe(); location.reload(); return; } G.newArm = Date.now(); $('b-new').textContent = 'Alles löschen und neu? Nochmal klicken'; setTimeout(() => { $('b-new').textContent = 'Neues Spiel'; }, 4000); };
     $('b-set').onclick = openSettings; $('b-help').onclick = () => { G.menuOpen = true; $('help').hidden = false; };
     $('b-quit').onclick = () => { save(); window.close(); };

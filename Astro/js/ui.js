@@ -3,7 +3,8 @@ import * as THREE from '../three.module.min.js';
 import { UPGRADES, UP, TABS, TOOLS, SECTORS, MISSIONS, ACH, TOTAL, KINDS, UNLOCK_PCT, CHARGE_PRICE } from './data.js';
 import { PORTS, AIRLOCK, GATE_POS, DOCK } from './station.js';
 import { PREIS } from './wirtschaft.js';
-import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, BESTELLUNG, FRACHT, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa, bestelle, lagerSumme, korbSumme, korbPreis, K, MODULE, stufe, baueModul, bewohnerAktiv, garten, solarKw, reaktorKw } from './daten/betrieb.js';
+import { GEBIETE, GEBIET, gebietVon, schattenInfo } from './daten/gebiete.js';
+import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, BESTELLUNG, FRACHT, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa, bestelle, lagerSumme, korbSumme, korbPreis, K, MODULE, stufe, baueModul, bewohnerAktiv, garten, solarKw, reaktorKw, reiseGrund, reiseStart, REISEZEIT } from './daten/betrieb.js';
 const uhrzeit = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 const dauer = m => !isFinite(m) ? 'hält' : m < 1 ? 'unter 1 min' : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min`;
 
@@ -29,6 +30,7 @@ export const ICON = {
     rec: P('<path d="M7 7l2-3h6l2 3"/><path d="M5 7h14l-1.5 13h-11z"/><path d="M10 11v6M14 11v6"/>'),
     gate: P('<path d="M12 2l8 5v10l-8 5-8-5V7z"/><circle cx="12" cy="12" r="4"/>'),
     laser: P('<rect x="3" y="9" width="10" height="6" rx="1"/><path d="M13 12h3M18 12h3M6 15v4"/><path d="M19 9l2-2M19 15l2 2"/>'),
+    rep: P('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>'),
     charge: P('<rect x="4" y="9" width="16" height="10" rx="2"/><path d="M8 9V6h8v3"/><circle cx="16" cy="14" r="1.5"/><path d="M7 14h5"/>'),
     boom: P('<path d="M12 2l2 6 6-3-3 6 6 2-6 2 3 6-6-3-2 6-2-6-6 3 3-6-6-2 6-2-3-6 6 3z"/>'),
     ship: P('<path d="M12 2c3 3 4 7 4 11l3 4h-4l-1 3h-4l-1-3H5l3-4c0-4 1-8 4-11z"/><circle cx="12" cy="10" r="2"/>'),
@@ -101,8 +103,11 @@ export class UI {
         this.feedTick(); if (!G.inside) this.radar(); this.stationBox();
         const ak = G.akkuAnteil(), akb = $('h-akkubox'); akb.hidden = fly; $('h-akku').textContent = Math.ceil(ak * 100) + ' %'; $('h-akkubar').style.width = ak * 100 + '%'; akb.classList.toggle('low', ak < 0.2); akb.classList.toggle('leer', ak <= 0); akb.classList.toggle('laedt', !fly && !G.inside && G.station.imLadefeld(G.player.pos) && ak < 1);
         const ai = $('h-akkuinfo'); ai.hidden = !akb.classList.contains('laedt'); if (!ai.hidden) ai.textContent = `lädt · ${String(PREIS.strom).replace('.', ',')} ★ je Energie`;
-        const pct = st.total / TOTAL * 100; $('h-pct').textContent = (pct < 1 ? pct.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : pct.toLocaleString('de-DE', { maximumFractionDigits: 1 })) + ' %';
-        $('h-progbar').style.width = Math.max(pct, st.total ? 0.4 : 0) + '%'; $('h-total').textContent = `${fmt(st.total)} von 1.000.000 Teilen`;
+        // Fortschritt: in Orbit 1 die Million, in anderen Gebieten die Teile dieses Gebiets
+        const fremd = (st.gebiet || 'orbit1') !== 'orbit1', gesamt = fremd ? SECTORS.reduce((a, d) => a + d.parts, 0) : TOTAL, geschafft = fremd ? st.sec.reduce((a, x, i) => a + Math.min(SECTORS[i].count, x.done) * SECTORS[i].per, 0) : st.total;
+        const pct = geschafft / gesamt * 100; $('h-pct').textContent = (pct < 1 ? pct.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : pct.toLocaleString('de-DE', { maximumFractionDigits: 1 })) + ' %';
+        $('h-progbar').style.width = Math.max(pct, geschafft ? 0.4 : 0) + '%'; $('h-total').textContent = `${fmt(geschafft)} von ${fmt(gesamt)} Teilen`;
+        if (this._gebKopf !== st.gebiet) { this._gebKopf = st.gebiet; const lab = document.querySelector('.prog-label span'); if (lab) lab.textContent = fremd ? `${gebietVon(st).kurz} gereinigt` : 'Orbit gereinigt'; }
         const sec = G.world.sectorAt(G.camera.position), tag = $('h-sector');
         if (sec) { tag.hidden = false; tag.innerHTML = `Sektor ${sec.def.i + 1} · ${esc(sec.def.name)} <em>${Math.floor(sec.done / sec.n * 100)} % sauber</em>`; } else tag.hidden = true;
         const sp = $('h-speed'); sp.innerHTML = `<b>${Math.round(G.player.vel.length())}</b> m/s`; sp.classList.toggle('boost', G.player.boosting);
@@ -121,7 +126,9 @@ export class UI {
         else pr.hidden = true;
         // Wrack im Visier: Zustand anzeigen
         const wb = $('wreckbar'), w = !G.inside && G.wrecks && G.wrecks.target;
-        if (w && (G.tools.cur === 'laser' || G.tools.cur === 'charge' || w.hp < w.max)) { wb.hidden = false; const html = `${esc(w.type.name)}${w.panzer ? ' · <em>gepanzert</em>' : ''} · ${fmt(w.reward)} ★<div class="bar"><i style="width:${Math.max(0, w.hp / w.max * 100)}%"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
+        const repZ = G.tools.cur === 'rep' && G.wrecks && G.wrecks.repZiel;
+        if (repZ && repZ.art === 'station' && G.state.betrieb) { wb.hidden = false; const z = G.state.betrieb.z, html = `Station · Zustand ${Math.round(z * 100)} %${z >= 1 ? ' · <em>heil</em>' : ''}<div class="bar"><i style="width:${(z * 100).toFixed(1)}%;background:var(--cyan)"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
+        else if (w && (G.tools.cur === 'laser' || G.tools.cur === 'charge' || G.tools.cur === 'rep' || w.hp < w.max)) { wb.hidden = false; const html = G.tools.cur === 'rep' ? `${esc(w.type.name)} · ${w.repariert ? '<em>repariert – Prämie +50 %</em>' : `Reparatur ${Math.round((w.repProz || 0) * 100)} %`}<div class="bar"><i style="width:${((w.repProz || 0) * 100).toFixed(1)}%;background:var(--cyan)"></i></div>` : `${esc(w.type.name)}${w.panzer ? ' · <em>gepanzert</em>' : ''}${w.repariert ? ' · <em>repariert</em>' : ''} · ${fmt(w.reward)} ★<div class="bar"><i style="width:${Math.max(0, w.hp / w.max * 100)}%"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
         else { const F = G.funde, f = !G.inside && !G.flying && F ? F.aufStrahl(G.camera.position, G.player.dir, 90, 1.5, ['paket', 'seg']).sort((a, b) => a.p.distanceTo(G.camera.position) - b.p.distanceTo(G.camera.position))[0] : null;
             if (f) { wb.hidden = false; const dd = fmt(f.p.distanceTo(G.camera.position)), html = f.art === 'seg' ? `[+] Wracksegment · ${fmt(f.wert * UP.rec.vals[st.up.rec])} ★ · ${dd} m<small>Traktorstrahl (3) oder Kescher (1)${f.drohne ? ' · Greifer unterwegs' : ''}</small>` : `[+] Netzpaket · ${fmt(f.n)} Teile · ${dd} m<small>Saugi (2) oder Traktorstrahl (3)${f.drohne ? ' · Greifer unterwegs' : ''}</small>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
             else wb.hidden = true; }
@@ -131,7 +138,7 @@ export class UI {
     shipbar() { const d = this.G.flight.def; if (!d) return; $('shipbar').innerHTML = `<b>${esc(d.name.toUpperCase())}</b><span><kbd>Linke Maus</kbd>Saugdüse</span>${d.laser ? '<span><kbd>Rechte Maus</kbd>Schneidlaser</span>' : ''}<span><kbd>Umschalt</kbd>Boost</span><span><kbd>V</kbd>Ansicht</span><span><kbd>E</kbd>Aussteigen · am Hangar landen</span><span id="fuel">Tank</span>`; this.G.flight.drawDash(true); }
     hotbar() {
         const st = this.G.state, cur = this.G.tools.cur;
-        $('hotbar').innerHTML = TOOLS.map(t => { const ok = t.need(st); return `<div class="slot${t.id === cur ? ' on' : ''}${ok ? '' : ' locked'}" data-t="${t.id}"><kbd>${t.key}</kbd>${ok ? ICON[t.id] : ICON.lock}<span>${t.name}${t.id === 'charge' && ok ? ` (${st.charges || 0})` : ''}</span>${t.id === 'nade' ? '<i class="cd"></i>' : ''}</div>`; }).join('');
+        $('hotbar').innerHTML = TOOLS.filter(t => !t.teil2 || st.betrieb).map(t => { const ok = t.need(st); return `<div class="slot${t.id === cur ? ' on' : ''}${ok ? '' : ' locked'}" data-t="${t.id}"><kbd>${t.key}</kbd>${ok ? ICON[t.id] : ICON.lock}<span>${t.name}${t.id === 'charge' && ok ? ` (${st.charges || 0})` : ''}</span>${t.id === 'nade' ? '<i class="cd"></i>' : ''}</div>`; }).join('');
     }
     hotbarCd() { const cd = document.querySelector('.slot[data-t="nade"] .cd'); if (cd) cd.style.transform = `scaleY(${Math.max(0, this.G.tools.nadeCool / 5)})`; }
     mission() {
@@ -181,7 +188,7 @@ export class UI {
         $('s-title').textContent = vendor ? vendor.name : 'Werkstatt'; $('s-sub').textContent = vendor ? vendor.job : 'Wertstoffhof Orbit 1';
         $('shop').hidden = false; this.renderShop();
     }
-    tabs() { const st = this.G.state, t = this.vendor ? TABS.filter(([id]) => this.vendor.tabs.includes(id)) : TABS; return t.filter(([id]) => !['betrieb', 'ausbau'].includes(id) || st.betrieb); }
+    tabs() { const st = this.G.state, t = this.vendor ? TABS.filter(([id]) => this.vendor.tabs.includes(id)) : TABS; return t.filter(([id]) => !['betrieb', 'ausbau', 'reise'].includes(id) || st.betrieb); }
     // ---------- Teil 2: Stationsbetrieb ----------
     // Kleine Anzeige unten rechts: fünf Werte der Station
     stationBox() {
@@ -190,9 +197,24 @@ export class UI {
         const html = `<div class="sw-kopf"><span>Station</span><em class="${s < 0 ? 'neg' : ''}">${s >= 0 ? '+' : '−'}${fmt(Math.abs(s))} kW${aus ? ` · ${aus} aus` : ''}</em></div>` + WERTE.map(w => {
             const r = Math.max(0, Math.min(1, b[w.id] / w.max(b))), c = r <= 0 ? 'leer' : r < 0.1 ? 'krit' : r < 0.25 ? 'low' : '';
             return `<div class="sw ${c}"><span>${w.kurz}</span><i><b style="width:${(r * 100).toFixed(1)}%"></b></i><em>${esc(w.fmt(b))}</em></div>`; }).join('');
-        const f = b.flug, fz = f ? `<div class="sw-fracht">${f.phase === 'anflug' ? `Frachter kommt in ${uhrzeit(f.t)}` : f.phase === 'angedockt' ? 'Frachter entlädt im Hangar' : 'Frachter legt ab'}</div>` : '';
+        const r = b.reise, si = schattenInfo(st, b.uhr || 0);
+        const rz = (r && r.t > 0 ? `<div class="sw-fracht sw-reise">Reise nach ${esc(GEBIET[r.ziel].kurz)} · ${uhrzeit(r.t)}</div>` : '') + (si ? `<div class="sw-fracht ${si.schatten ? 'sw-schatten' : ''}">${si.schatten ? `Erdschatten – Sonne in ${uhrzeit(si.rest)}` : `Sonne – Erdschatten in ${uhrzeit(si.rest)}`}</div>` : '');
+        const f = b.flug, fz = rz + (f ? `<div class="sw-fracht">${f.phase === 'anflug' ? `Frachter kommt in ${uhrzeit(f.t)}` : f.phase === 'angedockt' ? 'Frachter entlädt im Hangar' : 'Frachter legt ab'}</div>` : '');
         const html2 = html + fz;
         if (el._h !== html2) { el.innerHTML = html2; el._h = html2; } el.classList.toggle('alarm', aus > 0 || WERTE.some(w => b[w.id] <= 0));
+    }
+    // T2-4: Reisekarte – die Station zieht in ein anderes Gebiet
+    reiseHtml() {
+        const bar = r => `<div class="bar"><i style="width:${(Math.max(0, Math.min(1, r)) * 100).toFixed(1)}%"></i></div>`;
+        const G = this.G, st = G.state, b = st.betrieb, hier = st.gebiet || 'orbit1', ctx = { draussen: !G.inside, schiffDraussen: st.shipAt === 'space' }, r = b.reise;
+        const fertig = st.sec.length && st.sec.every((x, i) => x.done >= SECTORS[i].count);
+        const kopf = r ? `<div class="card bt-reise-an"><h4>Unterwegs nach ${esc(GEBIET[r.ziel].name)}</h4><div class="val">Ankunft in <b>${uhrzeit(r.t)}</b></div>${bar(1 - r.t / REISEZEIT)}<p>Schleuse und Hangar bleiben zu, bis die Station angekommen ist.</p></div>`
+            : `<p class="note" style="margin-top:0">Hier: <b>${esc(gebietVon(st).name)}</b> · ${fertig ? 'alle Sektoren sauber' : `${st.sec.filter((x, i) => x.done >= SECTORS[i].count).length} von ${SECTORS.length} Sektoren sauber`}. Eine Reise dauert ${uhrzeit(REISEZEIT)} Minuten und kostet Treibstoff; jedes Gebiet behält seinen Stand.</p>`;
+        const karten = GEBIETE.map((g, i) => { const ist = g.id === hier, grund = ist ? null : reiseGrund(st, g.id, ctx), kosten = g.id === 'orbit1' ? gebietVon(st).reise : g.reise;
+            const pack = st.gebiete && st.gebiete[g.id], stand = ist ? 'Die Station ist hier' : !g.offen ? 'kommt später' : pack ? `${pack.sec.filter(x => x.done > 0).length ? 'schon besucht' : 'besucht'}` : 'noch nie besucht';
+            return `<div class="card bt-gebiet${ist ? ' hier' : ''}${g.offen ? '' : ' zu'}"><div class="ch"><span class="bt-nr">${i + 1}</span><div><h4>${esc(g.name)}</h4><small style="color:var(--mut)">${esc(stand)}${g.faktor > 1 ? ` · Schrott × ${g.faktor}` : ''}${g.antrieb ? ` · Antrieb ${g.antrieb}` : ''}</small></div></div>
+                <p>${esc(g.text)}</p>${ist || !g.offen ? '' : `<button type="button" class="buy" data-reise="${g.id}"${grund ? ' disabled' : ''}><span>${grund ? esc(grund) : `Reise starten`}</span><span class="c">${fmt(kosten)} t Treibstoff</span></button>`}</div>`; }).join('');
+        return `${kopf}<div class="bt-route">${karten}</div>`;
     }
     // T2-3: Station ausbauen – Module mit Stufen
     ausbauHtml() {
@@ -209,7 +231,7 @@ export class UI {
         const lief = id => { const L = LIEFERUNG.find(x => x.id === id); return `<button type="button" class="buy" data-liefer="${id}"${st.credits >= L.preis ? '' : ' disabled'}><span>${esc(L.name)}${L.id === 'wartung' ? ' (+25 %)' : L.id === 'filter' ? '' : ` +${fmt(L.menge)} ${esc(L.einheit)}`}</span><span class="c">${coin}${fmt(L.preis)}</span></button>`; };
         const zustand = v => !laeuft(st, v.id) ? (b.an[v.id] === false ? '<em class="aus">von dir aus</em>' : '<em class="aus">kein Strom</em>') : '<em class="an">an</em>';
         const strom = `<div class="card bt-strom"><div class="ch"><span class="ic">${ICON.akku || ''}</span><div><h4>Strom</h4><small style="color:var(--mut)">Speicher ${Math.round(b.e / K(b).e * 100)} % · ${fmt(b.e)} von ${fmt(K(b).e)} kWh</small></div></div>${bar(b.e / K(b).e)}
-            <div class="val">Erzeugt ${fmt(bil.erzeugt)} kW (Solar ${fmt(solarKw(b))}${stufe(b, 'reaktor') ? ` · Reaktor ${fmt(reaktorKw(b))}` : ''}) · verbraucht ${fmt(bil.verbraucht)} kW · <span class="${bil.saldo < 0 ? 'neg' : 'pos'}">${bil.saldo >= 0 ? '+' : '−'}${fmt(Math.abs(bil.saldo))} kW</span></div>
+            <div class="val">Erzeugt ${fmt(bil.erzeugt)} kW (Solar ${fmt(solarKw(b, st))}${stufe(b, 'reaktor') ? ` · Reaktor ${fmt(reaktorKw(b))}` : ''}) · verbraucht ${fmt(bil.verbraucht)} kW · <span class="${bil.saldo < 0 ? 'neg' : 'pos'}">${bil.saldo >= 0 ? '+' : '−'}${fmt(Math.abs(bil.saldo))} kW</span></div>
             <p>${bil.saldo < 0 ? `Der Speicher reicht noch ${dauer(reichweite(st, 'e'))}. Danach wird abgeschaltet: Läden → Werkstatt → Hydrokultur → Drohnen → Recycler.` : 'Die Erzeugung deckt den Verbrauch. Schlechter Zustand senkt die Solarleistung, ohne Treibstoff steht der Reaktor.'}</p>
             <table class="bt-tab">${VERBRAUCHER.filter(v => !v.nurMit || stufe(b, v.nurMit)).map(v => `<tr><td>${esc(v.name)}<small>${esc(v.info)}</small></td><td>${fmt(v.kw(st))} kW</td><td>${zustand(v)}</td><td>${v.fest ? '<small>immer an</small>' : `<button type="button" class="tgl${b.an[v.id] === false ? '' : ' on'}" data-schalt="${v.id}">${b.an[v.id] === false ? 'Einschalten' : 'Ausschalten'}</button>`}</td></tr>`).join('')}</table></div>`;
         const vorrat = (id, titel, rest, extra, knopf) => { const w = WERTE.find(x => x.id === id), r = b[id] / w.max(b);
@@ -241,6 +263,7 @@ export class UI {
         if (this.tab === 'sektoren') main.innerHTML = this.secHtml();
         else if (this.tab === 'betrieb') main.innerHTML = this.betriebHtml();
         else if (this.tab === 'ausbau') main.innerHTML = this.ausbauHtml();
+        else if (this.tab === 'reise') main.innerHTML = this.reiseHtml();
         else if (this.tab === 'erfolge') main.innerHTML = this.achHtml();
         else main.innerHTML = `<div class="cards">${UPGRADES.filter(u => u.tab === this.tab && (!u.req || u.req(st))).map(u => this.card(u)).join('')}${this.tab === 'waffen' ? this.chargeCard() : ''}</div>`;
         main.scrollTop = keep;
@@ -290,6 +313,7 @@ export class UI {
         if (b.dataset.buy) { const u = UP[b.dataset.buy], lv = st.up[u.id], cost = u.costs[lv]; if (lv >= u.vals.length - 1 || st.credits < cost) { G.sound.deny(); return; }
             st.credits -= cost; st.up[u.id]++; G.sound.buy(); G.afterBuy(u.id); this.renderShop(); this.hotbar(); return; }
         if (b.dataset.unlock) { const i = +b.dataset.unlock, d = SECTORS[i]; if (!this.canUnlock(i) || st.credits < d.cost) { G.sound.deny(); return; } st.credits -= d.cost; st.unlocked = i + 1; G.sound.buy(); G.radio('unlock'); G.afterBuy('sector'); this.renderShop(); return; }
+        if (b.dataset.reise) { const grund = reiseStart(st, b.dataset.reise, { draussen: !G.inside, schiffDraussen: st.shipAt === 'space' }); if (grund) { this.flash(grund); G.sound.deny(); } else { G.sound.buy(); G.save && G.save(); } this.renderShop(); return; }
         if (b.dataset.modul) { const m = MODULE.find(x => x.id === b.dataset.modul), grund = baueModul(st, b.dataset.modul); if (grund) { this.flash(grund); G.sound.deny(); } else { G.sound.buy(); this.ereignis(`Ausgebaut: ${m.name} Stufe ${stufe(st.betrieb, m.id)}`, 'ok'); G.save && G.save(); } this.renderShop(); return; }
         if (b.dataset.korb) { const [id, d] = b.dataset.korb.split(':'), k = this.korb || (this.korb = {}); k[id] = Math.max(0, (k[id] | 0) + (+d)); G.sound.tone(700, 0.04, 'square', 0.04, 1, 0); this.renderShop(); return; }
         if (b.dataset.bestellen) { const grund = bestelle(st, this.korb || {}); if (grund) { this.flash(grund); G.sound.deny(); } else { G.sound.buy(); this.ereignis(`Bestellt: ${FRACHT.name} startet – Ankunft in ${uhrzeit(FRACHT.lieferzeit)}`, 'ok'); this.korb = {}; G.save && G.save(); } this.renderShop(); return; }

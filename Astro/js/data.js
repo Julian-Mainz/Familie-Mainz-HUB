@@ -1,6 +1,9 @@
 // Astro räumt auf – feste Spieldaten: Schrottarten, Sektoren, Upgrades, Aufträge, Erfolge, Funksprüche.
+import { GEBIET } from './daten/gebiete.js';
 export const SAVE_KEY = 'astro-aufraeumen-v1';
 export const TOTAL = 1000000;
+// Teil 2: In welchem Gebiet steht die Station? (steht im Spielstand; beim Reisen wird die Seite neu geladen)
+export const GEBIET_AKTIV = (() => { try { const o = JSON.parse(globalThis.localStorage && localStorage.getItem(SAVE_KEY) || 'null'); return o && GEBIET[o.gebiet] && GEBIET[o.gebiet].sektoren ? GEBIET[o.gebiet] : GEBIET.orbit1; } catch (e) { return GEBIET.orbit1; } })();
 
 // Schrottarten: Wert in Sternmünzen, Farbe(n), Größe
 export const KINDS = [
@@ -22,6 +25,8 @@ export const SECTORS = [
     { id: 'grosse-wolke', name: 'Die Große Wolke', parts: 300000, per: 3, dist: 1165, ang: 0.9, y: -55, r: 76, cost: 450000, tint: 0xf472b6 },
     { id: 'chaos-kern', name: 'Kern des Chaos', parts: 400000, per: 4, dist: 1465, ang: 2.9, y: 60, r: 88, cost: 900000, tint: 0xef4444 },
 ];
+if (GEBIET_AKTIV.sektoren) SECTORS.splice(0, SECTORS.length, ...GEBIET_AKTIV.sektoren.map(d => ({ ...d })));   // anderes Gebiet: dessen Sektoren
+if (GEBIET_AKTIV.faktor !== 1) KINDS.forEach(k => { k.value *= GEBIET_AKTIV.faktor; if (GEBIET_AKTIV.gewichte && GEBIET_AKTIV.gewichte[k.id] !== undefined) k.weight = GEBIET_AKTIV.gewichte[k.id]; });
 SECTORS.forEach((s, i) => { s.i = i; s.count = Math.round(s.parts / s.per); s.cx = Math.cos(s.ang) * s.dist; s.cz = Math.sin(s.ang) * s.dist; s.cy = s.y; });
 export const UNLOCK_PCT = 0.5;
 
@@ -39,6 +44,7 @@ export const UPGRADES = [
     { id: 'vac', tab: 'werkzeuge', icon: 'vac', name: 'Saugi 3000', unit: 'Teile/s', desc: 'Linke Maustaste halten: saugt Kleinkram im breiten Kegel, am schnellsten von allen. Solarpanels sind zu sperrig, Goldbolzen werden zerkratzt. Holt auch Netzpakete ein.', vals: [0, 6, 12, 25, 50, 90], costs: [150, 700, 3000, 12000, 45000], fmt: v => v ? v + ' Teile/s' : 'nicht vorhanden', range: [0, 6, 8, 10, 13, 16] },
     { id: 'beam', tab: 'werkzeuge', icon: 'beam', name: 'Traktorstrahl', unit: 'Teile/s', desc: 'Langer, schmaler Strahl mit der größten Reichweite. Zieht alles auf seiner Linie heran – auch Solarpanels, Netzpakete und Wracksegmente.', vals: [0, 30, 60, 120, 240], costs: [4000, 20000, 80000, 300000], fmt: v => v ? v + ' Teile/s' : 'nicht vorhanden', range: [0, 28, 38, 50, 65] },
     { id: 'nade', tab: 'werkzeuge', icon: 'nade', name: 'Netzgranate', unit: 'm', desc: 'Taste 4 oder rechte Maustaste: bündelt eine ganze Schrottwolke aus der Ferne zu einem Paket – auch wenn der Rucksack gerade voll ist. Einholen mit Saugi oder Traktorstrahl.', vals: [0, 4, 6, 9, 13], costs: [1500, 9000, 40000, 160000], fmt: v => v ? 'Radius ' + v + ' m' : 'nicht vorhanden' },
+    { id: 'rep', tab: 'werkzeuge', icon: 'rep', name: 'Reparaturgerät', unit: '%/s', desc: 'Taste 7 (Teil 2): Linke Maustaste halten. Repariert die Station von außen (Zustand steigt) und Wracks vor dem Zerlegen – reparierte Wracks bringen 50 % mehr. Braucht Strom aus dem Anzug.', vals: [0, 1, 2, 4], costs: [8000, 30000, 90000], req: s => !!s.betrieb, fmt: v => v ? `${v} % Zustand/s` : 'nicht vorhanden' },
     // Automatik
     { id: 'drones', tab: 'automatik', icon: 'drone', name: 'Sammler D-01', unit: 'Drohnen', desc: 'Fliegen selbstständig ins Einsatzgebiet, sammeln und liefern ab. Arbeiten auch, wenn das Spiel zu ist (dann halb so schnell, höchstens 8 Stunden).', vals: Array.from({ length: 31 }, (_, i) => i), costs: geo(1000, 1.2, 30), fmt: v => v + (v === 1 ? ' Drohne' : ' Drohnen') },
     { id: 'dgreif', tab: 'automatik', icon: 'drone', name: 'Greifer D-02', unit: 'Drohnen', desc: 'Schwere Bergungsdrohne: holt Wracksegmente und Netzpakete selbstständig zur Station und liefert sie ab.', vals: [0, 1, 2, 3, 4, 5], costs: [15000, 40000, 100000, 250000, 600000], req: s => s.up.drones > 0 },
@@ -53,7 +59,7 @@ export const UPGRADES = [
     { id: 'gate', tab: 'station', icon: 'gate', name: 'Sprungtor', unit: '', desc: 'Schnellreise: in der Werkstatt unter „Sektoren“ in jeden freigeschalteten Sektor springen, mit Taste H zurück zur Station.', vals: [0, 1], costs: [5000], fmt: v => v ? 'gebaut' : 'nicht gebaut' },
 ];
 export const UP = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
-export const TABS = [['ausruestung', 'Ausrüstung'], ['werkzeuge', 'Werkzeuge'], ['waffen', 'Schrott-Waffen'], ['automatik', 'Drohnen'], ['station', 'Station'], ['betrieb', 'Stationsbetrieb'], ['ausbau', 'Station ausbauen'], ['sektoren', 'Sektoren'], ['erfolge', 'Erfolge']];
+export const TABS = [['ausruestung', 'Ausrüstung'], ['werkzeuge', 'Werkzeuge'], ['waffen', 'Schrott-Waffen'], ['automatik', 'Drohnen'], ['station', 'Station'], ['betrieb', 'Stationsbetrieb'], ['ausbau', 'Station ausbauen'], ['reise', 'Reisekarte'], ['sektoren', 'Sektoren'], ['erfolge', 'Erfolge']];
 export const CHARGE_PRICE = s => 150 * (1 + s.up.boom);              // Preis je Sprengladung
 
 // Händler in der Station (Roboter) und was sie verkaufen
@@ -61,7 +67,7 @@ export const VENDORS = {
     werner: { name: 'Werner', job: 'Werkzeug & Ausrüstung', tabs: ['werkzeuge', 'ausruestung'], hi: ['Moin! Werner mein Name, Werkzeug mein Spiel.', 'Na, wieder was kaputtgekescht?', 'Für jeden Schrott das passende Werkzeug.'] },
     rumms: { name: 'Rumms', job: 'Schrottbrecher – Schrott-Waffen', tabs: ['waffen'], hi: ['RUMMS! Äh, hallo. Wracks zerlegen? Bist hier richtig.', 'Laser an, Wrack auf. So einfach.', 'Vorsicht mit den Ladungen. Ich hab nur noch zwei Finger.'] },
     luxx: { name: 'Luxx', job: 'Schiffe', tabs: [], ships: true, hi: ['Willkommen im Schauraum, Liebling.', 'Alle drei sind sofort lieferbar. Hank stellt dir dein Schiff in den Hangar.', 'Diese Linien! Diese Triebwerke!'] },
-    kowalski: { name: 'Kowalski', job: 'Leitstelle – Sektoren & Station', tabs: ['sektoren', 'station', 'betrieb', 'ausbau'], hi: ['Da bist du ja. Kaffee? Ach nee, du trinkst ja nix.', 'Die Leitstelle. Hier läuft alles zusammen. Meistens.', 'Neue Sektoren gibt es bei mir.'] },
+    kowalski: { name: 'Kowalski', job: 'Leitstelle – Sektoren & Station', tabs: ['sektoren', 'station', 'betrieb', 'ausbau', 'reise'], hi: ['Da bist du ja. Kaffee? Ach nee, du trinkst ja nix.', 'Die Leitstelle. Hier läuft alles zusammen. Meistens.', 'Neue Sektoren gibt es bei mir.'] },
     hank: { name: 'Hank', job: 'Hangar – Drohnen', tabs: ['automatik'], hi: ['Hey Boss! Die Drohnen laufen rund.', 'Mehr Drohnen? Ich hab noch Platz im Hangar.', 'Frisch geölt und startklar.'] },
     quartier: { name: 'Quartier', job: 'Erfolge & Statistik', tabs: ['erfolge'], hi: [] },
 };
@@ -74,6 +80,7 @@ export const TOOLS = [
     { id: 'nade', key: '4', name: 'Netzgranate', need: s => s.up.nade > 0, alt: true },
     { id: 'laser', key: '5', name: 'Schneidlaser', need: s => s.up.laser > 0 },
     { id: 'charge', key: '6', name: 'Sprengladung', need: s => s.up.boom > 0 },
+    { id: 'rep', key: '7', name: 'Reparaturgerät', need: s => s.up.rep > 0, teil2: true },
 ];
 
 // Aufträge (der Reihe nach). check(s) → erledigt; reward in ★
@@ -155,4 +162,4 @@ export const WRECK_TYPES = [
 ];
 export const wreckCount = i => 4 + i * 2;
 export const wreckHp = (i, t) => Math.round(400 * Math.pow(i + 1, 1.7) * t.hp);
-export const wreckReward = (i, t) => Math.round(wreckHp(i, t) * 1.2);
+export const wreckReward = (i, t) => Math.round(wreckHp(i, t) * 1.2 * GEBIET_AKTIV.faktor);

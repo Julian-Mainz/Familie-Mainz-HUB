@@ -20,7 +20,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
 
  // Sauerstoff: sinkt draußen, Notruf bei 0, in der Station wieder voll
  const o2=await p.evaluate(()=>{const G=ASTRO,st=G.state,s=G.world.sectors[0];const vorherEntering=G.entering;G.entering=false;G.player.pos.copy(s.center);st.o2=0.5;for(let i=0;i<20;i++)G.step(0.5);const nach=st.o2;st.o2=0.0001;st.credits=10000;G.step(0.5);G.ui.t=1;G.ui.hud(1);return {nach:+nach.toFixed(4),notruf:G.entering,anzeige:document.getElementById('h-o2').textContent};});
- await W(1200);
+ await p.waitForFunction(()=>ASTRO.inside,null,{timeout:6000}).catch(()=>{});
  const o2b=await p.evaluate(()=>({inside:ASTRO.inside,o2:ASTRO.state.o2,cr:ASTRO.state.credits}));
  check(o2.nach<0.5&&o2.nach>0.49&&o2.notruf&&o2b.inside&&o2b.o2===1&&o2b.cr===9700,'Sauerstoff sinkt, bei 0 holt der Notruf rein, drinnen voll '+JSON.stringify({o2,o2b}));
  await p.evaluate(()=>{const G=ASTRO;G.exitStation();});await W(1500);await p.evaluate(()=>{const G=ASTRO;G.entering=false;G.paused=false;G.player.locked=true;});
