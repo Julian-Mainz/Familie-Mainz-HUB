@@ -20,7 +20,7 @@ export const DREHUNG = Math.PI * 2 / RG.runde;                                  
 const AN = STATION.annahme, FX = AN[3], PZ = STATION.abgabeports, PY = STATION.portY;
 
 // Hüllkästen der Räume (lokal): [x0, y0, z0, x1, y1, z1]; ein Hauch Versatz je Raum, damit sich gleich hohe Dächer nicht flimmernd überlagern
-export const HUELLE = Object.entries(RAEUME).map(([id, r], i) => { const [a, b, c, d] = r.grundriss, p = innenNachAussen(a, 0, b), q = innenNachAussen(c, 0, d), w = DECK.wand + i * 0.012;
+export const HUELLE = Object.entries(RAEUME).filter(([, r]) => !r.neu).map(([id, r], i) => { const [a, b, c, d] = r.grundriss, p = innenNachAussen(a, 0, b), q = innenNachAussen(c, 0, d), w = DECK.wand + i * 0.012;
     return { id, r, box: [Math.min(p[0], q[0]) - w, -DECK.boden, Math.min(p[2], q[2]) - w, Math.max(p[0], q[0]) + w, r.hoehe + DECK.dach + i * 0.017, Math.max(p[2], q[2]) + w] }; });
 const KASTEN = Object.fromEntries(HUELLE.map(h => [h.id, h.box]));
 export const stationsPunkt = (x, y, z) => L2W(V3(x, y, z));
@@ -295,7 +295,7 @@ export class Station {
     fensterAussen(put, bb) {
         const drin = (x, y, z) => this.kaesten.some(b => x > b[0] + 1e-3 && x < b[3] - 1e-3 && y > b[1] && y < b[4] && z > b[2] + 1e-3 && z < b[5] - 1e-3), W = DECK.wand;
         const ausgang = (pt, n) => { for (let s = 0.02; s < 16; s += 0.05) { const q = pt.clone().addScaledVector(n, s); if (!drin(q.x, q.y, q.z)) return s; } return null; };
-        for (const [id, r] of Object.entries(RAEUME)) for (const f of r.fenster || []) { const [gx0, gz0, gx1, gz1] = r.grundriss, ax = f.seite[0], voll = f.von == null;
+        for (const [id, r] of Object.entries(RAEUME)) if (!r.neu) for (const f of r.fenster || []) { const [gx0, gz0, gx1, gz1] = r.grundriss, ax = f.seite[0], voll = f.von == null;
             const a = voll ? (ax === 'z' ? gx0 : gz0) : f.von, e = voll ? (ax === 'z' ? gx1 : gz1) : f.bis, u = Math.max(0.3, f.bruestung || 0), o0 = voll ? r.hoehe : f.oben;
             let [la, lb] = ax === 'z' ? [DECK.mitte[0] - e, DECK.mitte[0] - a] : [DECK.mitte[1] - e, DECK.mitte[1] - a];
             const nrm = { z0: V3(0, 0, 1), z1: V3(0, 0, -1), x0: V3(1, 0, 0), x1: V3(-1, 0, 0) }[f.seite], wand = (ax === 'z' ? DECK.mitte[1] - (f.seite === 'z0' ? gz0 : gz1) : DECK.mitte[0] - (f.seite === 'x0' ? gx0 : gx1)) + (nrm.x + nrm.z) * (W - 0.05);

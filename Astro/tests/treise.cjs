@@ -14,7 +14,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  if(SHOTS){await p.evaluate(()=>{document.getElementById('s-main').scrollTop=0;});await p.screenshot({path:'/home/claude/t/zst/t24-reisekarte.png'});}
  const los=await p.evaluate(()=>{const G=ASTRO,b=G.state.betrieb,t0=b.t;document.querySelector('[data-reise="polar"]').click();return {reise:b.reise&&b.reise.ziel,kosten:t0-b.t};});
  check(los.reise==='polar'&&los.kosten===8,'Reise gestartet, 8 t Treibstoff '+JSON.stringify(los));
- const zu=await p.evaluate(()=>{const G=ASTRO;G.shopOpen=false;document.getElementById('shop').hidden=true;G.paused=false;G.interior.pos.set(0,0,3);G.interior.startExit();return G.interior.airlock.state;});
+ const zu=await p.evaluate(()=>{const G=ASTRO;G.shopOpen=false;document.getElementById('shop').hidden=true;G.paused=false;G.interior.platz(...G.interior.ausVorlage(0,3));G.interior.startExit();return G.interior.airlock.state;});
  check(zu==='idle','Schleuse bleibt während der Reise zu');
  const halb=await p.evaluate(()=>{const G=ASTRO;for(let i=0;i<100;i++)G.step(1);G.ui.t=1;G.ui.hud(1);return {hud:document.getElementById('h-station').innerText,t:Math.round(G.state.betrieb.reise.t)};});
  check(/Reise nach Polarbahn · 1:/.test(halb.hud),'Anzeige: Reise läuft '+JSON.stringify(halb));

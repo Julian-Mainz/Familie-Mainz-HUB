@@ -1,3 +1,12 @@
+**Neuer Grundriss (1.30)**
+
+- Die Station ist innen neu angeordnet: ein großer Hub in der Mitte und vier lange Streben, die zu acht Landepads führen. Der alte Hangar ist weg, Schiffe stehen jetzt auf Pads
+- Zwei Etagen: unten Atrium, Café und Läden, oben eine Galerie mit Leitstelle und Aussichtsdeck. Hoch geht es über eine echte Treppe – kein Aufzug, kein Ladebildschirm
+- Strebe A führt zu den Kabinen und zur Krankenstation, Strebe B zum Frachtlager, Strebe C zur Werft mit Drohnenbucht (Hank) und Werkstatt, Strebe D zur Wertstoff-Annahme
+- Am Ende jeder Strebe liegt eine Lounge mit großem Fenster und zwei ASOP-Terminals. Dein Schiff steht auf Pad C2 – starten und zurückholen geht dort am Terminal
+- Die Stege nach draußen zu den Pads werden gerade montiert (kommt im nächsten Schritt)
+- Weit entfernte Räume werden nicht mitgezeichnet – die größere Station läuft dadurch flüssiger als die alte
+
 **Die neue Station (1.29)**
 
 - Die Station ist jetzt eine richtige, geschlossene Raumstation: eine durchgehende Hülle mit Kiel, Achterschiff, Mittelschiff, Brücke und Bug, in der alle Räume liegen. Die Fenster sitzen genau dort, wo du drinnen hinausschaust – Schauraum, Aussichtsdeck, Leitstelle, Hangar, dazu das Glasdach über dem Atrium

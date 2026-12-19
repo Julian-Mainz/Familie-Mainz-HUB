@@ -59,17 +59,17 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
    document.querySelectorAll('body > *:not(canvas)').forEach(e=>e.style.visibility='hidden');G.gfx.renderer.render(G.scene,cam);});
   await p.screenshot({path:'/home/claude/t/zst/t2-frachter-aussen.png'});await p.evaluate(()=>document.querySelectorAll('body > *:not(canvas)').forEach(e=>e.style.visibility=''));}
  const ent=await p.evaluate(()=>{const G=ASTRO,b=G.state.betrieb;for(let i=0;i<26;i++)G.step(1);return {phase:b.flug&&b.flug.phase,lager:{...b.lager},kisten:G.frachter.kisten.children.length,feed:[...document.querySelectorAll('#feed div')].map(d=>d.textContent)};});
- check(ent.phase==='abflug'&&ent.lager.nahrung===2&&ent.lager.wasser===1&&ent.lager.ersatzteile===1&&ent.kisten===4,'4 Kisten stehen im Frachtlager im Hangar '+JSON.stringify(ent));
+ check(ent.phase==='abflug'&&ent.lager.nahrung===2&&ent.lager.wasser===1&&ent.lager.ersatzteile===1&&ent.kisten===4,'4 Kisten stehen im Frachtlager '+JSON.stringify(ent));
  const robo=await p.evaluate(()=>{const G=ASTRO,b=G.state.betrieb;for(let i=0;i<22;i++)G.step(1);b.n=150;for(let i=0;i<4;i++)G.step(1);return {flug:b.flug,n:Math.round(b.n),lager:b.lager.nahrung,kisten:G.frachter.kisten.children.length};});
  check(robo.flug===null&&robo.n>=240&&robo.lager===1&&robo.kisten===3,'Frachter weg, Fracht-Roboter nimmt eine Kiste Nahrung '+JSON.stringify(robo));
  const sv2=await p.evaluate(()=>{ASTRO.save();const o=JSON.parse(localStorage.getItem('astro-aufraeumen-v1'));return o.betrieb.lager;});
  check(sv2.nahrung===1&&sv2.wasser===1&&sv2.ersatzteile===1,'Frachtlager im Spielstand '+JSON.stringify(sv2));
- // Innen: Kisten im Hangar, Frachter hinter dem Kraftfeld
+ // Innen: Kisten im Frachtlager (Strebe B)
  await p.evaluate(async()=>{const G=ASTRO,m=await import('./js/station.js');G.player.pos.copy(m.AIRLOCK);});await p.keyboard.press('KeyE');await W(1500);await p.evaluate(()=>ASTRO.step(3.5));
  const inn=await p.evaluate(()=>{const G=ASTRO,b=G.state.betrieb;b.lager.filter=2;b.lager.treibstoff=3;b.lager.wasser=4;b.flug={teile:{nahrung:0,wasser:0,treibstoff:0,filter:0,ersatzteile:0},phase:'angedockt',t:20,n:2};G.step(0.1);
   return {inside:G.inside,kisten:G.frachter.kisten.children.length,frachter:G.frachter.innen.visible};});
- const halt=await walk(76.6,-35,0,['KeyW'],2.5);inn.halt=halt[2];
- check(inn.inside&&inn.kisten===11&&inn.frachter&&inn.halt>-38.6&&inn.halt<-36,'innen: 11 Kisten im Frachtlager (mit Kollision), Frachter hinter dem Kraftfeld '+JSON.stringify(inn));
+ const halt=await walk(11.4,243,0,['KeyW'],2.5);inn.halt=halt[2];
+ check(inn.inside&&inn.kisten===11&&inn.frachter&&inn.halt>239.4&&inn.halt<240.8,'innen: 11 Kisten im Frachtlager (mit Kollision), Frachter angedockt '+JSON.stringify(inn));
  if(SHOTS){await shot('t2-frachtlager',62,-34,-0.75,0.08);await shot('t2-frachter-innen',58,-30,-1.45,0.12);}
 
  // ===== T2-3: Station ausbauen =====

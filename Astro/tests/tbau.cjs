@@ -35,8 +35,8 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  await p.evaluate(()=>{ASTRO.werkstatt.insHangar();ASTRO.werkstatt.schliessen();});
  const hg=await p.evaluate(()=>({sel:ASTRO.state.shipSel,at:ASTRO.state.shipAt,hs:ASTRO.interior.hangarShip.children.length,zu:document.getElementById('werkstatt').hidden}));
  check(hg.sel==='eigen'&&hg.at==='hangar'&&hg.hs===1&&hg.zu,'Eigenbau steht im Hangar '+JSON.stringify(hg));
- if(SHOTS){await shot('s7-montage',-7,-14.5,Math.PI,-0.32);await shot('s7-hangar',36,-20,Math.PI/2,-0.12);}
- await p.evaluate(()=>{const G=ASTRO;G.player.locked=true;G.paused=false;G.dialogOpen=false;document.querySelectorAll('#pause,#clicktip,#dialog,#radio').forEach(e=>e.hidden=true);const I=G.interior;I.pos.set(48-I.padR+1.5,0,-20);G.step(0.1);});
+ if(SHOTS){await shot('s7-montage',-7,-14.5,Math.PI,-0.32);await shot('s7-pad',-118,300,Math.PI/2,-0.12);}
+ await p.evaluate(()=>{const G=ASTRO;G.player.locked=true;G.paused=false;G.dialogOpen=false;document.querySelectorAll('#pause,#clicktip,#dialog,#radio').forEach(e=>e.hidden=true);const I=G.interior;I.platz(-111.6,290.5,0);G.step(0.1);});
  await p.keyboard.press('KeyE');await W(1500);
  const flug=await p.evaluate(()=>{const G=ASTRO,F=G.flight,d=F.def;return {f:G.flying,id:F.id,name:d.name,speed:d.speed,cargo:d.cargo,rate:d.rate,spar:d.spar,seat:F.seat.toArray().map(v=>+v.toFixed(1)),nozzle:F.nozzle.toArray().map(v=>+v.toFixed(1))};});
  check(flug.f&&flug.id==='eigen'&&flug.name==='Kehrblitz'&&flug.speed>50&&flug.cargo===1400&&flug.rate===80&&flug.nozzle[2]<flug.seat[2],'Mit dem Eigenbau gestartet (Werte aus den Teilen) '+JSON.stringify(flug));

@@ -12,10 +12,10 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
  check(wr&&wr.weg&&wr.seg>=4&&wr.rest===0&&wr.plus>=wr.soll-wr.seg,'Wrack zerlegt, Segmente geborgen, 130 % Prämie '+JSON.stringify(wr));
  // Schiff kaufen (über Luxx in der Station), starten, saugen, landen
  await p.evaluate(async()=>{const G=ASTRO,m=await import('./js/station.js');G.state.credits+=300000;G.player.pos.copy(m.AIRLOCK);});await p.keyboard.press('KeyE');await W(1500);await p.evaluate(()=>ASTRO.step(3.5));
- await p.evaluate(()=>{const I=ASTRO.interior;I.pos.set(28.4,0,48);ASTRO.step(0.1);});await p.keyboard.press('KeyE');await W(300);
+ await p.evaluate(()=>{const I=ASTRO.interior;I.platz(...I.ausVorlage(28.4,48));ASTRO.step(0.1);});await p.keyboard.press('KeyE');await W(300);
  const kauf=await p.evaluate(async()=>{const b=document.querySelector('[data-shipbuy="k1"]');if(!b)return 'kein Knopf';b.click();await new Promise(r=>setTimeout(r,200));const G=ASTRO;return {ships:G.state.ships,sel:G.state.shipSel,at:G.state.shipAt,hs:G.interior.hangarShip.children.length};});
  check(kauf.ships&&kauf.ships.includes('k1')&&kauf.at==='hangar'&&kauf.hs===1,'K1 bei Luxx gekauft, steht im Hangar '+JSON.stringify(kauf));
- await p.keyboard.press('Escape');await p.evaluate(()=>{const G=ASTRO;G.player.locked=true;G.paused=false;G.dialogOpen=false;document.querySelectorAll('#pause,#clicktip,#dialog,#radio').forEach(e=>e.hidden=true);const I=G.interior;I.pos.set(48-I.padR+1.5,0,-20);G.step(0.1);});
+ await p.keyboard.press('Escape');await p.evaluate(()=>{const G=ASTRO;G.player.locked=true;G.paused=false;G.dialogOpen=false;document.querySelectorAll('#pause,#clicktip,#dialog,#radio').forEach(e=>e.hidden=true);const I=G.interior;I.platz(-111.6,290.5,0);G.step(0.1);});
  await p.keyboard.press('KeyE');await W(1500);
  const st1=await p.evaluate(()=>({f:ASTRO.flying,i:ASTRO.inside,at:ASTRO.state.shipAt}));check(st1.f&&!st1.i&&st1.at==='space','Mit dem K1 gestartet '+JSON.stringify(st1));
  const saug=await p.evaluate(()=>{const G=ASTRO,F=G.flight,s=G.world.sectors[0];F.place(s.center.clone().add(new s.center.constructor(0,0,25)),0,0);G.player.yaw=0;G.player.pitch=0;G.player.vel.set(0,0,0);for(let i=0;i<20&&!s.built;i++)G.step(0.2);G.mouse.l=true;for(let i=0;i<60;i++)G.step(0.05);G.mouse.l=false;return {n:G.state.cargo.n,tank:+F.fuel.toFixed(3)};});

@@ -12,6 +12,6 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  check(Math.abs(dr.d-Math.PI/2)<0.01&&dr.zurueck>50,'Wohnring dreht sich: Viertelrunde in 6,5 s '+JSON.stringify(dr));
  const al=await p.evaluate(async()=>{const G=ASTRO,m=await import('./js/station.js');const out=m.AIRLOCK_AUS.clone();G.player.pos.copy(m.AIRLOCK).addScaledVector(out,8);G.player.vel.copy(out).multiplyScalar(-4);for(let i=0;i<30;i++)G.step(0.05);return {at:G.station.atAirlock(G.player.pos)};});
  check(al.at,'Schleuse erreichbar');await p.keyboard.press('KeyE');await W(1500);check(await p.evaluate(()=>ASTRO.inside),'Durch die Schleuse hinein');
- await p.evaluate(()=>{const G=ASTRO;G.step(3.5);G.interior.pos.set(0,0,3);G.step(0.1);G.interior.startExit();for(let i=0;i<60&&G.inside;i++)G.step(0.1);});await W(1500);await p.evaluate(()=>{for(let i=0;i<10;i++)ASTRO.step(0.1);});
+ await p.evaluate(()=>{const G=ASTRO;G.step(3.5);G.interior.platz(...G.interior.ausVorlage(0,3));G.step(0.1);G.interior.startExit();for(let i=0;i<60&&G.inside;i++)G.step(0.1);});await W(1500);await p.evaluate(()=>{for(let i=0;i<10;i++)ASTRO.step(0.1);});
  const raus=await p.evaluate(async()=>{const G=ASTRO,m=await import('./js/station.js');return {inside:G.inside,d:+G.player.pos.distanceTo(m.AIRLOCK).toFixed(1)};});check(!raus.inside&&raus.d<12,'Wieder hinaus vor die Schleuse '+JSON.stringify(raus));
  await ende();})();
