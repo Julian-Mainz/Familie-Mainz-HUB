@@ -176,6 +176,8 @@ body.werkstatt #hud { display: none; }
 @media (max-width: 1100px) { .ws-links { width: 230px; } .ws-rechts { width: 240px; } .ws-hilfe { display: none; } .ws-leiste .btn { padding: 6px 8px; font-size: 13px; } }
 
 /* Anzeige nach Bild 27: Sauerstoff, Rucksack nach Sorten, Ereignisse, Radar */
+.akku .bag-top.strahl { margin-top: 7px; } .akku .bar.strahl i { background: #facc15; } .strahl-zeile.hoch .bar.strahl i { background: var(--bad); } .strahl-zeile.hoch .bag-top.strahl b { color: var(--bad); animation: akkublink 1s steps(2) infinite; }
+.station-box .sw-strahl { color: #facc15; }
 .akku .bag-top.o2 { margin-top: 7px; } .akku .bar.o2 i { background: #67e8f9; } .akku.o2low .bar.o2 i { background: var(--bad); } .akku.o2low .bag-top.o2 b { color: var(--bad); animation: akkublink 1s steps(2) infinite; }
 .bag-sorten { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; margin-top: 5px; font-size: 12px; color: var(--mut); } .bag-sorten b { color: var(--txt); font-weight: 600; }
 #feed { position: absolute; right: 22px; top: 210px; width: 300px; display: grid; gap: 6px; justify-items: end; pointer-events: none; }

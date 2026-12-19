@@ -3,7 +3,8 @@ import { gebietWechseln, sonne, schattenInfo, GEBIET, gebietVon } from '../js/da
 import { reiseGrund, reiseStart, REISEZEIT, solarKw, solarRoh } from '../js/daten/betrieb.js';
 import { METEOR, SCHAEDEN, neuerSchaden, repariere, raffinerieAbzweig, RAFF, schadenZahl, DROHNE_REP } from '../js/daten/betrieb.js';
 METEOR.erstNach = 1e9; METEOR.min = METEOR.max = 1e9;   // Einschläge nur, wo der Test sie will
-import { VERBRAUCHER } from '../js/daten/betrieb.js';
+import { VERBRAUCHER, stationsStrahlung, STRAHLUNG, SCHILD_SCHUTZ } from '../js/daten/betrieb.js';
+import { gebietGeschafft, strahlung, leeresGebiet } from '../js/daten/gebiete.js';
 import { neuerBetrieb, schritt, bilanz, laeuft, kaufe, schalte, reichweite, BEWOHNER, BASIS, sauberBetrieb, teil2Offen, bewohnerAktiv, MODULE, baueModul, stufe, K, erzeugung, garten, bestelle, korbPreis, lagerSumme, FRACHT, BESTELLUNG, LIEFERUNG } from '../js/daten/betrieb.js';
 const ok = [], bad = []; const VERBR = (st, id) => VERBRAUCHER.find(v => v.id === id).kw(st); const schalte_ = st => schalte(st, 'hydro'); const check = (c, m) => (c ? ok : bad).push(m);
 const voll = () => ({ finished: true, credits: 1e6, stat: { earned: 0 }, up: { drones: 30, dgreif: 5, dscout: 3 }, betrieb: null });
@@ -84,11 +85,11 @@ const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += 
 // voll ausgebaut: Strom reicht auch mit allen Drohnen
 { const st = voll(); schritt(st, 0.1); st.credits = 1e8; MODULE.forEach(m => { for (let i = 0; i < m.preise.length; i++) baueModul(st, m.id); });
   const bl = bilanz(st); check(bl.saldo > 0, `alles ausgebaut: +${Math.round(bl.saldo)} kW mit allen Drohnen`);
-  check(bewohnerAktiv(st.betrieb).length === 16, '16 Bewohner'); const summe = MODULE.reduce((a, m) => a + m.preise.reduce((x, y) => x + y, 0), 0); check(summe > 2e6 && summe < 3.5e6, `alle Module zusammen ${summe.toLocaleString('de-DE')} ★`); }
+  check(bewohnerAktiv(st.betrieb).length === 16, '16 Bewohner'); const summe = MODULE.reduce((a, m) => a + m.preise.reduce((x, y) => x + y, 0), 0); check(summe > 2e6 && summe < 4.5e6, `alle Module zusammen ${summe.toLocaleString('de-DE')} ★`); }
 // T2-4: Reise und Polarbahn
 { const st = voll(); st.up = { drones: 5 }; schritt(st, 0.1); const b = st.betrieb; st.credits = 1e7; Object.assign(st, { gebiet: 'orbit1', unlocked: 8, sec: Array.from({ length: 8 }, (_, i) => ({ a: '', done: 100 + i, cur: 0 })), found: [0, 1], wrecks: ['0-1'], wreckOpen: [], wreckRep: [], funde: [], droneTarget: 3 });
   check(/Antrieb Stufe 1/.test(reiseGrund(st, 'polar', {})), 'ohne Antrieb keine Reise'); baueModul(st, 'antrieb');
-  check(/später/.test(reiseGrund(st, 'geo', {})), 'GEO-Friedhof kommt später'); check(/schon hier/.test(reiseGrund(st, 'orbit1', {})), 'Ziel = hier wird abgelehnt');
+  check(/Erst Polarbahn ganz säubern/.test(reiseGrund(st, 'geo', {})), 'GEO-Friedhof erst nach der Polarbahn'); check(/später/.test(reiseGrund(st, 'l1', {})), 'L1 kommt später'); check(/schon hier/.test(reiseGrund(st, 'orbit1', {})), 'Ziel = hier wird abgelehnt');
   check(/in der Station/.test(reiseGrund(st, 'polar', { draussen: true })) && /Schiff/.test(reiseGrund(st, 'polar', { schiffDraussen: true })), 'nur aus der Station, Schiff im Hangar');
   b.t = 5; check(/Treibstoff/.test(reiseGrund(st, 'polar', {})), 'zu wenig Treibstoff'); b.t = 20;
   check(reiseStart(st, 'polar', {}) === null && b.t === 12 && b.reise.t === REISEZEIT, 'Reise startet, kostet 8 t');
@@ -122,4 +123,27 @@ const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += 
   b.raff.roh = 5000; b.raff.produkt = 'filter'; BESTELLUNG.forEach(x => { b.lager[x.id] = 0; }); b.filter = 1; const ev4 = lauf(st, 95); check(b.lager.filter === 1 && b.raff.roh === 4500 && ev4.some(e => /Raffinerie: Kiste Filtersatz/.test(e.text)), 'nach 90 s eine Kiste Filter im Frachtlager');
   b.raff.an = false; check(raffinerieAbzweig(st, 1000) === 1000, 'Raffinerie aus: volle Auszahlung');
   const sb = sauberBetrieb(JSON.parse(JSON.stringify(Object.assign(b, { schaeden: [{ teil: 'solar', i: 1, s: 2, rep: 0.4, id: 'x' }, { teil: 'quatsch' }] })))); check(sb.schaeden.length === 1 && sb.schaeden[0].rep === 0.4 && sb.raff.an === false && sb.raff.roh === 4500, 'Schäden und Raffinerie im Spielstand'); }
+// ---------- T2-6: GEO-Friedhof, Strahlung, Strahlungsschild ----------
+{ const st = voll(); lauf(st, 1); const b = st.betrieb; b.metT = 1e9; b.mod = { antrieb: 2 }; b.t = 25; st.credits = 5e6;
+  check(GEBIET.geo.offen && GEBIET.geo.sektoren.length === 5 && GEBIET.geo.faktor === 4 && GEBIET.geo.strahlung === 1, 'GEO-Friedhof offen: 5 Sektoren, Schrott × 4, Strahlung');
+  const abst = GEBIET.geo.sektoren.map(d => d.dist), pol = GEBIET.polar.sektoren.map(d => d.dist); check(abst[4] - abst[0] > (pol[4] - pol[0]) * 1.5, `sehr weite Abstände (${abst.join(', ')} m)`);
+  check(GEBIET.geo.riesen(0) === 1 && GEBIET.geo.riesen(4) === 3 && !GEBIET.polar.riesen, 'Funksatelliten je Sektor 1 bis 3, nur im GEO-Friedhof');
+  check(!gebietGeschafft(st, 'polar') && /Erst Polarbahn ganz säubern/.test(reiseGrund(st, 'geo', {})), 'GEO erst, wenn die Polarbahn sauber ist');
+  st.gebiete = { polar: leeresGebiet(5) }; st.gebiete.polar.sec.forEach((x, i) => { x.done = Math.round(GEBIET.polar.sektoren[i].parts / GEBIET.polar.sektoren[i].per); }); check(gebietGeschafft(st, 'polar') && reiseGrund(st, 'geo', {}) === null, 'Polarbahn ganz sauber (eingepackt) → GEO frei');
+  delete st.gebiete; st.gebieteSauber = ['polar']; check(gebietGeschafft(st, 'polar'), 'auch über die Liste der sauberen Gebiete');
+  b.mod.antrieb = 1; check(/Antrieb Stufe 2/.test(reiseGrund(st, 'geo', {})), 'Antrieb Stufe 2 nötig'); b.mod.antrieb = 2;
+  b.z = 1; check(reiseStart(st, 'geo', {}) === null && b.t === 11, 'Reise in den GEO-Friedhof: 14 t Treibstoff');
+  const evR = lauf(st, REISEZEIT - 1); check(b.z < 0.945 && b.z > 0.93 && evR.some(e => /Strahlungsgürtel/.test(e.funk || '')), `Strahlung beim Hinflug kostet Zustand (${(b.z * 100).toFixed(1)} %)`);
+  lauf(st, 2); b.reise = null; gebietWechseln(st, 'geo'); check(st.gebiet === 'geo' && st.sec.length === 5 && st.wreckStuecke && typeof st.wreckStuecke === 'object' && strahlung(st) === 1, 'Ankunft: GEO-Friedhof frisch angelegt');
+  check(stationsStrahlung(st) === 1, 'ohne Schild trifft die Strahlung die Station voll');
+  const g0 = garten(st); b.z = 1; const evS = lauf(st, 900); const zOhne = 1 - b.z; check(evS.filter(e => /Strahlung trifft die Station/.test(e.text)).length === 1, 'Meldung „Strahlung trifft die Station“ einmal');
+  check(Math.abs(zOhne - 0.03) < 0.002, `ohne Schild altert die Station dreimal so schnell (${(zOhne * 100).toFixed(2)} % in 15 min)`);
+  check(Math.abs(g0 - BASIS.garten * (1 - STRAHLUNG.garten)) < 1e-9, 'der kleine Garten wächst nur halb');
+  const allgOhne = BEWOHNER.slice(0, 8).reduce((a, x) => a + b.bew[x.id].z, 0);
+  baueModul(st, 'schild'); check(stufe(b, 'schild') === 1 && Math.abs(stationsStrahlung(st) - 0.4) < 1e-9, 'Schild Stufe 1: 60 % Schutz');
+  baueModul(st, 'schild'); baueModul(st, 'schild'); check(stationsStrahlung(st) === 0 && SCHILD_SCHUTZ[3] === 1, 'Schild Stufe 3 hält alles ab');
+  b.z = 1; lauf(st, 900); check(Math.abs((1 - b.z) - 0.01) < 0.002, `mit Schild normale Alterung (${((1 - b.z) * 100).toFixed(2)} %)`);
+  const allgMit = BEWOHNER.slice(0, 8).reduce((a, x) => a + b.bew[x.id].z, 0); check(allgMit > allgOhne, 'Bewohner mit Schild zufriedener');
+  st.gebiete = st.gebiete || {}; b.mod.antrieb = 2; b.t = 25; check(reiseStart(st, 'polar', {}) === null, 'Rückreise in die Polarbahn möglich'); b.reise = null; gebietWechseln(st, 'polar'); check(stationsStrahlung(st) === 0 && strahlung(st) === 0, 'in der Polarbahn keine Strahlung');
+  const sb = sauberBetrieb(JSON.parse(JSON.stringify(b))); check(sb.mod.schild === 3, 'Schild im Spielstand'); }
 console.log('OK:\n - ' + ok.join('\n - ')); if (bad.length) { console.log('\nFEHLER:\n - ' + bad.join('\n - ')); process.exit(1); } else console.log('\nALLES OK');

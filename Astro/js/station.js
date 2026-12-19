@@ -246,6 +246,14 @@ export class Station {
         if (lv('raffinerie')) { const P = kapsel(320, 3.2, 7), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0, 0, 0).crossVectors(P.t, P.n), P.n, P.t)), glut = this.ofenGlut || (this.ofenGlut = new THREE.MeshStandardMaterial({ color: 0x1a0500, emissive: 0xff7a1a, emissiveIntensity: 3 }));
             mesh(new THREE.BoxGeometry(5, 4.4, 7), M.rumpfD, P.p, q); hals(P); const o = mesh(new THREE.BoxGeometry(2.4, 0.3, 4), glut, P.p.clone().addScaledVector(P.n, 2.25), q); o.castShadow = false;
             for (let k = 0; k < lv('raffinerie'); k++) mesh(cyl(0.6, P.p.clone().addScaledVector(P.n, 2.2).addScaledVector(P.t, -2.5 + k * 2.5), P.p.clone().addScaledVector(P.n, 5.5).addScaledVector(P.t, -2.5 + k * 2.5), 12), M.anthrazit); }
+        // Strahlungsschild (T2-6): bleigraue Schalen um die Außenseite des Ringrohrs, je Stufe mehr, mit gelben Rändern; frei bleiben die Stellen der Kapseln
+        if (lv('schild')) { const frei = [60, 120, 240, 300, 320], m4 = new THREE.Matrix4(), bogen = [-0.58 * Math.PI, 1.16 * Math.PI];
+            if (!this.schildM) { this.schildM = M.anthrazit.clone(); this.schildM.color.setHex(0x646c76); this.schildM.side = THREE.DoubleSide; this.schildRand = M.gelb.clone(); this.schildRand.side = THREE.DoubleSide; }
+            const schale = new THREE.CylinderGeometry(RT + 0.4, RT + 0.4, 5.4, 20, 1, true, ...bogen), rand = new THREE.CylinderGeometry(RT + 0.5, RT + 0.5, 0.32, 20, 1, true, ...bogen);
+            const stellen = []; for (let k = 0; k < 60; k++) { const g = k * 6 + 3; if (frei.every(f => Math.abs(((g - f + 540) % 360) - 180) > 15)) stellen.push(g); }
+            const n = Math.min(stellen.length, [0, 14, 26, 38][lv('schild')]), schritt = stellen.length / n;
+            for (let i = 0; i < n; i++) { const P = ringPunkt(stellen[Math.floor(i * schritt)], -RT), q = new THREE.Quaternion().setFromRotationMatrix(m4.makeBasis(V3(0, 0, 0).crossVectors(P.t, P.n), P.t, P.n));
+                mesh(schale, this.schildM, P.p, q); for (const d of [-2.6, 2.6]) mesh(rand, this.schildRand, P.p.clone().addScaledVector(P.t, d), q); } }
         // Antrieb: Triebwerksring am Heck mit Ionentriebwerken (je Stufe größer, ab Stufe 2 vier Düsen)
         if (lv('antrieb')) { const n = lv('antrieb'), Z0 = STATION.rumpf.von, zr = Z0 + 3, rr = R + 4.5, gr = 1.7 + n * 0.3, blau = this.ionGlut || (this.ionGlut = new THREE.MeshStandardMaterial({ color: 0x020814, emissive: 0x60a5fa, emissiveIntensity: 3 }));
             const ring = new THREE.TorusGeometry(rr, 1.1, 10, 72); ring.translate(0, 0, zr); mesh(ring, M.rumpfD);

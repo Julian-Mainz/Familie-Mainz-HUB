@@ -29,15 +29,16 @@ export class Funde {
         const f = { art: 'paket', mesh: g, p: g.position, v: V(), spin: V().set(Math.random() - .5, Math.random() - .5, 0).multiplyScalar(0.6), n, teile, wert, gold, r: s, sorten: Array.isArray(sorten) ? sorten.slice(0, 6) : null };
         this.list.push(f); return f;
     }
-    segment(pos, wert, typ, groesse, weg) {
-        const g = new THREE.Group(), M = this.M, r = groesse, form = ['platte', 'rohr', 'block'][Math.floor(Math.random() * 3)];
+    segment(pos, wert, typ, groesse, weg, eigen) {
+        const M = this.M, r = groesse; let g = eigen, bake = null;
+        if (!g) { g = new THREE.Group(); const form = ['platte', 'rohr', 'block'][Math.floor(Math.random() * 3)];
         const haut = typ === 'tank' || typ === 'stufe' ? M.orange : M.weiss;
         if (form === 'platte') { g.add(new THREE.Mesh(new RoundedBoxGeometry(r * 1.6, r * 0.25, r * 1.1, 2, r * 0.06), haut)); const t = new THREE.Mesh(new THREE.BoxGeometry(r * 1.5, r * 0.12, r * 0.15), M.dunkel); t.position.y = -r * 0.18; g.add(t); }
         else if (form === 'rohr') { g.add(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.5, r * 0.5, r * 1.6, 20, 1, true), haut)); const i = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.48, r * 0.48, r * 1.6, 20, 1, true), M.dunkel); i.material.side = THREE.BackSide; g.add(i); }
         else { g.add(new THREE.Mesh(new RoundedBoxGeometry(r, r * 0.8, r * 0.9, 2, r * 0.08), M.dunkel)); const p = new THREE.Mesh(new THREE.BoxGeometry(r * 1.02, r * 0.3, r * 0.92), haut); p.position.y = r * 0.25; g.add(p); }
         g.children.forEach(c => { c.castShadow = c.receiveShadow = true; });
-        const bake = new THREE.Mesh(new THREE.SphereGeometry(r * 0.08, 10, 8), M.bake); bake.position.y = r * 0.5; g.add(bake);   // Bergungsbake
-        g.position.copy(pos); g.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); this.G.scene.add(g);
+        bake = new THREE.Mesh(new THREE.SphereGeometry(r * 0.08, 10, 8), M.bake); bake.position.y = r * 0.5; g.add(bake);   // Bergungsbake
+        g.position.copy(pos); g.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); this.G.scene.add(g); }
         const f = { art: 'seg', mesh: g, p: g.position, v: weg ? weg.clone() : V(), spin: V().set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(0.8), wert, typ, r, bake };
         this.list.push(f); return f;
     }
@@ -51,7 +52,7 @@ export class Funde {
         const G = this.G, st = G.state;
         if (f.art === 'seg') {
             const v0 = Math.floor(f.wert * UP.rec.vals[st.up.rec]), v = this.G.raffinerie ? this.G.raffinerie(v0) : v0; st.credits += v; st.stat.earned += v; st.stat.segmente = (st.stat.segmente || 0) + 1;
-            G.ui.flash(`Wracksegment geborgen: + ${fmt(v)} ★`, true); G.sound.cash(); this.weg(f); return true;
+            G.ui.flash(`${f.typ === 'funksat' ? 'Satellitenteil' : 'Wracksegment'} geborgen: + ${fmt(v)} ★`, true); G.sound.cash(); this.weg(f); return true;
         }
         const raum = this.raum(); if (raum <= 0) { f.p.copy(f.zug.von); f.zug = null; this.hinweis(G.flying ? 'Laderaum voll – das Paket wartet hier' : 'Rucksack voll – das Paket wartet hier'); return false; }
         const n = Math.min(raum, f.n), anteil = n / f.n, teile = Math.round(f.teile * anteil), wert = f.wert * anteil, gold = Math.round(f.gold * anteil);
