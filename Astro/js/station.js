@@ -12,7 +12,8 @@ import { STATION, DECK, RUMPF, HANGAR, innenNachAussen } from './daten/station.j
 import { RAEUME } from './daten/raeume.js';
 
 const ANG = 0.35;
-const ROT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -ANG);     // lokal +X → Richtung Sektor 1
+const ROLL = -0.35;                                                                           // T3-3: um die Ringachse gekippt, die Nordseite (Aussichtsdeck) neigt sich zur Erde
+const ROT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -ANG).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), ROLL));     // lokal +X → Richtung Sektor 1
 const L2W = v => v.clone().applyQuaternion(ROT);
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const RG = STATION.ring, RX = RG.x, RY = RG.y, RR = RG.radius, RT = RG.rohr, RC = STATION.lagerring.radius, RCT = STATION.lagerring.rohr, LV = 3.4;   // LV: Abstand der Laufbahnen des Drehlagers
@@ -24,6 +25,8 @@ export const HUELLE = Object.entries(RAEUME).map(([id, r], i) => { const [a, b, 
     return { id, r, box: [Math.min(p[0], q[0]) - w, -DECK.boden, Math.min(p[2], q[2]) - w, Math.max(p[0], q[0]) + w, r.hoehe + DECK.dach + i * 0.017, Math.max(p[2], q[2]) + w] }; });
 const KASTEN = Object.fromEntries(HUELLE.map(h => [h.id, h.box]));
 export const stationsPunkt = (x, y, z) => L2W(V3(x, y, z));
+// Innenkoordinaten → Welt (für die gemeinsame Welt aus Innen- und Außenszene)
+export const INNEN_MATRIX = new THREE.Matrix4().makeRotationFromQuaternion(ROT).multiply(new THREE.Matrix4().makeRotationY(Math.PI).setPosition(DECK.mitte[0], 0, DECK.mitte[1]));
 export const innenPunkt = (x, y, z) => L2W(V3(...innenNachAussen(x, y, z)));
 const SB = KASTEN.schleuse, AXM = (SB[0] + SB[3]) / 2, AZ = SB[5];                               // äußere Schleusentür: Südseite der Schleuse (zeigt in den Hof)
 const HB = [HANGAR.aussen[0], -DECK.boden, HANGAR.aussen[1], HANGAR.aussen[2], HANGAR.dach[1], HANGAR.aussen[3]], HZM = (HB[2] + HB[5]) / 2;   // Hangar: offene Seite bei x = HB[0]
@@ -62,6 +65,8 @@ const kastenGeo = (b, t) => kiste(b[3] - b[0], b[4] - b[1], b[5] - b[2], t).tran
 function rumpfGeo(poly, y0, y1, fase, aus = 0) { const sh = new THREE.Shape(poly.map(([x, z]) => new THREE.Vector2(x, -z)));
     const geo = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.05, y1 - y0 - 2 * fase), bevelEnabled: fase > 0, bevelThickness: fase, bevelSize: fase, bevelOffset: aus - fase, bevelSegments: 1, curveSegments: 1 });
     geo.rotateX(-Math.PI / 2); geo.translate(0, y0 + fase, 0); return uvs(geo, 1 / 6, 1 / 6); }
+// Viereck aus vier Ecken (für Laibungen und Blenden)
+function viereck(a, b, c, d) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a.toArray(), ...b.toArray(), ...c.toArray(), ...a.toArray(), ...c.toArray(), ...d.toArray()], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); g.computeVertexNormals(); return g; }
 function zufall(name) { let h = 2166136261; for (const ch of name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
 
 export class Station {
@@ -77,6 +82,8 @@ export class Station {
             glas: new THREE.MeshStandardMaterial({ color: 0x0a1020, metalness: 0.9, roughness: 0.05, emissive: 0x8fb0e0, emissiveIntensity: 0.5, envMapIntensity: 1.5 }),
             fenster: new THREE.MeshStandardMaterial({ color: 0x9fb4c8, map: glasTex(), metalness: 0.6, roughness: 0.08, emissive: 0xffffff, emissiveMap: glasTex(true), emissiveIntensity: 0.9, envMapIntensity: 0.9 }),
             innen: new THREE.MeshStandardMaterial({ color: 0x353b42, metalness: 0.4, roughness: 0.7 }),
+            laibung: new THREE.MeshStandardMaterial({ color: 0x2a2f36, metalness: 0.5, roughness: 0.6, side: THREE.DoubleSide }),
+            fensterKlar: new THREE.MeshStandardMaterial({ color: 0x9fb6cc, metalness: 0.3, roughness: 0.04, transparent: true, opacity: 0.16, depthWrite: false, envMapIntensity: 1.4 }),
             gruen: new THREE.MeshStandardMaterial({ color: 0x0b2a14, emissive: 0x4ade80, emissiveIntensity: 3 }), weisslicht: new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xfff2d6, emissiveIntensity: 3 }),
             lager: new THREE.MeshStandardMaterial({ color: 0x02121a, emissive: 0x38bdf8, emissiveIntensity: 2.2 }), rot: new THREE.MeshStandardMaterial({ color: 0x1a0505, emissive: 0xef4444, emissiveIntensity: 2.5 }),
             schlund: new THREE.MeshStandardMaterial({ color: 0x050302, emissive: 0xff7a1a, emissiveIntensity: 0.08, roughness: 0.9 }),
@@ -247,11 +254,11 @@ export class Station {
         gate.add(this.gateCore);
 
         // ---- Zusammenfügen (wenige Zeichenaufrufe) ----
-        Object.entries(byMat).forEach(([k, list]) => own(mergeGeometries(list, false), M[k], !['glas', 'fenster', 'weisslicht'].includes(k)));
+        Object.entries(byMat).forEach(([k, list]) => { const o = own(mergeGeometries(list, false), k === 'fensterRaum' ? M.fenster : M[k], !['glas', 'fenster', 'fensterRaum', 'weisslicht', 'laibung'].includes(k)); if (k === 'fensterRaum') { this.raumFenster = o; o.renderOrder = 2; } });
         Object.entries(byRing).forEach(([k, list]) => own(mergeGeometries(list, false), M[k], !['fenster', 'rot'].includes(k), ringG));
         // ---- Positionslichter und Arbeitsscheinwerfer ----
         this.blink = [];
-        navs.push([V3(KX[0] + 1, KY[1] + 0.5, -69), 0xef4444], [V3(KX[0] + 1, KY[1] + 0.5, 69), 0x22c55e], [V3(KX[1] - 1, KY[1] + 0.5, -69), 0xef4444], [V3(KX[1] - 1, KY[1] + 0.5, 27), 0x22c55e], [V3(-85, 21, -67), 0xef4444], [V3(95, 22.6, -63), 0xef4444], [V3(95, 22.6, 25), 0x22c55e], [V3(HB[0], HB[4] + 0.6, HB[2]), 0xffffff], [V3(HB[0], HB[4] + 0.6, HB[5]), 0xffffff]);
+        navs.push([V3(KX[0] + 1, KY[1] + 0.5, -69), 0xef4444], [V3(KX[0] + 1, KY[1] + 0.5, 69), 0x22c55e], [V3(KX[1] - 1, KY[1] + 0.5, -65), 0xef4444], [V3(KX[1] - 1, KY[1] + 0.5, 27), 0x22c55e], [V3(-85, 21, -67), 0xef4444], [V3(95, 22.6, -63), 0xef4444], [V3(95, 22.6, 25), 0x22c55e], [V3(HB[0], HB[4] + 0.6, HB[2]), 0xffffff], [V3(HB[0], HB[4] + 0.6, HB[5]), 0xffffff]);
         const lampe = (p, c, i, parent) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.copy(p); s.scale.set(4, 4, 1); parent.add(s);
             const b = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: c, emissiveIntensity: 4 })); b.position.copy(p); parent.add(b); this.blink.push([s, b, i * 0.6]); };
         navs.forEach(([p, c], i) => lampe(p, c, i, g)); navsR.forEach(([p, c], i) => lampe(p, c, i + 3, ringG));
@@ -261,10 +268,16 @@ export class Station {
         this.solarPunkte = this.solarBasis.slice(); this.drehen(0);
         g.updateMatrixWorld(true);
     }
+    // T3-3: Werden die echten Räume mitgezeichnet? Dann sind die Fenster der Hülle klar, der Ersatz-Hangar verschwindet
+    durchsicht(an) { this.durch = !!an; if (this.raumFenster) this.raumFenster.material = an ? this.M.fensterKlar : this.M.fenster; if (this.hangarInnen) this.hangarInnen.visible = !an; }
+    // Sind die Räume von dieser Kamera aus zu sehen? (nah genug und die Station im Bild)
+    raeumeSichtbar(cam) { const c = this.group.position, d = cam.position.distanceTo(c); if (d > 520) return false; if (d < 150) return true;
+        const f = this._fr || (this._fr = new THREE.Frustum()), m = this._fm || (this._fm = new THREE.Matrix4()); cam.updateMatrixWorld(); m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); f.setFromProjectionMatrix(m);
+        return f.intersectsSphere(this._kugel || (this._kugel = new THREE.Sphere(c.clone(), 130))); }
     // Dachhöhe der Hülle an einer Stelle (für Module, Schäden)
     dachHoehe(x, z) { let y = KY[1]; for (const b of this.kaesten) if (x > b[0] && x < b[3] && z > b[2] && z < b[5]) y = Math.max(y, b[4]); return y; }
     // Hangar: Hülle mit offener Seite und Kraftfeld, innen sichtbar (Boden, Landefeld, Licht, Container wie drinnen)
-    hangarBauen(r, { put, bb, own, floods }) {
+    hangarBauen(r, { put, bb, own, floods }) {  
         const M = this.M, [x0, z0, x1, z1] = HANGAR.aussen, [d0, d1] = HANGAR.dach, H = r.hoehe, Y0 = -DECK.boden; teil(this, 'hangartor');
         const p = innenNachAussen(r.grundriss[2], 0, r.grundriss[3]), q = innenNachAussen(r.grundriss[0], 0, r.grundriss[1]), iz0 = p[2], iz1 = q[2], ix1 = q[0];
         bb('rumpf', [x0, Y0, z0, x1, d0, iz0]); bb('rumpf', [x0, Y0, iz1, x1, d0, z1]); bb('rumpf', [ix1, Y0, z0, x1, d0, z1]); bb('anthrazit', [x0, Y0, z0, ix1, 0, z1]);
@@ -273,18 +286,21 @@ export class Station {
         // Torrahmen mit Warnstreifen und Lichtleisten
         put('warn', uvs(new THREE.BoxGeometry(1.2, 1.4, z1 - z0), 1, 24).translate(x0 - 0.6, H + 0.2, (z0 + z1) / 2));
         for (const [z, s2] of [[z0 + 0.5, 1], [z1 - 1, -1]]) { bb('gelb', [x0 - 1.2, -0.1, z - 0.7, x0, H, z + 0.7], 4); put('weisslicht', new THREE.BoxGeometry(0.2, H - 2, 0.3).translate(x0 - 1.25, H / 2, z + s2 * 0.9)); }
+        // innen (nur sichtbar, solange die echten Räume nicht mitgezeichnet werden – sonst sieht man den echten Hangar durchs Kraftfeld)
+        const HI = this.hangarInnen = new THREE.Group(); this.group.add(HI); own = (geo, m, cast = false) => { const o = new THREE.Mesh(geo, m); o.castShadow = cast; o.receiveShadow = true; HI.add(o); return o; };
+        put = (k, geo) => own(geo, M[k]); bb = (k, b) => own(kastenGeo(b, 4), M[k]);
         for (const e of r.ebenen || []) { const a = innenNachAussen(e.grundriss[0], 0, e.grundriss[1]), c = innenNachAussen(e.grundriss[2], 0, e.grundriss[3]); bb('anthrazit', [Math.min(a[0], c[0]), e.hoehe - 0.35, Math.min(a[2], c[2]), Math.max(a[0], c[0]), e.hoehe, Math.max(a[2], c[2])], 4); }
         // innen: Wände, Decke, Boden, Lichtbänder, Landefeld, Container an der Nordwand
         const lin = geo => own(geo, M.innen, false);
         lin(new THREE.PlaneGeometry(iz1 - iz0, H).rotateY(-Math.PI / 2).translate(ix1 - 0.02, H / 2, (iz0 + iz1) / 2));
         lin(new THREE.PlaneGeometry(ix1 - x0, H).translate((x0 + ix1) / 2, H / 2, iz0 + 0.02)); lin(new THREE.PlaneGeometry(ix1 - x0, H).rotateY(Math.PI).translate((x0 + ix1) / 2, H / 2, iz1 - 0.02));
         lin(new THREE.PlaneGeometry(ix1 - x0, iz1 - iz0).rotateX(Math.PI / 2).translate((x0 + ix1) / 2, H - 0.02, (iz0 + iz1) / 2));
-        const boden = new THREE.Mesh(new THREE.PlaneGeometry(ix1 - x0, iz1 - iz0).rotateX(-Math.PI / 2).translate((x0 + ix1) / 2, 0.02, (iz0 + iz1) / 2), M.gitter); boden.receiveShadow = true; this.group.add(boden);
+        own(new THREE.PlaneGeometry(ix1 - x0, iz1 - iz0).rotateX(-Math.PI / 2).translate((x0 + ix1) / 2, 0.02, (iz0 + iz1) / 2), M.gitter);
         for (let z = iz0 + 8; z < iz1 - 4; z += 12) put('weisslicht', new THREE.BoxGeometry(ix1 - x0 - 8, 0.2, 0.6).translate((x0 + ix1) / 2, H - 0.3, z));
         const LF = r.landefeld, lp = innenNachAussen(LF.pos[0], 0, LF.pos[1]), lr = new THREE.TorusGeometry(12, 0.3, 6, 64); lr.rotateX(Math.PI / 2); lr.translate(lp[0], 0.08, lp[2]); own(lr, M.gruen.clone(), false);
         put('gelb', new THREE.BoxGeometry(ix1 - x0 - 4, 0.04, 0.5).translate((x0 + ix1) / 2, 0.06, iz1 - 3));
         const CC = [M.cBlau, M.cOrange, M.cGrau, M.cWeiss]; (r.einrichtung || []).filter(e => e.teil === 'container').forEach((e, i) => { const c = innenNachAussen(e.pos[0], 0, e.pos[1]); if (c[0] < x0 || c[0] > x1 || c[2] < z0 || c[2] > z1) return;
-            const m = new THREE.Mesh(uvs(new THREE.BoxGeometry(6.1, 2.6, 2.44), 2.4, 1), CC[i % 4]); m.position.set(c[0], (e.y || 0) + 1.3, c[2] + (c[2] < (z0 + z1) / 2 ? 1.3 : -1.3)); m.castShadow = m.receiveShadow = true; this.group.add(m); });
+            const m = new THREE.Mesh(uvs(new THREE.BoxGeometry(6.1, 2.6, 2.44), 2.4, 1), CC[i % 4]); m.position.set(c[0], (e.y || 0) + 1.3, c[2] + (c[2] < (z0 + z1) / 2 ? 1.3 : -1.3)); m.castShadow = m.receiveShadow = true; HI.add(m); });
         // Kraftfeld und Schild
         this.hangarField = own(new THREE.PlaneGeometry(iz1 - iz0, H), new THREE.MeshStandardMaterial({ color: 0x0a0f1c, emissive: 0x60a5fa, emissiveIntensity: 0.6, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }), false);
         this.hangarField.rotation.y = -Math.PI / 2; this.hangarField.position.set(x0 - 0.05, H / 2, (iz0 + iz1) / 2);
@@ -299,18 +315,26 @@ export class Station {
             const a = voll ? (ax === 'z' ? gx0 : gz0) : f.von, e = voll ? (ax === 'z' ? gx1 : gz1) : f.bis, u = Math.max(0.3, f.bruestung || 0), o0 = voll ? r.hoehe : f.oben;
             let [la, lb] = ax === 'z' ? [DECK.mitte[0] - e, DECK.mitte[0] - a] : [DECK.mitte[1] - e, DECK.mitte[1] - a];
             const nrm = { z0: V3(0, 0, 1), z1: V3(0, 0, -1), x0: V3(1, 0, 0), x1: V3(-1, 0, 0) }[f.seite], wand = (ax === 'z' ? DECK.mitte[1] - (f.seite === 'z0' ? gz0 : gz1) : DECK.mitte[0] - (f.seite === 'x0' ? gx0 : gx1)) + (nrm.x + nrm.z) * (W - 0.05);
-            const P = t => ax === 'z' ? V3(t, (u + o0) / 2, wand) : V3(wand, (u + o0) / 2, t), sm = ausgang(P((la + lb) / 2), nrm); if (sm == null) continue;
+            const u0 = f.bruestung || 0, la0 = la, lb0 = lb, w0 = wand - (nrm.x + nrm.z) * (W - 0.08), A = (t, y, w) => ax === 'z' ? V3(t, y, w) : V3(w, y, t);
+            const blende = (a1, b1, y0, y1) => { if (b1 - a1 > 0.05 && y1 - y0 > 0.05) put('laibung', viereck(A(a1, y0, w0), A(b1, y0, w0), A(b1, y1, w0), A(a1, y1, w0))); };
+            const P = t => ax === 'z' ? V3(t, (u + o0) / 2, wand) : V3(wand, (u + o0) / 2, t), sm = ausgang(P((la + lb) / 2), nrm); if (sm == null) { blende(la0, lb0, u0, o0); continue; }
             const gleich = t => { const s2 = ausgang(P(t), nrm); return s2 != null && Math.abs(s2 - sm) < 0.3; };
             while (la < lb - 1 && !gleich(la + 0.3)) la += 0.5; while (lb > la + 1 && !gleich(lb - 0.3)) lb -= 0.5;
-            const at = wand + (nrm.x + nrm.z) * (sm + 0.05), aussen = P((la + lb) / 2).addScaledVector(nrm, sm - 0.3), o = Math.min(o0, this.dachHoehe(aussen.x, aussen.z) - 2.2), L = lb - la, mid = (la + lb) / 2, hh = o - u; if (hh < 0.6 || L < 1) continue;
-            const pane = new THREE.PlaneGeometry(L, hh); pane.applyMatrix4(new THREE.Matrix4().compose(ax === 'z' ? V3(mid, u + hh / 2, at) : V3(at, u + hh / 2, mid), new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), nrm), V3(1, 1, 1))); put('fenster', pane);
+            const at = wand + (nrm.x + nrm.z) * (sm + 0.05), aussen = P((la + lb) / 2).addScaledVector(nrm, sm - 0.3), o = Math.min(o0, this.dachHoehe(aussen.x, aussen.z) - 2.2), L = lb - la, mid = (la + lb) / 2, hh = o - u; if (hh < 0.6 || L < 1) { blende(la0, lb0, u0, o0); continue; }
+            const pane = new THREE.PlaneGeometry(L, hh); pane.applyMatrix4(new THREE.Matrix4().compose(ax === 'z' ? V3(mid, u + hh / 2, at) : V3(at, u + hh / 2, mid), new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), nrm), V3(1, 1, 1))); put('fensterRaum', pane);
+            // Laibung von der Raumwand bis zur Hülle, Blenden über die Teile des Raumfensters, die in die Hülle schauen würden
+            if (Math.abs(at - w0) > 0.2) { put('laibung', viereck(A(la, u, w0), A(la, u, at), A(la, o, at), A(la, o, w0))); put('laibung', viereck(A(lb, u, w0), A(lb, u, at), A(lb, o, at), A(lb, o, w0)));
+                put('laibung', viereck(A(la, o, w0), A(lb, o, w0), A(lb, o, at), A(la, o, at))); put('laibung', viereck(A(la, u, w0), A(lb, u, w0), A(lb, u, at), A(la, u, at))); }
+            blende(la0, la, u0, o0); blende(lb, lb0, u0, o0); blende(la, lb, o, o0); blende(la, lb, u0, u);
             const T = 0.25, Q = (c0, c1, y0, y1) => ax === 'z' ? [c0, y0, Math.min(at, at + nrm.z * T) - 0.02, c1, y1, Math.max(at, at + nrm.z * T) + 0.02] : [Math.min(at, at + nrm.x * T) - 0.02, y0, c0, Math.max(at, at + nrm.x * T) + 0.02, y1, c1];
             bb('anthrazit', Q(la - 0.25, lb + 0.25, u - 0.4, u + 0.05), 4); bb('anthrazit', Q(la - 0.25, lb + 0.25, o - 0.05, o + 0.4), 4);
             const step = f.teilung || 4, n = Math.max(1, Math.round(L / step)); for (let i = 0; i <= n; i++) { const t = la + i * L / n; bb('anthrazit', Q(t - 0.18, t + 0.18, u, o), 4); }
             this.fensterFlaechen.push({ ax, at, la, lb, id }); }
         // Glasdach des Atriums oben auf dem Mittelschiff, dazu das Fensterband der Brücke
         const AT = RAEUME.atrium.oberlicht; if (AT) { teil(this, 'oberlicht'); const p = innenNachAussen(AT[0], 0, AT[1]), q = innenNachAussen(AT[2], 0, AT[3]), xa = Math.min(p[0], q[0]), xb = Math.max(p[0], q[0]), za = Math.min(p[2], q[2]), zb = Math.max(p[2], q[2]), y = this.dachHoehe((xa + xb) / 2, (za + zb) / 2);
-            put('fenster', new THREE.PlaneGeometry(xb - xa, zb - za).rotateX(-Math.PI / 2).translate((xa + xb) / 2, y + 0.5, (za + zb) / 2));
+            put('fensterRaum', new THREE.PlaneGeometry(xb - xa, zb - za).rotateX(-Math.PI / 2).translate((xa + xb) / 2, y + 0.5, (za + zb) / 2));
+            const y0 = RAEUME.atrium.hoehe; put('laibung', viereck(V3(xa, y0, za), V3(xb, y0, za), V3(xb, y + 0.5, za), V3(xa, y + 0.5, za))); put('laibung', viereck(V3(xa, y0, zb), V3(xb, y0, zb), V3(xb, y + 0.5, zb), V3(xa, y + 0.5, zb)));
+            put('laibung', viereck(V3(xa, y0, za), V3(xa, y0, zb), V3(xa, y + 0.5, zb), V3(xa, y + 0.5, za))); put('laibung', viereck(V3(xb, y0, za), V3(xb, y0, zb), V3(xb, y + 0.5, zb), V3(xb, y + 0.5, za)));
             for (let x = xa; x <= xb + 0.01; x += (xb - xa) / 6) bb('anthrazit', [x - 0.2, y, za - 0.3, x + 0.2, y + 0.75, zb + 0.3], 4);
             for (const z of [za, zb]) bb('anthrazit', [xa - 0.3, y, z - 0.3, xb + 0.3, y + 0.75, z + 0.3], 4); }
         const BR = RUMPF.find(b => b.id === 'bruecke'); if (BR) { const [x0, z0, x1, z1] = BR.kaesten[0], y0 = BR.y[0] + 3.2, y1 = BR.y[1] - 2.2, fl = (L, ...xf) => { const g = new THREE.PlaneGeometry(L, y1 - y0); g.applyMatrix4(new THREE.Matrix4().compose(...xf, V3(1, 1, 1))); put('fenster', g); }, Y = (y0 + y1) / 2;

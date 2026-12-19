@@ -20,7 +20,8 @@ export const innenNachAussen = (x, y, z) => [DECK.mitte[0] - x, y, DECK.mitte[1]
 // Hüllblöcke (lokal, Grundriss als Vieleck in x/z, Höhe y; fase = abgeschrägte Kanten; guerte = Höhen der Gurtbänder, sonst automatisch). kaesten = Rechtecke für Zusammenstöße [x0, z0, x1, z1].
 export const RUMPF = [
     { id: 'kiel', name: 'Kiel mit Technikdeck und Vorfeld', y: [-9, -1.5], fase: 2.5, mat: 'rumpfD',
-        poly: [[-90, -70], [98, -70], [98, 28], [76, 28], [50, 50], [14, 70], [-90, 70]], kaesten: [[-90, -70, 98, 28], [-90, 28, 50, 50], [-90, 50, 14, 70]] },
+        poly: [[-90, -70], [-8, -70], [-8, -54], [17, -54], [17, -60], [74, -60], [74, -66], [98, -66], [98, 28], [76, 28], [50, 50], [14, 70], [-90, 70]],   // vor Aussichtsdeck und Leitstelle schmal: freier Blick nach unten zur Erde
+        kaesten: [[-90, -70, -8, 28], [-8, -54, 17, 28], [17, -60, 74, 28], [74, -66, 98, 28], [-90, 28, 50, 50], [-90, 50, 14, 70]] },
     { id: 'achterschiff', name: 'Achterschiff mit Schauraum', y: [-1.5, 20.5], fase: 2, mat: 'rumpf',
         poly: [[-85.5, -68], [-8, -68], [-8, -7], [-85.5, -7]], kaesten: [[-85.5, -68, -8, -7]] },
     { id: 'mittelschiff', name: 'Mittelschiff', y: [-1.5, 17], fase: 2, mat: 'rumpf',
@@ -43,7 +44,7 @@ export const STATION = {
     abgabeports: [-52, -36, -20, -4],                              // z-Lage der vier Ports an der Annahme
     portY: 5,
     andockschleusen: [-52, -36, -20, -4],                          // x-Lage an der Südwand des Hangars (unter den Fenstern)
-    solarausleger: [{ x: -40, seite: 1, z0: 70 }, { x: -40, seite: -1, z0: -70 }, { x: 46, seite: 1, z0: 52.2 }, { x: 46, seite: -1, z0: -70 }],   // seite = ±z, z0 = Rand des Kiels
+    solarausleger: [{ x: -40, seite: 1, z0: 70 }, { x: -40, seite: -1, z0: -70 }, { x: 46, seite: 1, z0: 52.2 }, { x: 46, seite: -1, z0: -60 }],   // seite = ±z, z0 = Rand des Kiels
     fluegelJeAusleger: 3,                                          // 4 × 3 = 12 Doppelflügel
     kraene: [[93, -46, 2.4], [93, -12, 3.6]],                      // x, z, Ausrichtung (auf dem Dach der Annahme)
 };

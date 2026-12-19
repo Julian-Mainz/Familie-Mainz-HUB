@@ -52,7 +52,7 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
  const anf=await p.evaluate(async()=>{const G=ASTRO,b=G.state.betrieb,m=await import('./js/station.js');for(let i=0;i<125;i++)G.step(1);G.ui.t=1;G.ui.hud(1);const fern=G.frachter.lage();
   return {vis:!!fern,abst:fern?Math.round(fern.distanceTo(m.DOCK)):-1,t:Math.round(b.flug.t),hud:document.getElementById('h-station').innerText};});
  check(anf.vis&&anf.abst>100&&/Frachter kommt in 0:5/.test(anf.hud),'Frachter im Anflug sichtbar, Anzeige zählt runter '+JSON.stringify(anf));
- const dock=await p.evaluate(async()=>{const G=ASTRO,b=G.state.betrieb,m=await import('./js/station.js');for(let i=0;i<60;i++)G.step(1);const pos=G.frachter.lage();return {phase:b.flug.phase,abst:pos?Math.round(pos.distanceTo(m.DOCK)):-1,innen:G.frachter.innen.visible};});
+ const dock=await p.evaluate(async()=>{const G=ASTRO,b=G.state.betrieb,m=await import('./js/station.js');for(let i=0;i<60;i++)G.step(1);const pos=G.frachter.lage();return {phase:b.flug.phase,abst:pos?Math.round(pos.distanceTo(m.DOCK)):-1,innen:G.frachter.aussen.visible&&!G.frachter.innen.visible};});
  check(dock.phase==='angedockt'&&dock.abst>10&&dock.abst<60&&dock.innen,'Frachter hat am Hangartor angedockt '+JSON.stringify(dock));
  if(SHOTS){await p.evaluate(async()=>{const THREE=await import('./three.module.min.js');const G=ASTRO,F=G.frachter,P=F.aussen.position,cam=new THREE.PerspectiveCamera(50,960/540,0.5,20000);
    cam.position.copy(P).addScaledVector(F.out,60).add(new THREE.Vector3(0,22,0)).addScaledVector(new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),F.out),-55);cam.lookAt(P.clone().addScaledVector(F.out,-30));
@@ -67,7 +67,7 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
  // Innen: Kisten im Hangar, Frachter hinter dem Kraftfeld
  await p.evaluate(async()=>{const G=ASTRO,m=await import('./js/station.js');G.player.pos.copy(m.AIRLOCK);});await p.keyboard.press('KeyE');await W(1500);await p.evaluate(()=>ASTRO.step(3.5));
  const inn=await p.evaluate(()=>{const G=ASTRO,b=G.state.betrieb;b.lager.filter=2;b.lager.treibstoff=3;b.lager.wasser=4;b.flug={teile:{nahrung:0,wasser:0,treibstoff:0,filter:0,ersatzteile:0},phase:'angedockt',t:20,n:2};G.step(0.1);
-  return {inside:G.inside,kisten:G.frachter.kisten.children.length,frachter:G.frachter.innen.visible};});
+  return {inside:G.inside,kisten:G.frachter.kisten.children.length,frachter:G.frachter.aussen.visible&&G.gfx.zweitAn!==undefined};});
  const halt=await walk(76.6,-35,0,['KeyW'],2.5);inn.halt=halt[2];
  check(inn.inside&&inn.kisten===11&&inn.frachter&&inn.halt>-38.6&&inn.halt<-36,'innen: 11 Kisten im Frachtlager (mit Kollision), Frachter hinter dem Kraftfeld '+JSON.stringify(inn));
  if(SHOTS){await shot('t2-frachtlager',62,-34,-0.75,0.08);await shot('t2-frachter-innen',58,-30,-1.45,0.12);}

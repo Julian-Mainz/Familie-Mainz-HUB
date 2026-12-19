@@ -4,7 +4,7 @@
 // Raumkoordinaten: Boden y = 0, Norden = +Z (Aussichtsdeck), Osten = +X (Schauraum, Hangar).
 import * as THREE from '../three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
-import { pbr, tex, SUN_DIR } from './gfx.js';
+import { pbr, tex } from './gfx.js';
 import { Robot } from './robots.js';
 import { buildShip, SHIPS, eigenesModell } from './ships.js';
 import { VENDORS, SECTORS } from './data.js';
@@ -25,14 +25,13 @@ const OPEN = TUEREN.map(t => [t.achse, t.bei, t.von, t.bis, t.hoehe, null, t]);
 // Fenster mit Bereich (von–bis) an jeder Wand: werden wie Öffnungen behandelt, darunter Brüstung, darüber Wand
 const SEITE = (k, seite) => { const [x0, z0, x1, z1] = RAEUME[k].grundriss; return { x0: ['x', x0, 1], x1: ['x', x1, -1], z0: ['z', z0, 1], z1: ['z', z1, -1] }[seite]; };
 for (const [k, r] of Object.entries(RAEUME)) for (const f of r.fenster || []) if (f.von != null) { const [ax, at, dir] = SEITE(k, f.seite); OPEN.push([ax, at, f.von, f.bis, f.oben, { ...f, raum: k, dir }]); }
-const MAP_ROT = Math.atan2(new THREE.Vector2(SUN_DIR.x, SUN_DIR.z).normalize().x, new THREE.Vector2(SUN_DIR.x, SUN_DIR.z).normalize().y);   // Norden (Aussichtsdeck) schaut zur Sonnenseite der Erde
 const { bx: BX, bz: BZ } = grenzen(3), CELL = 0.2;
 
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.canvas = c; return t; }
 
 export class Interior {
     constructor(G) {
-        this.G = G; this.scene = new THREE.Scene(); this.inside = false; this.farRot = MAP_ROT;
+        this.G = G; this.scene = new THREE.Scene(); this.inside = false;
         this.pos = new THREE.Vector3(0, 0, 3); this.vel = new THREE.Vector3(); this.onGround = true; this.bob = 0; this.vy = 0;
         this.robots = {}; this.inter = []; this.slots = []; this.modelle = {}; this.belebt = []; this.tafeln = []; this.hoehen = []; this.ebenen = []; this.bewohner = []; this.starSlots = []; this.lifeObj = { screens: [], ads: [] }; this.greeted = {}; this.screens = []; this.shipObjs = [];
         this.M = stationsMaterial(); this.koll = new Kollision(); this.modulTeile = []; this.modKey = null;
@@ -469,6 +468,5 @@ export class Interior {
     lamp(c) { const m = c === 'rot' ? 0xef4444 : 0x4ade80; this.alLamp.material.emissive.setHex(m); this.alLamp2.material.emissive.setHex(m); }
     interact() { if (this.near) this.near.act(); }
     // Ferne Szene (Fenster): Richtung im Raum → Richtung in der Welt
-    farQuat(out, camQuat) { return out.setFromAxisAngle(new THREE.Vector3(0, 1, 0), MAP_ROT).multiply(camQuat); }
     save() { return { x: Math.round(this.pos.x * 100) / 100, z: Math.round(this.pos.z * 100) / 100, yaw: this.G.player.yaw, raum: raumBei(this.pos.x, this.pos.z) }; }
 }

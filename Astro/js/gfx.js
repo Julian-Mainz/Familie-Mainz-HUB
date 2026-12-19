@@ -181,14 +181,22 @@ void main(){
         const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: this.q === 'high' ? 8 : 4 });
         const c = this.composer = new EffectComposer(r, rt);
         c.addPass(new RenderPass(this.far, this.farCam));
+        const zw = this.zweitPass = new RenderPass(this.scene, this.camera); zw.clear = false; zw.clearDepth = true; zw.enabled = false; c.addPass(zw);   // T3-3: die andere Welt (innen ↔ außen) mit derselben Tiefe
         const near = this.nearPass = new RenderPass(this.scene, this.camera); near.clear = false; near.clearDepth = true; c.addPass(near);
         this.vmPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()); this.vmPass.clear = false; this.vmPass.clearDepth = true; c.addPass(this.vmPass);
         const fp = this.flarePass = new RenderPass(this.flareScene, this.flareCam); fp.clear = false; fp.clearDepth = true; c.addPass(fp);
         this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.38, 0.5, 0.95); c.addPass(this.bloom);
         c.addPass(new OutputPass());
     }
-    // Drinnen: eigene Szene statt Weltraum; draußen (Fenster) sieht man den Blick von der Station aus
-    setInside(scene, farPos, farRot = 0) { this.inside = scene || null; this.farPos = farPos; this.farRot = farRot; if (this.nearPass) this.nearPass.scene = scene || this.scene; if (this.flarePass) this.flarePass.enabled = !scene; }
+    // Drinnen: eigene Szene; durch die Fenster sieht man die echte Außenwelt (T3-3 „Eine Welt“)
+    setInside(scene) { this.inside = scene || null; if (this.nearPass) this.nearPass.scene = scene || this.scene; if (this.flarePass) this.flarePass.enabled = !scene; }
+    // T3-3: Innenwelt mit der Außenwelt verbinden. matrix: Innenkoordinaten → Welt; sichtbar(weltKamera): ob die Räume von außen gezeichnet werden; wechsel(an): Fenster durchsichtig oder leuchtend
+    verbinden(innen, matrix, { sichtbar, wechsel } = {}) { this.innenScene = innen; this.innenMatrix = matrix.clone(); this.innenInv = matrix.clone().invert(); this.sichtbar = sichtbar; this.wechsel = wechsel; this.cam2 = this.cam2 || new THREE.PerspectiveCamera(); this.durch = null; }
+    // zweite Kamera: dieselbe Ansicht in den Koordinaten der anderen Welt
+    _zweit() {
+        const cam = this.camera, c2 = this.cam2; cam.updateMatrixWorld(); const m = new THREE.Matrix4().multiplyMatrices(this.inside ? this.innenMatrix : this.innenInv, cam.matrixWorld);
+        m.decompose(c2.position, c2.quaternion, c2.scale); c2.scale.set(1, 1, 1); c2.projectionMatrix.copy(cam.projectionMatrix); c2.projectionMatrixInverse.copy(cam.projectionMatrixInverse); c2.updateMatrixWorld(); return c2; }
+    weltKamera() { return this.inside && this.innenScene ? this.cam2 : this.camera; }
     showViewModel(on) { if (this.vmPass) this.vmPass.enabled = on; this.vmOn = on; }
     setViewModel(scene, cam) { this.vmScene = scene; this.vmCam = cam; if (this.vmPass) { this.vmPass.scene = scene; this.vmPass.camera = cam; } }
     resize() {
@@ -209,8 +217,14 @@ void main(){
         if (this.expBasis === undefined) this.expBasis = this.renderer.toneMappingExposure; if (!this.inside) this.renderer.toneMappingExposure = this.expBasis * (0.55 + 0.45 * k); else this.renderer.toneMappingExposure = this.expBasis; }
     // Jedes Bild: ferne Kamera folgt der Drehung (Position mit), Schattenbereich folgt dem Spieler, Blendflecken
     update(dt, t) {
-        const cam = this.camera; this.farCam.position.copy(cam.position); this.farCam.quaternion.copy(cam.quaternion);
-        if (this.inside) { this.farCam.position.copy(this.farPos); this.farCam.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.farRot).multiply(cam.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.88)); }   // Blick ins All um 0,88 nach unten geneigt – in jede Richtung gleich (Fenster an allen Wänden)
+        // T3-3: drinnen ist die Weltkamera die zweite Kamera (Blick durch die Fenster in die echte Welt); draußen werden die Räume mitgezeichnet, wenn sie zu sehen sind
+        let zweitAn = false, cam = this.camera;
+        if (this.innenScene) { const c2 = this._zweit();
+            if (this.inside) { cam = c2; zweitAn = true; if (this.zweitPass) { this.zweitPass.scene = this.scene; this.zweitPass.camera = c2; } }
+            else { zweitAn = !this.sichtbar || this.sichtbar(this.camera); if (this.zweitPass) { this.zweitPass.scene = this.innenScene; this.zweitPass.camera = c2; } }
+            const durch = this.inside || zweitAn; if (durch !== this.durch) { this.durch = durch; if (this.wechsel) this.wechsel(durch); } }
+        this.zweitAn = zweitAn; if (this.zweitPass) { this.zweitPass.enabled = zweitAn; this.nearPass.clearDepth = !zweitAn; }
+        this.farCam.position.copy(cam.position); this.farCam.quaternion.copy(cam.quaternion);
         this.earthU.uTime.value = t; this.earth.rotation.y += dt * 0.0006; this.clouds.rotation.y += dt * 0.00068;
         this.sun.position.copy(cam.position).addScaledVector(SUN_DIR, 300); this.sun.target.position.copy(cam.position);
         // Sonne verdeckt (Erde)? → Blendung aus
@@ -224,7 +238,9 @@ void main(){
     }
     render() {
         if (this.composer) { this.composer.render(); return; }
-        const r = this.renderer; r.autoClear = true; r.render(this.far, this.farCam); r.autoClear = false; r.clearDepth(); r.render(this.inside || this.scene, this.camera);
+        const r = this.renderer; r.autoClear = true; r.render(this.far, this.farCam); r.autoClear = false; r.clearDepth();
+        if (this.zweitAn) r.render(this.inside ? this.scene : this.innenScene, this.cam2);
+        r.render(this.inside || this.scene, this.camera);
         if (this.vmScene && this.vmOn) { r.clearDepth(); r.render(this.vmScene, this.vmCam); } r.autoClear = true;
     }
 }
