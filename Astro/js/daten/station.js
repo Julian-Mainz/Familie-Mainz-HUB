@@ -1,55 +1,50 @@
-// Astro räumt auf – die Station außen als Daten (Teil 3, T3-2 „Neue Außenhülle“).
-// Stillstehendes Hauptdeck als geschlossene Station: eine durchgehende Hülle (Kiel, Achterschiff, Mittelschiff, Bug, Brücke) umschließt die Räume
-// aus raeume.js knapp; Fenster der Räume werden auf die Hülle übertragen, die Luftschleuse liegt in einer offenen Bucht.
-// Außen herum dreht sich der Wohnring (Ø 340 m, eine Runde in 26 Sekunden ≈ Erdschwerkraft), getragen von 6 Speichen auf einem Lagerring;
-// feste Stützen verbinden den Lagerring mit dem Deck. Andocken, Hangar, Abgabeports und Luftschleuse sitzen am stillen Deck.
-// Lokale Achsen: +x zeigt zu Sektor 1, y nach oben, der Ring dreht sich um die x-Achse.
-import { RAEUME } from './raeume.js';
+// Astro räumt auf – die Station außen als Daten (Teil 3, T3-4 „Neue Außenhülle“).
+// Die Hülle entsteht aus dem Grundriss (raeume.js): jeder Raum bekommt außen eine Hülle genau um seine Wände, Fenster sitzen an denselben Stellen
+// und sind echte Öffnungen (von außen sieht man in die Räume). Hub in der Mitte, vier Streben mit Lounges, acht offene Landepads mit Stegen,
+// die Wertstoffhalle mit den vier Abgabeports an Strebe D. Kein Wohnring, kein Hangar mehr; überall künstliche Schwerkraft.
+// Lokale Achsen = Stationskoordinaten von innen, nur verschoben: +x zeigt zu Sektor 1 (Strebe D), +z nach Norden (Strebe A), y nach oben.
+import { RAEUME, WELT_IDS, weltBox, lage, PADS } from './raeume.js';
 
-// Innen → außen: um 180° gedreht und so verschoben, dass die Mitte des Decks im Ursprung liegt.
-// So zeigt der Maschinenraum mit der Wertstoff-Annahme zu den Sektoren, das Hangartor nach hinten.
 export const DECK = {
-    mitte: [16, 10],                 // Innenkoordinaten (x, z), die außen zur Stationsmitte werden
+    mitte: [0, 300],                 // Stationskoordinaten (x, z), die außen zum Ursprung werden (Mitte des Hubs)
     wand: 0.8,                       // Wandstärke der Hülle
     dach: 1.2,                       // Dachstärke über der Raumhöhe
     boden: 1.5,                      // Bodenplatte unter den Räumen
-    dunkel: ['maschinen', 'lager', 'werkstatt', 'rumms', 'werner'],   // Betriebsräume in dunklem Blech
+    dunkel: ['maschinen', 'lager', 'werkstatt', 'rumms', 'werner', 'drohnenbucht', 'frachtlager', 'annahme', 'schleuse', 'gang'],   // Betriebsräume in dunklem Blech
 };
-export const innenNachAussen = (x, y, z) => [DECK.mitte[0] - x, y, DECK.mitte[1] - z];
+export const innenNachAussen = (x, y, z) => [x - DECK.mitte[0], y, z - DECK.mitte[1]];
+export const aussenNachInnen = (x, y, z) => [x + DECK.mitte[0], y, z + DECK.mitte[1]];
 
-// Hüllblöcke (lokal, Grundriss als Vieleck in x/z, Höhe y; fase = abgeschrägte Kanten; guerte = Höhen der Gurtbänder, sonst automatisch). kaesten = Rechtecke für Zusammenstöße [x0, z0, x1, z1].
-export const RUMPF = [
-    { id: 'kiel', name: 'Kiel mit Technikdeck und Vorfeld', y: [-9, -1.5], fase: 2.5, mat: 'rumpfD',
-        poly: [[-90, -70], [98, -70], [98, 28], [76, 28], [50, 50], [14, 70], [-90, 70]], kaesten: [[-90, -70, 98, 28], [-90, 28, 50, 50], [-90, 50, 14, 70]] },
-    { id: 'achterschiff', name: 'Achterschiff mit Schauraum', y: [-1.5, 20.5], fase: 2, mat: 'rumpf',
-        poly: [[-85.5, -68], [-8, -68], [-8, -7], [-85.5, -7]], kaesten: [[-85.5, -68, -8, -7]] },
-    { id: 'mittelschiff', name: 'Mittelschiff', y: [-1.5, 17], fase: 2, mat: 'rumpf',
-        poly: [[-8, -7], [-8, -52], [17, -52], [17, -58], [74, -58], [74, 26], [46, 26], [46, 42], [35, 42], [35, 48], [10.8, 48], [10.8, 21.2], [33.2, 21.2], [33.2, 2.8], [10.8, 2.8], [10.8, -7]],
-        kaesten: [[-8, -52, 17, -7], [17, -58, 74, -7], [10.8, -7, 74, 2.8], [33.2, 2.8, 74, 26], [10.8, 21.2, 33.2, 48], [33.2, 26, 46, 42], [33.2, 42, 35, 48]] },
-    { id: 'bug', name: 'Bug mit Wertstoff-Annahme', y: [-1.5, 22], fase: 2, mat: 'rumpfD', guerte: [],
-        poly: [[74, -64], [96, -64], [96, 26], [74, 26]], kaesten: [[74, -64, 96, 26]] },
-    { id: 'bruecke', name: 'Brücke über der Leitstelle', y: [16, 24], fase: 1.5, mat: 'rumpf',
-        poly: [[20, -56], [44, -56], [44, -38], [20, -38]], kaesten: [[20, -56, 44, -38]] },
-];
-export const HANGAR = { aussen: [-65, -7, 11, 68], dach: [22.2, 26] };   // Hangarhülle: offen nach −x (Kraftfeld), Dach darüber
+// Räume als Hüllblöcke (lokal): [x0, y0, z0, x1, y1, z1] außen gemessen, dazu die Art (für Rippen, Leuchtbänder, Material)
+const art = id => /^gang[A-D]$/.test(id) ? 'strebe' : /^lounge/.test(id) ? 'lounge' : /^pad[A-D][12]$/.test(id) ? 'padschleuse' : 'raum';
+export const HUELLE = WELT_IDS.map(id => { const r = RAEUME[id], [x0, z0, x1, z1] = weltBox(id), y0 = lage(id).y0, W = DECK.wand, a = innenNachAussen(x0, 0, z0), b = innenNachAussen(x1, 0, z1);
+    return { id, art: art(id), y0, hoehe: r.hoehe, innen: [a[0], y0, a[2], b[0], y0 + r.hoehe, b[2]], box: [a[0] - W, y0 - DECK.boden, a[2] - W, b[0] + W, y0 + r.hoehe + DECK.dach, b[2] + W], dunkel: DECK.dunkel.includes(id), tuer: r.tuerSeite, pad: r.pad }; });
 
+// Landepads (lokal): Mitte, Kantenlänge, Steg von der Schleusentür zur Padkante (Punkte), Oberkante y = 0 wie der Boden drinnen
+export const LANDEPADS = Object.entries(PADS).map(([id, P]) => {
+    const h = HUELLE.find(x => x.id === 'pad' + id), [cx, , cz] = innenNachAussen(P.pos[0], 0, P.pos[1]), s = P.groesse / 2, [ix0, , iz0, ix1, , iz1] = h.innen, mx = (ix0 + ix1) / 2, mz = (iz0 + iz1) / 2;
+    const tuer = { x0: [ix0, mz], x1: [ix1, mz], z0: [mx, iz0], z1: [mx, iz1] }[h.tuer], dir = { x0: [-1, 0], x1: [1, 0], z0: [0, -1], z1: [0, 1] }[h.tuer];
+    const weg = [tuer], inX = x => x > cx - s + 1.5 && x < cx + s - 1.5, inZ = z => z > cz - s + 1.5 && z < cz + s - 1.5;
+    if (dir[0]) { if (inZ(tuer[1])) weg.push([cx - dir[0] * s, tuer[1]]); else { const p = [tuer[0] + dir[0] * 2.4, tuer[1]]; weg.push(p, [p[0], cz - Math.sign(cz - p[1]) * s]); } }
+    else { if (inX(tuer[0])) weg.push([tuer[0], cz - dir[1] * s]); else { const p = [tuer[0], tuer[1] + dir[1] * 2.4]; weg.push(p, [cx - Math.sign(cx - p[0]) * s, p[1]]); } }
+    return { id, mitte: [cx, cz], s, weg, dir, klein: P.groesse <= 24 };
+});
+
+// Wertstoffhalle an Strebe D (nur von außen; drinnen ist die Annahme): Kasten lokal, die vier Ports in der Südwand zeigen hinaus (−z)
+export const HALLE = { box: [52, -1.5, -34, 106, 26, -3], ports: [60, 73.5, 87, 100.5], portY: 8.5, portR: 0.82 };   // portR: Größe der Ports gegenüber früher
 export const STATION = {
-    ring: { x: 0, y: 8, radius: 170, rohr: 9, runde: 26 },        // Wohnring: Mitte der Röhre bei 170 m, Röhre Ø 18 m; eine Runde in 26 s
-    lagerring: { radius: 90, rohr: 2.6 },                          // Drehlager um das Deck: innen fest, außen dreht er mit dem Ring
-    speichen: [0, 60, 120, 180, 240, 300],                         // Winkel in der Ringebene (Grad, 90 = oben), mit Aufzügen
-    stuetzen: [{ z: 40, seite: 1 }, { z: -40, seite: 1 }, { z: 40, seite: -1 }, { z: -40, seite: -1 }],   // feste Stützen: senkrecht vom Dach (seite 1) bzw. vom Unterdeck (−1) zum Lagerring
-    krankenstation: 30,                                            // Lage der Krankenstation im Ring (Grad)
-    annahme: [74, -1.5, -64, 96, 22, 26],                          // Bug mit der Wertstoff-Annahme (Kasten x0,y0,z0,x1,y1,z1), Ports zeigen nach +x
-    abgabeports: [-52, -36, -20, -4],                              // z-Lage der vier Ports an der Annahme
-    portY: 5,
-    andockschleusen: [-52, -36, -20, -4],                          // x-Lage an der Südwand des Hangars (unter den Fenstern)
-    solarausleger: [{ x: -40, seite: 1, z0: 70 }, { x: -40, seite: -1, z0: -70 }, { x: 46, seite: 1, z0: 52.2 }, { x: 46, seite: -1, z0: -70 }],   // seite = ±z, z0 = Rand des Kiels
-    fluegelJeAusleger: 3,                                          // 4 × 3 = 12 Doppelflügel
-    kraene: [[93, -46, 2.4], [93, -12, 3.6]],                      // x, z, Ausrichtung (auf dem Dach der Annahme)
+    unterdeck: { poly: [[-36, -16], [26, -16], [26, 58], [-36, 58]], y: [-8.5, -1.5] },   // Technikdeck unter dem Hub
+    // Port-Olisar-Art: Mittelturm durch den Hub (oben über dem Glasdach auf vier Beinen, unten unter dem Technikdeck) und drei große Ringe um die Station
+    turm: { oben: [30, 126], unten: [-8.5, -106], r: 3.4, scheiben: [48, 78, 108, -32, -62, -92] },
+    ringe: [{ mitte: [0, 10, 0], achse: [0.7071, 0, -0.7071], r: 120 }, { mitte: [0, 10, 0], achse: [0.7071, 0, 0.7071], r: 120 }, { mitte: [0, 40, 0], achse: [0, 1, 0], r: 117.6 }],
+    ringQuerschnitt: [3.4, 2.6],                                     // Breite (radial) × Dicke
+    solarmasten: [{ p: [0, 100, 0], dir: [1, 0, 0] }, { p: [0, 100, 0], dir: [-1, 0, 0] }, { p: [0, -80, 0], dir: [0, 0, 1] }, { p: [0, -80, 0], dir: [0, 0, -1] }],   // Ausleger am Mittelturm
+    fluegelJeMast: 3,                                              // 4 × 3 = 12 Doppelflügel
+    kraene: [[56, -7, 2.4], [102, -30, 3.9]],                    // x, z, Ausrichtung (auf dem Dach der Wertstoffhalle)
 };
 
 // Teile, die gebaut sein müssen (Prüfung im Test: alle vorhanden, Anzahl stimmt)
 export const BAUPLAN = {
-    kiel: 1, achterschiff: 1, mittelschiff: 1, bug: 1, bruecke: 1, hangartor: 1, schleusenbucht: 1, oberlicht: 1, ring: 1, lagerring: 1, speiche: 6, stuetze: 4, krankenstation: 1,
-    abgabeport: 4, luftschleuse: 1, andockschleuse: 4, solarfluegel: 12, kran: 2, schriftzug: 1, antenne: 1,
+    hub: 1, turm: 1, ring: 3, strebe: 4, lounge: 4, padschleuse: 8, steg: 8, landepad: 8, oberlicht: 1, unterdeck: 1, wertstoffhalle: 1,
+    abgabeport: 4, luftschleuse: 1, solarmast: 4, solarfluegel: 12, kran: 2, schriftzug: 1, antenne: 1,
 };

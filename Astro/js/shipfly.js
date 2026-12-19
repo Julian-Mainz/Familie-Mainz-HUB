@@ -200,7 +200,7 @@ export class Flight {
         this.fuel = this.fuel - (wish.lengthSq() > 0.01 ? (this.boost ? 2 : 1) : 0.03) * dt / this.tankSek * (1 - (this.def.spar || 0));   // Solarflügel sparen
         if (this.fuel <= 0 && !this.leerGemeldet) { this.leerGemeldet = true; G.ui.flash(`Tank leer! Nur noch Steuerdüsen. Taste N: Hank schleppt dich ab (${this.schleppGebuehr().toLocaleString('de-DE')} ★)`); G.sound.deny(); }
         else if (this.fuel > 0.2) this.leerGemeldet = false;
-        if (this.fuel > 0 && this.fuel < 0.2 && !this.knappGemeldet) { this.knappGemeldet = true; G.ui.flash('Treibstoff knapp – zurück zum Hangar tanken'); }
+        if (this.fuel > 0 && this.fuel < 0.2 && !this.knappGemeldet) { this.knappGemeldet = true; G.ui.flash('Treibstoff knapp – zurück zur Station tanken'); }
         if (this.fuel >= 0.2) this.knappGemeldet = false;
         const acc = d.id === 'mf40' ? 0.6 : d.id === 'b1' ? 0.9 : 1.3; P.vel.lerp(wish.multiplyScalar(d.speed * (leer ? 0.12 : this.boost ? 1.8 : 1)), 1 - Math.exp(-acc * dt));
         P.pos.addScaledVector(P.vel, dt);
@@ -228,7 +228,7 @@ export class Flight {
         if (sucking) {
             const len = d.range, rad = Math.tan(Math.acos(Math.cos(d.cone))) * len * 0.9; this.cone.scale.set(rad, len, rad); this.cone.position.copy(noz).addScaledVector(this.fwd, len / 2); this.cone.quaternion.setFromUnitVectors(V().set(0, -1, 0), this.fwd);
             this.coneMat.opacity = 0.05 + Math.sin(performance.now() / 60) * 0.02;
-            if (cg.n >= this.cap) { if (performance.now() - this.fullT > 3000) { this.fullT = performance.now(); G.sound.full(); G.ui.flash('Laderaum voll – ab zur Station (Abgabeport oder Hangar)'); } this.budget = 0; }
+            if (cg.n >= this.cap) { if (performance.now() - this.fullT > 3000) { this.fullT = performance.now(); G.sound.full(); G.ui.flash('Laderaum voll – ab zur Station (Abgabeport oder Pad C2)'); } this.budget = 0; }
             else if (sec) {
                 this.budget = Math.min(this.budget + this.rate * dt, this.rate * 0.3 + 1); const n = Math.floor(this.budget);
                 if (n > 0) { const list = sec.cone(noz, this.fwd, d.range, Math.cos(d.cone), Math.min(n, this.cap - cg.n)); let got = 0;
@@ -256,7 +256,7 @@ export class Flight {
     }
     schleppGebuehr() { return schleppPreis(this.id); }
     // Abschleppen durch Hank: Gebühr (so weit die Sternmünzen reichen), Schiff landet im Hangar und wird dort betankt
-    abschleppen() { const G = this.G, st = G.state, fee = Math.min(st.credits, this.schleppGebuehr()); st.credits -= fee; st.stat.gebuehren = (st.stat.gebuehren || 0) + fee; G.ui.radio(`Hab dich! Ich zieh dich rein. Macht ${fee.toLocaleString('de-DE')} ★ – Freundschaftspreis.`, { n: 'Hank', job: 'Hangar', id: 'hank' }); return fee; }
+    abschleppen() { const G = this.G, st = G.state, fee = Math.min(st.credits, this.schleppGebuehr()); st.credits -= fee; st.stat.gebuehren = (st.stat.gebuehren || 0) + fee; G.ui.radio(`Hab dich! Ich zieh dich rein. Macht ${fee.toLocaleString('de-DE')} ★ – Freundschaftspreis.`, { n: 'Hank', job: 'Werft', id: 'hank' }); return fee; }
     // Tanken im Hangar kostet Sternmünzen (Preis je Schiff, größerer Tank = mehr Füllung). Ohne Geld nur so viel, wie bezahlbar ist.
     tanken() {
         if (!this.id) return null; const st = this.G.state, fehlt = Math.max(0, 1 - this.fuel); let kosten = tankKosten(this.id, fehlt, this.faktor('tank')), anteil = fehlt;

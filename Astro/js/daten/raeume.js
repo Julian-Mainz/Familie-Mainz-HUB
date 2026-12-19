@@ -357,9 +357,9 @@ const gangLichter = (x0, z0, x1, z1) => { const L = [], lang = x1 - x0 > z1 - z0
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; L.push([lang ? x0 + (x1 - x0) * t : (x0 + x1) / 2, 4.0, lang ? (z0 + z1) / 2 : z0 + (z1 - z0) * t, i % 2 ? 0xffd8a8 : 0xfff1da, 12, 9]); } return L; };
 // Landepads außen (Mitte in Stationskoordinaten); das eigene Schiff steht auf C2 und ist durch das Fenster der Lounge C zu sehen
 export const PADS = {
-    A1: { pos: [-14, 388], groesse: 24 }, A2: { pos: [62, 388], groesse: 40 },
+    A1: { pos: [-14, 388], groesse: 24 }, A2: { pos: [62, 402], groesse: 40 },   // A2 liegt nördlich vom Schauraum
     B1: { pos: [-41, 192], groesse: 40 }, B2: { pos: [35, 192], groesse: 24 },
-    C1: { pos: [-118, 356], groesse: 50 }, C2: { pos: [-152, 300], groesse: 40 },
+    C1: { pos: [-118, 356], groesse: 50 }, C2: { pos: [-152, 296], groesse: 40 },   // C2: Steg mit Knick vor der Schleuse
     D1: { pos: [118, 356], groesse: 50 }, D2: { pos: [118, 252], groesse: 24 },
 };
 const asop = (pad, pos, blick) => ({ teil: 'terminal', pos, blick, text: 'ASOP · PAD ' + pad, zeilen: ['Schiff rufen · starten', 'Schiff einlagern', 'Landehilfe an'] });
@@ -509,6 +509,15 @@ export const raumBox = id => { const b = weltBox(id); return b && [...b, RAEUME[
 export function raumBei(x, z, y = 0) { let best = null, by = -1; for (const id of WELT_IDS) { const [x0, z0, x1, z1] = weltBox(id), y0 = lage(id).y0; if (x > x0 && x < x1 && z > z0 && z < z1 && y0 <= Math.max(y, 0) + 1 && y0 > by) { best = id; by = y0; } } return best; }
 // Vorlage, in der ein Punkt (alte Koordinaten) liegt – zum Einsortieren beim Aufbau
 export function vorlageBei(x, z, rand = 0.8) { for (const [id, r] of Object.entries(RAEUME)) { if (r.neu) continue; const [x0, z0, x1, z1] = r.grundriss; if (x > x0 - rand && x < x1 + rand && z > z0 - rand && z < z1 + rand) return id; } return null; }
+// Fenster in Stationskoordinaten (für die Außenhülle): Wand (achse 'z' = Wand bei z = at, läuft in x), Bereich von–bis, Höhe unten–oben absolut, aussen = Richtung nach draußen (±1)
+export function fensterWelt() {
+    const out = [];
+    for (const id of WELT_IDS) { const r = RAEUME[id], L = lage(id), [x0, z0, x1, z1] = weltBox(id);
+        for (const f of r.fenster || []) { const ax = f.seite[0], d = ax === 'z' ? L.dx : L.dz, voll = f.von == null;
+            out.push({ raum: id, seite: f.seite, achse: ax, at: { x0, x1, z0, z1 }[f.seite], von: voll ? (ax === 'z' ? x0 : z0) : f.von + d, bis: voll ? (ax === 'z' ? x1 : z1) : f.bis + d,
+                unten: L.y0 + (f.bruestung || 0), oben: L.y0 + (voll ? r.hoehe : f.oben), teilung: f.teilung || 4, voll, aussen: f.seite[1] === '0' ? -1 : 1 }); } }
+    return out;
+}
 export function grenzen(rand = 3) {
     const g = WELT_IDS.map(weltBox);
     return { bx: [Math.min(...g.map(b => b[0])) - rand, Math.max(...g.map(b => b[2])) + rand], bz: [Math.min(...g.map(b => b[1])) - rand, Math.max(...g.map(b => b[3])) + rand] };

@@ -1,9 +1,9 @@
-// Teil 2, Schritt T2-2: Versorgungsfrachter VF-2 „Pelikan“ und Frachtlager im Hangar.
-// Außen fliegt der Frachter zum Hangartor und wieder weg; innen steht er hinter dem Kraftfeld und die Kisten stapeln sich im Frachtlager.
+// Teil 2, Schritt T2-2: Versorgungsfrachter VF-2 „Pelikan“ und Frachtlager.
+// Teil 3: der Frachter landet auf Pad B1 und fliegt wieder weg (von innen durch die Fenster zu sehen); die Kisten stapeln sich im Frachtlager in Strebe B.
 // Der Ablauf selbst (Zeiten, Kisten) steckt in daten/betrieb.js – hier wird nur gezeigt, was der Spielstand sagt.
 import * as THREE from '../three.module.min.js';
 import { frachterModell } from './ships.js';
-import { DOCK_AUS, innenPunkt } from './station.js';
+import { FRACHT_DOCK, FRACHT_AUS } from './station.js';
 import { BESTELLUNG, FRACHT } from './daten/betrieb.js';
 import { FRACHTPLATZ } from './daten/raeume.js';
 
@@ -11,7 +11,6 @@ const V = () => new THREE.Vector3();
 const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 // Frachtlager im Hangar: 2 × 5 Plätze zwischen Treppe und Kraftfeld, bis zu vier Kisten hoch (mit Lagermodul bis 36 Kisten)
 export const LAGERPLATZ = FRACHTPLATZ;                       // Teil 3: im Frachtlager (Strebe B)
-const INNEN = { x: 80 + 15, y: 6, z: -32 };                 // angedockt hinter dem Kraftfeld, Bug zum Hangar
 
 function kistenMat(x) {
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), col = '#' + x.farbe.toString(16).padStart(6, '0');
@@ -28,12 +27,12 @@ export class Frachter {
         this.G = G;
         // außen
         this.aussen = frachterModell(); this.aussen.visible = false; G.scene.add(this.aussen);
-        this.out = DOCK_AUS.clone(); const side = V().crossVectors(new THREE.Vector3(0, 1, 0), this.out).normalize();
-        this.dock = innenPunkt(INNEN.x, INNEN.y, INNEN.z);                // außen genau dort, wo er von innen hinter dem Kraftfeld liegt
+        this.out = FRACHT_AUS.clone(); const side = V().crossVectors(new THREE.Vector3(0, 1, 0), this.out).normalize();
+        this.dock = FRACHT_DOCK.clone();                                   // Teil 3: landet auf Pad B1 (von innen durch die Fenster zu sehen)
         this.fern = this.dock.clone().addScaledVector(this.out, 1400).addScaledVector(side, 500).add(new THREE.Vector3(0, 220, 0));
         this.weg = this.dock.clone().addScaledVector(this.out, 1600).addScaledVector(side, -400).add(new THREE.Vector3(0, 300, 0));
         // innen: Frachter hinter dem Kraftfeld und Kisten im Frachtlager
-        const I = G.interior; this.innen = frachterModell(); this.innen.visible = false; this.innen.rotation.y = -Math.PI / 2; I.scene.add(this.innen);
+        const I = G.interior;
         this.kisten = new THREE.Group(); I.scene.add(this.kisten); this.mats = Object.fromEntries(BESTELLUNG.map(x => [x.id, kistenMat(x)]));
         this.geo = new THREE.BoxGeometry(LAGERPLATZ.kiste, LAGERPLATZ.kiste, LAGERPLATZ.kiste); this.lagerKey = '';
         this.blink = 0;
@@ -45,15 +44,9 @@ export class Frachter {
         // ---- außen ----
         const A = this.aussen;
         if (f && f.phase === 'anflug' && f.t < 60) { const k = ease(1 - f.t / 60), p = this.fern.clone().lerp(this.dock, k); A.position.copy(p); A.lookAt(this.dock.clone().addScaledVector(this.out, -40)); A.visible = true; }
-        else if (f && f.phase === 'angedockt') { A.position.copy(this.dock); A.lookAt(this.dock.clone().addScaledVector(this.out, -40)); A.position.y += Math.sin(this.blink * 0.6) * 0.15; A.visible = true; }
+        else if (f && f.phase === 'angedockt') { A.position.copy(this.dock); A.lookAt(this.dock.clone().add(V().set(-this.out.x, 0, -this.out.z).normalize().multiplyScalar(40))); A.position.y += Math.sin(this.blink * 0.6) * 0.15; A.visible = true; }
         else if (f && f.phase === 'abflug') { const k = ease(1 - f.t / FRACHT.abflug) ** 1.6; A.position.copy(this.dock).lerp(this.weg, k); A.lookAt(this.weg); A.visible = true; }
         else A.visible = false;
-        // ---- innen: kurz vor Ankunft gleitet er heran, beim Abflug weg ----
-        const I = this.innen, ziel = new THREE.Vector3(INNEN.x, INNEN.y, INNEN.z);
-        if (f && f.phase === 'anflug' && f.t < 10) { const k = ease(1 - f.t / 10); I.position.set(INNEN.x + 160 * (1 - k), INNEN.y + 20 * (1 - k), INNEN.z + 40 * (1 - k)); I.visible = true; }
-        else if (f && f.phase === 'angedockt') { I.position.copy(ziel); I.position.y += Math.sin(this.blink * 0.6) * 0.1; I.visible = true; }
-        else if (f && f.phase === 'abflug' && f.t > FRACHT.abflug - 10) { const k = ease((FRACHT.abflug - f.t) / 10); I.position.set(INNEN.x + 160 * k, INNEN.y + 30 * k, INNEN.z - 40 * k); I.visible = true; }
-        else I.visible = false;
         // ---- Kisten im Frachtlager ----
         const key = b ? BESTELLUNG.map(x => b.lager[x.id]).join(',') : '';
         if (key !== this.lagerKey) { this.lagerKey = key; this.kistenBauen(b); }

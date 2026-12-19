@@ -2,6 +2,22 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (12)
+
+### Astro räumt auf 1.31: Neue Außenhülle aus dem Grundriss (Teil 3, Schritt T3-4)
+- Außen komplett neu (Astro/js/station.js, Daten in Astro/js/daten/station.js): die Hülle entsteht aus dem Grundriss in raeume.js. Jeder Raum bekommt Boden-, Dachplatte und Wände genau um sein Inneres; Fenster sind echte Öffnungen an denselben Stellen wie drinnen, mit Glas, Pfosten und Bänken. Nichts der Hülle ragt in einen Raum (Überschneidungen werden ausgespart), übereinanderliegende Räume teilen sich Decke und Boden, die obere Etage steht auf Stützen.
+- Port-Olisar-Art: Mittelturm durch den Hub (oben auf vier Beinen über dem Glasdach, unten unter dem Technikdeck, Scheiben mit Lichtband), drei große Ringe (zwei schräg über Kreuz, einer waagrecht mit Speichen zum Turm) mit Knoten, Lichtband und Positionslichtern, vier Solarausleger am Turm. Wohnring, Speichen, Drehlager und Hangar entfallen.
+- Streben mit Spanten, Leuchtbändern, Leitungen und Träger; Lounges mit Dachkanzel; acht Landepads (Markierung je Pad, Leuchtring, Kantenlichter, Flutlichtmasten, Stütze) mit Stegen bis an die Pad-Schleusen (Steg zu C2 mit Knick, Pad C2 dafür 4 m nach Süden, Pad A2 nördlich vom Schauraum). Pad-Schleusen mit Außentür und Schild.
+- Wertstoffhalle an Strebe D mit den vier Abgabeports in der Südwand, Schriftzug, Kräne und Container auf dem Dach; Luftschleuse des Hubs in der Südwand der Schleuse mit Plattform; Technikdeck unter dem Hub; Antenne auf der Werkstatt.
+- Eine Welt: innen und außen werden gemeinsam gezeichnet (Astro/js/gfx.js). Drinnen sieht man durch die Fenster die echte Station und den Weltraum in der richtigen Richtung; draußen werden von nahem die Räume hinter den Fenstern mitgezeichnet (Fenster dann durchsichtig, von weitem leuchtend). Ferne Räume blendet die Station dabei aus (Interior.kulisse mit Blickpunkt).
+- Lagepunkte neu: Luftschleuse, Ports, DOCK über Pad C2, FRACHT_DOCK auf Pad B1 (der Pelikan landet dort statt im Hangar), Sprungtor vor der Schleuse, Einschlagziel über dem Hub. Module außen neu verteilt: Wohnkapseln auf Strebe A, Strahlungsschild als Platten an Strebe A, Lounge A, Kabinengang und Krankenstation, Raffinerie und Lagercontainer auf der Wertstoffhalle, Triebwerke unter dem Technikdeck, weitere Solarflügel an den Auslegern.
+- Sektoren: kein Sektor liegt näher als 250 m plus sein Radius an der Stationsmitte (SEKTOR_ABSTAND in data.js), damit Streben und Pads frei bleiben.
+- Texte: Hangar → Pad C2 / Drohnenbucht / Werft (Landen, Markierung, Frachter, Hank, Missionen).
+- Tests: taussen.cjs neu geschrieben, angepasst: tbetrieb.cjs und tbetrieb.mjs (Frachter auf Pad B1), tschiffe.cjs (Kapsel am Mittelturm), treise.cjs (Reparatur an der Schleuse).
+- Windows-Programm des Spiels 1.31.0.
+- Geänderte Dateien: Astro/js/station.js, Astro/js/daten/station.js, Astro/js/daten/raeume.js, Astro/js/gfx.js, Astro/js/interior.js, Astro/js/deko.js, Astro/js/main.js, Astro/js/frachter.js, Astro/js/ui.js, Astro/js/shipfly.js, Astro/js/data.js, Astro/js/bau/werkstatt.js, Astro/js/daten/betrieb.js, Astro/index.html, Astro/tests/taussen.cjs, Astro/tests/tbetrieb.cjs, Astro/tests/tbetrieb.mjs, Astro/tests/tschiffe.cjs, Astro/tests/treise.cjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (11)
 
 ### Astro räumt auf 1.30: Neuer Grundriss (Teil 3, Schritt T3-3)

@@ -5,7 +5,7 @@
 // in der Station geschoben (daten/raeume.js: LAGE); Wände, Böden und Laufraster entstehen gleich in Stationskoordinaten, je Etage.
 import * as THREE from '../three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
-import { pbr, tex, SUN_DIR } from './gfx.js';
+import { pbr, tex } from './gfx.js';
 import { Robot } from './robots.js';
 import { buildShip, SHIPS, eigenesModell } from './ships.js';
 import { VENDORS, SECTORS } from './data.js';
@@ -31,7 +31,6 @@ for (const t of TUEREN) OPEN[t.etage || 0].push([t.achse, t.bei, t.von, t.bis, t
 // Fenster mit Bereich (von–bis) an jeder Wand: werden wie Öffnungen behandelt, darunter Brüstung, darüber Wand
 const SEITE = (k, seite) => { const [x0, z0, x1, z1] = WROOMS[k]; return { x0: ['x', x0, 1], x1: ['x', x1, -1], z0: ['z', z0, 1], z1: ['z', z1, -1] }[seite]; };
 for (const k of WELT_IDS) for (const f0 of RAEUME[k].fenster || []) if (f0.von != null) { const f = weltFenster(k, f0), [ax, at, dir] = SEITE(k, f.seite); OPEN[etageVon(k)].push([ax, at, f.von, f.bis, f.oben, { ...f, raum: k, dir }]); }
-const MAP_ROT = Math.atan2(new THREE.Vector2(SUN_DIR.x, SUN_DIR.z).normalize().x, new THREE.Vector2(SUN_DIR.x, SUN_DIR.z).normalize().y);   // Norden (Aussichtsdeck) schaut zur Sonnenseite der Erde
 const { bx: BX, bz: BZ } = grenzen(3), CELL = 0.2;
 // Grube im Atrium (Stufen zur Holo-Erde) und innere Schleusentür in Stationskoordinaten
 const GRUBEN = WELT_IDS.filter(id => RAEUME[id].grube).map(id => { const G = RAEUME[id].grube, L = lage(id); return { x: G.mitte[0] + L.dx, z: G.mitte[1] + L.dz, stufen: G.stufen }; });
@@ -41,7 +40,7 @@ function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.w
 
 export class Interior {
     constructor(G) {
-        this.G = G; this.scene = new THREE.Scene(); this.inside = false; this.farRot = MAP_ROT;
+        this.G = G; this.scene = new THREE.Scene(); this.inside = false;
         this.pos = new THREE.Vector3(0, 0, 3); this.vel = new THREE.Vector3(); this.onGround = true; this.bob = 0; this.vy = 0;
         this.robots = {}; this.inter = []; this.slots = []; this.modelle = {}; this.belebt = []; this.tafeln = []; this.hoehen = []; this.ebenen = []; this.bewohner = []; this.starSlots = []; this.lifeObj = { screens: [], ads: [] }; this.greeted = {}; this.screens = []; this.shipObjs = [];
         this.M = stationsMaterial(); this.koll = new Kollision(); this.koll.abbild = f => this.kollAbbild(f); this.modulTeile = []; this.modKey = null; this.etage = 0; this.aktRaum = null;
@@ -83,17 +82,20 @@ export class Interior {
     // Ferne Räume ausblenden (Wände, Böden und Lichter bleiben): spart Zeichenaufrufe in der großen Station
     // Teil 3: ferne Teile nicht zeichnen (spart Zeichenaufrufe in der großen Station). Lichter bleiben immer an.
     // Raumgruppen und Figuren über visible (niemand sonst schaltet sie), Wände/Böden der Etagen über Ebenen (layers), damit nichts anderes überschrieben wird.
-    kulisse(sicht = 45) {
-        const p = this.pos, s2 = sicht * sicht, weit = (x0, z0, x1, z1) => { const dx = Math.max(x0 - p.x, 0, p.x - x1), dz = Math.max(z0 - p.z, 0, p.z - z1); return dx * dx + dz * dz >= s2; };
+    // pos: von wo aus (Innenkoordinaten; von draußen die Kamera), teile: Reichweite für Wände und Böden (von draußen weiter, damit hinter Fenstern nichts fehlt)
+    kulisse(sicht = 45, pos = this.pos, teile = sicht + 25) {
+        const p = pos, s2 = sicht * sicht, t2 = teile * teile, abst = (x0, z0, x1, z1) => { const dx = Math.max(x0 - p.x, 0, p.x - x1), dz = Math.max(z0 - p.z, 0, p.z - z1); return dx * dx + dz * dz; }, weit = (...b) => abst(...b) >= s2;
         for (const [rid, g] of Object.entries(this.raumGruppen || {})) g.visible = !weit(...weltBox(rid));
         if (!this.kulisseTeile) {
             const b = new THREE.Box3(); this.kulisseTeile = [];
             (this.etagen || []).forEach(eg => { eg.updateMatrixWorld(true); eg.children.forEach(o => { let licht = false; o.traverse(c => { if (c.isLight) licht = true; }); if (licht) return; b.setFromObject(o); if (b.isEmpty()) return; this.kulisseTeile.push({ o, b: [b.min.x, b.min.z, b.max.x, b.max.z], f: false }); }); });
         }
-        for (const t of this.kulisseTeile) { const f = weit(...t.b); if (f !== t.f) { t.f = f; t.o.traverse(m => m.layers.set(f ? 1 : 0)); } }
+        for (const t of this.kulisseTeile) { const f = abst(...t.b) >= t2; if (f !== t.f) { t.f = f; t.o.traverse(m => m.layers.set(f ? 1 : 0)); } }
         const figur = g => { if (g) g.visible = !weit(g.position.x - 1, g.position.z - 1, g.position.x + 1, g.position.z + 1); };
         this.bewohner.forEach(b => figur(b.rb && b.rb.group)); Object.values(this.robots).forEach(r => figur(r.group));
     }
+    // Raum nah genug, dass er gezeichnet wird (für durchsichtige Außenfenster)
+    raumNah(rid, sicht = 40, p = this.pos) { const b = weltBox(rid); return !!b && Math.hypot(Math.max(b[0] - p.x, 0, p.x - b[2]), Math.max(b[1] - p.z, 0, p.z - b[3])) < sicht; }
     wallMat(k) { const st = STYLE[k]; return st.wtex ? wandMaterial(st.wton, st.wtex) : wandMaterial(st.wall); }   // jede Raumwand hat ihre eigene Textur (Farbe steckt in der Textur)
     add(geo, m, p, r, parent = this.scene, cast = false) { const o = new THREE.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o; }
     box(w, h, d, m, x, y, z, ry = 0) { const g = new THREE.BoxGeometry(w, h, d); const u = g.attributes.uv, n = g.attributes.normal; for (let i = 0; i < u.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)); const sx = ax > 0.5 ? d : w, sy = ay > 0.5 ? d : h; u.setXY(i, u.getX(i) * sx / 4, u.getY(i) * sy / 4); } return this.add(g, m, [x, y, z], [0, ry, 0]); }
@@ -280,12 +282,8 @@ export class Interior {
         for (let i = 0; i < 6; i++) box(1.6, 1.4, 1.6, i % 3 ? M.lack : M.lackO, -58.2 + (i % 2) * 1.7, 0.7 + Math.floor(i / 4) * 1.4, 285 + (i % 3) * 1.8);
         block(-59.4, 284, -55.6, 290);
         this.droneGroup = new THREE.Group(); this.droneGroup.userData.welt = true; this.scene.add(this.droneGroup);
-        // Landepad C2 vor der Lounge C: dort steht das eigene Schiff (durchs Fenster zu sehen); die Pads selbst kommen mit der neuen Außenhülle
-        const PC = PADS.C2, PAD = this.shipPad = { x: PC.pos[0], z: PC.pos[1], r: PC.groesse / 2 }, padG = new THREE.Group(); padG.userData.welt = true; this.scene.add(padG);
-        add(new THREE.BoxGeometry(PC.groesse, 0.8, PC.groesse), M.dunkel, [PAD.x, -0.4, PAD.z], null, padG);
-        add(new THREE.TorusGeometry(PAD.r - 2, 0.12, 8, 120), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x4ade80, emissiveIntensity: 1.6 }), [PAD.x, 0.05, PAD.z], [Math.PI / 2, 0, 0], padG);
-        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(new THREE.CylinderGeometry(0.3, 0.3, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xfacc15, emissiveIntensity: 3 }), [PAD.x + sx * (PAD.r - 0.6), 0.15, PAD.z + sz * (PAD.r - 0.6)], null, padG);
-        add(new THREE.BoxGeometry(-126 - (PAD.x + PAD.r), 0.3, 3), M.dunkel, [(-126 + PAD.x + PAD.r) / 2, -0.15, 300], null, padG);
+        // Landepad C2 vor der Lounge C: dort steht das eigene Schiff (durchs Fenster zu sehen); das Pad selbst gehört zur Außenhülle (station.js)
+        const PC = PADS.C2, PAD = this.shipPad = { x: PC.pos[0], z: PC.pos[1], r: PC.groesse / 2 };
         this.hangarShip = new THREE.Group(); this.hangarShip.userData.welt = true; this.scene.add(this.hangarShip);
         // Werkstatt: Montageplatz mit Holo-Ring, darauf der Eigenbau als Modell
         const MO = RAEUME.werkstatt && RAEUME.werkstatt.montage;
@@ -547,7 +545,7 @@ export class Interior {
         const st = this.G.state; if (!st.shipSel) return `ASOP · Pad ${pad}: kein eigenes Schiff`; const d = this.G.shipDef(st.shipSel);
         return st.shipAt === 'hangar' ? `ASOP: mit ${d.name} starten (steht auf Pad C2)` : `ASOP: ${d.name} zurückholen lassen (treibt draußen)`;
     }
-    padAct() { const st = this.G.state; if (!st.shipSel) return; if (st.shipAt === 'hangar') this.G.launchShip(); else { st.shipAt = 'hangar'; st.shipPos = null; this.G.flight.setShip(null); this.setHangarShip(st.shipSel); this.G.vendorHello && this.G.ui.radio('Mach ich! Dein Schiff steht gleich wieder auf dem Landefeld.', { n: 'Hank', job: 'Hangar', id: 'hank' }); this.G.save(); } }
+    padAct() { const st = this.G.state; if (!st.shipSel) return; if (st.shipAt === 'hangar') this.G.launchShip(); else { st.shipAt = 'hangar'; st.shipPos = null; this.G.flight.setShip(null); this.setHangarShip(st.shipSel); this.G.vendorHello && this.G.ui.radio('Mach ich! Dein Schiff steht gleich wieder auf Pad C2.', { n: 'Hank', job: 'Werft', id: 'hank' }); this.G.save(); } }
     setHangarShip(id) {
         this.hangarShip.clear(); this.koll.entfernen('schiff');
         if (id) { const P = this.shipPad, m = buildShip(id); m.position.set(P.x, 0.13, P.z); m.rotation.y = Math.PI / 2; this.hangarShip.add(m); m.updateMatrixWorld(true);
@@ -558,7 +556,5 @@ export class Interior {
     }
     lamp(c) { const m = c === 'rot' ? 0xef4444 : 0x4ade80; this.alLamp.material.emissive.setHex(m); this.alLamp2.material.emissive.setHex(m); }
     interact() { if (this.near) this.near.act(); }
-    // Ferne Szene (Fenster): Richtung im Raum → Richtung in der Welt
-    farQuat(out, camQuat) { return out.setFromAxisAngle(new THREE.Vector3(0, 1, 0), MAP_ROT).multiply(camQuat); }
     save() { return { x: Math.round(this.pos.x * 100) / 100, z: Math.round(this.pos.z * 100) / 100, y: Math.round(this.pos.y * 100) / 100, yaw: this.G.player.yaw, raum: raumBei(this.pos.x, this.pos.z, this.pos.y) }; }
 }

@@ -1,3 +1,12 @@
+**Neue Außenhülle (1.31)**
+
+- Die Station sieht jetzt von außen so aus wie innen: jeder Raum hat seine Hülle genau um die Wände, die Fenster sitzen an denselben Stellen – und von nahem siehst du durch sie hindurch in die Räume
+- Wie Port Olisar: ein Mittelturm geht durch den Hub, drei große Ringe umspannen die Station, oben und unten hängen Solarausleger am Turm
+- Die vier Streben haben Spanten, Leitungen und Träger, an ihrem Ende sitzen die Lounges; davor acht Landepads mit Markierung, Leuchtring, Flutlicht und Stegen
+- Die vier Abgabeports sitzen jetzt an der Wertstoffhalle an Strebe D, mit Kränen und Containern auf dem Dach
+- Von drinnen siehst du durch die Fenster die echte Station draußen: Pads, Ringe, ankommende Schiffe. Der Versorgungsfrachter landet auf Pad B1
+- Die nahen Sektoren liegen jetzt etwas weiter draußen, damit sie nicht in der Station stecken
+
 **Neuer Grundriss (1.30)**
 
 - Die Station ist innen neu angeordnet: ein großer Hub in der Mitte und vier lange Streben, die zu acht Landepads führen. Der alte Hangar ist weg, Schiffe stehen jetzt auf Pads
