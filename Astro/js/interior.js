@@ -18,7 +18,7 @@ import { moebel } from './kern/moebel.js';
 import { ausstellungsModell } from './wrecks.js';
 import { SCHAUFUNDE, GEBIET } from './daten/gebiete.js';
 import { platzhalter } from './kern/asset.js';
-import { FLAECHEN } from './daten/station.js';
+import { FLAECHEN, LANDEPADS, DECK } from './daten/station.js';
 
 // Räume aus den Daten: id → [x0, z0, x1, z1, Höhe]
 const ROOMS = Object.fromEntries(Object.entries(RAEUME).map(([id, r]) => [id, [...r.grundriss, r.hoehe]]));
@@ -405,7 +405,7 @@ export class Interior {
         else if (art === 'schiff') e.act = () => this.G.showShips(SHIPS.findIndex(s => s.id === ziel));
         else if (art === 'info') e.act = () => this.G.ui.flash(z.info || z.text);
         else if (art === 'werkstatt') e.act = () => this.G.openWerkstatt();
-        else if (art === 'landefeld') { Object.defineProperty(e, 'label', { get: () => I.padLabel(z.pad) }); e.act = () => this.padAct(); }
+        else if (art === 'landefeld') { Object.defineProperty(e, 'label', { get: () => I.padLabel(z.pad) }); e.act = () => this.padAct(z.pad); }
         return e;
     }
     counter(x, z, len, mat) { const M = this.M; this.box(1.2, 1.1, len, M[mat] || M.lack, x, 0.55, z); this.box(1.4, 0.08, len + 0.2, M.metall, x, 1.14, z); this.box(0.06, 0.06, len, M.strip, x + 0.62, 0.3, z); }
@@ -542,6 +542,9 @@ export class Interior {
         // Was ist in der Nähe?
         this.near = null; let best = 1e9;
         for (const it of this.inter) { const d = Math.hypot(this.pos.x - it.x, this.pos.z - it.z); if (d < it.r && d < best && it.label && Math.abs((it.y || 0) - this.pos.y) < 2.6) { best = d; this.near = it; } }
+        this.liftUpdate(dt);
+        { const st = G.state; if (!this.lift && st.shipAt === 'hangar' && st.shipPad && this.schiffMitte && this.draussen && this.draussen.pad === st.shipPad && Math.hypot(this.pos.x - this.schiffMitte.x, this.pos.z - this.schiffMitte.z) < this.schiffR + 3.2) {
+            const name = G.shipDef(st.shipSel).name; this.near = { label: `In ${name} einsteigen und starten`, act: () => G.einsteigen && G.einsteigen() }; } }
         if (raumBei(this.pos.x, this.pos.z, this.pos.y) === 'schauraum') G.state.stat.showroom = (G.state.stat.showroom || 0) + (this.inShow ? 0 : 1), this.inShow = true; else this.inShow = false;
     }
     // Bewohner: laufen ihre Wege aus den Raumdaten (pendel = hin und zurück, runde = im Kreis, ein Punkt = stehen); warten, wenn der Spieler im Weg steht
@@ -562,18 +565,44 @@ export class Interior {
             if (!this.greeted['bew:' + b.id] && Math.hypot(this.pos.x - b.x, this.pos.z - b.z) < 3 && b.etage === this.etage) { this.greeted['bew:' + b.id] = true; rb.talk(2); }
         }
     }
+    // ---- Teil 3 (T3-6): ASOP – Schiff auf ein Pad rufen (Lift fährt hoch), einlagern (Lift fährt runter), am Pad einsteigen ----
+    schiffMass(id) { this.massCache = this.massCache || {}; if (this.massCache[id] == null || id === 'eigen') { const m = buildShip(id), b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3()); this.massCache[id] = Math.max(s.x, s.z); } return this.massCache[id]; }
+    padPasst(pad, id) { if (pad === 'B1') return false; const P = PADS[pad]; return !!P && this.schiffMass(id) <= P.groesse * 1.15; }
+    freiesPad(id, lieber = 'C2') { return [lieber, 'C2', 'C1', 'D1', 'A2', 'A1', 'B2', 'D2'].find(p => this.padPasst(p, id)) || 'C1'; }
     padLabel(pad = 'C2') {
-        const st = this.G.state; if (!st.shipSel) return `ASOP · Pad ${pad}: kein eigenes Schiff`; const d = this.G.shipDef(st.shipSel);
-        return st.shipAt === 'hangar' ? `ASOP: mit ${d.name} starten (steht auf Pad C2)` : `ASOP: ${d.name} zurückholen lassen (treibt draußen)`;
+        const st = this.G.state; if (pad === 'B1') return 'ASOP · Pad B1: reserviert für den Versorgungsfrachter'; if (!st.shipSel) return `ASOP · Pad ${pad}: kein eigenes Schiff`;
+        const d = this.G.shipDef(st.shipSel); if (this.lift) return `ASOP · Pad ${this.lift.pad}: Lift fährt …`;
+        if (st.shipAt === 'hangar' && st.shipPad === pad) return `ASOP: ${d.name} einlagern (zum Starten aufs Pad gehen und einsteigen)`;
+        if (!this.padPasst(pad, st.shipSel)) return `ASOP · Pad ${pad}: zu klein für ${d.name}`;
+        if (st.shipAt === 'space') return `ASOP: ${d.name} auf Pad ${pad} zurückholen lassen (treibt draußen)`;
+        return `ASOP: ${d.name} auf Pad ${pad} rufen` + (st.shipPad ? ` (steht auf Pad ${st.shipPad})` : ' (eingelagert)');
     }
-    padAct() { const st = this.G.state; if (!st.shipSel) return; if (st.shipAt === 'hangar') this.G.launchShip(); else { st.shipAt = 'hangar'; st.shipPos = null; this.G.flight.setShip(null); this.setHangarShip(st.shipSel); this.G.vendorHello && this.G.ui.radio('Mach ich! Dein Schiff steht gleich wieder auf Pad C2.', { n: 'Hank', job: 'Werft', id: 'hank' }); this.G.save(); } }
-    setHangarShip(id) {
-        this.hangarShip.clear(); this.koll.entfernen('schiff');
-        if (id) { const P = this.shipPad, m = buildShip(id); m.position.set(P.x, 0.13, P.z); m.rotation.y = Math.PI / 2; this.hangarShip.add(m); m.updateMatrixWorld(true);
-            const bb = new THREE.Box3().setFromObject(m), b = this.koll.box(bb.min.x - 0.5, bb.min.z - 0.5, bb.max.x + 0.5, bb.max.z + 0.5, 'schiff');
-            this.padR = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 4; }
+    padAct(pad = 'C2') {
+        const G = this.G, st = G.state; if (!st.shipSel || pad === 'B1' || this.lift) { G.sound.deny(); return; }
+        if (st.shipAt === 'hangar' && st.shipPad === pad) { this.liftStart(pad, false); return; }
+        if (!this.padPasst(pad, st.shipSel)) { G.ui.flash(`Pad ${pad} ist zu klein für dieses Schiff`); G.sound.deny(); return; }
+        if (st.shipAt === 'space') { st.shipAt = 'hangar'; st.shipPos = null; G.flight.setShip(null); G.ui.radio(`Mach ich! Dein Schiff kommt gleich auf Pad ${pad} hoch.`, { n: 'Hank', job: 'Werft', id: 'hank' }); }
+        st.shipPad = pad; this.liftStart(pad, true); G.save();
+    }
+    liftStart(pad, hoch) { const G = this.G; this.lift = { pad, hoch, t: 0 }; if (hoch) this.setHangarShip(G.state.shipSel, pad, true); G.sound.noise(1.2, 180, 0.18); G.ui.flash(hoch ? `Pad ${pad}: Lift fährt hoch` : `Pad ${pad}: Schiff wird eingelagert`); }
+    liftUpdate(dt) {
+        const L = this.lift; if (!L) return; L.t += dt; const k = Math.min(1, L.t / 4), e = k * k * (3 - 2 * k), tief = -9;
+        this.hangarShip.position.y = L.hoch ? tief * (1 - e) : tief * e; if (this.G.station && this.G.station.padSignal) this.G.station.padSignal(L.pad, k < 1);
+        if (k < 1) return; const st = this.G.state; this.lift = null;
+        if (L.hoch) this.setHangarShip(st.shipSel, L.pad); else { st.shipPad = null; this.setHangarShip(null); this.G.ui.flash('Eingelagert – rufen geht an jedem ASOP-Terminal'); }
+        this.G.save();
+    }
+    // Ausrichtung eines Schiffs auf dem Pad: quer zum Steg (so ragt auch ein langes Schiff nie über den Steg)
+    padGier(pad) { const L = LANDEPADS.find(x => x.id === pad), w = L.weg, n = w.length; return Math.atan2(-Math.sign(w[n - 1][0] - w[n - 2][0]), -Math.sign(w[n - 1][1] - w[n - 2][1])) + Math.PI / 2; }
+    // Schiff auf ein Pad stellen (pad: Kennung; unten: noch im Lift, ohne Kollision)
+    setHangarShip(id, pad = this.G.state.shipPad || 'C2', unten = false) {
+        this.hangarShip.clear(); this.koll.entfernen('schiff'); this.schiffMitte = null; this.hangarShip.position.y = unten ? -9 : 0;
+        if (id && pad) { const P = PADS[pad], m = buildShip(id);
+            m.position.set(P.pos[0], 0.13, P.pos[1]); m.rotation.y = this.padGier(pad); this.hangarShip.add(m); m.updateMatrixWorld(true); this.shipPad = { x: P.pos[0], z: P.pos[1], r: P.groesse / 2, id: pad, gier: m.rotation.y };
+            const bb = new THREE.Box3().setFromObject(m); this.schiffMitte = bb.getCenter(new THREE.Vector3()); this.schiffR = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2;
+            if (!unten) this.koll.box(bb.min.x - 0.5, bb.min.z - 0.5, bb.max.x + 0.5, bb.max.z + 0.5, 'schiff'); this.padR = this.schiffR + 4; }
         else this.padR = 12;
-        this.buildGrid();
+        if (!unten) this.buildGrid();
     }
     lamp(c) { const m = c === 'rot' ? 0xef4444 : 0x4ade80; this.alLamp.material.emissive.setHex(m); this.alLamp2.material.emissive.setHex(m); }
     interact() { if (this.near) this.near.act(); }

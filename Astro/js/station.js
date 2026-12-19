@@ -94,7 +94,7 @@ const FENSTER = fensterWelt().map(f => { const d = f.achse === 'z' ? DECK.mitte[
 export class Station {
     constructor(scene, quality) {
         this.scene = scene; const g = this.group = new THREE.Group(); g.quaternion.copy(ROT); scene.add(g);
-        this.caps = []; this.kaesten = []; this.teile = []; this.huelle = HUELLE; this.rumpfPunkte = []; this.solarBasis = []; this.wandStuecke = {}; this.fensterMesh = {}; this.padTueren = {};
+        this.caps = []; this.kaesten = []; this.teile = []; this.huelle = HUELLE; this.rumpfPunkte = []; this.solarBasis = []; this.wandStuecke = {}; this.fensterMesh = {}; this.padTueren = {}; this.padWarn = {};
         const teil = (art, id = art) => this.teile.push({ art, id });            // Bauteil-Liste (Prüfung gegen den Bauplan)
         const M = this.M = {
             haut: pbr('haut', { repeat: 1, ao: true, env: 0.6 }), metall: pbr('metall', { repeat: 2, env: 1 }), dunkel: pbr('metall', { repeat: 2, color: 0x4a4f57, env: 0.8 }),
@@ -242,6 +242,8 @@ export class Station {
             put('anthrazit', rumpfGeo(rechteck(cx - s, cz - s, cx + s, cz + s, 3), T, -0.02, 0.35)); this.kaesten.push([cx - s, T, cz - s, cx + s, 0, cz + s]);
             const top = new THREE.Mesh(new THREE.PlaneGeometry(2 * s - 1.2, 2 * s - 1.2).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: padTex(P.id, P.klein), roughness: 0.82, metalness: 0.3 })); top.position.set(cx, 0.005, cz); { const w = P.weg, n = w.length; top.rotation.y = Math.atan2(-Math.sign(w[n - 1][0] - w[n - 2][0]), -Math.sign(w[n - 1][1] - w[n - 2][1])); } top.receiveShadow = true; g.add(top);   // Schrift lesbar, wenn man vom Steg kommt
             put('padRing', new THREE.TorusGeometry(s * 0.72, 0.09, 6, 96).rotateX(Math.PI / 2).translate(cx, 0.04, cz));
+            { const h = (2 * s - 1.2) * (P.klein ? 0.2 : 0.16), q = []; for (const [w, d, x, z] of [[2 * h, 0.25, 0, -h], [2 * h, 0.25, 0, h], [0.25, 2 * h, -h, 0], [0.25, 2 * h, h, 0]]) q.push(new THREE.BoxGeometry(w, 0.12, d).translate(x, 0, z));
+                const wm = new THREE.Mesh(mergeGeometries(q, false), new THREE.MeshStandardMaterial({ color: 0x1a1005, emissive: 0xff9a1a, emissiveIntensity: 3 })); wm.position.set(cx, 0.07, cz); wm.visible = false; g.add(wm); this.padWarn[P.id] = wm; }   // Lift-Warnrahmen um die Hubplattform
             for (const sd of [-1, 1]) for (let t = -s + 5; t <= s - 5 + 1e-6; t += 5) { put('bernstein', new THREE.BoxGeometry(0.5, 0.14, 0.5).translate(cx + t, 0.07, cz + sd * (s - 0.5))); put('bernstein', new THREE.BoxGeometry(0.5, 0.14, 0.5).translate(cx + sd * (s - 0.5), 0.07, cz + t)); }
             // Flutlichtmasten an den Ecken weg vom Steg (Ankunftsrichtung = letztes Stück des Stegs)
             const weg = P.weg, wl = weg.length, dx = Math.sign(weg[wl - 1][0] - weg[wl - 2][0]), dz = Math.sign(weg[wl - 1][1] - weg[wl - 2][1]); for (const [ex, ez] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { if (ex === -dx && dx || ez === -dz && dz) continue; const x = cx + ex * (s - 1.6), z = cz + ez * (s - 1.6);
@@ -367,6 +369,10 @@ export class Station {
     padLandung(p, v) { const l = this.group.worldToLocal(p.clone()), lv = v.clone().applyQuaternion(ROT.clone().invert());
         for (const P of LANDEPADS) { const [cx, cz] = P.mitte, s = P.s - 0.6; if (Math.abs(l.x - cx) < s && Math.abs(l.z - cz) < s && l.y > 0.1 && l.y < 2.3 && lv.y < 0.8) return { id: P.id, lokal: l }; }
         return null; }
+    // Lift eines Pads fährt (Warnrahmen blinkt)
+    padSignal(id, an) { const m = this.padWarn[id]; if (m) { m.visible = an; m.material.emissiveIntensity = 1.5 + 2.5 * (Math.sin(this.t * 8) > 0 ? 1 : 0); } }
+    // Landepads in Weltkoordinaten (Mitte auf Höhe y über der Platte)
+    padPunkt(id, y = 0) { const P = LANDEPADS.find(x => x.id === id); return P ? L2W(V3(P.mitte[0], y, P.mitte[1])) : null; }
     // Außentür einer Pad-Schleuse: 0 = zu, 1 = offen (Flügel gleiten zur Seite)
     padTuer(id, auf) { const T = this.padTueren[id]; if (!T) return; T.auf = auf; for (const m of [T.L, T.R]) { const u = T.mitte + m.userData.sd * (0.76 + auf * 1.5); if (T.ax === 'x') m.position.z = u; else m.position.x = u; } }
     // ---- Fenster: durchsichtig, wenn der Raum dahinter mitgezeichnet wird, sonst leuchtend ----

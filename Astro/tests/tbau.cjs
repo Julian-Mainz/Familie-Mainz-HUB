@@ -36,15 +36,15 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  const hg=await p.evaluate(()=>({sel:ASTRO.state.shipSel,at:ASTRO.state.shipAt,hs:ASTRO.interior.hangarShip.children.length,zu:document.getElementById('werkstatt').hidden}));
  check(hg.sel==='eigen'&&hg.at==='hangar'&&hg.hs===1&&hg.zu,'Eigenbau steht im Hangar '+JSON.stringify(hg));
  if(SHOTS){await shot('s7-montage',-7,-14.5,Math.PI,-0.32);await shot('s7-pad',-118,300,Math.PI/2,-0.12);}
- await p.evaluate(()=>{const G=ASTRO;G.player.locked=true;G.paused=false;G.dialogOpen=false;document.querySelectorAll('#pause,#clicktip,#dialog,#radio').forEach(e=>e.hidden=true);const I=G.interior;I.platz(-111.6,290.5,0);G.step(0.1);});
- await p.keyboard.press('KeyE');await W(1500);
+ await p.evaluate(()=>{const G=ASTRO;G.player.locked=true;G.paused=false;G.dialogOpen=false;document.querySelectorAll('#pause,#clicktip,#dialog,#radio').forEach(e=>e.hidden=true);const I=G.interior;I.platz(-144.5,296,0);G.step(0.1);});
+ await p.keyboard.press('KeyE');await W(400);
  const flug=await p.evaluate(()=>{const G=ASTRO,F=G.flight,d=F.def;return {f:G.flying,id:F.id,name:d.name,speed:d.speed,cargo:d.cargo,rate:d.rate,spar:d.spar,seat:F.seat.toArray().map(v=>+v.toFixed(1)),nozzle:F.nozzle.toArray().map(v=>+v.toFixed(1))};});
  check(flug.f&&flug.id==='eigen'&&flug.name==='Kehrblitz'&&flug.speed>50&&flug.cargo===1400&&flug.rate===80&&flug.nozzle[2]<flug.seat[2],'Mit dem Eigenbau gestartet (Werte aus den Teilen) '+JSON.stringify(flug));
  const saug=await p.evaluate(()=>{const G=ASTRO,F=G.flight,s=G.world.sectors[0];F.place(s.center.clone().add(new s.center.constructor(0,0,25)),0,0);G.player.yaw=0;G.player.pitch=0;G.player.vel.set(0,0,0);for(let i=0;i<20&&!s.built;i++)G.step(0.2);G.mouse.l=true;for(let i=0;i<80;i++)G.step(0.05);G.mouse.l=false;return {n:G.state.cargo.n,tank:+F.fuel.toFixed(3)};});
  check(saug.n>0&&saug.tank<1,'Eigenbau saugt Schrott in den Laderaum '+JSON.stringify(saug));
  if(SHOTS){await p.evaluate(()=>{const G=ASTRO,F=G.flight;F.view='chase';G._vm=null;G.step(0.05);document.querySelectorAll('body > *:not(canvas)').forEach(e=>e.style.visibility='hidden');G.gfx.update(0.016,3);G.gfx.showViewModel(false);G.gfx.render();});await p.screenshot({path:'/home/claude/t/zst/s7-flug.png'});await p.evaluate(()=>document.querySelectorAll('body > *:not(canvas)').forEach(e=>e.style.visibility=''));}
  const land=await p.evaluate(async()=>{const G=ASTRO,F=G.flight,m=await import('./js/station.js');const cr=G.state.credits;F.place(m.DOCK.clone().add(new m.DOCK.constructor(0,0,0).copy(m.DOCK).setY(0).normalize().multiplyScalar(30)),0,0);G.player.vel.set(0,0,0);G.step(0.05);return {can:F.canLand(),cr};});
- await p.keyboard.press('KeyE');await W(1500);
+ await p.keyboard.press('KeyE');await p.evaluate(()=>{for(let i=0;i<80&&ASTRO.flying;i++)ASTRO.step(0.1);});await W(300);
  const nach=await p.evaluate(()=>({i:ASTRO.inside,n:ASTRO.state.cargo.n,cr:ASTRO.state.credits,tank:ASTRO.flight.fuel,at:ASTRO.state.shipAt}));
  check(land.can&&nach.i&&nach.n===0&&nach.cr>land.cr-5000&&nach.tank===1&&nach.at==='hangar','Gelandet, Laderaum abgegeben, getankt '+JSON.stringify(nach));
  // speichern und neu laden: Eigenbau ist wieder da und fliegt

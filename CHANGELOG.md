@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (14)
+
+### Astro räumt auf 1.33: Landepads mit ASOP (Teil 3, Schritt T3-6)
+- ASOP-Terminals (je zwei in jeder Lounge, Astro/js/interior.js): Schiff auf das Pad davor rufen – der Lift fährt es aus dem Lager hoch (Schiff taucht durch die Pad-Platte auf, Warnrahmen um die Hubplattform blinkt, Station.padSignal) –, steht es dort: einlagern (Lift runter). Treibt das Schiff draußen, holt Hank es direkt auf das gewählte Pad.
+- Neuer Spielstand-Wert shipPad (Pad, auf dem das aktive Schiff steht; null = eingelagert). Alte Stände: das Schiff steht auf Pad C2.
+- Größe: ein Schiff passt auf ein Pad bis 115 % der Kantenlänge (MF-40 nur auf C1/D1, B1 nicht auf die kleinen Pads); Pad B1 ist für den Versorgungsfrachter reserviert. Gekaufte Schiffe und der Eigenbau kommen auf ein freies passendes Pad (bevorzugt C2). Schiffe stehen quer zum Steg.
+- Einsteigen am Pad (E neben dem Schiff, G.einsteigen): Start senkrecht vom Pad, ohne Abblenden. Landen mit Landehilfe (E in Reichweite eines freien passenden Pads, Shipfly.landehilfe): Anflug über das Pad, senkrechtes Aufsetzen, Laderaum verkaufen und tanken wie bisher, Astro steht danach am Ende des Stegs – ohne Abblenden. Abschleppen (N) bleibt mit Abblenden und stellt das Schiff auf ein freies Pad.
+- Anzeige: Landeziel ist das nächste passende Pad, Hinweis „Auf Pad X landen (Landehilfe)“, im Schiffsdialog Pad oder „eingelagert“.
+- Tests: tasop.cjs neu; tspiel.cjs und tbau.cjs starten am Pad und landen mit Landehilfe.
+- Windows-Programm des Spiels 1.33.0.
+- Geänderte Dateien: Astro/js/interior.js, Astro/js/main.js, Astro/js/shipfly.js, Astro/js/station.js, Astro/js/ui.js, Astro/index.html, Astro/tests/tasop.cjs, Astro/tests/tspiel.cjs, Astro/tests/tbau.cjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (13)
 
 ### Astro räumt auf 1.32: Hinaus auf die Stege (Teil 3, Schritt T3-5)

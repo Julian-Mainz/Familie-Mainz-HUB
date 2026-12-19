@@ -124,7 +124,7 @@ export class UI {
         if (G.inside) { const n = G.interior.near; pr.hidden = !n || G.interior.airlock.state !== 'idle'; if (n) pr.innerHTML = `<kbd>E</kbd>${esc(n.label)}`;
             if (G.interior.airlock.state !== 'idle') { pr.hidden = false; pr.innerHTML = 'Schleuse arbeitet …'; } }
         else if (G.entering) { pr.hidden = false; pr.innerHTML = 'Schleuse öffnet …'; }
-        else if (fly) { if (G.flight.canLand()) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Auf Pad C2 landen'; } else if (bn >= cap) { pr.hidden = false; pr.innerHTML = 'Laderaum voll – ab zur Station'; } else pr.hidden = true; }
+        else if (fly) { const pad = G.flight.landung ? null : G.flight.canLand(); if (G.flight.landung) { pr.hidden = false; pr.innerHTML = 'Landehilfe – Anflug läuft'; } else if (pad) { pr.hidden = false; pr.innerHTML = `<kbd>E</kbd>Auf Pad ${pad} landen (Landehilfe)`; } else if (bn >= cap) { pr.hidden = false; pr.innerHTML = 'Laderaum voll – ab zur Station'; } else pr.hidden = true; }
         else if (G.flight.canEnter()) { pr.hidden = false; pr.innerHTML = `<kbd>E</kbd>In ${esc(G.flight.def.name)} einsteigen`; }
         else if (G.station.inGate(G.camera.position) && st.unlocked > 1) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Sprungtor benutzen'; }
         else if (G.akkuLeer()) { pr.hidden = false; pr.innerHTML = `Anzug-Akku leer – <kbd>N</kbd>Notruf (${fmt(G.notrufGebuehr())} ★)`; }
@@ -175,7 +175,7 @@ export class UI {
         const st = G.state, cp = cam.position;
         // Station
         const port = G.station.nearestPort(cp); this.mark('st', port, 'Abgabeport', fmt(cp.distanceTo(port)) + ' m', 'st', st.bag.n >= G.cap() ? '#f87171' : '#4ade80', true);
-        if (G.flying) this.mark('dock', DOCK, 'Pad C2', fmt(cp.distanceTo(DOCK)) + ' m', 'st', '#4ade80', cp.distanceTo(DOCK) < 600);
+        if (G.flying && G.station.padPunkt) { const id = G.interior.freiesPad(st.shipSel), q = G.station.padPunkt(id, 10); this.mark('dock', q, 'Pad ' + id, fmt(cp.distanceTo(q)) + ' m', 'st', '#4ade80', cp.distanceTo(q) < 600); }
         else if (st.shipAt === 'space' && G.flight.id && G.flight.holder.visible) this.mark('ship', G.flight.holder.position, G.flight.def.name, fmt(cp.distanceTo(G.flight.holder.position)) + ' m', 'st', '#67e8f9', true);
         if (!G.flying && cp.distanceTo(AIRLOCK) < 250) this.mark('al', AIRLOCK, 'Luftschleuse', fmt(cp.distanceTo(AIRLOCK)) + ' m', 'st', '#facc15', false);
         if (st.up.gate) this.mark('gate', GATE_POS, 'Sprungtor', fmt(cp.distanceTo(GATE_POS)) + ' m', 'st', '#a78bfa', cp.distanceTo(GATE_POS) < 400);

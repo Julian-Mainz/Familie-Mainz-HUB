@@ -172,7 +172,12 @@ export class Flight {
         G.sound.tone(400, 0.12, 'sine', 0.1, 0.7, 0.2); G.save();
     }
     parkFromSave() { const st = this.G.state; if (st.shipAt !== 'space' || !st.shipSel || !st.shipPos) return; this.setShip(st.shipSel); const [x, y, z, yaw, pitch] = st.shipPos; this.place(new THREE.Vector3(x, y, z), yaw || 0, pitch || 0); this.holder.visible = true; this.G.player.pos.copy(this.G.state.player ? new THREE.Vector3().fromArray(this.G.state.player.p) : this.G.player.pos); }
-    canLand() { return this.G.flying && this.holder.position.distanceTo(DOCK) < 45 + this.radius; }
+    // Teil 3 (T3-6): nächstes freies, passendes Pad in Reichweite (Kennung) – oder null
+    canLand() { const G = this.G; if (!G.flying || this.landung || !G.station.padPunkt) return null; let best = null, bd = 45 + this.radius;
+        for (const pad of ['A1', 'A2', 'B2', 'C1', 'C2', 'D1', 'D2']) { if (!G.interior.padPasst(pad, G.state.shipSel)) continue; const d = this.holder.position.distanceTo(G.station.padPunkt(pad, 10)); if (d < bd) { bd = d; best = pad; } }
+        return best; }
+    // Landehilfe: das Schiff gleitet selbst auf das Pad (über dem Pad erst senkrecht hinab), danach fertig()
+    landehilfe(ziel, yaw, fertig) { const up = new THREE.Vector3(0, 1, 0); this.landung = { von: this.holder.position.clone(), ueber: ziel.clone().addScaledVector(up, 14), ziel: ziel.clone(), yaw0: this.yaw, yaw, pitch0: this.pitch, t: 0, fertig }; this.G.player.vel.set(0, 0, 0); }
     canEnter() { const st = this.G.state; return !this.G.flying && st.shipAt === 'space' && this.id && this.holder.visible && this.G.player.pos.distanceTo(this.holder.position) < this.radius + 7; }
     sell(auto) {
         const G = this.G, st = G.state, cg = st.cargo; if (!cg || !cg.n) return 0; if (G.laeuft && !G.laeuft('recycler')) { G.ui.flash('Recycler ohne Strom – Ladung bleibt an Bord'); return 0; }
@@ -183,6 +188,10 @@ export class Flight {
     // ---------- Jedes Bild ----------
     update(dt, mouse) {
         const G = this.G, st = G.state, P = G.player, k = P.keys, d = this.def; if (!d) return;
+        if (this.landung) { const L = this.landung, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); L.t += dt; const a = Math.min(1, L.t / 2.6), b = Math.max(0, Math.min(1, (L.t - 2.6) / 1.8)), e = x => x * x * (3 - 2 * x);
+            const p = a < 1 ? L.von.clone().lerp(L.ueber, e(a)) : L.ueber.clone().lerp(L.ziel, e(b)); this.yaw = L.yaw0 + wrap(L.yaw - L.yaw0) * e(a); this.pitch = L.pitch0 * (1 - e(a)); this.roll *= 0.9;
+            P.pos.copy(p); P.vel.set(0, 0, 0); this.holder.position.copy(p); this.holder.rotation.set(this.pitch, this.yaw, this.roll, 'YXZ'); P.yaw = this.yaw; P.pitch = this.pitch;
+            if (b >= 1) { const f = L.fertig; this.landung = null; f && f(); } return; }
         // Lenken: Schiff folgt der Mausrichtung mit begrenzter Drehrate
         const agi = d.id === 'mf40' ? 0.9 : d.id === 'b1' ? 1.5 : 2.3, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
         const dy = wrap(P.yaw - this.yaw), dp = P.pitch - this.pitch, step = agi * dt;
