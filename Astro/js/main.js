@@ -254,7 +254,7 @@ function check() {
     // Teil 2: anderes Gebiet ganz sauber
     if ((st.gebiet || 'orbit1') !== 'orbit1' && st.sec.every((x, i) => x.done >= SECTORS[i].count) && !(st.gebieteSauber || []).includes(st.gebiet)) {
         st.gebieteSauber = [...(st.gebieteSauber || []), st.gebiet]; const g = gebietVon(st);
-        dialog(`<h2>${g.name}: sauber!</h2><p>Alle ${SECTORS.length} Sektoren sind leer. Kowalski: „Gut gemacht. Das nächste Ziel steht auf der Reisekarte, sobald der Antrieb dafür bereit ist.“</p>`); save(); }
+        dialog(`<h2>${g.name}: sauber!</h2><p>Alle ${SECTORS.length} Sektoren sind leer. Kowalski: „Gut gemacht. Das nächste Ziel steht auf der Reisekarte, sobald der Antrieb dafür bereit ist.“</p><button type="button" class="btn pri" data-act="ok">Weiter</button>`); save(); }
     if (!st.finished && st.total >= TOTAL) { st.finished = true; dialog(`<h2>Der Orbit ist sauber!</h2><p>Eine Million Teile. Mit einem Kescher angefangen. Kowalski ist sprachlos – zum ersten Mal.</p><p>Du kannst weiterspielen, Sternsplitter suchen und Erfolge sammeln.</p><button type="button" class="btn pri" data-act="ok">Weiter</button>`); }
 }
 
@@ -274,6 +274,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => { if (G.playing && G.player.locked && !G.inside && !G.flying) G.tools.cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 addEventListener('keydown', e => {
     if (!G.playing) return;
+    if (G.dialogOpen && ['Escape', 'Enter', 'Space'].includes(e.code)) { $('dialog').hidden = true; G.dialogOpen = false; $('clicktip').hidden = false; return; }   // Meldung immer per Taste schließbar
     if (e.code === 'Escape' && G.shopOpen) { closeShop(); return; }
     if (G.paused && !G.shopOpen) return;
     if (e.code === 'KeyE' || (e.code === 'Escape' && G.shopOpen)) {
@@ -438,7 +439,7 @@ async function boot() {
     $('b-play').onclick = go;
     // nach einer Reise direkt weiterspielen
     let angekommen = null; try { angekommen = sessionStorage.getItem('astro-ankunft'); sessionStorage.removeItem('astro-ankunft'); } catch (e) { /* egal */ }
-    if (angekommen && GEBIET[angekommen]) { const g = GEBIET[angekommen]; G.pendingDialog = `<h2>Ankunft: ${g.name}</h2><p>${g.text}</p><p>${g.faktor > 1 ? `Schrott ist hier <b>${g.faktor}-mal</b> so viel wert. ` : ''}${SECTORS.length} Sektoren warten – der erste ist schon freigegeben. Kowalski hat die Reisekarte in der Leitstelle.</p>`; go(); }
+    if (angekommen && GEBIET[angekommen]) { const g = GEBIET[angekommen]; G.pendingDialog = `<h2>Ankunft: ${g.name}</h2><p>${g.text}</p><p>${g.faktor > 1 ? `Schrott ist hier <b>${g.faktor}-mal</b> so viel wert. ` : ''}${SECTORS.length} Sektoren warten – der erste ist schon freigegeben. Kowalski hat die Reisekarte in der Leitstelle.</p><button type="button" class="btn pri" data-act="ok">Weiter</button>`; go(); }
     $('b-new').onclick = () => { if (Date.now() - (G.newArm || 0) < 4000) { Save.wipe(); location.reload(); return; } G.newArm = Date.now(); $('b-new').textContent = 'Alles löschen und neu? Nochmal klicken'; setTimeout(() => { $('b-new').textContent = 'Neues Spiel'; }, 4000); };
     $('b-set').onclick = openSettings; $('b-help').onclick = () => { G.menuOpen = true; $('help').hidden = false; };
     $('b-quit').onclick = () => { save(); window.close(); };
