@@ -14,6 +14,7 @@ import { material } from './kern/material.js';
 export const STYLE = Object.fromEntries(Object.entries(RAEUME).map(([id, r]) => [id, { wall: r.stil.wand, acc: r.stil.akzent, floor: r.stil.boden, ftile: r.stil.kachel, fcol: r.stil.bodenFarbe, ceil: r.stil.decke, wtex: r.stil.wandTextur, wton: r.stil.wandTon ?? 0xffffff, ctex: r.stil.deckeTextur }]));
 const mit = was => Object.keys(RAEUME).filter(id => (RAEUME[id].ausstattung || {})[was]);
 const PILLARS = mit('pfeiler'), PIPES = mit('rohre');
+const OLISAR = id => RAEUME[id] && RAEUME[id].stil.look === 'olisar';   // Teil 3 (T3-7): neuer Innen-Look
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // Würfel mit Weltkoordinaten als Texturkoordinaten (Kacheln laufen über Stöße hinweg weiter)
@@ -66,21 +67,27 @@ export function dress(I, ROOMS) {
             else if (Math.min(Math.abs(b.min.z - g.at), Math.abs(b.max.z - g.at)) < 0.9 && b.max.x > g.a && b.min.x < g.b) keep('z', g.at, b.min.x - 0.35, b.max.x + 0.35); } });
 
     // ---------- Wandverkleidung je Wandstück und Raumseite ----------
+    const voute = material('panzer'), lichtW = M.stripW, lichtK = M.strip, rahmen = material('rahmen');
     for (const g of I.segs) {
-        if (g.y0 !== 0) continue; B.welt = g.basis || 0;
+        B.welt = g.basis || 0;
         for (const [e, sd] of [[g.plus, 1], [g.minus, -1]]) {
             if (!e) continue; const k = e.k, h = ROOMS[k][4], face = g.at + sd * 0.15, len = g.b - g.a, mid = (g.a + g.b) / 2;
             const put = (m, along, off, y, w, hh, d, tile = 4) => { const c = face + sd * (off + d / 2); if (g.ax === 'x') B.put(m, wboxGeo(d, hh, w, c, y, along, tile)); else B.put(m, wboxGeo(w, hh, d, along, y, c, tile)); };
+            if (OLISAR(k)) { const ind = RAEUME[k].stil.wandTextur === 'w-olisar-d';   // Betriebsräume: dunkle Paneele, statt Voute Gesims und Rohre
+                olisarWand(B, g, k, h, sd, face, len, mid, put, { voute, rahmen, acc: accMat(k), licht: RAEUME[k].stil.licht === 'warm' ? lichtW : lichtK, ind, gesims: mat.gesims }, keeps);
+                if (!(ind && PIPES.includes(k) && g.y0 === 0)) continue; }
+            else if (g.y0 !== 0) continue;
+            if (!OLISAR(k)) {
             put(mat.sockel, mid, 0, 0.525, len, 1.05, 0.05, 2);
             put(accMat(k), mid, 0, 1.12, len, 0.07, 0.035);
-            put(mat.gesims, mid, 0, h - 0.16, len, 0.32, 0.14);
+            put(mat.gesims, mid, 0, h - 0.16, len, 0.32, 0.14); }
             if (PIPES.includes(k)) {
                 const cyl = (r, y, off, m) => { const c = face + sd * off, geo = new THREE.CylinderGeometry(r, r, len, 14, 1, true); if (g.ax === 'x') B.put(m, geo, c, y, mid, Math.PI / 2, 0, 0); else B.put(m, geo, mid, y, c, 0, 0, Math.PI / 2); };
                 const y1 = h - (h > 5 ? 0.62 : 0.5), y2 = h - (h > 5 ? 0.92 : 0.72);
                 cyl(0.07, y1, 0.24, mat.rohrG); cyl(0.1, y2, 0.36, mat.rohr);
                 for (let t = g.a + 1; t < g.b - 0.5; t += 2) put(mat.traeger, t, 0, (y1 + y2) / 2, 0.06, 0.55, 0.5);
             }
-            if (PILLARS.includes(k) && len >= 1.4) {
+            if (PILLARS.includes(k) && !OLISAR(k) && len >= 1.4) {
                 const pos = [g.a + 0.35, g.b - 0.35], inner = Math.max(0, Math.round((len - 0.7) / 4.5) - 1);
                 for (let i = 1; i <= inner; i++) pos.push(g.a + 0.35 + (len - 0.7) * i / (inner + 1));
                 pos.forEach((p, i) => {
@@ -108,6 +115,24 @@ export function dress(I, ROOMS) {
     [['x', -24, 1, 17.4, 'P-01'], ['x', -24, 1, 42.6, 'P-02'], ['x', 24, -1, 18.4, 'P-03'], ['x', 24, -1, 42.6, 'P-04'], ['z', 44, -1, -20.6, 'P-05'], ['z', 16, 1, -9.4, 'P-06'], ['z', 16, 1, 21.5, 'P-07'],
         ['x', 6, 1, -21, 'H-01'], ['x', 6, 1, 15, 'H-02'], ['z', -56, 1, 30, 'H-03'], ['z', 16, 1, 30, 'S-01'], ['z', 16, 1, 90, 'S-02'],
         ['x', -3, 1, 8.1, 'DRUCKSCHOTT 07'], ['x', 3, -1, 14.4, 'C-01'], ['x', -3, 1, 4.6, 'SCHLEUSE 1']].forEach(([ax, at, sd, along, text]) => stencil(I, ax, at, sd, along, 2.15, text));
+}
+
+// Teil 3 (T3-7): Wand im Olisar-Stil – Sockelleiste mit Leitfarbe, Voute (45°-Schräge an der Decke) mit Lichtband, Lichtlisenen alle ~6 m
+function olisarWand(B, g, k, h, sd, face, len, mid, put, M, keeps) {
+    const oben = g.H >= h - 0.01, unten = g.y0 === 0;
+    if (oben && M.ind) put(M.gesims, mid, 0, h - 0.16, len, 0.32, 0.14);
+    if (oben && len > 0.3 && !M.ind) {   // Voute: Platte schräg von der Wand (0,66 m unter der Decke) bis zur Decke (0,66 m vor der Wand), darunter ein Lichtband
+        const s = 0.66, c = face + sd * s / 2, y = h - s / 2, geo = wboxGeo(g.ax === 'x' ? 0.05 : len, s * Math.SQRT2, g.ax === 'x' ? len : 0.05, 0, 0, 0, 2);
+        if (g.ax === 'x') B.put(M.voute, geo, c, y, mid, 0, 0, -sd * Math.PI / 4); else B.put(M.voute, geo, mid, y, c, sd * Math.PI / 4, 0, 0);
+        put(M.licht, mid, 0, h - s - 0.05, len, 0.06, 0.04); put(M.rahmen, mid, 0, h - s - 0.12, len, 0.08, 0.06);
+    }
+    if (!unten) return;
+    put(M.rahmen, mid, 0, 0.16, len, 0.32, 0.06); put(M.acc, mid, 0.01, 0.345, len, 0.03, 0.04);   // Sockel und Leitfarbe
+    if (len < 2.4 || !oben) return;                                                      // Lisenen nur auf Wandstücken über die ganze Raumhöhe
+    const n = Math.max(1, Math.round(len / 6)), top = M.ind ? h - (PIPES.includes(k) ? 1.25 : 0.5) : h - 0.86;
+    for (let i = 0; i < n; i++) { const p = g.a + len * (i + 0.5) / n;
+        if (keeps.some(([ax, at, a0, a1]) => ax === g.ax && Math.abs(at - g.at) < 0.6 && p + 0.3 > a0 && p - 0.3 < a1)) continue;
+        put(M.rahmen, p, 0, (0.36 + top) / 2, 0.42, top - 0.36, 0.07); put(M.licht, p, 0.07, (0.7 + top - 0.3) / 2, 0.06, top - 1.0, 0.02); }
 }
 
 // Schablonen-Schrift direkt auf der Wand
@@ -315,7 +340,7 @@ export class Life {
         this.path = [V(-13.5, 0, 21), V(13.5, 0, 21), V(13.5, 0, 39.5), V(-13.5, 0, 39.5)]; this.pi = 1; p.position.copy(this.path[0]);
         // Wartungsdrohnen
         this.drones = [[0, 11.3, 30, 15, 9, 0.11, 0.17], [6, 8.2, 34, 10, 6, 0.14, 0.09], [24, 8, -6, 10, 14, 0.1, 0.15], [42, 8, 33, 12, 12, 0.08, 0.12]].map(([cx, cy, cz, ax, az, fa, fb], i) => {
-            const g = new THREE.Group(); S.add(g); g.add(new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.16, 0.5, 2, 0.05), mat.weiss));
+            const g = new THREE.Group(); g.userData.raum = vorlageBei(cx, cz, 0) || 'atrium'; S.add(g); g.add(new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.16, 0.5, 2, 0.05), mat.weiss));   // Teil 3: Raum fest, sonst landet die Drohne in der falschen Raumgruppe
             for (const [dx, dz] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.015, 6, 20), mat.dunkel); r.rotation.x = Math.PI / 2; r.position.set(dx, 0.04, dz); g.add(r); const arm = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.45), mat.dunkel); arm.position.set(dx / 2, 0.02, dz / 2); arm.lookAt(dx, 0.02, dz); g.add(arm); }
             const l = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshStandardMaterial({ color: 0, emissive: i % 2 ? 0xef4444 : 0x22c55e, emissiveIntensity: 4 })); l.position.y = -0.1; g.add(l);
             return { g, l, cx, cy, cz, ax, az, fa, fb, ph: i * 1.7 };

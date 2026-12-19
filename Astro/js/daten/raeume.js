@@ -14,19 +14,19 @@ const PI = Math.PI;
 export const RAEUME = {
     schleuse: {
         name: 'Schleuse 1', grundriss: [-3, 0, 3, 6], hoehe: 4.5,
-        stil: { wandTextur: 'w-schleuse', wand: 0xb4bac2, akzent: 0xf97316, boden: 'gitter', kachel: 1, bodenFarbe: 0xc9ced6, decke: 0x7d838c },
+        stil: { wandTextur: 'w-olisar-d', wand: 0xb4bac2, akzent: 0xf97316, boden: 'gitter', kachel: 1, bodenFarbe: 0xc9ced6, decke: 0x4a4a4a, wandTon: 0xffffff, deckeTextur: 'd-olisar', look: 'olisar' },
         start: { pos: [0, 2.2], blick: PI },
         zonen: [{ pos: [0, 3], r: 2.6, text: 'Luftschleuse: nach draußen', aktion: 'schleuse-raus' }],
         lichter: [[0, 3.9, 3, 0x9fd8ff, 14, 10]],
     },
     gang: {
         name: 'Gang', grundriss: [-3, 6, 3, 16], hoehe: 4.5,
-        stil: { wandTextur: 'w-gang', wandTon: 0xa9adb2, deckeTextur: 'd-platten', wand: 0xbfc4cb, akzent: 0xf97316, boden: 'b-gummi', kachel: 2, bodenFarbe: 0xffffff, decke: 0x7d838c },
+        stil: { wandTextur: 'w-olisar-d', wandTon: 0xffffff, deckeTextur: 'd-olisar', wand: 0xbfc4cb, akzent: 0xf97316, boden: 'b-olisar', kachel: 4, bodenFarbe: 0xffffff, decke: 0x4a4a4a, look: 'olisar' },
         lichter: [[0, 4.0, 9, 0xfff1da, 12, 9], [0, 4.0, 14, 0xffd8a8, 12, 9]],
     },
     atrium: {
         name: 'Atrium', grundriss: [-24, 16, 24, 44], hoehe: 13,
-        stil: { wandTextur: 'w-atrium', wandTon: 0xc8c4bc, deckeTextur: 'd-platten', wand: 0xdcd8d0, akzent: 0x2dd4bf, boden: 'b-terrazzo', kachel: 4, bodenFarbe: 0x948f86, decke: 0x9aa0a8, licht: 'warm' },
+        stil: { wandTextur: 'w-olisar', wandTon: 0xf4f2ee, deckeTextur: 'd-olisar', wand: 0xdcd8d0, akzent: 0x2dd4bf, boden: 'b-olisar', kachel: 4, bodenFarbe: 0xffffff, decke: 0x606060, licht: 'warm', look: 'olisar' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'quer' },
         oberlicht: [-12, 22, 12, 38],
         grube: { mitte: [0, 30], stufen: [[7.4, -0.3], [6.6, -0.6], [5.8, -0.9], [5.0, -1.2]] },   // vertiefte Mitte (Bild 24), von außen nach innen
@@ -96,7 +96,7 @@ export const RAEUME = {
     },
     schauraum: {
         name: 'Luxx Schiffe', grundriss: [24, 16, 100, 76], hoehe: 18,
-        stil: { wandTextur: 'w-schauraum', deckeTextur: 'd-platten', wand: 0x9aa1aa, akzent: 0xa78bfa, boden: 'b-epoxy', kachel: 4, bodenFarbe: 0xffffff, decke: 0x4e545c, licht: 'warm' },
+        stil: { wandTextur: 'w-schauraum', deckeTextur: 'd-olisar', wand: 0x9aa1aa, akzent: 0xa78bfa, boden: 'b-epoxy', kachel: 4, bodenFarbe: 0xffffff, decke: 0x505050, licht: 'warm', look: 'olisar' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         fenster: [{ seite: 'z1', bruestung: 1.2, teilung: 6 }, { seite: 'x1', bruestung: 1.2, teilung: 6 }],
         figuren: [{ id: 'luxx', pos: [25.2, 48], blick: PI / 2 }],
@@ -125,7 +125,7 @@ export const RAEUME = {
     },
     leitstelle: {                                          // nach Konzeptbild 11
         name: 'Leitstelle', grundriss: [-28, 44, -2, 66], hoehe: 10,
-        stil: { wandTextur: 'w-akustik', deckeTextur: 'd-platten', wand: 0x7c8794, akzent: 0x38bdf8, boden: 'b-teppich', kachel: 2, bodenFarbe: 0xffffff, decke: 0x3a4048 },
+        stil: { wandTextur: 'w-olisar', deckeTextur: 'd-olisar', wand: 0x7c8794, akzent: 0x38bdf8, boden: 'b-olisar', kachel: 4, bodenFarbe: 0xffffff, decke: 0x4c4c4c, wandTon: 0xe8ebee, look: 'olisar' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         fenster: [{ seite: 'z1', von: -26, bis: -4, bruestung: 6.4, oben: 9.2, teilung: 5.5 }],
         lagekarte: { pos: [-15, 3.6, 65.58], blick: PI, w: 6, h: 3.6 },
@@ -152,7 +152,7 @@ export const RAEUME = {
     },
     aussichtsdeck: {
         name: 'Aussichtsdeck', grundriss: [4, 44, 24, 60], hoehe: 8,
-        stil: { wandTextur: 'w-holz', deckeTextur: 'd-platten', wand: 0x8f99a6, akzent: 0x67e8f9, boden: 'b-holzdeck', kachel: 2, bodenFarbe: 0xffffff, decke: 0x6c737d },
+        stil: { wandTextur: 'w-olisar', deckeTextur: 'd-olisar', wand: 0x8f99a6, akzent: 0x67e8f9, boden: 'b-holzdeck', kachel: 2, bodenFarbe: 0xffffff, decke: 0x585858, wandTon: 0xf0ece6, licht: 'warm', look: 'olisar' },
         ausstattung: { pfeiler: true, rohre: true },
         fenster: [{ seite: 'z1', bruestung: 0, teilung: 4 }],
         gelaender: [{ von: [4, 50.5], bis: [24, 50.5], abstand: 2 }],
@@ -168,7 +168,7 @@ export const RAEUME = {
     },
     quartier: {                                            // nach Konzeptbild 12: kompakte Kabine
         name: 'Quartier', grundriss: [-18, 8, -8, 16], hoehe: 3.8,
-        stil: { wandTextur: 'w-stoff', wandTon: 0xc4bcb0, deckeTextur: 'd-platten', wand: 0xd2c9b8, akzent: 0xf97316, boden: 'b-laminat', kachel: 1.5, bodenFarbe: 0xb8aa98, decke: 0x5b616b },
+        stil: { wandTextur: 'w-olisar', wandTon: 0xefe6da, deckeTextur: 'd-olisar', wand: 0xd2c9b8, akzent: 0xf97316, boden: 'b-laminat', kachel: 1.5, bodenFarbe: 0xb8aa98, decke: 0x5a5a5a, licht: 'warm', look: 'olisar' },
         ausstattung: { rohre: true },
         fenster: [{ seite: 'z0', von: -14.4, bis: -10.9, bruestung: 1.2, oben: 2.85, teilung: 4 }],
         einrichtung: [
@@ -219,7 +219,7 @@ export const RAEUME = {
     // ---------- Wohnflügel (Teil 4, eigener Entwurf im Stil der Konzeptbilder) ----------
     wohnring: {                                            // Gang im Wohn- und Schwerkraftring: Kabinen, Fenster, Bänke
         name: 'Kabinengang', grundriss: [-46, 4, -20, 16], hoehe: 4.6,
-        stil: { wandTextur: 'w-laminat', wandTon: 0xd0ccc4, deckeTextur: 'd-platten', wand: 0xc9c3b8, akzent: 0x38bdf8, boden: 'b-vinyl', kachel: 2, bodenFarbe: 0xa4a8ae, decke: 0x5b616b },
+        stil: { wandTextur: 'w-olisar', wandTon: 0xeceae6, deckeTextur: 'd-olisar', wand: 0xc9c3b8, akzent: 0x38bdf8, boden: 'b-vinyl', kachel: 2, bodenFarbe: 0xa4a8ae, decke: 0x5a5a5a, licht: 'warm', look: 'olisar' },
         ausstattung: { rohre: true },
         fenster: [{ seite: 'x0', von: 6, bis: 14, bruestung: 1.0, oben: 3.4, teilung: 2.7 }],
         einrichtung: [
@@ -242,7 +242,7 @@ export const RAEUME = {
     },
     krankenstation: {                                      // Med-Bay: zwei Liegen mit Scanner, Medizinschrank, Doc Volt
         name: 'Krankenstation', grundriss: [-46, 16, -34, 30], hoehe: 4.4,
-        stil: { wandTextur: 'w-fliesen', wandTon: 0xe0e4e8, deckeTextur: 'd-platten', wand: 0xe6e9ec, akzent: 0x22d3ee, boden: 'b-medboden', kachel: 4, bodenFarbe: 0xa2aab2, decke: 0x8c96a0 },
+        stil: { wandTextur: 'w-olisar', wandTon: 0xf6f8fa, deckeTextur: 'd-olisar', wand: 0xe6e9ec, akzent: 0x22d3ee, boden: 'b-medboden', kachel: 4, bodenFarbe: 0xa2aab2, decke: 0x666666, look: 'olisar' },
         ausstattung: { rohre: true },
         fenster: [{ seite: 'x0', von: 19.5, bis: 26.5, bruestung: 1.1, oben: 3.2, teilung: 3.5 }],
         einrichtung: [
@@ -259,7 +259,7 @@ export const RAEUME = {
     },
     werkstatt: {                                           // Fahrplan Schritt 7 (eigener Entwurf, ohne Bild): Montageplatz, Werkbank, Lochwand, Bau-Terminal
         name: 'Werkstatt', grundriss: [-18, -36, 6, -12], hoehe: 10,
-        stil: { wandTextur: 'w-werkstatt', wandTon: 0xb8bcbc, wand: 0x6f7a86, akzent: 0x22d3ee, boden: 'b-riffel', kachel: 3, bodenFarbe: 0xc0c0c0, decke: 0x4b535c },
+        stil: { wandTextur: 'w-olisar-d', wandTon: 0xffffff, wand: 0x6f7a86, akzent: 0x22d3ee, boden: 'b-riffel', kachel: 3, bodenFarbe: 0xc0c0c0, decke: 0x4a4a4a, deckeTextur: 'd-olisar', look: 'olisar' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         fenster: [{ seite: 'x0', von: -32, bis: -16, bruestung: 1.4, oben: 7.4, teilung: 4 }],
         einrichtung: [
@@ -281,7 +281,7 @@ export const RAEUME = {
     },
     lager: {                                               // Hochregale, Container, Fracht-Roboter
         name: 'Lager', grundriss: [-46, -12, -28, 4], hoehe: 9,
-        stil: { wandTextur: 'w-beton', wandTon: 0xb0aca4, wand: 0x8f969c, akzent: 0xeaa81b, boden: 'b-beton', kachel: 6, bodenFarbe: 0xa09c96, decke: 0x4b5056 },
+        stil: { wandTextur: 'w-olisar-d', wandTon: 0xffffff, wand: 0x8f969c, akzent: 0xeaa81b, boden: 'b-beton', kachel: 6, bodenFarbe: 0xa09c96, decke: 0x484848, deckeTextur: 'd-olisar', look: 'olisar' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         einrichtung: [
             { teil: 'hochregal', pos: [-42.5, -11.85] }, { teil: 'hochregal', pos: [-37.7, -11.85] }, { teil: 'hochregal', pos: [-32.9, -11.85] },
@@ -301,7 +301,7 @@ export const RAEUME = {
     // ---------- Teil 2 (T2-3): Räume für die Stations-Module (eigener Entwurf) ----------
     garten: {                                              // Hydrokultur-Garten: Pflanzregale unter violettem Licht, wächst mit der Ausbaustufe
         name: 'Hydrokultur-Garten', grundriss: [-28, -30, -18, 4], hoehe: 6,
-        stil: { wandTextur: 'w-atrium', wandTon: 0xdfe8df, deckeTextur: 'd-platten', wand: 0xd5ddd5, akzent: 0x86efac, boden: 'b-gummi', kachel: 2, bodenFarbe: 0x7f9a84, decke: 0x5f6e64 },
+        stil: { wandTextur: 'w-olisar', wandTon: 0xe6efe6, deckeTextur: 'd-olisar', wand: 0xd5ddd5, akzent: 0x86efac, boden: 'b-gummi', kachel: 2, bodenFarbe: 0x7f9a84, decke: 0x5a5a5a, licht: 'warm', look: 'olisar' },
         ausstattung: { rohre: true },
         einrichtung: [
             { teil: 'hydroregal', pos: [-23, -9], blick: PI / 2, breite: 5, modul: 'hydro', ab: 1 }, { teil: 'hydroregal', pos: [-18.15, -9], blick: -PI / 2, breite: 5, tiefe: 1, wand: true, modul: 'hydro', ab: 1 },
@@ -320,7 +320,7 @@ export const RAEUME = {
     },
     maschinen: {                                           // Maschinenraum: Reaktor, Akkuschränke, Wassertanks – je nach Ausbaustufe
         name: 'Maschinenraum', grundriss: [-68, -14, -46, 4], hoehe: 9,
-        stil: { wandTextur: 'w-lochblech', wandTon: 0xb8c0c8, wand: 0x6f7a86, akzent: 0x67e8f9, boden: 'b-stahl', kachel: 4, bodenFarbe: 0x9aa0a6, decke: 0x3d444c },
+        stil: { wandTextur: 'w-olisar-d', wandTon: 0xffffff, wand: 0x6f7a86, akzent: 0x67e8f9, boden: 'b-stahl', kachel: 4, bodenFarbe: 0x9aa0a6, decke: 0x444444, deckeTextur: 'd-olisar', look: 'olisar' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         einrichtung: [
             { teil: 'reaktor', pos: [-60, -6], radius: 2.4, hoehe: 7, modul: 'reaktor', ab: 1 },
@@ -350,9 +350,10 @@ export const LAGE = {
     werkstatt: { d: [-42, 339] },
     lager: { d: [15, 240] }, garten: { d: [15, 240] }, maschinen: { d: [15, 240] },
 };
-const GANG_STIL = { wandTextur: 'w-gang', wandTon: 0xa9adb2, deckeTextur: 'd-platten', wand: 0xbfc4cb, akzent: 0xf97316, boden: 'b-gummi', kachel: 2, bodenFarbe: 0xffffff, decke: 0x7d838c };
-const LOUNGE_STIL = { wandTextur: 'w-akustik', wandTon: 0xc8ccd2, deckeTextur: 'd-platten', wand: 0x9aa4b0, akzent: 0x38bdf8, boden: 'b-teppich', kachel: 2, bodenFarbe: 0xd8dde4, decke: 0x4b535c, licht: 'warm' };
-const SCHLEUSE_STIL = { wandTextur: 'w-schleuse', wand: 0xb4bac2, akzent: 0xf97316, boden: 'gitter', kachel: 1, bodenFarbe: 0xc9ced6, decke: 0x7d838c };
+// Teil 3 (T3-7): Innen-Look wie Port Olisar – helle Paneele, Graphitboden, Deckenkassetten, Voute mit Lichtband, Lichtlisenen (look: 'olisar')
+const GANG_STIL = { wandTextur: 'w-olisar', wandTon: 0xf2f1ee, deckeTextur: 'd-olisar', wand: 0xd8dad3, akzent: 0x38bdf8, boden: 'b-olisar', kachel: 4, bodenFarbe: 0xffffff, decke: 0x5e5e5e, look: 'olisar' };
+const LOUNGE_STIL = { wandTextur: 'w-olisar', wandTon: 0xefede8, deckeTextur: 'd-olisar', wand: 0xd8dad3, akzent: 0x38bdf8, boden: 'b-teppich', kachel: 2, bodenFarbe: 0x9aa3b0, decke: 0x585858, licht: 'warm', look: 'olisar' };
+const SCHLEUSE_STIL = { wandTextur: 'w-olisar-d', wandTon: 0xffffff, deckeTextur: 'd-olisar', wand: 0xb4bac2, akzent: 0xf97316, boden: 'gitter', kachel: 1, bodenFarbe: 0xc9ced6, decke: 0x4a4a4a, look: 'olisar' };
 const gangLichter = (x0, z0, x1, z1) => { const L = [], lang = x1 - x0 > z1 - z0, n = Math.max(2, Math.round((lang ? x1 - x0 : z1 - z0) / 9));
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; L.push([lang ? x0 + (x1 - x0) * t : (x0 + x1) / 2, 4.0, lang ? (z0 + z1) / 2 : z0 + (z1 - z0) * t, i % 2 ? 0xffd8a8 : 0xfff1da, 12, 9]); } return L; };
 // Landepads außen (Mitte in Stationskoordinaten); das eigene Schiff steht auf C2 und ist durch das Fenster der Lounge C zu sehen
@@ -374,7 +375,7 @@ Object.assign(RAEUME, {
         treppen: [{ pos: [-12.6, 318.2], breite: 2, stufen: 22, stufeH: 0.3, stufeT: 0.45, blick: -PI / 2 }],
         schilder: [{ text: 'GALERIE · LEITSTELLE ▲', farbe: '#93c5fd', pos: [-18, 2.6, 314.2], blick: 0, w: 4.4, h: 0.5 }],
         lichter: [[-15, 5.4, 316.5, 0xfff1da, 14, 9], [-21, 5.4, 316.5, 0xfff1da, 14, 9]] },
-    galerie: { name: 'Galerie', neu: true, grundriss: [-28, 314, 24, 320], hoehe: 4, y0: ETAGEN[1], stil: { ...LOUNGE_STIL, boden: 'b-holzdeck', bodenFarbe: 0xffffff },
+    galerie: { name: 'Galerie', neu: true, grundriss: [-28, 314, 24, 320], hoehe: 4, y0: ETAGEN[1], stil: { ...LOUNGE_STIL, boden: 'b-olisar', kachel: 4, bodenFarbe: 0xffffff },
         bodenloch: [-22.5, 318.2, -17.4, 320.2],
         gelaender: [{ von: [-22.5, 318.05], bis: [-17.25, 318.05], abstand: 1.2 }, { von: [-17.25, 318.05], bis: [-17.25, 319.95], abstand: 1 }],
         einrichtung: [{ teil: 'bank', pos: [-0.5, 314.4] }, { teil: 'pflanzkuebel', pos: [3, 314.2], breite: 1.4 }, { teil: 'pflanzkuebel', pos: [23.8, 317], blick: -PI / 2, breite: 1.4 },
@@ -383,8 +384,8 @@ Object.assign(RAEUME, {
         lichter: [[-20, 3.5, 317, 0xffe4c4, 14, 10], [-6, 3.5, 317, 0xffe4c4, 14, 10], [10, 3.5, 317, 0xffe4c4, 14, 10]] },
     // Strebe A (Norden): Wohnen, Eingang zu Luxx
     gangA: { name: 'Strebe A', neu: true, grundriss: [18, 314, 24, 380], hoehe: 4.5, stil: GANG_STIL, lichter: gangLichter(18, 314, 24, 380),
-        schilder: [{ text: 'LUXX SCHIFFE ►', farbe: '#c4b5fd', pos: [23.8, 3.9, 345], blick: -PI / 2, w: 3.6, h: 0.5 }, { text: '◄ KABINEN · QUARTIER', farbe: '#e2e8f0', pos: [18.2, 3.9, 331], blick: PI / 2, w: 4.2, h: 0.5 },
-            { text: 'LOUNGE A · PADS A1 A2', farbe: '#38bdf8', pos: [21, 3.9, 379.8], blick: PI, w: 4.6, h: 0.5 }] },
+        schilder: [{ text: 'LUXX SCHIFFE ►', farbe: '#c4b5fd', pos: [23.8, 3.2, 345], blick: -PI / 2, w: 3.6, h: 0.5 }, { text: '◄ KABINEN · QUARTIER', farbe: '#e2e8f0', pos: [18.2, 3.2, 331], blick: PI / 2, w: 4.2, h: 0.5 },
+            { text: 'LOUNGE A · PADS A1 A2', farbe: '#38bdf8', pos: [21, 3.2, 379.8], blick: PI, w: 4.6, h: 0.5 }] },
     loungeA: { name: 'Lounge A', neu: true, grundriss: [8, 380, 34, 396], hoehe: 5, stil: LOUNGE_STIL,
         fenster: [{ seite: 'z1', von: 12, bis: 30, bruestung: 0.9, oben: 4.2, teilung: 3 }],
         einrichtung: [asop('A1', [10.5, 380.15], 0), asop('A2', [31.5, 380.15], 0), { teil: 'sitzecke', pos: [17, 392] }, { teil: 'sitzecke', pos: [25, 392], farbe: 0x4a5560 },
@@ -394,9 +395,9 @@ Object.assign(RAEUME, {
     padA1: padSchleuse('A1', [2, 385, 8, 391], 'x0'), padA2: padSchleuse('A2', [34, 385, 40, 391], 'x1'),
     // Strebe B (Süden): Versorgung
     gangB: { name: 'Strebe B', neu: true, grundriss: [-3, 200, 3, 286], hoehe: 4.5, stil: GANG_STIL, lichter: gangLichter(-3, 200, 3, 286),
-        schilder: [{ text: '◄ HYDROKULTUR · LAGER', farbe: '#86efac', pos: [-2.8, 3.9, 241], blick: PI / 2, w: 4.4, h: 0.5 }, { text: 'FRACHTLAGER ►', farbe: '#22d3ee', pos: [2.8, 3.9, 241], blick: -PI / 2, w: 3.4, h: 0.5 },
-            { text: 'LOUNGE B · PADS B1 B2', farbe: '#38bdf8', pos: [0, 3.9, 200.2], blick: 0, w: 4.6, h: 0.5 }] },
-    frachtlager: { name: 'Frachtlager', neu: true, grundriss: [3, 220, 27, 250], hoehe: 8, stil: { wandTextur: 'w-beton', wandTon: 0xb0aca4, wand: 0x8f969c, akzent: 0x22d3ee, boden: 'b-beton', kachel: 6, bodenFarbe: 0xa09c96, decke: 0x4b5056 },
+        schilder: [{ text: '◄ HYDROKULTUR · LAGER', farbe: '#86efac', pos: [-2.8, 3.2, 241], blick: PI / 2, w: 4.4, h: 0.5 }, { text: 'FRACHTLAGER ►', farbe: '#22d3ee', pos: [2.8, 3.2, 241], blick: -PI / 2, w: 3.4, h: 0.5 },
+            { text: 'LOUNGE B · PADS B1 B2', farbe: '#38bdf8', pos: [0, 3.2, 200.2], blick: 0, w: 4.6, h: 0.5 }] },
+    frachtlager: { name: 'Frachtlager', neu: true, grundriss: [3, 220, 27, 250], hoehe: 8, stil: { wandTextur: 'w-olisar-d', wandTon: 0xffffff, wand: 0x8f969c, akzent: 0x22d3ee, boden: 'b-beton', kachel: 6, bodenFarbe: 0xa09c96, decke: 0x484848, deckeTextur: 'd-olisar', look: 'olisar' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         einrichtung: [{ teil: 'container', pos: [26.85, 226], blick: -PI / 2, aufschrift: 'ORBIT-1' }, { teil: 'container', pos: [26.85, 226], y: 2.6, blick: -PI / 2, farbe: 0xb34d22 },
             { teil: 'container', pos: [26.85, 244], blick: -PI / 2, aufschrift: 'DEPOT-01' }, { teil: 'hochregal', pos: [12, 249.85], blick: PI }, { teil: 'hochregal', pos: [18, 249.85], blick: PI },
@@ -413,9 +414,9 @@ Object.assign(RAEUME, {
     padB1: padSchleuse('B1', [-19, 189, -13, 195], 'x0'), padB2: padSchleuse('B2', [13, 189, 19, 195], 'x1'),
     // Strebe C (Westen): Werft – Werkstatt, Hank, Blick auf das eigene Schiff
     gangC: { name: 'Strebe C', neu: true, grundriss: [-110, 297, -24, 303], hoehe: 4.5, stil: GANG_STIL, lichter: gangLichter(-110, 297, -24, 303),
-        schilder: [{ text: 'WERKSTATT', farbe: '#22d3ee', pos: [-51, 3.9, 302.8], blick: PI, w: 3, h: 0.5 }, { text: 'DROHNENBUCHT · HANK', farbe: '#eaa81b', pos: [-49, 3.9, 297.2], blick: 0, w: 4.4, h: 0.5 },
-            { text: 'LOUNGE C · PADS C1 C2', farbe: '#38bdf8', pos: [-109.8, 3.9, 300], blick: PI / 2, w: 4.6, h: 0.5 }] },
-    drohnenbucht: { name: 'Drohnenbucht', neu: true, grundriss: [-60, 280, -36, 297], hoehe: 8, stil: { wandTextur: 'w-hangar', wandTon: 0xc8ccc8, wand: 0x7d8783, akzent: 0x4ade80, boden: 'hangarboden', kachel: 4, bodenFarbe: 0xd8dcd8, decke: 0x7b827b },
+        schilder: [{ text: 'WERKSTATT', farbe: '#22d3ee', pos: [-51, 3.2, 302.8], blick: PI, w: 3, h: 0.5 }, { text: 'DROHNENBUCHT · HANK', farbe: '#eaa81b', pos: [-49, 3.2, 297.2], blick: 0, w: 4.4, h: 0.5 },
+            { text: 'LOUNGE C · PADS C1 C2', farbe: '#38bdf8', pos: [-109.8, 3.2, 300], blick: PI / 2, w: 4.6, h: 0.5 }] },
+    drohnenbucht: { name: 'Drohnenbucht', neu: true, grundriss: [-60, 280, -36, 297], hoehe: 8, stil: { wandTextur: 'w-olisar-d', wandTon: 0xffffff, wand: 0x7d8783, akzent: 0x4ade80, boden: 'hangarboden', kachel: 4, bodenFarbe: 0xd8dcd8, decke: 0x4a4a4a, deckeTextur: 'd-olisar', look: 'olisar' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         drohnenplaetze: { x0: -57, z0: 294, dx: 3.6, dz: -4.6, spalten: 6 },
         figuren: [{ id: 'hank', pos: [-38.5, 288], blick: -PI / 2 }],
@@ -433,9 +434,9 @@ Object.assign(RAEUME, {
     padC1: padSchleuse('C1', [-121, 313, -115, 319], 'z1'), padC2: padSchleuse('C2', [-121, 281, -115, 287], 'z0'),
     // Strebe D (Osten): Wertstoffhof – Annahme, Schleuse 1 für Ausflüge im Anzug
     gangD: { name: 'Strebe D', neu: true, grundriss: [24, 297, 110, 303], hoehe: 4.5, stil: GANG_STIL, lichter: gangLichter(24, 297, 110, 303),
-        schilder: [{ text: 'SCHLEUSE 1 · ANZUG', farbe: '#f97316', pos: [43, 3.9, 297.2], blick: 0, w: 4, h: 0.5 }, { text: 'WERTSTOFF-ANNAHME', farbe: '#86efac', pos: [69, 3.9, 302.8], blick: PI, w: 4.4, h: 0.5 },
-            { text: 'LOUNGE D · PADS D1 D2', farbe: '#38bdf8', pos: [109.8, 3.9, 300], blick: -PI / 2, w: 4.6, h: 0.5 }] },
-    annahme: { name: 'Wertstoff-Annahme', neu: true, grundriss: [56, 303, 84, 315], hoehe: 5, stil: { wandTextur: 'w-lochblech', wandTon: 0xb8c0c8, wand: 0x6f7a86, akzent: 0x86efac, boden: 'b-stahl', kachel: 4, bodenFarbe: 0x9aa0a6, decke: 0x3d444c },
+        schilder: [{ text: 'SCHLEUSE 1 · ANZUG', farbe: '#f97316', pos: [43, 3.2, 297.2], blick: 0, w: 4, h: 0.5 }, { text: 'WERTSTOFF-ANNAHME', farbe: '#86efac', pos: [69, 3.2, 302.8], blick: PI, w: 4.4, h: 0.5 },
+            { text: 'LOUNGE D · PADS D1 D2', farbe: '#38bdf8', pos: [109.8, 3.2, 300], blick: -PI / 2, w: 4.6, h: 0.5 }] },
+    annahme: { name: 'Wertstoff-Annahme', neu: true, grundriss: [56, 303, 84, 315], hoehe: 5, stil: { wandTextur: 'w-olisar-d', wandTon: 0xffffff, wand: 0x6f7a86, akzent: 0x86efac, boden: 'b-stahl', kachel: 4, bodenFarbe: 0x9aa0a6, decke: 0x444444, deckeTextur: 'd-olisar', look: 'olisar' },
         ausstattung: { rohre: true },
         einrichtung: [{ teil: 'konsole', pos: [62, 314.6], blick: PI, breite: 2.4, schirme: 2 }, { teil: 'konsole', pos: [70, 314.6], blick: PI, breite: 2.4, schirme: 2, arten: ['radar', 'welle'] }, { teil: 'konsole', pos: [78, 314.6], blick: PI, breite: 2.4, schirme: 2 },
             { teil: 'stuhl', pos: [62, 313.2] }, { teil: 'stuhl', pos: [70, 313.2] },

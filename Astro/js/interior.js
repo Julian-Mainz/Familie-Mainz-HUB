@@ -162,22 +162,28 @@ export class Interior {
         const gedeckt = (ax, at, a, b, top) => unten.some(([x0, z0, x1, z1, h]) => h >= top - 0.01 && (ax === 'z' ? (Math.abs(z0 - at) < 1e-6 || Math.abs(z1 - at) < 1e-6) && x0 <= a + 1e-6 && x1 >= b - 1e-6 : (Math.abs(x0 - at) < 1e-6 || Math.abs(x1 - at) < 1e-6) && z0 <= a + 1e-6 && z1 >= b - 1e-6));
         // Linien sammeln
         const lines = new Map(); edges.filter(e => !special(e)).forEach(e => { const key = e.ax + e.at; if (!lines.has(key)) lines.set(key, []); lines.get(key).push(e); });
-        const mat = k => !k ? M.dunkel : this.wallMat(k); this.segs = [];
+        const mat = k => !k ? M.dunkel : this.wallMat(k);   // Teil 3: Wandstücke aller Etagen sammeln (vorher blieb nur die obere übrig)
         for (const list of lines.values()) {
             const { ax, at } = list[0], ops = OP.filter(o => o[0] === ax && Math.abs(o[1] - at) < 1e-6);
-            const pts = [...new Set(list.flatMap(e => [e.a, e.b]).concat(ops.flatMap(o => [o[2], o[3]])))].sort((p, q) => p - q);
+            const ecken = unten.filter(([x0, z0, x1, z1]) => ax === 'z' ? Math.abs(z0 - at) < 1e-6 || Math.abs(z1 - at) < 1e-6 : Math.abs(x0 - at) < 1e-6 || Math.abs(x1 - at) < 1e-6).flatMap(([x0, z0, x1, z1]) => ax === 'z' ? [x0, x1] : [z0, z1]);   // Obergeschoss: an Kanten der Räume darunter teilen
+            const pts = [...new Set(list.flatMap(e => [e.a, e.b]).concat(ops.flatMap(o => [o[2], o[3]]), ecken))].sort((p, q) => p - q);
             const segs = [];
             for (let i = 0; i < pts.length - 1; i++) {
                 const p0 = pts[i], p1 = pts[i + 1], m = (p0 + p1) / 2; if (p1 - p0 < 1e-3) continue;
                 const cov = list.filter(e => e.a < m && e.b > m); if (!cov.length) continue;
                 const plus = cov.find(e => e.dir > 0), minus = cov.find(e => e.dir < 0), H = Math.max(...cov.map(e => e.h)), op = ops.find(o => o[2] < m && o[3] > m), y0 = op ? op[4] : 0;
                 if (y0 >= H) continue;
-                const key = `${plus && plus.k}|${minus && minus.k}|${y0}|${H}`, last = segs[segs.length - 1];
+                const key = `${plus && plus.k}|${minus && minus.k}|${y0}|${H}|${e && gedeckt(ax, at, p0, p1, Y + H)}`, last = segs[segs.length - 1];
                 if (last && last.key === key && Math.abs(last.b - p0) < 1e-6) last.b = p1; else segs.push({ key, a: p0, b: p1, y0, H, plus, minus });
             }
             segs.forEach(g => {
                 if (e && gedeckt(ax, at, g.a, g.b, Y + g.H)) return;
-                const len = g.b - g.a, mid = (g.a + g.b) / 2, hh = g.H - g.y0, yc = (g.y0 + g.H) / 2, mp = mat(g.plus && g.plus.k), mm = mat(g.minus && g.minus.k), d = M.dunkel;
+                const len = g.b - g.a, mid = (g.a + g.b) / 2, hh = g.H - g.y0, yc = (g.y0 + g.H) / 2, d = M.dunkel;
+                // Erdgeschoss-Wand, an die oben ein Raum grenzt (z. B. Atrium unter der Galerie): diese Seite bekommt dessen Wand und Verkleidung
+                const drueber = sd => { if (e) return null; const r = WELT_IDS.find(id => { if (etageVon(id) !== 1) return false; const [x0, z0, x1, z1] = WROOMS[id], lo = ax === 'z' ? x0 : z0, hi = ax === 'z' ? x1 : z1, kante = ax === 'z' ? (sd > 0 ? z0 : z1) : (sd > 0 ? x0 : x1);
+                    return Math.abs(kante - at) < 1e-6 && lo < mid && hi > mid; }); if (!r) return null; const [x0, z0, x1, z1, h] = WROOMS[r], Y1 = ETAGEN[1];
+                    if (g.H < Y1 + 0.5) return null; this.segs.push({ ax, at, a: Math.max(g.a, ax === 'z' ? x0 : z0), b: Math.min(g.b, ax === 'z' ? x1 : z1), y0: 0, H: h, plus: sd > 0 ? { k: r } : null, minus: sd < 0 ? { k: r } : null, basis: Y1 }); return r; };
+                const mp = mat(g.plus ? g.plus.k : drueber(1)), mm = mat(g.minus ? g.minus.k : drueber(-1));
                 // Materialreihenfolge der Box: +x, -x, +y, -y, +z, -z
                 const geo = ax === 'x' ? wboxGeo(T, hh, len, at, yc, mid) : wboxGeo(len, hh, T, mid, yc, at);
                 this.add(geo, ax === 'x' ? [mp, mm, d, d, d, d] : [d, d, d, d, mp, mm]);

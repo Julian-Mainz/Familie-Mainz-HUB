@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (15)
+
+### Astro räumt auf 1.34: Neuer Innen-Look (Teil 3, Schritt T3-7)
+- Neue Texturen (Astro/tex/erzeugen_vielfalt.py): w-olisar (helle Verbundpaneele mit Fasen, Klappen, Lüftungsgittern), w-olisar-d (dieselben Paneele dunkel-metallisch), d-olisar (Deckenkassetten, teils gelocht), b-olisar (Graphitplatten mit hellen Fugen alle 2 m).
+- Raumstil look: 'olisar' (Astro/js/daten/raeume.js) für alle Räume außer Werners Laden und Rumms: Wand, Decke und Boden neu je Bereich; Streben, Treppenhaus, Hub-Gang mit Graphitboden; Lounges, Quartier, Kabinengang, Garten, Aussichtsdeck mit warmem Licht; Krankenstation hell; Betriebsräume und Schleusen in w-olisar-d.
+- Wandverkleidung im Olisar-Stil (Astro/js/deko.js, olisarWand): Sockelleiste mit Leuchtlinie in der Raumfarbe, Voute (45°-Schräge zwischen Wand und Decke) mit Lichtband darunter, Lichtlisenen etwa alle 6 m auf Wandstücken über die ganze Raumhöhe; Betriebsräume statt Voute mit Gesims und Rohren. Schilder in den Streben sitzen dafür etwas tiefer.
+- Behoben: Seit 1.30 bekam das Erdgeschoss keine Wandverkleidung (Interior sammelt die Wandstücke jetzt über alle Etagen). Wand zwischen Galerie und Atrium doppelt (Obergeschoss-Wände werden an den Kanten der Räume darunter geteilt und dort weggelassen; die Atriumwand bekommt zur Galerie hin deren Wand und Verkleidung). Flugdrohnen über dem Atrium hingen in der falschen Raumgruppe.
+- Windows-Programm des Spiels 1.34.0.
+- Geänderte Dateien: Astro/tex/erzeugen_vielfalt.py, Astro/tex/w-olisar*.jpg, Astro/tex/w-olisar-d*.jpg, Astro/tex/d-olisar*.jpg, Astro/tex/b-olisar*.jpg, Astro/js/daten/raeume.js, Astro/js/deko.js, Astro/js/interior.js, Astro/index.html, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (14)
 
 ### Astro räumt auf 1.33: Landepads mit ASOP (Teil 3, Schritt T3-6)
