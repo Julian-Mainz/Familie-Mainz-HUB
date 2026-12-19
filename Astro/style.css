@@ -238,3 +238,6 @@ body.sturm::after, body.sturm-warn:not(.inside)::after { content: ''; position: 
 body.sturm::after { box-shadow: inset 0 0 calc(260px * var(--sturm, 0)) rgba(255, 122, 40, calc(0.6 * var(--sturm, 0))); background: radial-gradient(ellipse at 70% 30%, rgba(255, 170, 80, calc(0.10 * var(--sturm, 0))), transparent 60%); }
 body.sturm-warn:not(.sturm):not(.inside)::after { box-shadow: inset 0 0 0 3px rgba(255, 150, 50, 0.75), inset 0 0 60px rgba(255, 120, 40, 0.25); animation: akkublink 1s steps(2) infinite; }
 .station-box .sw-sturm { color: #fb923c; font-weight: 700; }
+/* Tagesaufträge (T2-9) */
+.bt-hinweis { color: var(--mut); margin: 0 0 12px; max-width: 70ch; } .bt-leer { color: var(--mut); }
+.bt-tag .card.fertig, .bt-tag .card.verpasst { opacity: 0.6; } .bt-tag .card.laeuft { border-color: var(--acc); }

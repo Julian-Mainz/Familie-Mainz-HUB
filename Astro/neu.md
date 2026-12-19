@@ -1,8 +1,8 @@
-**Mondorbit (1.25)**
+**Der Schrott kommt wieder (1.26)**
 
-- **Neues Gebiet Mondorbit** – das letzte: der Mond liegt riesig unter der Station, die Erde ist eine kleine Kugel am Himmel. Schrott ist **zwölfmal** so viel wert: Landerblech, Landebeine und **Helium-3-Behälter**, dazu **abgestürzte Lander**. Dorthin geht es mit **Antrieb Stufe 4** und 26 t Treibstoff (der Tank braucht dafür Lagermodul Stufe 2), sobald L1 ganz sauber ist
-- **Mondbrocken**: große Felsen mit hellen Gesteinsadern und leuchtenden Helium-Kristallen – zu hart für Laser und Ladungen
-- Neues Werkzeug **Bohrer** (Taste 9, bei Werner): nah ran, auf eine Ader zielen, Maustaste halten – das Gestein bricht heraus und fliegt zu dir
-- Neue **Schürfdrohne** (Automatik bei Werner): fliegt selbst zu den Brocken, bohrt Ader für Ader heraus und liefert ab
-- **Mondstaub**: der Saugi verstopft nach 40 Sekunden Saugen (neue Anzeige „Saugi-Staub“) – an Schleuse oder Ports wird er in 2 Sekunden ausgeblasen. Die Filter der Station verschleißen doppelt so schnell
-- Lieferungen brauchen hierher doppelt so lange
+- Saubere Sektoren **verschmutzen langsam wieder**: alle 10 Minuten treiben neue Teile herein. „Gereinigt“ ist kein Haken mehr, sondern ein Wert, den du halten musst
+- Alle 12 bis 20 Minuten passiert etwas:
+  - **Kollision**: zwei alte Satelliten krachen zusammen – ein dichtes neues Trümmerfeld mit dicken Segmenten
+  - **Ein Satellit trudelt auf die Station zu**: 2,5 Minuten bis zum Einschlag (Anzeige in der Stationsleiste). Mit dem Laser zerlegt gibt es die **doppelte Prämie**, sonst kracht er in die Station
+  - **Meteoritenschauer**: helle Streifen am Himmel, dann schlagen 1 bis 3 Steine ein
+- **Tagesaufträge** bei Kowalski (neuer Reiter): jeden Tag drei neue – Teile sammeln, ein bestimmtes Wrack bergen, einen Sektor wieder ganz säubern oder Sternmünzen verdienen. Mit Zeitlimit und Bonus, einer läuft gleichzeitig

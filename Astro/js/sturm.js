@@ -17,18 +17,21 @@ export class Sonnensturm {
         this.linien.frustumCulled = false; this.linien.visible = false; G.scene.add(this.linien);
         this.weg = SUN_DIR.clone().negate(); this.t = 0;
     }
+    // Meteoritenschauer (T2-9): helle, schnelle Streifen aus einer zufälligen Richtung, ohne glühenden Rand
+    schauer(dauer) { this.schauerRest = dauer; this.weg2 = new THREE.Vector3(Math.random() - 0.5, -0.4 - Math.random() * 0.4, Math.random() - 0.5).normalize(); }
     update(dt) {
         const G = this.G, st = G.state, ph = st ? sturmPhase(st) : 'ruhe', draussen = G.playing && !G.inside;
+        if (this.schauerRest > 0) this.schauerRest -= dt || 0; const schauer = this.schauerRest > 0;
         if (ph !== this.phase) { this.phase = ph; document.body.classList.toggle('sturm-warn', ph === 'warnung'); }
         const ziel = ph === 'sturm' ? 1 : 0; this.k += (ziel - this.k) * Math.min(1, dt * (ziel ? 1.5 : 0.6));
         document.body.classList.toggle('sturm', this.k > 0.05 && draussen); document.documentElement.style.setProperty('--sturm', (this.k * (draussen ? 1 : 0)).toFixed(3));
         if (G.gfx && G.gfx.bloom) { if (this.bloomBasis === undefined) this.bloomBasis = G.gfx.bloom.strength; G.gfx.bloom.strength = this.bloomBasis * (1 + this.k * 1.4); }
-        const sicht = this.k > 0.02 && draussen; this.linien.visible = sicht; if (!sicht || !dt) return;
-        this.t += dt; const c = G.camera.position, w = this.weg, P = this.pos;
+        const sicht = (this.k > 0.02 || schauer) && draussen; this.linien.visible = sicht; if (!sicht || !dt) return;
+        this.t += dt; const c = G.camera.position, w = this.k > 0.02 ? this.weg : this.weg2, P = this.pos;
         for (let i = 0; i < N; i++) { const s = this.seed[i], u = ((s[0] * BOX + this.t * TEMPO * (0.7 + (i % 7) * 0.06)) % BOX + BOX) % BOX - BOX / 2;
             const x = c.x + s[1] * BOX + w.x * u, y = c.y + s[2] * BOX + w.y * u, z = c.z + s[3] * BOX + w.z * u;
             P[i * 6] = x; P[i * 6 + 1] = y; P[i * 6 + 2] = z; P[i * 6 + 3] = x - w.x * LAENGE; P[i * 6 + 4] = y - w.y * LAENGE; P[i * 6 + 5] = z - w.z * LAENGE; }
-        this.linien.geometry.attributes.position.needsUpdate = true; this.linien.material.opacity = Math.min(1, 1.2 * this.k);
+        this.linien.geometry.attributes.position.needsUpdate = true; this.linien.material.opacity = Math.min(1, Math.max(1.2 * this.k, schauer ? Math.min(1, this.schauerRest / 3) * 0.9 : 0));
         this.knister = (this.knister || 0) - dt; if (this.knister <= 0 && G.sound) { this.knister = 0.08 + Math.random() * 0.25; G.sound.tone(1800 + Math.random() * 2400, 0.03, 'square', 0.012 * this.k, 1, 0); }
     }
 }

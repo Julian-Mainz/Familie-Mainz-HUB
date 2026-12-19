@@ -167,7 +167,7 @@ export class Wrecks {
     destroy(w, viaCharge) {
         const G = this.G, st = G.state; w.dead = true; this.boom(w.c, w.r * 1.2, true);
         G.scene.remove(w.mesh); this.list.splice(this.list.indexOf(w), 1); this.charges = this.charges.filter(c => { if (c.w === w) { c.mesh.parent && c.mesh.parent.remove(c.mesh); return false; } return true; });
-        st.wrecks = st.wrecks || []; st.wrecks.push(w.id); st.stat.wrecks = (st.stat.wrecks || 0) + 1; if (st.wreckStuecke) delete st.wreckStuecke[w.id]; if (viaCharge) st.stat.boomKill = (st.stat.boomKill || 0) + 1;
+        st.wrecks = st.wrecks || []; if (!w.ereignis) st.wrecks.push(w.id); st.stat.wrecks = (st.stat.wrecks || 0) + 1; if (st.wreckStuecke) delete st.wreckStuecke[w.id]; if (viaCharge) st.stat.boomKill = (st.stat.boomKill || 0) + 1;
         if (viaCharge) { const v = Math.floor(w.reward * SPRENG_ANTEIL * UP.rec.vals[st.up.rec]); st.credits += v; st.stat.earned += v;
             G.ui.flash(`${w.type.name} zersprengt: + ${v.toLocaleString('de-DE')} ★ – mit dem Schneidlaser wäre mehr drin gewesen`, true); }
         else { const k = 4 + Math.min(3, Math.floor(w.sec / 2)) + (Math.random() < 0.5 ? 1 : 0), wert = w.reward * SEGMENT_BONUS / k, gr = Math.max(0.9, Math.min(3.2, w.r * 0.22));
@@ -176,6 +176,15 @@ export class Wrecks {
         G.radio('wreck', 0.7); G.save();
         if (this.target === w) this.target = null;
     }
+    // Trudelnder Satellit (T2-9): fliegt in zeit Sekunden von start auf ziel zu; zerlegt bringt er die doppelte Prämie
+    trudler(start, ziel, zeit, i, t) {
+        const m = build(t.id, 4242 + i), sc = t.size * (1 + i * 0.12) * 1.3; m.scale.setScalar(sc); m.position.copy(start); m.rotation.set(1, 2, 0.5);
+        const sph = new THREE.Box3().setFromObject(m).getBoundingSphere(new THREE.Sphere());
+        const w = { id: 'trudler', sec: i, type: { ...t, name: 'Trudelnder Satellit' }, mesh: m, hp: wreckHp(i, t), max: wreckHp(i, t), reward: wreckReward(i, t) * 2, repariert: false, repProz: 0, r: sph.radius * 0.85, c: sph.center.clone(), panzer: false,
+            spin: new THREE.Vector3(0.35, 0.5, 0.25), flash: 0, ereignis: true, vel: ziel.clone().sub(sph.center).divideScalar(zeit) };
+        m.userData.wreck = w; this.G.scene.add(m); this.list.push(w); return w;
+    }
+    einschlag(w) { w.dead = true; this.boom(w.c, w.r * 1.6, true); this.G.scene.remove(w.mesh); const k = this.list.indexOf(w); if (k >= 0) this.list.splice(k, 1); if (this.target === w) this.target = null; }
     // Harpune (T2-6): Stück am Funksatelliten, das dem Treffer am nächsten ist (der Kern zuletzt)
     naechstesStueck(w, p) {
         if (!w.stuecke) return null; const rest = w.stuecke.filter((s, k) => !w.weg.has(k)), wahl = rest.length > 1 ? rest.filter(s => !s.userData.kern) : rest, b = new THREE.Box3(), c = new THREE.Vector3(); let best = null, bd = Infinity;
@@ -251,6 +260,7 @@ export class Wrecks {
         // Wracks trudeln, Treffer blitzen, Spieler wird weggeschoben
         for (const w of this.list) {
             w.mesh.rotation.x += w.spin.x * dt; w.mesh.rotation.y += w.spin.y * dt; w.mesh.rotation.z += w.spin.z * dt;
+            if (w.vel) { w.c.addScaledVector(w.vel, dt); w.mesh.position.addScaledVector(w.vel, dt); }
             if (w.flash > 0) { w.flash = Math.max(0, w.flash - dt * 4); }
             const d = G.player.pos.distanceTo(w.c), R = w.r * 0.75 + 1 + (G.flying && G.flight ? G.flight.radius : 0); if (d < R && d > 1e-3) { const n = G.player.pos.clone().sub(w.c).multiplyScalar(1 / d); G.player.pos.addScaledVector(n, R - d); const vn = G.player.vel.dot(n); if (vn < 0) G.player.vel.addScaledVector(n, -vn * 1.2); }
         }

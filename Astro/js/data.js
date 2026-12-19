@@ -64,7 +64,7 @@ export const UPGRADES = [
     { id: 'gate', tab: 'station', icon: 'gate', name: 'Sprungtor', unit: '', desc: 'Schnellreise: in der Werkstatt unter „Sektoren“ in jeden freigeschalteten Sektor springen, mit Taste H zurück zur Station.', vals: [0, 1], costs: [5000], fmt: v => v ? 'gebaut' : 'nicht gebaut' },
 ];
 export const UP = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
-export const TABS = [['ausruestung', 'Ausrüstung'], ['werkzeuge', 'Werkzeuge'], ['waffen', 'Schrott-Waffen'], ['automatik', 'Drohnen'], ['station', 'Station'], ['betrieb', 'Stationsbetrieb'], ['ausbau', 'Station ausbauen'], ['reise', 'Reisekarte'], ['sektoren', 'Sektoren'], ['erfolge', 'Erfolge']];
+export const TABS = [['ausruestung', 'Ausrüstung'], ['werkzeuge', 'Werkzeuge'], ['waffen', 'Schrott-Waffen'], ['automatik', 'Drohnen'], ['station', 'Station'], ['betrieb', 'Stationsbetrieb'], ['ausbau', 'Station ausbauen'], ['reise', 'Reisekarte'], ['tag', 'Tagesaufträge'], ['sektoren', 'Sektoren'], ['erfolge', 'Erfolge']];
 export const CHARGE_PRICE = s => 150 * (1 + s.up.boom);              // Preis je Sprengladung
 
 // Händler in der Station (Roboter) und was sie verkaufen
@@ -72,7 +72,7 @@ export const VENDORS = {
     werner: { name: 'Werner', job: 'Werkzeug & Ausrüstung', tabs: ['werkzeuge', 'ausruestung'], hi: ['Moin! Werner mein Name, Werkzeug mein Spiel.', 'Na, wieder was kaputtgekescht?', 'Für jeden Schrott das passende Werkzeug.'] },
     rumms: { name: 'Rumms', job: 'Schrottbrecher – Schrott-Waffen', tabs: ['waffen'], hi: ['RUMMS! Äh, hallo. Wracks zerlegen? Bist hier richtig.', 'Laser an, Wrack auf. So einfach.', 'Vorsicht mit den Ladungen. Ich hab nur noch zwei Finger.'] },
     luxx: { name: 'Luxx', job: 'Schiffe', tabs: [], ships: true, hi: ['Willkommen im Schauraum, Liebling.', 'Alle drei sind sofort lieferbar. Hank stellt dir dein Schiff in den Hangar.', 'Diese Linien! Diese Triebwerke!'] },
-    kowalski: { name: 'Kowalski', job: 'Leitstelle – Sektoren & Station', tabs: ['sektoren', 'station', 'betrieb', 'ausbau', 'reise'], hi: ['Da bist du ja. Kaffee? Ach nee, du trinkst ja nix.', 'Die Leitstelle. Hier läuft alles zusammen. Meistens.', 'Neue Sektoren gibt es bei mir.'] },
+    kowalski: { name: 'Kowalski', job: 'Leitstelle – Sektoren & Station', tabs: ['sektoren', 'tag', 'station', 'betrieb', 'ausbau', 'reise'], hi: ['Da bist du ja. Kaffee? Ach nee, du trinkst ja nix.', 'Die Leitstelle. Hier läuft alles zusammen. Meistens.', 'Neue Sektoren gibt es bei mir.'] },
     hank: { name: 'Hank', job: 'Hangar – Drohnen', tabs: ['automatik'], hi: ['Hey Boss! Die Drohnen laufen rund.', 'Mehr Drohnen? Ich hab noch Platz im Hangar.', 'Frisch geölt und startklar.'] },
     quartier: { name: 'Quartier', job: 'Erfolge & Statistik', tabs: ['erfolge'], hi: [] },
 };
