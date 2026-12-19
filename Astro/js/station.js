@@ -19,6 +19,7 @@ const KASTEN = Object.fromEntries(HUELLE.map(h => [h.id, h.box])), INNEN = Objec
 export const stationsPunkt = (x, y, z) => L2W(V3(x, y, z));
 export const innenPunkt = (x, y, z) => L2W(V3(...innenNachAussen(x, y, z)));
 // Innenkoordinaten → Welt (für das gemeinsame Zeichnen von innen und außen)
+export const INNEN_DREHUNG = ROT.clone(), INNEN_WINKEL = -ANG;                                   // Drehung innen → Welt (um die Hochachse)
 export const INNEN_MATRIX = new THREE.Matrix4().makeRotationFromQuaternion(ROT).multiply(new THREE.Matrix4().makeTranslation(-DECK.mitte[0], 0, -DECK.mitte[1]));
 const SI = INNEN.schleuse, AXM = (SI[0] + SI[3]) / 2, AZ = KASTEN.schleuse[2];                 // äußere Schleusentür: Südwand der Schleuse (Außenfläche)
 const HB = HALLE.box, HZ = HB[2], PS = HALLE.portR, PY = HALLE.portY;                           // Wertstoffhalle, Ports in der Südwand
@@ -93,7 +94,7 @@ const FENSTER = fensterWelt().map(f => { const d = f.achse === 'z' ? DECK.mitte[
 export class Station {
     constructor(scene, quality) {
         this.scene = scene; const g = this.group = new THREE.Group(); g.quaternion.copy(ROT); scene.add(g);
-        this.caps = []; this.kaesten = []; this.teile = []; this.huelle = HUELLE; this.rumpfPunkte = []; this.solarBasis = []; this.wandStuecke = {}; this.fensterMesh = {};
+        this.caps = []; this.kaesten = []; this.teile = []; this.huelle = HUELLE; this.rumpfPunkte = []; this.solarBasis = []; this.wandStuecke = {}; this.fensterMesh = {}; this.padTueren = {};
         const teil = (art, id = art) => this.teile.push({ art, id });            // Bauteil-Liste (Prüfung gegen den Bauplan)
         const M = this.M = {
             haut: pbr('haut', { repeat: 1, ao: true, env: 0.6 }), metall: pbr('metall', { repeat: 2, env: 1 }), dunkel: pbr('metall', { repeat: 2, color: 0x4a4f57, env: 0.8 }),
@@ -155,6 +156,7 @@ export class Station {
                 const fenster = FENSTER.filter(f => f.raum === h.id && f.seite === seite);
                 fenster.forEach(f => loecher.push([f.von, f.bis, f.unten, f.oben]));
                 if (h.id === 'schleuse' && seite === 'z0') loecher.push([AXM - 2.3, AXM + 2.3, iy0, iy0 + 3.9]);
+                if (h.art === 'padschleuse' && seite === h.tuer) { const m = ax === 'x' ? (iz0 + iz1) / 2 : (ix0 + ix1) / 2; loecher.push([m - 1.5, m + 1.5, iy0, iy0 + 3.1]); }
                 const stuecke = ohneLoecher(a0, a1, Y0, Y1, loecher), aussen = n < 0 ? plat[0] : plat[1];
                 for (const [p0, p1, q0, q1] of stuecke) { bb(mat, ax === 'x' ? [plat[0], q0, p0, plat[1], q1, p1] : [p0, q0, plat[0], p1, q1, plat[1]], 6);
                     this.wandStuecke[h.id].push({ seite, ax, n, aussen, a0: p0, a1: p1, y0: q0, y1: q1 }); }
@@ -193,10 +195,13 @@ export class Station {
             // Lounges: Dachkanzel mit Positionslichtern
             if (h.art === 'lounge') { put('anthrazit', rumpfGeo(rechteck(X0 + 1.5, Z0 + 1.5, X1 - 1.5, Z1 - 1.5, 2), Y1, Y1 + 1.1, 0.4)); put('rumpf', rumpfGeo(rechteck(X0 + 3.5, Z0 + 3.5, X1 - 3.5, Z1 - 3.5, 2), Y1 + 1.1, Y1 + 2.2, 0.4));
                 [[X0, Z0], [X1, Z0], [X0, Z1], [X1, Z1]].forEach(([x, z], i) => navs.push([V3(x, Y1 + 0.5, z), i % 2 ? 0x22c55e : 0xef4444])); }
-            // Pad-Schleusen: Außentür (noch zu), Rahmen, Lampe, Schild
+            // Pad-Schleusen: Außentür (öffnet sich, wenn Astro davorsteht), Rahmen, Lampe, Schild
             if (h.art === 'padschleuse') { const s = h.tuer, ax = s[0], n = s[1] === '0' ? -1 : 1, mx = (ix0 + ix1) / 2, mz = (iz0 + iz1) / 2, at = ax === 'x' ? (n < 0 ? X0 : X1) + n * 0.12 : (n < 0 ? Z0 : Z1) + n * 0.12;
                 const B = (u0, u1, y0, y1, d = 0.3) => ax === 'x' ? [Math.min(at, at + n * d), y0, mz + u0, Math.max(at, at + n * d), y1, mz + u1] : [mx + u0, y0, Math.min(at, at + n * d), mx + u1, y1, Math.max(at, at + n * d)];
-                bb('gelb', B(-2, -1.6, 0, 3.4), 4); bb('gelb', B(1.6, 2, 0, 3.4), 4); bb('gelb', B(-2, 2, 3.1, 3.5), 4); bb('lackG', B(-1.6, -0.02, 0, 3.1, 0.18), 4); bb('lackG', B(0.02, 1.6, 0, 3.1, 0.18), 4); bb('warn', B(-1.6, 1.6, 0, 0.25, 0.22), 2);
+                bb('gelb', B(-1.95, -1.5, 0, 3.5), 4); bb('gelb', B(1.5, 1.95, 0, 3.5), 4); bb('gelb', B(-1.95, 1.95, 3.1, 3.5), 4); bb('warn', B(-1.5, 1.5, -0.02, 0.06, 0.6), 2);
+                // Türflügel (bewegen sich: padTuer) – außen vor der Öffnung
+                const fl = sd => { const m = own(new THREE.BoxGeometry(ax === 'x' ? 0.16 : 1.52, 3.1, ax === 'x' ? 1.52 : 0.16), M.lackG); m.position.set(ax === 'x' ? at + n * 0.08 : mx, 1.55, ax === 'x' ? mz : at + n * 0.08); m.userData.sd = sd; return m; };
+                this.padTueren[h.pad] = { L: fl(-1), R: fl(1), ax, mitte: ax === 'x' ? mz : mx, auf: 0 }; this.padTuer(h.pad, 0);
                 const lp = ax === 'x' ? V3(at + n * 0.35, 3.85, mz) : V3(mx, 3.85, at + n * 0.35); navs.push([lp, 0xf59e0b]);
                 const sch = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.9), new THREE.MeshStandardMaterial({ map: stencil([['PAD ' + h.pad, 140, 0.55]], 512, 144, '#111827', 'rgba(234,168,27,1)'), roughness: 0.7 }));
                 sch.position.copy(lp).add(V3(0, 1.05, 0)); sch.lookAt(sch.position.clone().add(ax === 'x' ? V3(n, 0, 0) : V3(0, 0, n))); g.add(sch); }
@@ -242,10 +247,9 @@ export class Station {
             const weg = P.weg, wl = weg.length, dx = Math.sign(weg[wl - 1][0] - weg[wl - 2][0]), dz = Math.sign(weg[wl - 1][1] - weg[wl - 2][1]); for (const [ex, ez] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { if (ex === -dx && dx || ez === -dz && dz) continue; const x = cx + ex * (s - 1.6), z = cz + ez * (s - 1.6);
                 rod('anthrazit', V3(x, 0, z), V3(x, 7, z), 0.16, 8); bx('lackG', 0.9, 0.4, 0.9, x, 7.1, z); floods.push([x, 7.4, z]); navs.push([V3(x, 7.6, z), 0xffffff]); this.caps.push([V3(x, 0, z), V3(x, 7.3, z), 0.6]); }
             // Steg (Gitterboden, Geländer, blaue Leuchten) und Träger darunter
-            for (let i = 0; i < wl - 1; i++) { const [a, b] = [weg[i], weg[i + 1]], ux = Math.sign(b[0] - a[0]), uz = Math.sign(b[1] - a[1]), s0 = i === 0 ? -W : 1.4, s1 = i === wl - 2 ? 0 : 1.4;   // beginnt an der Außenwand, endet an der Padkante
-                const A0 = [a[0] - ux * s0, a[1] - uz * s0], B0 = [b[0] + ux * s1, b[1] + uz * s1], x0 = ux ? Math.min(A0[0], B0[0]) : a[0] - 1.4, x1 = ux ? Math.max(A0[0], B0[0]) : a[0] + 1.4, z0 = uz ? Math.min(A0[1], B0[1]) : a[1] - 1.4, z1 = uz ? Math.max(A0[1], B0[1]) : a[1] + 1.4;
+            for (const S of P.stege) { const { x0, x1, z0, z1 } = S;
                 VOLL('anthrazit', [x0, -0.45, z0, x1, -0.02, z1]); put('gitter', new THREE.BoxGeometry(x1 - x0 - 0.2, 0.04, z1 - z0 - 0.2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2));
-                const lang = Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]), L = lang ? x1 - x0 : z1 - z0;
+                const lang = S.lang, L = lang ? x1 - x0 : z1 - z0;
                 for (const sd of [-1.25, 1.25]) { const A = lang ? V3(x0 + 0.1, 1.1, (z0 + z1) / 2 + sd) : V3((x0 + x1) / 2 + sd, 1.1, z0 + 0.1), B = lang ? V3(x1 - 0.1, 1.1, (z0 + z1) / 2 + sd) : V3((x0 + x1) / 2 + sd, 1.1, z1 - 0.1); rod('gelb', A, B, 0.05, 6);
                     for (let t = 0.1; t <= L - 0.1 + 1e-6; t += Math.max(1, (L - 0.2) / Math.max(1, Math.round((L - 0.2) / 2)))) { const p = A.clone().lerp(B, Math.min(1, t / L)); rod('gelb', V3(p.x, 0, p.z), p, 0.05, 6); put('lager', new THREE.BoxGeometry(0.22, 0.08, 0.22).translate(p.x, 0.05, p.z)); } }
                 if (L > 4) truss(lang ? V3(x0 + 0.5, -1.4, (z0 + z1) / 2) : V3((x0 + x1) / 2, -1.4, z0 + 0.5), lang ? V3(x1 - 0.5, -1.4, (z0 + z1) / 2) : V3((x0 + x1) / 2, -1.4, z1 - 0.5), 1.2, 'anthrazit', 0.1); }
@@ -359,6 +363,12 @@ export class Station {
     }
     // Dachhöhe der Hülle an einer Stelle (für Module, Schäden)
     dachHoehe(x, z) { let y = -1.5; for (const b of this.kaesten) if (x > b[0] && x < b[3] && z > b[2] && z < b[5]) y = Math.max(y, b[4]); return y; }
+    // Teil 3 (T3-5): Astro schwebt knapp über einem Pad und nicht schnell nach oben → dort aufsetzen ({ id, lokal } oder null)
+    padLandung(p, v) { const l = this.group.worldToLocal(p.clone()), lv = v.clone().applyQuaternion(ROT.clone().invert());
+        for (const P of LANDEPADS) { const [cx, cz] = P.mitte, s = P.s - 0.6; if (Math.abs(l.x - cx) < s && Math.abs(l.z - cz) < s && l.y > 0.1 && l.y < 2.3 && lv.y < 0.8) return { id: P.id, lokal: l }; }
+        return null; }
+    // Außentür einer Pad-Schleuse: 0 = zu, 1 = offen (Flügel gleiten zur Seite)
+    padTuer(id, auf) { const T = this.padTueren[id]; if (!T) return; T.auf = auf; for (const m of [T.L, T.R]) { const u = T.mitte + m.userData.sd * (0.76 + auf * 1.5); if (T.ax === 'x') m.position.z = u; else m.position.x = u; } }
     // ---- Fenster: durchsichtig, wenn der Raum dahinter mitgezeichnet wird, sonst leuchtend ----
     fensterDurch(an, raumNah = () => true) { for (const [rid, m] of Object.entries(this.fensterMesh)) m.material = an && raumNah(rid) ? this.glasDurch : this.glasLeucht; }
     // Kamera nah genug, um durch die Fenster in die Räume zu sehen? Dann die nahen Räume drinnen sichtbar schalten (Innenkoordinaten)

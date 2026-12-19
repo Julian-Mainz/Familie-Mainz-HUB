@@ -1,3 +1,10 @@
+**Hinaus auf die Stege (1.32)**
+
+- Die Schleusen in den Lounges führen jetzt nach draußen: die Außentür geht auf, wenn du davorstehst, und du läufst über den Steg auf dein Landepad – ohne Abblenden
+- Auf Stegen und Pads gilt Schwerkraft, die Luft kommt aber aus dem Anzug: der Sauerstoff zählt draußen, drinnen füllt er sich wieder auf
+- Über den Rand eines Pads schwebst du einfach ins All und fliegst mit den Anzugdüsen weiter
+- Zurück geht es über jedes Pad: knapp darüber schweben, aufsetzen, Schwerkraft an – und über den Steg wieder hinein
+
 **Neue Außenhülle (1.31)**
 
 - Die Station sieht jetzt von außen so aus wie innen: jeder Raum hat seine Hülle genau um die Wände, die Fenster sitzen an denselben Stellen – und von nahem siehst du durch sie hindurch in die Räume

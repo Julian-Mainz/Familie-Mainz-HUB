@@ -365,7 +365,7 @@ export const PADS = {
 const asop = (pad, pos, blick) => ({ teil: 'terminal', pos, blick, text: 'ASOP · PAD ' + pad, zeilen: ['Schiff rufen · starten', 'Schiff einlagern', 'Landehilfe an'] });
 const asopZone = (pad, pos) => ({ pos, r: 2.2, aktion: 'landefeld', pad });
 const padSchleuse = (pad, grundriss, tuerSeite) => ({ name: 'Schleuse Pad ' + pad, neu: true, grundriss, hoehe: 4, stil: SCHLEUSE_STIL, pad, tuerSeite,
-    zonen: [{ pos: [(grundriss[0] + grundriss[2]) / 2, (grundriss[1] + grundriss[3]) / 2], r: 2.4, text: `Schleuse zu Pad ${pad}`, aktion: 'info', info: `Pad ${pad}: Der Steg nach draußen wird gerade montiert.` }],
+    zonen: [{ pos: [(grundriss[0] + grundriss[2]) / 2, (grundriss[1] + grundriss[3]) / 2], r: 2.4, text: `Schleuse zu Pad ${pad}`, aktion: 'info', info: `Pad ${pad}: Die Außentür geht auf, wenn du davorstehst. Draußen gilt Schwerkraft, die Luft kommt aus dem Anzug – über den Rand des Pads schwebst du ins All.` }],
     lichter: [[(grundriss[0] + grundriss[2]) / 2, 3.5, (grundriss[1] + grundriss[3]) / 2, 0x9fd8ff, 10, 8]] });
 Object.assign(RAEUME, {
     // Hub: Treppenhaus vom Atrium hinauf zur Galerie, von dort Leitstelle und Aussichtsdeck (Obergeschoss)
@@ -496,6 +496,9 @@ export const TUEREN = [
     { id: 'loungeD-padD1', zwischen: ['loungeD', 'padD1'], achse: 'z', bei: 313, von: 116.5, bis: 119.5, hoehe: 3, art: 'schleuse' },
     { id: 'loungeD-padD2', zwischen: ['loungeD', 'padD2'], achse: 'z', bei: 287, von: 116.5, bis: 119.5, hoehe: 3, art: 'schleuse' },
 ];
+// Teil 3 (T3-5): Außentüren der Pad-Schleusen hinaus auf die Stege (öffnen sich, wenn man davorsteht)
+for (const [id, r] of Object.entries(RAEUME)) if (r.pad && r.tuerSeite) { const [x0, z0, x1, z1] = r.grundriss, s = r.tuerSeite, ax = s[0] === 'x' ? 'x' : 'z', mitte = ax === 'x' ? (z0 + z1) / 2 : (x0 + x1) / 2;
+    TUEREN.push({ id: id + '-aussen', zwischen: [id], achse: ax, bei: { x0, x1, z0, z1 }[s], von: mitte - 1.5, bis: mitte + 1.5, hoehe: 3.1, art: 'schleuse', aussen: true, pad: r.pad }); }
 
 // Hilfen für den Stationsbau
 // Lage eines Raums: Verschiebung der Vorlage und Etage; null = Raum ist nicht (mehr) in der Station

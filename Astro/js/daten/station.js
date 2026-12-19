@@ -27,7 +27,20 @@ export const LANDEPADS = Object.entries(PADS).map(([id, P]) => {
     const weg = [tuer], inX = x => x > cx - s + 1.5 && x < cx + s - 1.5, inZ = z => z > cz - s + 1.5 && z < cz + s - 1.5;
     if (dir[0]) { if (inZ(tuer[1])) weg.push([cx - dir[0] * s, tuer[1]]); else { const p = [tuer[0] + dir[0] * 2.4, tuer[1]]; weg.push(p, [p[0], cz - Math.sign(cz - p[1]) * s]); } }
     else { if (inX(tuer[0])) weg.push([tuer[0], cz - dir[1] * s]); else { const p = [tuer[0], tuer[1] + dir[1] * 2.4]; weg.push(p, [cx - Math.sign(cx - p[0]) * s, p[1]]); } }
-    return { id, mitte: [cx, cz], s, weg, dir, klein: P.groesse <= 24 };
+    // Stege: Stücke als Kasten (lokal) – das erste beginnt an der Außenwand, das letzte endet an der Padkante, an Knicken überlappen sie
+    const stege = []; for (let i = 0; i < weg.length - 1; i++) { const [a, b] = [weg[i], weg[i + 1]], ux = Math.sign(b[0] - a[0]), uz = Math.sign(b[1] - a[1]), s0 = i === 0 ? -DECK.wand : 1.4, s1 = i === weg.length - 2 ? 0 : 1.4;
+        const A0 = [a[0] - ux * s0, a[1] - uz * s0], B0 = [b[0] + ux * s1, b[1] + uz * s1];
+        stege.push({ x0: ux ? Math.min(A0[0], B0[0]) : a[0] - 1.4, x1: ux ? Math.max(A0[0], B0[0]) : a[0] + 1.4, z0: uz ? Math.min(A0[1], B0[1]) : a[1] - 1.4, z1: uz ? Math.max(A0[1], B0[1]) : a[1] + 1.4, lang: !!ux, erstes: i === 0, ux, uz }); }
+    return { id, mitte: [cx, cz], s, weg, dir, stege, klein: P.groesse <= 24 };
+});
+// Begehbare Flächen draußen (Innenkoordinaten, Schwerkraft wie drinnen): Pads ganz, Stege zwischen den Geländern; das erste Stück reicht durch die Wand bis zur Tür
+export const FLAECHEN = LANDEPADS.flatMap(P => {
+    const [mx, mz] = DECK.mitte, [cx, cz] = P.mitte, out = [{ art: 'pad', pad: P.id, r: [cx - P.s + mx, cz - P.s + mz, cx + P.s + mx, cz + P.s + mz] }];
+    for (const S of P.stege) { const q = 1.05, w = DECK.wand; let [x0, z0, x1, z1] = [S.x0, S.z0, S.x1, S.z1];
+        if (S.lang) { const m = (z0 + z1) / 2; z0 = m - q; z1 = m + q; if (S.erstes) { if (S.ux > 0) x0 -= w; else x1 += w; } }
+        else { const m = (x0 + x1) / 2; x0 = m - q; x1 = m + q; if (S.erstes) { if (S.uz > 0) z0 -= w; else z1 += w; } }
+        out.push({ art: 'steg', pad: P.id, r: [x0 + mx, z0 + mz, x1 + mx, z1 + mz] }); }
+    return out;
 });
 
 // Wertstoffhalle an Strebe D (nur von außen; drinnen ist die Annahme): Kasten lokal, die vier Ports in der Südwand zeigen hinaus (−z)

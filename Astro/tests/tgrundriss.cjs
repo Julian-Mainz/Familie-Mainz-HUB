@@ -4,7 +4,7 @@ const {start}=require('./kopf.cjs');
 (async()=>{const {p,check,ende,rein,walk}=await start(process.argv[2]||'low');await rein();
  const raum=()=>p.evaluate(async()=>{const R=await import('./js/daten/raeume.js'),I=ASTRO.interior;return [R.raumBei(I.pos.x,I.pos.z,I.pos.y),I.etage,+I.pos.y.toFixed(2)];});
  // 1 Erdgeschoss: jeder öffentliche Raum ist vom Atrium aus zu Fuß erreichbar
- const er=await p.evaluate(async()=>{const R=await import('./js/daten/raeume.js'),I=ASTRO.interior,G=I.grids[0],{bx,bz}=R.grenzen(3),C=0.2;
+ const er=await p.evaluate(async()=>{const R=await import('./js/daten/raeume.js'),I=ASTRO.interior,G=I.grids[0],{bx,bz}=ASTRO.interior.rasterGrenzen,C=0.2;
   const seen=new Uint8Array(G.W*G.H),q=[],cell=(x,z)=>[Math.floor((x-bx[0])/C),Math.floor((z-bz[0])/C)],[si,sj]=cell(8,300);q.push(sj*G.W+si);seen[sj*G.W+si]=1;
   while(q.length){const k=q.pop(),i=k%G.W,j=(k-i)/G.W;for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=G.W||b>=G.H)continue;const n=b*G.W+a;if(seen[n]||!G.g[n])continue;seen[n]=1;q.push(n);}}
   const out={};for(const id of R.WELT_IDS){if(R.etageVon(id)!==0||R.RAEUME[id].nurPersonal)continue;const [x0,z0,x1,z1]=R.weltBox(id);let tot=0,ok=0;for(let x=x0+0.5;x<x1;x+=0.6)for(let z=z0+0.5;z<z1;z+=0.6){const [i,j]=cell(x,z);if(G.g[j*G.W+i]){tot++;if(seen[j*G.W+i])ok++;}}out[id]=tot?Math.round(ok/tot*100):-1;}return out;});

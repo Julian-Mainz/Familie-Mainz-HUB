@@ -11,7 +11,7 @@ const ALT={v:1,credits:4321,total:777,unlocked:2,up:{bag:2},sec:[{a:'',done:500,
  const sd=await p.evaluate(async()=>{const R=await import('./js/daten/raeume.js'),I=ASTRO.interior,ids=Object.keys(R.RAEUME).filter(id=>!R.RAEUME[id].entfernt),RR=ids.map(id=>R.RAEUME[id]);
   const fig=RR.flatMap(r=>(r.figuren||[]).map(f=>f.id)),zon=RR.flatMap(r=>(r.zonen||[]).map(z=>z.aktion));
   const licht=RR.flatMap(r=>r.lichter||[]).length;let pl=0;I.scene.traverse(o=>{if(o.isPointLight&&o.userData.daten)pl++;});
-  const {bx,bz}=R.grenzen(3),C=0.2,Wd=I.GW,H=I.GH,g=I.grid,seen=new Uint8Array(Wd*H),q=[];const cell=(x,z)=>[Math.floor((x-bx[0])/C),Math.floor((z-bz[0])/C)];
+  const {bx,bz}=ASTRO.interior.rasterGrenzen,C=0.2,Wd=I.GW,H=I.GH,g=I.grid,seen=new Uint8Array(Wd*H),q=[];const cell=(x,z)=>[Math.floor((x-bx[0])/C),Math.floor((z-bz[0])/C)];
   const [si,sj]=cell(0,273);q.push(sj*Wd+si);seen[sj*Wd+si]=1;while(q.length){const k=q.pop(),i=k%Wd,j=(k-i)/Wd;for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b2=j+dj;if(a<0||b2<0||a>=Wd||b2>=H)continue;const n=b2*Wd+a;if(!seen[n]&&g[n]){seen[n]=1;q.push(n);}}}
   const reach={};for(const id of ids){if(R.RAEUME[id].nurPersonal)continue;if(R.RAEUME[id].entfernt||R.etageVon(id))continue;const [x0,z0,x1,z1]=R.weltBox(id);let n=0,all=0;for(let x=x0+0.1;x<x1;x+=0.2)for(let z=z0+0.1;z<z1;z+=0.2){const [i,j]=cell(x,z);if(g[j*Wd+i]){all++;if(seen[j*Wd+i])n++;}}reach[id]=all?Math.round(n/all*100):0;}
   return {rooms:ids.length,robots:Object.keys(I.robots).sort().join(),figs:fig.sort().join(),zones:zon.every(a=>I.inter.some(e=>e.aktion===a)),nz:I.inter.length,licht,pl,reach,arten:[...new Set(I.koll.formen.map(f=>f.art))].sort().join()};});
