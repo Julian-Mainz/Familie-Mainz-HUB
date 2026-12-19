@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr, tex } from './gfx.js';
 import { rng, dotTexture } from './world.js';
 import { SECTORS, WRECK_TYPES, wreckCount, wreckHp, wreckReward, UP } from './data.js';
+import { repariere, SCHAEDEN } from './daten/betrieb.js';
 import { sprengladung, mats as wmats } from './werkzeug-modelle.js';
 export const SEGMENT_BONUS = 1.3, SPRENG_ANTEIL = 0.6, PANZER_LASER = 0.1;
 
@@ -156,8 +157,11 @@ export class Wrecks {
         let end = null, ziel = null;
         if (hit) { const w = hit.w; end = hit.point; ziel = { art: 'wrack', w };
             if (!w.repariert) { w.repProz = Math.min(1, (w.repProz || 0) + rate * 5 * dt); if (w.repProz >= 1) { w.repariert = true; st.wreckRep = st.wreckRep || []; if (!st.wreckRep.includes(w.id)) st.wreckRep.push(w.id); G.ui.flash(`${w.type.name} repariert – zerlegt bringt es jetzt 50 % mehr`, true); G.sound.tone(990, 0.12, 'sine', 0.08, 1, 0.2); } } }
-        else { const p = G.station.trifft(cam.position, dir, R), b = st.betrieb;
-            if (p) { end = p; ziel = { art: 'station' }; if (b && b.z < 1) { b.z = Math.min(1, b.z + rate * dt); } } }
+        else { const b = st.betrieb, o = cam.position;
+            // Schaden im Strahl? (Teil 2, T2-5) – der Strahl muss nah an der Schadstelle vorbeigehen
+            const sc = b && (b.schaeden || []).map(x => { const q = G.station.schadenPunkt(x).p, t = q.clone().sub(o).dot(dir); return { x, q, t, d: t > 0 && t < R + 2 ? o.clone().addScaledVector(dir, t).distanceTo(q) : 99 }; }).filter(q => q.d < 2.5).sort((a, c) => a.t - c.t)[0];
+            if (sc) { end = sc.q; ziel = { art: 'schaden', sc: sc.x }; if (repariere(b, sc.x.id, rate * 4 * dt)) { G.ui.flash(`${SCHAEDEN[sc.x.teil].name} repariert`, true); G.sound.tone(990, 0.12, 'sine', 0.08, 1, 0.2); G.save(); } }
+            else { const p = G.station.trifft(o, dir, R); if (p) { end = p; ziel = { art: 'station' }; if (b && b.z < 1) b.z = Math.min(1, b.z + rate * dt); } } }
         this.repZiel = ziel;
         if (!end) end = cam.position.clone().addScaledVector(dir, R);
         const B = this.rep_; B.visible = true; B.position.copy(tip).lerp(end, 0.5); B.scale.set(1, tip.distanceTo(end), 1); B.lookAt(end); B.rotateX(Math.PI / 2); B.material.opacity = 0.6 + Math.random() * 0.35;

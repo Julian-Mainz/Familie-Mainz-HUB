@@ -325,6 +325,7 @@ export const RAEUME = {
             { teil: 'batterieschrank', pos: [-60.4, 3.85], blick: PI, modul: 'batterie', ab: 3 }, { teil: 'batterieschrank', pos: [-57.6, 3.85], blick: PI, modul: 'batterie', ab: 4 },
             { teil: 'wassertank', pos: [-67.85, -11.2], blick: PI / 2, modul: 'recycler', ab: 1 }, { teil: 'wassertank', pos: [-67.85, -6.4], blick: PI / 2, modul: 'recycler', ab: 2 },
             { teil: 'wassertank', pos: [-67.85, -1.6], blick: PI / 2, modul: 'recycler', ab: 3 },
+            { teil: 'schmelzofen', pos: [-59, -13.85], modul: 'raffinerie', ab: 1 },                         // T2-5
             { teil: 'terminal', pos: [-50, 3.85], blick: PI, text: 'MASCHINENRAUM', zeilen: ['Reaktor · Akkus · Wasser-Recycler', 'Ausbau bei Kowalski', 'Kein Zutritt ohne Helm'] },
             { teil: 'feuerloescher', pos: [-46.6, -12.4], blick: -PI / 2 }, { teil: 'gasflasche', pos: [-47, 2.6] },
             { teil: 'bodentext', pos: [-56, -1.8], text: 'MASCHINENRAUM // ENERGIE', breite: 6, hoehe: 0.6, farbe: 'rgba(103,232,249,.55)' },

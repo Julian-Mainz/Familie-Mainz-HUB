@@ -134,7 +134,7 @@ export class Drones {
         if (d.st === 'zurueck') {
             const f = d.fund, fertig = this.fliegen(d, dock, dt, sp * 0.75); f.p.copy(m.position).add(V(0, -f.r - 0.8, 0)); f.v.set(0, 0, 0);
             if (fertig) { const st = G.state;
-                if (f.art === 'seg') { const v = Math.floor(f.wert * UP.rec.vals[st.up.rec]); st.credits += v; st.stat.earned += v; st.stat.segmente = (st.stat.segmente || 0) + 1; G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: Wracksegment geborgen · + ${v.toLocaleString('de-DE')} ★`, 'greifer'); }
+                if (f.art === 'seg') { const v = G.raffinerie ? G.raffinerie(Math.floor(f.wert * UP.rec.vals[st.up.rec])) : Math.floor(f.wert * UP.rec.vals[st.up.rec]); st.credits += v; st.stat.earned += v; st.stat.segmente = (st.stat.segmente || 0) + 1; G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: Wracksegment geborgen · + ${v.toLocaleString('de-DE')} ★`, 'greifer'); }
                 else { st.total += f.teile; st.stat.drone += f.teile; G.droneDeliver(f.teile, f.wert); G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: Netzpaket mit ${f.n.toLocaleString('de-DE')} Teilen abgeliefert`, 'greifer'); }
                 G.sound.cash && G.sound.cash(); F.weg(f); d.fund = null; d.st = 'idle'; G.save && G.save(); }
         }

@@ -176,8 +176,8 @@ export class Flight {
     canEnter() { const st = this.G.state; return !this.G.flying && st.shipAt === 'space' && this.id && this.holder.visible && this.G.player.pos.distanceTo(this.holder.position) < this.radius + 7; }
     sell(auto) {
         const G = this.G, st = G.state, cg = st.cargo; if (!cg || !cg.n) return 0; if (G.laeuft && !G.laeuft('recycler')) { G.ui.flash('Recycler ohne Strom – Ladung bleibt an Bord'); return 0; }
-        const b = st.betrieb, v = Math.floor(cg.value * UP.rec.vals[st.up.rec] * (b && b.z < 0.3 ? 0.7 : 1));
-        st.credits += v; st.stat.earned += v; st.stat.sold += cg.n; G.ui.flash(`${cg.n.toLocaleString('de-DE')} Teile aus dem Laderaum abgegeben: + ${v.toLocaleString('de-DE')} ★`, true); G.sound.cash();
+        const b = st.betrieb; let v = Math.floor(cg.value * UP.rec.vals[st.up.rec] * (b && b.z < 0.3 ? 0.7 : 1));
+        v = G.raffinerie ? G.raffinerie(v) : v; st.credits += v; st.stat.earned += v; st.stat.sold += cg.n; G.ui.flash(`${cg.n.toLocaleString('de-DE')} Teile aus dem Laderaum abgegeben: + ${v.toLocaleString('de-DE')} ★`, true); G.sound.cash();
         cg.n = 0; cg.value = 0; this.drawDash(true); return v;
     }
     // ---------- Jedes Bild ----------
