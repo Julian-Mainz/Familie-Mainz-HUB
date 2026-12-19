@@ -3,7 +3,7 @@ import * as THREE from '../three.module.min.js';
 import { SAVE_KEY, SECTORS, UP, TOOLS, MISSIONS, ACH, RADIO, KINDS, TOTAL, VENDORS, GEBIET_AKTIV, gebietSetzen } from './data.js';
 import { World, U_TIME, encodeAlive, decodeAlive } from './world.js';
 import { Gfx, MANAGER } from './gfx.js';
-import { Station, SPAWN, PORTS, GATE_POS, AIRLOCK } from './station.js';
+import { Station, SPAWN, PORTS, GATE_POS, AIRLOCK, AIRLOCK_AUS } from './station.js';
 import { Interior } from './interior.js';
 import { Wrecks } from './wrecks.js';
 import { SHIPS, SCHIFF_AUSBAU, ausbauStufe, setzeEigenesSchiff } from './ships.js';
@@ -183,7 +183,7 @@ G.exitStation = () => {
     fade(true);
     setTimeout(() => {
         G.inside = false; document.body.classList.remove('inside'); G.gfx.setInside(null);
-        const out = AIRLOCK.clone().setY(0).normalize(); G.player.pos.copy(AIRLOCK).addScaledVector(out, 3); G.player.vel.copy(out).multiplyScalar(2);
+        const out = AIRLOCK_AUS.clone(); G.player.pos.copy(AIRLOCK).addScaledVector(out, 3); G.player.vel.copy(out).multiplyScalar(2);
         G.player.yaw = Math.atan2(-out.x, -out.z); G.player.pitch = 0; G.camera.position.copy(G.player.pos);
         G.station.doorOpen = 1; G.station.doorWant = 1; G.sound.door(); setTimeout(() => { G.station.doorWant = 0; }, 1400);
         fade(false); G.tools.select(G.state.tool); save();

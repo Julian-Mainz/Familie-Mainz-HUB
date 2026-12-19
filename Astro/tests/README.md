@@ -6,7 +6,7 @@ Browser-Tests mit Playwright (Chromium, WebGL über SwiftShader). Sie laden das 
 |---|---|
 | `tfund.cjs` | Fundament: Vertrag, Spielstand-Umwandlung (1 → 2 → 3), Station aus Daten, Erreichbarkeit aller Räume, Baukasten, .glb-Lader, Speichern |
 | `traeume.cjs` | Station innen: Quartier, Leitstelle mit Galerie, Läden, Hangar, Atrium, Schauraum, Wohnflügel, Bewohner (Wege frei, kein Hängenbleiben, Warten) |
-| `taussen.cjs` | Station außen: Teile laut Bauplan, Kollision, Luftschleuse |
+| `taussen.cjs` | Station außen (neue Hülle): Teile laut Bauplan, Kollision an Hülle (Kiel, Achterschiff, Mittelschiff, Bug, Brücke, Hangar), Stützen, drehenden Speichen, Wohnring, Lager und Solar, Ring dreht in 26 s, Luftschleuse in der Schleusenbucht |
 | `tschiffe.cjs` | Schiffe: Ausbau, Treibstoff, Abschleppen, Cockpits, Kollisionskapsel (`shots` als 3. Argument macht Bilder) |
 | `twerkzeug.cjs` | Ausrüstung: Rolle je Werkzeug (Gold, Sternsplitter, Solarpanel, Netzpaket, Panzerung, Segmente, Sprengung), Anzug-Akku mit Notruf und Laden, Fundstücke im Spielstand (`shots` macht Bilder) |
 | `tkosten.cjs` | Wirtschaft im Spiel: Strom, Grundversorgung, Tanken mit leerer Kasse, Teleporter-Gebühr, Anzeige nach Bild 27 (`shots` macht ein Bild) |

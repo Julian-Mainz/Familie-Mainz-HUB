@@ -7,7 +7,7 @@ import { schleppGebuehr as schleppPreis, tankKosten } from './wirtschaft.js';
 import { SHIPS, buildShip, SCHIFF_AUSBAU, ausbauStufe, schiffDef, EIGEN } from './ships.js';
 const EIGEN_TEILE = () => EIGEN.teile;
 import { KINDS, UP } from './data.js';
-import { DOCK, PORTS, AIRLOCK } from './station.js';
+import { DOCK, DOCK_AUS, PORTS, AIRLOCK } from './station.js';
 import { EARTH_C, EARTH_R, SUN_DIR, pbr } from './gfx.js';
 import { dotTexture } from './world.js';
 
@@ -159,7 +159,7 @@ export class Flight {
     // ---------- Zustände ----------
     place(p, yaw, pitch = 0) { this.G.player.pos.copy(p); this.yaw = yaw; this.pitch = pitch; this.roll = 0; this.holder.position.copy(p); this.holder.rotation.set(pitch, yaw, 0, 'YXZ'); }
     launch() {
-        const G = this.G, st = G.state; this.setShip(st.shipSel); const out = DOCK.clone().setY(0).normalize(), p = DOCK.clone().addScaledVector(out, 30 + this.radius);
+        const G = this.G, st = G.state; this.setShip(st.shipSel); const out = DOCK_AUS.clone(), p = DOCK.clone().addScaledVector(out, 30 + this.radius);
         this.place(p, Math.atan2(-out.x, -out.z), 0); G.player.yaw = this.yaw; G.player.pitch = 0; G.player.vel.copy(out).multiplyScalar(12);
         st.shipAt = 'space'; st.stat.shipFlights = (st.stat.shipFlights || 0) + 1; this.board();
     }

@@ -3,7 +3,7 @@
 // Der Ablauf selbst (Zeiten, Kisten) steckt in daten/betrieb.js – hier wird nur gezeigt, was der Spielstand sagt.
 import * as THREE from '../three.module.min.js';
 import { frachterModell } from './ships.js';
-import { DOCK } from './station.js';
+import { DOCK_AUS, innenPunkt } from './station.js';
 import { BESTELLUNG, FRACHT } from './daten/betrieb.js';
 
 const V = () => new THREE.Vector3();
@@ -27,8 +27,8 @@ export class Frachter {
         this.G = G;
         // außen
         this.aussen = frachterModell(); this.aussen.visible = false; G.scene.add(this.aussen);
-        this.out = DOCK.clone().setY(0).normalize(); const side = V().crossVectors(new THREE.Vector3(0, 1, 0), this.out).normalize();
-        this.dock = DOCK.clone().addScaledVector(this.out, 34).addScaledVector(side, 26).add(new THREE.Vector3(0, -6, 0));
+        this.out = DOCK_AUS.clone(); const side = V().crossVectors(new THREE.Vector3(0, 1, 0), this.out).normalize();
+        this.dock = innenPunkt(INNEN.x, INNEN.y, INNEN.z);                // außen genau dort, wo er von innen hinter dem Kraftfeld liegt
         this.fern = this.dock.clone().addScaledVector(this.out, 1400).addScaledVector(side, 500).add(new THREE.Vector3(0, 220, 0));
         this.weg = this.dock.clone().addScaledVector(this.out, 1600).addScaledVector(side, -400).add(new THREE.Vector3(0, 300, 0));
         // innen: Frachter hinter dem Kraftfeld und Kisten im Frachtlager
