@@ -5,6 +5,7 @@
 // in der Station geschoben (daten/raeume.js: LAGE); Wände, Böden und Laufraster entstehen gleich in Stationskoordinaten, je Etage.
 import * as THREE from '../three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { pbr, tex } from './gfx.js';
 import { Robot } from './robots.js';
 import { buildShip, SHIPS, eigenesModell } from './ships.js';
@@ -32,6 +33,40 @@ for (const t of TUEREN) OPEN[t.etage || 0].push([t.achse, t.bei, t.von, t.bis, t
 // Fenster mit Bereich (von–bis) an jeder Wand: werden wie Öffnungen behandelt, darunter Brüstung, darüber Wand
 const SEITE = (k, seite) => { const [x0, z0, x1, z1] = WROOMS[k]; return { x0: ['x', x0, 1], x1: ['x', x1, -1], z0: ['z', z0, 1], z1: ['z', z1, -1] }[seite]; };
 for (const k of WELT_IDS) for (const f0 of RAEUME[k].fenster || []) if (f0.von != null) { const f = weltFenster(k, f0), [ax, at, dir] = SEITE(k, f.seite); OPEN[etageVon(k)].push([ax, at, f.von, f.bis, f.oben, { ...f, raum: k, dir }]); }
+// T3-8: Nachbarn je Raum – Türen, Fenster und offene Stellen zwischen Räumen, offene Verbindungen zwischen den Etagen (hohe Räume, Boden- und Deckenlöcher)
+const NACHBARN = (() => {
+    const N = Object.fromEntries(WELT_IDS.map(id => [id, new Set()])), add = (a, b) => { if (a && b && a !== b && N[a] && N[b]) { N[a].add(b); N[b].add(a); } }, an = (id, ax, at, m) => { const [x0, z0, x1, z1] = WROOMS[id];
+        return ax === 'z' ? (Math.abs(z0 - at) < 0.05 || Math.abs(z1 - at) < 0.05) && x0 < m && x1 > m : (Math.abs(x0 - at) < 0.05 || Math.abs(x1 - at) < 0.05) && z0 < m && z1 > m; };
+    TUEREN.forEach(t => t.zwischen && add(t.zwischen[0], t.zwischen[1]));
+    OPEN.forEach((liste, e) => liste.forEach(([ax, at, a, b]) => { const m = (a + b) / 2, r = WELT_IDS.filter(id => (etageVon(id) === e || (e === 1 && WROOMS[id][4] > ETAGEN[1] + 0.5)) && an(id, ax, at, m)); r.forEach(p => r.forEach(q => add(p, q))); }));
+    for (const a of WELT_IDS) for (const b of WELT_IDS) { if (etageVon(a) !== 0 || etageVon(b) !== 1) continue; const A = WROOMS[a], B = WROOMS[b], ox = Math.min(A[2], B[2]) - Math.max(A[0], B[0]), oz = Math.min(A[3], B[3]) - Math.max(A[1], B[1]);
+        if ((ox > 0.5 && oz > 0.5 && (A[4] > ETAGEN[1] + 0.5 || RAEUME[a].deckenloch || RAEUME[b].bodenloch)) || (A[4] > ETAGEN[1] + 0.5 && ((ox > 1 && Math.abs(oz) < 0.05) || (oz > 1 && Math.abs(ox) < 0.05)))) add(a, b); }   // auch Galerie am Rand des hohen Atriums
+    return N;
+})();
+export { NACHBARN };
+// T3-8: feste Teile unter root je Material (und Feld) zu einem Körper zusammenfassen. Nur sichtbare, undurchsichtige Teile ohne eigene Merkmale (userData) auf dem Weg bis root;
+// root selbst und alles andere bleibt, wie es ist. Gibt [Teile vorher, Körper nachher] zurück.
+function buendel(root, zelle = () => '') {
+    root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), toepfe = new Map(), weg = []; let vorher = 0, nachher = 0;
+    const frei = o => { for (let q = o; q && q !== root; q = q.parent) { if (!q.visible) return false; for (const k in q.userData) if (k !== 'teil') return false; } return true; };
+    root.traverse(o => {
+        if (!o.isMesh || o === root || o.isInstancedMesh || o.isSkinnedMesh || !frei(o)) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material], g0 = o.geometry, A = g0.attributes;
+        if (mats.some(m => !m || m.transparent || !m.visible) || !A.position || !A.normal || !A.uv || Object.keys(A).length !== 3 || g0.morphAttributes.position) return;
+        if (Array.isArray(o.material) && !g0.groups.length) return;
+        const g = (g0.index ? g0.toNonIndexed() : g0.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)), z = zelle(o) + '|' + (o.castShadow ? 1 : 0);
+        const rein = (m, geo) => { const k = m.uuid + '|' + z; let t = toepfe.get(k); if (!t) toepfe.set(k, t = { m, cast: o.castShadow, liste: [] }); t.liste.push(geo); vorher++; };
+        if (Array.isArray(o.material)) for (const gr of g0.groups) { const m = mats[gr.materialIndex]; if (!m || !gr.count) continue; const teil = new THREE.BufferGeometry();
+            for (const n of ['position', 'normal', 'uv']) { const a = g.attributes[n]; teil.setAttribute(n, new THREE.BufferAttribute(a.array.slice(gr.start * a.itemSize, Math.min(gr.start + gr.count, a.count) * a.itemSize), a.itemSize)); } rein(m, teil); }
+        else rein(o.material, g);
+        weg.push(o);
+    });
+    if (toepfe.size >= weg.length) return [0, 0];                                  // lohnt nicht
+    for (const o of weg) { const p = o.parent; p.remove(o); for (let q = p; q && q !== root && !q.children.length; ) { const r = q.parent; r.remove(q); q = r; } }
+    for (const t of toepfe.values()) { const g = t.liste.length === 1 ? t.liste[0] : mergeGeometries(t.liste, false); if (!g) continue; g.computeBoundingSphere(); g.computeBoundingBox();
+        const o = new THREE.Mesh(g, t.m); o.castShadow = t.cast; o.receiveShadow = true; root.add(o); nachher++; }
+    return [vorher, nachher];
+}
 const G0 = grenzen(3), CELL = 0.2;
 // Teil 3 (T3-5): begehbare Flächen draußen (Pads und Stege) gehören mit ins Laufraster des Erdgeschosses
 const BX = [Math.min(G0.bx[0], ...FLAECHEN.map(f => f.r[0] - 3)), Math.max(G0.bx[1], ...FLAECHEN.map(f => f.r[2] + 3))], BZ = [Math.min(G0.bz[0], ...FLAECHEN.map(f => f.r[1] - 3)), Math.max(G0.bz[1], ...FLAECHEN.map(f => f.r[3] + 3))];
@@ -49,7 +84,7 @@ export class Interior {
         this.pos = new THREE.Vector3(0, 0, 3); this.vel = new THREE.Vector3(); this.onGround = true; this.bob = 0; this.vy = 0;
         this.robots = {}; this.inter = []; this.slots = []; this.modelle = {}; this.belebt = []; this.tafeln = []; this.hoehen = []; this.ebenen = []; this.bewohner = []; this.starSlots = []; this.lifeObj = { screens: [], ads: [] }; this.greeted = {}; this.screens = []; this.shipObjs = [];
         this.M = stationsMaterial(); this.koll = new Kollision(); this.padAuf = {}; this.padZischt = {}; this.rasterGrenzen = { bx: BX, bz: BZ }; this.koll.abbild = f => this.kollAbbild(f); this.modulTeile = []; this.modKey = null; this.etage = 0; this.aktRaum = null;
-        this.buildRooms(); this.buildProps(); this.buildFromData(); dress(this, ROOMS); this.buildLights(); this.einordnen(); this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.buildGrid(); this.life = new Life(this); this.life.dust && (this.life.dust.userData.raum = 'atrium'); this.einordnen();   // Teil 3: auch das Leben im Atrium an seinen Platz
+        this.buildRooms(); this.buildProps(); this.buildFromData(); dress(this, ROOMS); this.buildLights(); this.einordnen(); this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.buildGrid(); this.life = new Life(this); this.life.dust && (this.life.dust.userData.raum = 'atrium'); this.einordnen(); this.buendeln();   // Teil 3: auch das Leben im Atrium an seinen Platz
         this.airlock = { state: 'idle', t: 0, inner: 0, innerWant: 0 };
     }
     // ---------- Teil 3: Vorlagen an ihren Platz in der Station ----------
@@ -88,9 +123,10 @@ export class Interior {
     // Teil 3: ferne Teile nicht zeichnen (spart Zeichenaufrufe in der großen Station). Lichter bleiben immer an.
     // Raumgruppen und Figuren über visible (niemand sonst schaltet sie), Wände/Böden der Etagen über Ebenen (layers), damit nichts anderes überschrieben wird.
     // pos: von wo aus (Innenkoordinaten; von draußen die Kamera), teile: Reichweite für Wände und Böden (von draußen weiter, damit hinter Fenstern nichts fehlt)
-    kulisse(sicht = 45, pos = this.pos, teile = sicht + 25) {
+    kulisse(sicht = 45, pos = this.pos, teile = sicht + 25, nur = null) {
         const p = pos, s2 = sicht * sicht, t2 = teile * teile, abst = (x0, z0, x1, z1) => { const dx = Math.max(x0 - p.x, 0, p.x - x1), dz = Math.max(z0 - p.z, 0, p.z - z1); return dx * dx + dz * dz; }, weit = (...b) => abst(...b) >= s2;
-        for (const [rid, g] of Object.entries(this.raumGruppen || {})) g.visible = !weit(...weltBox(rid));
+        const S = nur || (pos === this.pos ? this.sichtRaeume(pos) : null);   // drinnen: nur Räume, die man durch Türen und Fenster sehen kann (zwei Räume weit)
+        for (const [rid, g] of Object.entries(this.raumGruppen || {})) g.visible = !weit(...weltBox(rid)) && !(S && NACHBARN[rid] && !S.has(rid));
         if (!this.kulisseTeile) {
             const b = new THREE.Box3(); this.kulisseTeile = [];
             (this.etagen || []).forEach(eg => { eg.updateMatrixWorld(true); eg.children.forEach(o => { let licht = false; o.traverse(c => { if (c.isLight) licht = true; }); if (licht) return; b.setFromObject(o); if (b.isEmpty()) return; this.kulisseTeile.push({ o, b: [b.min.x, b.min.z, b.max.x, b.max.z], f: false }); }); });
@@ -99,6 +135,17 @@ export class Interior {
         const figur = g => { if (g) g.visible = !weit(g.position.x - 1, g.position.z - 1, g.position.x + 1, g.position.z + 1); };
         this.bewohner.forEach(b => figur(b.rb && b.rb.group)); Object.values(this.robots).forEach(r => figur(r.group));
     }
+    // T3-8: feste Teile der Etagen (Wände, Böden, Decken, Türrahmen, Lichtleisten) je Material und Feld (24 m) zu einem Körper zusammenfassen – spart Zeichenaufrufe.
+    // Vor dem ersten kulisse(), damit das Ausblenden ferner Teile je Feld weiter greift.
+    buendeln(feld = 24) {
+        const v = new THREE.Vector3(), box = new THREE.Box3(), stat = this.buendelStat || (this.buendelStat = { vorher: 0, nachher: 0 });
+        for (const eg of this.etagen || []) { const [a, b] = buendel(eg, o => { box.setFromObject(o); box.getCenter(v); return Math.floor(v.x / feld) + ',' + Math.floor(v.z / feld); }); stat.vorher += a; stat.nachher += b; }
+        this.kulisseTeile = null; return stat;
+    }
+    nachbarn(rid) { return NACHBARN[rid] ? [...NACHBARN[rid]] : []; }
+    // T3-8: Räume, die man vom Standort aus sehen kann – der eigene Raum, seine Nachbarn und deren Nachbarn; draußen (kein Raum) null = nur nach Entfernung
+    sichtRaeume(p = this.pos, tiefe = 2) { const r0 = raumBei(p.x, p.z, (p.y || 0) + 0.5); if (!r0 || !NACHBARN[r0]) return null; const S = new Set([r0]); let rand = [r0];
+        for (let d = 0; d < tiefe; d++) { const neu = []; rand.forEach(r => NACHBARN[r].forEach(q => { if (!S.has(q)) { S.add(q); neu.push(q); } })); rand = neu; } return S; }
     // Raum nah genug, dass er gezeichnet wird (für durchsichtige Außenfenster)
     raumNah(rid, sicht = 40, p = this.pos) { const b = weltBox(rid); return !!b && Math.hypot(Math.max(b[0] - p.x, 0, p.x - b[2]), Math.max(b[1] - p.z, 0, p.z - b[3])) < sicht; }
     wallMat(k) { const st = STYLE[k]; return st.wtex ? wandMaterial(st.wton, st.wtex) : wandMaterial(st.wall); }   // jede Raumwand hat ihre eigene Textur (Farbe steckt in der Textur)
@@ -261,7 +308,7 @@ export class Interior {
                 add(new THREE.TorusGeometry(r * 0.924, 0.03, 4, 8), em, [gx, h + 0.01, gz], [Math.PI / 2, 0, Math.PI / 8]); oben = h; });
             const R = GR.stufen[0][0] - 0.12;
             for (let i = 0; i < 8; i += 2) { const a0 = i / 8 * Math.PI * 2 + Math.PI / 8, a1 = a0 + Math.PI / 4, x0 = gx + Math.cos(a0) * R, z0 = gz + Math.sin(a0) * R, x1 = gx + Math.cos(a1) * R, z1 = gz + Math.sin(a1) * R;
-                setze(this.scene, this.koll, 'gelaender', { laenge: Math.hypot(x1 - x0, z1 - z0), abstand: 1.4 }, x0, 0, z0, -Math.atan2(z1 - z0, x1 - x0), 'grube'); } }
+                buendel(setze(this.scene, this.koll, 'gelaender', { laenge: Math.hypot(x1 - x0, z1 - z0), abstand: 1.4 }, x0, 0, z0, -Math.atan2(z1 - z0, x1 - x0), 'grube')); } }
         add(new THREE.CylinderGeometry(3, 3.4, 0.8, 48), M.dunkel, [0, 0.4, 0], null, holo); add(new THREE.TorusGeometry(3.05, 0.06, 8, 64), M.strip, [0, 0.82, 0], [Math.PI / 2, 0, 0], holo);
         const earth = this.holoEarth = add(new THREE.SphereGeometry(2.2, 64, 32), new THREE.MeshStandardMaterial({ map: tex('erde-tag.jpg'), emissive: 0xffffff, emissiveMap: tex('erde-tag.jpg'), emissiveIntensity: 0.9, transparent: true, opacity: 0.85 }), [0, 4.2, 0], null, holo);
         add(new THREE.SphereGeometry(2.35, 48, 24), new THREE.MeshBasicMaterial({ color: 0x4f8fff, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false }), [0, 4.2, 0], null, holo);
@@ -317,12 +364,12 @@ export class Interior {
             (r.figuren || []).forEach(f => { const [x, z, y] = this.inWelt(rid, f.pos[0], f.pos[1]); this.robot(f.id, x, z, f.blick, y); });
             (r.zonen || []).forEach(z => { const e = this.zone(z), [x, zz, y] = this.inWelt(rid, e.x, e.z); e.x = x; e.z = zz; e.y = y; e.raum = rid; this.inter.push(e); });
             (r.schilder || []).forEach(t => this.plate(t.text, t.farbe, ...this.schildPos(rid, t), t.blick, t.w, t.h, { ...(t.sub ? { sub: t.sub } : {}), ...(t.haengen ? { hang: t.haengen } : {}) }));
-            (r.gelaender || []).forEach(g => { const [ax, az] = g.von, [bx, bz] = g.bis; setze(this.scene, this.koll, 'gelaender', { laenge: Math.hypot(bx - ax, bz - az), abstand: g.abstand || 1 }, ax, 0, az, -Math.atan2(bz - az, bx - ax), 'gelaender'); });
+            (r.gelaender || []).forEach(g => { const [ax, az] = g.von, [bx, bz] = g.bis; buendel(setze(this.scene, this.koll, 'gelaender', { laenge: Math.hypot(bx - ax, bz - az), abstand: g.abstand || 1 }, ax, 0, az, -Math.atan2(bz - az, bx - ax), 'gelaender')); });
             (r.einrichtung || []).forEach(e => this.einrichten(rid, e));
             (r.bewohner || []).forEach(b0 => { const weg = b0.weg.map(([x, z]) => this.inWelt(rid, x, z).slice(0, 2)), b = { ...b0, weg }, rb = new Robot(b.id), [x, z] = weg[0], y0 = lage(rid).y0; rb.group.position.set(x, y0, z); rb.group.rotation.y = b.blick || 0; rb.group.userData.welt = true; this.scene.add(rb.group);
                 this.bewohner.push({ ...b, rb, x, z, i: 0, dir: 1, warte: 0, yaw: b.blick || 0, raum: rid, etage: etageVon(rid), strecke: 0 }); });
             (r.ebenen || []).forEach(e => this.ebeneBauen(rid, e));
-            (r.treppen || []).forEach(t => { const o = setze(this.scene, null, 'treppe', { breite: t.breite, stufen: t.stufen, stufeH: t.stufeH || 0.3, stufeT: t.stufeT || 0.45 }, t.pos[0], 0, t.pos[1], t.blick || 0);
+            (r.treppen || []).forEach(t => { const o = setze(this.scene, null, 'treppe', { breite: t.breite, stufen: t.stufen, stufeH: t.stufeH || 0.3, stufeT: t.stufeT || 0.45 }, t.pos[0], 0, t.pos[1], t.blick || 0); buendel(o);
                 o.updateMatrixWorld(true); const inv = o.matrixWorld.clone().invert(), v = new THREE.Vector3(), f = o.userData.hoehe;
                 this.hoeheFuer(rid, (x, z) => { v.set(x, 0, z).applyMatrix4(inv); return f(v.x, v.z); }, !!(r.deckenloch || r.bodenloch));
                 // Seitenwangen der Treppe
@@ -356,6 +403,7 @@ export class Interior {
         t.bildschirme.forEach(b => this.lifeObj.screens.push({ ...b, raum: rid }));
         this.starSlots.push(...t.sterne); if (t.belebt) this.belebt.push({ raum: rid, f: t.belebt });
         t.objekt.traverse(o => { if (o.userData.fortschritt) this.tafeln.push(o); });
+        if (!t.belebt && !(t.sterne || []).length && !e.fund) { const [a, b] = buendel(t.objekt); const st = this.buendelStat || (this.buendelStat = { vorher: 0, nachher: 0 }); st.vorher += a; st.nachher += b; }   // T3-8: feste Möbel zu wenigen Körpern
         return t.objekt;
     }
     // Teil 2: besondere Funde auf ihre Sockel im Schauraum stellen (sobald geborgen), Infotafel beschriften
@@ -387,7 +435,7 @@ export class Interior {
         setze(this.scene, null, 'boden', { breite: w, tiefe: d, kachel: 1, m: pbr('gitter', { ao: true, color: 0xc9ced6, env: 0.9 }) }, x0, h, z0);
         this.box(w, 0.1, d, M.dunkel, cx, h - 0.05, cz);
         for (const [kx, kz, kw, kd] of [[cx, z0, w, 0.04], [cx, z1, w, 0.04], [x0, cz, 0.04, d], [x1, cz, 0.04, d]]) this.box(kw + 0.02, 0.16, kd + 0.02, M.warn, kx, h - 0.1, kz);   // Warnkante
-        (e.gelaender || []).forEach(g => { const [ax, az] = g.von, [bx, bz] = g.bis; setze(this.scene, this.koll, 'gelaender', { laenge: Math.hypot(bx - ax, bz - az), abstand: 1.2 }, ax, h, az, -Math.atan2(bz - az, bx - ax), 'gelaender'); });
+        (e.gelaender || []).forEach(g => { const [ax, az] = g.von, [bx, bz] = g.bis; buendel(setze(this.scene, this.koll, 'gelaender', { laenge: Math.hypot(bx - ax, bz - az), abstand: 1.2 }, ax, h, az, -Math.atan2(bz - az, bx - ax), 'gelaender')); });
         this.hoeheFuer(rid, (x, z) => x > x0 && x < x1 && z > z0 && z < z1 ? h : null);
         this.ebenen.push({ ...e, raum: rid });
     }
@@ -448,10 +496,26 @@ export class Interior {
     }
     buildLights() {
         const s = this.scene; for (const l of [new THREE.HemisphereLight(0xc8d4ec, 0x2a2c32, 1.2), new THREE.AmbientLight(0x505868, 0.6)]) { l.userData.welt = true; s.add(l); }
-        for (const rid of WELT_IDS) for (const [x, y, z, c, i, d] of RAEUME[rid].lichter || []) { const [wx, wz, y0] = this.inWelt(rid, x, z), l = new THREE.PointLight(c, i * 2.8, d * 1.4, 1.4); l.userData.daten = true; l.userData.welt = true; l.position.set(wx, y + y0, wz); s.add(l); }
+        // T3-8: die Lichter der Räume sind nur Daten; gezeichnet wird mit einem festen Satz Lampen (Anzahl je Grafikstufe), die jedes Bild die Lichter übernehmen,
+        // die man gerade sieht (Lichtkugel im Blickfeld, Raum sichtbar, die nächsten zuerst). Die Anzahl bleibt gleich, damit kein Shader neu gebaut wird.
+        this.lichtDaten = [];
+        for (const rid of WELT_IDS) for (const [x, y, z, c, i, d] of RAEUME[rid].lichter || []) { const [wx, wz, y0] = this.inWelt(rid, x, z); this.lichtDaten.push({ raum: rid, p: new THREE.Vector3(wx, y + y0, wz), c: new THREE.Color(c), i: i * 2.8, d: d * 1.4 }); }
+        const q = this.G.settings && this.G.settings.quality, K = q === 'low' ? 12 : q === 'high' ? 32 : 20;
+        this.lichtPool = Array.from({ length: K }, () => { const l = new THREE.PointLight(0xffffff, 0, 1, 1.4); l.userData.welt = true; l.userData.pool = true; s.add(l); return l; });
     }
-    // Umgebungsbild für Spiegelungen (einmal, nach dem Aufbau)
-    bakeEnv(renderer) { const pm = new THREE.PMREMGenerator(renderer); this.scene.environment = pm.fromScene(this.scene, 0.04, 0.1, 200).texture; pm.dispose(); }
+    // T3-8: Lampen auf die sichtbaren Lichter setzen (cam in Innenkoordinaten: drinnen die Kamera, von draußen die zweite Kamera)
+    lichterWaehlen(cam) {
+        const D = this.lichtDaten, P = this.lichtPool; if (!D || !P) return;
+        const fr = this._fr || (this._fr = new THREE.Frustum()), m = this._fm || (this._fm = new THREE.Matrix4()), k = this._fk || (this._fk = new THREE.Sphere()), RG = this.raumGruppen || {}, cp = cam.position, wahl = this._wahl || (this._wahl = []);
+        cam.updateMatrixWorld(); fr.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); wahl.length = 0;
+        for (const L of D) { const g = RG[L.raum]; if (g && !g.visible) continue; k.center.copy(L.p); k.radius = L.d; if (!fr.intersectsSphere(k)) continue; L.abst = L.p.distanceToSquared(cp); wahl.push(L); }
+        if (wahl.length > P.length) wahl.sort((a, b) => a.abst - b.abst);
+        for (let i = 0; i < P.length; i++) { const l = P[i], L = wahl[i]; if (!L) { l.intensity = 0; continue; } l.position.copy(L.p); l.color.copy(L.c); l.intensity = L.i; l.distance = L.d; }
+        this.lichterAn = Math.min(wahl.length, P.length); this.lichterGesehen = wahl.length;
+    }
+    // Umgebungsbild für Spiegelungen (einmal, nach dem Aufbau) – mit allen Lichtern der Räume, wie früher
+    bakeEnv(renderer) { const alle = this.lichtDaten.map(L => { const l = new THREE.PointLight(L.c, L.i, L.d, 1.4); l.position.copy(L.p); this.scene.add(l); return l; }), pool = this.lichtPool.map(l => l.visible); this.lichtPool.forEach(l => { l.visible = false; });
+        const pm = new THREE.PMREMGenerator(renderer); this.scene.environment = pm.fromScene(this.scene, 0.04, 0.1, 200).texture; pm.dispose(); alle.forEach(l => this.scene.remove(l)); this.lichtPool.forEach((l, i) => { l.visible = pool[i]; }); }
     // ---------- Laufraster ----------
     // Laufraster je Etage (Formen der Etage, Räume der Etage); this.grid = Erdgeschoss (für Prüfungen)
     buildGrid() {
@@ -519,7 +583,8 @@ export class Interior {
             if (will && vorher < 0.05 && !this.padZischt[t.pad]) { this.padZischt[t.pad] = true; G.sound.hiss && G.sound.hiss(0.9); } if (!will && vorher < 0.05) this.padZischt[t.pad] = false;
             const auf = this.padAuf[t.pad] = vorher + (will - vorher) * Math.min(1, dt * 4); if (G.station && G.station.padTuer) G.station.padTuer(t.pad, auf); }
         // draußen auf Pad oder Steg: Hinweis beim ersten Schritt hinaus
-        { const fl = this.flaeche(); if (fl && !this.draussen) { this.draussen = fl; if (!this.draussenGemeldet) { this.draussenGemeldet = true; G.ui.flash(`Draußen an Pad ${fl.pad} – Schwerkraft an, Luft aus dem Anzug. Über den Rand des Pads schwebst du ins All.`); } } else if (!fl) this.draussen = null; else this.draussen = fl; }
+        { const fl = this.flaeche(); if (!!fl !== !!this.draussen && G.sound.druck) G.sound.druck(!!fl);   // T3-8: Druckwechsel hörbar
+          if (fl && !this.draussen) { this.draussen = fl; if (!this.draussenGemeldet) { this.draussenGemeldet = true; G.ui.flash(`Draußen an Pad ${fl.pad} – Schwerkraft an, Luft aus dem Anzug. Über den Rand des Pads schwebst du ins All.`); } } else if (!fl) this.draussen = null; else this.draussen = fl; }
         // Laufen (Etage nach Höhe der Füße)
         P.look(); this.life.update(dt); this.etage = this.pos.y >= ETAGEN[1] - 0.8 ? 1 : 0;
         const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0), r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
@@ -590,7 +655,7 @@ export class Interior {
         if (st.shipAt === 'space') { st.shipAt = 'hangar'; st.shipPos = null; G.flight.setShip(null); G.ui.radio(`Mach ich! Dein Schiff kommt gleich auf Pad ${pad} hoch.`, { n: 'Hank', job: 'Werft', id: 'hank' }); }
         st.shipPad = pad; this.liftStart(pad, true); G.save();
     }
-    liftStart(pad, hoch) { const G = this.G; this.lift = { pad, hoch, t: 0 }; if (hoch) this.setHangarShip(G.state.shipSel, pad, true); G.sound.noise(1.2, 180, 0.18); G.ui.flash(hoch ? `Pad ${pad}: Lift fährt hoch` : `Pad ${pad}: Schiff wird eingelagert`); }
+    liftStart(pad, hoch) { const G = this.G; this.lift = { pad, hoch, t: 0 }; if (hoch) this.setHangarShip(G.state.shipSel, pad, true); if (G.sound.lift) G.sound.lift(4); else G.sound.noise(1.2, 180, 0.18); G.ui.flash(hoch ? `Pad ${pad}: Lift fährt hoch` : `Pad ${pad}: Schiff wird eingelagert`); }
     liftUpdate(dt) {
         const L = this.lift; if (!L) return; L.t += dt; const k = Math.min(1, L.t / 4), e = k * k * (3 - 2 * k), tief = -9;
         this.hangarShip.position.y = L.hoch ? tief * (1 - e) : tief * e; if (this.G.station && this.G.station.padSignal) this.G.station.padSignal(L.pad, k < 1);

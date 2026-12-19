@@ -2,6 +2,20 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (16)
+
+### Astro räumt auf 1.35: Feinschliff (Teil 3, Schritt T3-8)
+- Weniger Zeichenaufrufe (Astro/js/interior.js, buendel): feste Teile der Etagen (Wände, Böden, Decken, Türrahmen, Lichtleisten) werden je Material und 24-m-Feld zu einem Körper zusammengefasst, feste Möbel ohne Bewegung, Geländer und Treppen je Möbel; Teile mit eigenen Merkmalen, durchsichtige und bewegte bleiben einzeln. Aus etwa 3.760 Teilen werden rund 1.070 Körper.
+- Nur sichtbare Räume (NACHBARN, sichtRaeume): drinnen werden nur der eigene Raum, seine Nachbarn durch Türen, Fenster und offene Etagen und deren Nachbarn gezeichnet; von draußen nur Räume mit Fenstern (auch das Oberlicht) und die Pad-Schleusen mit Lounges (Astro/js/station.js). Zeichenaufrufe auf „Niedrig“: Quartier 1.258 → 318, Atrium 221, Werkstatt 145.
+- Lampen-Satz (lichterWaehlen): die 104 Lichter der Räume sind Daten; ein fester Satz Lampen (Niedrig 12, Mittel 20, Hoch 32) übernimmt jedes Bild die Lichter, deren Lichtkugel im Blickfeld liegt und deren Raum sichtbar ist, die nächsten zuerst. Die Anzahl bleibt gleich, es wird kein Shader neu gebaut. Das Umgebungsbild für Spiegelungen entsteht weiter mit allen Lichtern.
+- Auflösung passt sich an (Astro/js/gfx.js, anpassen): unter 40 Bildern pro Sekunde sinkt die Auflösung in Stufen bis 60 %, über 55 steigt sie wieder (30 s nicht über die zuletzt zu langsame Stufe). Neue Einstellungen „Auflösung passt sich an“ (an) und „Bilder pro Sekunde anzeigen“ (aus).
+- Belichtung gleitet (belichtung): beim Wechsel zwischen Räumen mit Luft und draußen (All, Stege, Pads) folgt die Belichtung weich statt im Sprung.
+- Klang (Astro/js/audio.js): Raumklang drinnen (Lüftung, Brummen) und draußen im Anzug (leises Summen), weich überblendet; Druckwechsel beim Schritt durch die Pad-Schleuse (hinaus und zurück), Anzugdüsen am Pad-Rand, Magnetstiefel beim Aufsetzen, Motor des Pad-Lifts.
+- Neuer Test Astro/tests/tleistung.cjs; tfund zählt die Lichter jetzt in den Lichtdaten.
+- Windows-Programm des Spiels 1.35.0.
+- Geänderte Dateien: Astro/js/interior.js, Astro/js/station.js, Astro/js/gfx.js, Astro/js/main.js, Astro/js/audio.js, Astro/js/save.js, Astro/index.html, Astro/style.css, Astro/neu.md, Astro/exe/package.json, Astro/tests/tleistung.cjs, Astro/tests/tfund.cjs, Astro/tests/README.md
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (15)
 
 ### Astro räumt auf 1.34: Neuer Innen-Look (Teil 3, Schritt T3-7)

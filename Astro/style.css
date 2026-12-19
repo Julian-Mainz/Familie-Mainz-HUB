@@ -136,6 +136,7 @@ body.inside #hotbar, body.inside #h-speed, body.inside #markers, body.inside .hu
 body.inside #cross i { width: 4px; height: 4px; }
 #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .45s; z-index: 40; }
 #fade.on { opacity: 1; }
+#fps { position: fixed; top: 8px; right: 10px; z-index: 45; font: 600 12px/1.2 Bahnschrift, 'Arial Narrow', Arial, sans-serif; color: #cbd5e1; background: rgba(8, 12, 20, .55); padding: 3px 7px; border-radius: 4px; pointer-events: none; letter-spacing: .02em; }
 .r-av.v-werner { background: linear-gradient(135deg, #fbbf24, #b45309); } .r-av.v-rumms { background: linear-gradient(135deg, #f87171, #991b1b); } .r-av.v-luxx { background: linear-gradient(135deg, #c4b5fd, #6d28d9); } .r-av.v-hank { background: linear-gradient(135deg, #86efac, #15803d); }
 .card.charge .row2 { display: flex; gap: 8px; } .card.charge .row2 .buy { flex: 1; }
 .ship-dlg { display: grid; gap: 10px; } .ship-dlg table { width: 100%; border-collapse: collapse; font-size: 14px; } .ship-dlg td { padding: 5px 0; border-bottom: 1px solid var(--line); } .ship-dlg td:last-child { text-align: right; color: var(--txt, #e5e7eb); font-weight: 600; }

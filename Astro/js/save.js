@@ -40,6 +40,6 @@ export function store(s) { s.lastSave = Date.now(); try { localStorage.setItem(S
 export function wipe() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* egal */ } }
 
 const SET_KEY = 'astro-aufraeumen-einstellungen';
-export const DEF_SET = { sens: 1, invert: false, fov: 78, sfx: 0.7, music: 0.35, quality: 'mid', bob: true };
+export const DEF_SET = { sens: 1, invert: false, fov: 78, sfx: 0.7, music: 0.35, quality: 'mid', bob: true, autoAufl: true, fps: false };
 export function loadSettings() { try { return Object.assign({}, DEF_SET, JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch (e) { return Object.assign({}, DEF_SET); } }
 export function storeSettings(o) { try { localStorage.setItem(SET_KEY, JSON.stringify(o)); } catch (e) { /* egal */ } }

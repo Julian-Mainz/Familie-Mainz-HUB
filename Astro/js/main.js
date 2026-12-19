@@ -88,7 +88,7 @@ function newGame(state) {
     if (state.player) { G.player.pos.fromArray(state.player.p); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
     G.player.update(0, state); setzeEigenesSchiff(state.bau); G.gfx.gebiet && G.gfx.gebiet(gebietVon(state));   // Eigenbau vor dem Hangar anmelden
-    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.gfx.verbinden(G.interior.scene, INNEN_MATRIX, { sichtbar: cam => G.station.raeumeSichtbar(cam, G.interior), wechsel: an => { if (!an) G.station.fensterDurch(false); else if (G.inside) G.station.fensterDurch(true, rid => G.interior.raumNah(rid, 40)); } });   /* Teil 3: innen und außen eine Welt */ G.frachter = new Frachter(G); G.wartung = new Wartung(G); G.harpune = G.harpune || new Harpune(G); G.sturm = G.sturm || new Sonnensturm(G); G.bohrer = G.bohrer || new Bohrer(G); G.schuerf = G.schuerf || new Schuerfdrohnen(G); G.schrott = new Schrott(G); if (G.schaufunde) G.schaufunde.weg(); G.schaufunde = new Schaufunde(G); G.gebietFaktor = gebietVon(state).faktor || 1;
+    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.gfx.verbinden(G.interior.scene, INNEN_MATRIX, { sichtbar: cam => G.station.raeumeSichtbar(cam, G.interior), wechsel: an => { if (!an) G.station.fensterDurch(false); else if (G.inside) G.station.fensterDurch(true, rid => G.interior.raumNah(rid, 40)); } });   /* Teil 3: innen und außen eine Welt */ G.gfx.lichtWahl = cam => G.interior.lichterWaehlen(cam);   /* T3-8: Lampen auf die sichtbaren Lichter */ G.frachter = new Frachter(G); G.wartung = new Wartung(G); G.harpune = G.harpune || new Harpune(G); G.sturm = G.sturm || new Sonnensturm(G); G.bohrer = G.bohrer || new Bohrer(G); G.schuerf = G.schuerf || new Schuerfdrohnen(G); G.schrott = new Schrott(G); if (G.schaufunde) G.schaufunde.weg(); G.schaufunde = new Schaufunde(G); G.gebietFaktor = gebietVon(state).faktor || 1;
     if (state.shipAt === 'hangar' && state.shipPad === undefined) state.shipPad = 'C2';   // Teil 3: alte Stände – das Schiff steht auf Pad C2
     if (state.shipSel && state.shipAt === 'hangar') G.interior.setHangarShip(state.shipPad ? state.shipSel : null); else if (state.shipAt === 'space') G.flight.parkFromSave();
     G.world.update(G.camera.position, 0); G.drones.sync();
@@ -197,13 +197,13 @@ G.schweben = () => {
     const auge = new THREE.Vector3(I.pos.x, I.pos.y + 1.65, I.pos.z).applyMatrix4(INNEN_MATRIX), v = new THREE.Vector3(I.vel.x, I.vy, I.vel.z).applyQuaternion(INNEN_DREHUNG);
     I.inside = false; G.inside = false; document.body.classList.remove('inside'); G.gfx.setInside(null);
     P.pos.copy(auge); P.vel.copy(v).multiplyScalar(0.8); P.yaw += INNEN_WINKEL; G.camera.position.copy(P.pos);
-    G.tools.select(st.tool); st.stat.schweben = (st.stat.schweben || 0) + 1; if (st.stat.schweben === 1) G.ui.flash('Du schwebst – Anzugdüsen an. Zurück: auf einem Pad aufsetzen oder durch die Luftschleuse.'); save();
+    if (G.sound.duesen) G.sound.duesen(); G.tools.select(st.tool); st.stat.schweben = (st.stat.schweben || 0) + 1; if (st.stat.schweben === 1) G.ui.flash('Du schwebst – Anzugdüsen an. Zurück: auf einem Pad aufsetzen oder durch die Luftschleuse.'); save();
 };
 G.aufPad = (pad, lokal) => {
     const I = G.interior, P = G.player, [x, , z] = aussenNachInnen(lokal.x, lokal.y, lokal.z), v = P.vel.clone().applyQuaternion(INNEN_DREHUNG.clone().invert());
     G.inside = true; document.body.classList.add('inside'); I.betreten(x, z, v.x * 0.5, v.z * 0.5); G.gfx.setInside(I.scene);
     P.yaw -= INNEN_WINKEL; P.vel.set(0, 0, 0); G.mouse.l = G.mouse.r = false; G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0);
-    G.sound.noise(0.12, 300, 0.2); G.ui.flash(`Auf Pad ${pad} aufgesetzt – Schwerkraft an`); G.ui.hud(1); save();
+    if (G.sound.aufsetzen) G.sound.aufsetzen(); else G.sound.noise(0.12, 300, 0.2); G.ui.flash(`Auf Pad ${pad} aufgesetzt – Schwerkraft an`); G.ui.hud(1); save();
 };
 G.openVendor = id => {
     const v = VENDORS[id]; if (!v) return; const r = G.interior.robots[id]; if (r) r.talk(1.6);
@@ -372,13 +372,18 @@ function openSettings() {
     bind('sens', 'sens', v => v.toFixed(2).replace('.', ',')); bind('invert', 'invert'); bind('fov', 'fov', v => v + '°', v => { if (G.gfx) G.gfx.setFov(v); });
     bind('sfx', 'sfx', v => Math.round(v * 100) + ' %', () => G.sound.setVol(s.sfx, s.music)); bind('music', 'music', v => Math.round(v * 100) + ' %', () => G.sound.setVol(s.sfx, s.music));
     bind('quality', 'quality', null, () => { G.ui && G.ui.flash('Grafik ändert sich beim nächsten Start'); }); bind('bob', 'bob');
+    bind('auto', 'autoAufl'); bind('fps', 'fps', null, v => { $('fps').hidden = !v; });   // T3-8
 }
 
 // ---------- Schleife ----------
 let last = performance.now(), saveT = 0, menuT = 0;
+let fpsT = 0;
 function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const roh = (now - last) / 1000, dt = Math.min(0.1, roh); last = now;
+    // T3-8: Auflösung an die Leistung anpassen, Bilder pro Sekunde anzeigen
+    if (G.gfx) { G.gfx.imFreien = !!(G.inside && G.interior && G.interior.draussen); if (G.sound.raum) G.sound.raum(!G.playing || G.menuOpen ? 'aus' : G.inside ? (G.gfx.imFreien ? 'anzug' : 'innen') : G.flying ? 'aus' : 'anzug'); }   // T3-8: Licht und Klang drinnen/draußen
+    if (G.gfx && G.playing) { G.gfx.anpassen(roh, G.settings.autoAufl !== false); if (G.settings.fps && (fpsT -= roh) <= 0) { fpsT = 0.5; const f = $('fps'); f.hidden = false; f.textContent = `${Math.round(G.gfx.fps || 0)} B/s · ${Math.round(G.gfx.auflProzent())} %`; } }
     if (!G.state) return;
     tick(dt);
     if (G.bauOffen) { G.werkstatt.render(dt); return; }   // Werkstatt: eigene Ansicht statt der Station

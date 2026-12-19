@@ -6,7 +6,7 @@
 <title>Astro räumt auf</title>
 <meta name="theme-color" content="#05060f">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=b1340001">
+<link rel="stylesheet" href="style.css?v=b1350001">
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="Spielfeld"></canvas>
@@ -95,6 +95,8 @@
       <label>Musik <output id="o-music"></output><input type="range" id="i-music" min="0" max="1" step="0.05"></label>
       <label>Grafik<select id="i-quality"><option value="low">Niedrig (schwacher PC)</option><option value="mid">Mittel</option><option value="high">Hoch</option></select></label>
       <label class="chk"><input type="checkbox" id="i-bob"> Kamera wippt beim Fliegen</label>
+      <label class="chk"><input type="checkbox" id="i-auto"> Auflösung passt sich an (flüssiger auf schwachen PCs)</label>
+      <label class="chk"><input type="checkbox" id="i-fps"> Bilder pro Sekunde anzeigen</label>
     </div>
     <div class="row"><button type="button" class="btn ghost danger" data-act="reset">Spielstand löschen</button><span class="sp"></span><button type="button" class="btn pri" data-act="back">Fertig</button></div>
   </div>
@@ -152,10 +154,11 @@
 </div>
 <section id="dialog" class="screen dim" hidden><div class="panel small" id="d-box"></div></section>
 
+<div id="fps" hidden></div>
 <div id="fade"></div>
 <div id="clicktip" hidden>Klicken zum Weiterspielen</div>
 <div id="err" hidden></div>
 
-<script type="module" src="js/main.js?v=b1340001"></script>
+<script type="module" src="js/main.js?v=b1350001"></script>
 </body>
 </html>
