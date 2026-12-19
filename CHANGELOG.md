@@ -2,6 +2,22 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (6)
+
+### Astro räumt auf 1.25: Mondorbit (Schritt T2-8)
+- Gebiet 5 Mondorbit ist offen: 5 Sektoren (Alter Landeplatz, Kraterrand, Helium-Feld, Landergrab, Meer der Ruhe), Schrott × 12, Landerblech, Landebeine und Helium-3-Behälter, Strahlung 0,5, Lieferung doppelt so lange und teuer. Reise mit Antrieb Stufe 4 und 26 t, erst wenn L1 sauber ist.
+- Reise: Ist der Tank kleiner als der Bedarf, sagt die Reisekarte „Lagermodul ausbauen“.
+- Himmel: Mond groß unter der Station (Radius 3.600, 5.200 unter der Station), Erde klein oben (gfx.gebiet mit Mond- und Erdlage).
+- Neues Wrack „Abgestürzter Lander“ (statt Kapsel und Modul) und Mondbrocken (2–4 je Sektor, 6 Gesteinsadern und Kern, Laser und Ladungen 5 %, Harpune hält nicht).
+- Bohrer (Taste 9, 3 Stufen, 80.000–600.000 ★, Reichweite 9–13 m, 3 Energie/s; neue Datei Astro/js/bohrer.js): Ader in 4 s (Stufe 1) herausbohren, fliegt als Fundstück zu Astro; Fortschritt und Anzeige am Wrackbalken.
+- Schürfdrohne (Automatik, 1–3 Drohnen, 150.000–950.000 ★): fliegt vom Hangartor zu Brocken in freigeschalteten Sektoren, 45 s je Ader, liefert direkt ab (Recycler und Raffinerie zählen).
+- Mondstaub: Saugi verstopft nach 40 s Saugen, Ausblasen an Schleuse und Ports in 2 s, neue Anzeige „Saugi-Staub“; Filter der Station verschleißen doppelt.
+- Wirtschaft: Durchrechnung für Teil 2 (durchrechnenTeil2 in wirtschaft.js, Einkaufsplan TEIL2_PLAN, Unterhalt geschätzt) mit Prüfungen in twirtschaft.mjs.
+- Neuer Test Astro/tests/tmond.cjs, tbetrieb.mjs, twirtschaft.mjs und treise.cjs angepasst.
+- Windows-Programm des Spiels 1.25.0.
+- Geänderte Dateien: Astro/js/bohrer.js (neu), Astro/js/daten/gebiete.js, Astro/js/daten/betrieb.js, Astro/js/data.js, Astro/js/wrecks.js, Astro/js/funde.js, Astro/js/harpune.js, Astro/js/tools.js, Astro/js/werkzeug-modelle.js, Astro/js/wartung.js, Astro/js/gfx.js, Astro/js/main.js, Astro/js/ui.js, Astro/js/wirtschaft.js, Astro/js/kern/vertrag.js, Astro/index.html, Astro/style.css, Astro/tests/tmond.cjs (neu), Astro/tests/tbetrieb.mjs, Astro/tests/twirtschaft.mjs, Astro/tests/treise.cjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (5)
 
 ### Astro räumt auf 1.24: Lagrange-Punkt L1 (Schritt T2-7)

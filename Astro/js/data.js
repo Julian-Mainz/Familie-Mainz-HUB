@@ -48,7 +48,9 @@ export const UPGRADES = [
     { id: 'nade', tab: 'werkzeuge', icon: 'nade', name: 'Netzgranate', unit: 'm', desc: 'Taste 4 oder rechte Maustaste: bündelt eine ganze Schrottwolke aus der Ferne zu einem Paket – auch wenn der Rucksack gerade voll ist. Einholen mit Saugi oder Traktorstrahl.', vals: [0, 4, 6, 9, 13], costs: [1500, 9000, 40000, 160000], fmt: v => v ? 'Radius ' + v + ' m' : 'nicht vorhanden' },
     { id: 'rep', tab: 'werkzeuge', icon: 'rep', name: 'Reparaturgerät', unit: '%/s', desc: 'Taste 7 (Teil 2): Linke Maustaste halten. Repariert die Station von außen (Zustand steigt) und Wracks vor dem Zerlegen – reparierte Wracks bringen 50 % mehr. Braucht Strom aus dem Anzug.', vals: [0, 1, 2, 4], costs: [8000, 30000, 90000], req: s => !!s.betrieb, fmt: v => v ? `${v} % Zustand/s` : 'nicht vorhanden' },
     { id: 'harp', tab: 'werkzeuge', icon: 'harp', name: 'Harpune', unit: '×', desc: 'Taste 8 (Teil 2): Für die riesigen Funksatelliten im GEO-Friedhof, die für den Schneidlaser zu groß sind. Linksklick schießt die Harpune ins Wrack, Maustaste halten zieht am Seil, bis ein Stück abreißt und zu dir kommt. Stück für Stück. Ziehen braucht Strom.', vals: [0, 1, 1.6, 2.5], costs: [40000, 120000, 320000], req: s => !!s.betrieb, fmt: v => v ? `Zugkraft × ${String(v).replace('.', ',')}` : 'nicht vorhanden', range: [0, 45, 60, 80] },
+    { id: 'bohr', tab: 'werkzeuge', icon: 'bohr', name: 'Bohrer', unit: '×', desc: 'Taste 9 (Teil 2): Für die Mondbrocken im Mondorbit. Nah ran, auf eine helle Gesteinsader zielen und die Maustaste halten – das Gestein bricht heraus und kommt zu dir. Braucht Strom.', vals: [0, 1, 1.6, 2.5], costs: [80000, 240000, 600000], req: s => !!s.betrieb, fmt: v => v ? `Bohrtempo × ${String(v).replace('.', ',')}` : 'nicht vorhanden', range: [0, 9, 11, 13] },
     // Automatik
+    { id: 'schuerf', tab: 'automatik', icon: 'bohr', name: 'Schürfdrohne', unit: 'Drohnen', desc: 'Teil 2: Fliegt selbst vom Hangartor zu den Mondbrocken in freigeschalteten Sektoren, bohrt eine Ader nach der anderen heraus und liefert das Gestein ab. Jede Stufe eine Drohne mehr.', vals: [0, 1, 2, 3], costs: [150000, 400000, 950000], req: s => !!s.betrieb, fmt: v => v ? v + (v === 1 ? ' Drohne' : ' Drohnen') : 'keine' },
     { id: 'drones', tab: 'automatik', icon: 'drone', name: 'Sammler D-01', unit: 'Drohnen', desc: 'Fliegen selbstständig ins Einsatzgebiet, sammeln und liefern ab. Arbeiten auch, wenn das Spiel zu ist (dann halb so schnell, höchstens 8 Stunden).', vals: Array.from({ length: 31 }, (_, i) => i), costs: geo(1000, 1.2, 30), fmt: v => v + (v === 1 ? ' Drohne' : ' Drohnen') },
     { id: 'dgreif', tab: 'automatik', icon: 'drone', name: 'Greifer D-02', unit: 'Drohnen', desc: 'Schwere Bergungsdrohne: holt Wracksegmente und Netzpakete selbstständig zur Station und liefert sie ab.', vals: [0, 1, 2, 3, 4, 5], costs: [15000, 40000, 100000, 250000, 600000], req: s => s.up.drones > 0 },
     { id: 'dscout', tab: 'automatik', icon: 'scan', name: 'Scout D-03', unit: 'Drohnen', desc: 'Sensordrohne: kreist über dem Einsatzgebiet oder deinem Sektor, markiert Goldbolzen für den Kescher und spürt Sternsplitter auf.', vals: [0, 1, 2, 3], costs: [8000, 30000, 90000], req: s => s.up.drones > 0 },
@@ -85,6 +87,7 @@ export const TOOLS = [
     { id: 'charge', key: '6', name: 'Sprengladung', need: s => s.up.boom > 0 },
     { id: 'rep', key: '7', name: 'Reparaturgerät', need: s => s.up.rep > 0, teil2: true },
     { id: 'harp', key: '8', name: 'Harpune', need: s => s.up.harp > 0, teil2: true },
+    { id: 'bohr', key: '9', name: 'Bohrer', need: s => s.up.bohr > 0, teil2: true },
 ];
 
 // Aufträge (der Reihe nach). check(s) → erledigt; reward in ★
@@ -168,7 +171,11 @@ export const WRECK_TYPES = [
 export const RIESE = { id: 'funksat', name: 'Funksatellit', hp: 6, size: 2.2, riesig: true };
 export const RIESE_DAEMPFUNG = 0.05;
 // Alte Raumsonde (L1, T2-7): ersetzt dort Kapseln und Stationsmodule
-export const SONDE = { id: 'sonde', name: 'Alte Raumsonde', hp: 0.9, size: 0.85 };   // so viel kommt vom Laser und von Ladungen an
+export const SONDE = { id: 'sonde', name: 'Alte Raumsonde', hp: 0.9, size: 0.85 };
+// Mondorbit (T2-8): abgestürzter Lander statt Kapsel und Modul; Mondbrocken mit Gesteinsadern für Bohrer und Schürfdrohne
+export const LANDER = { id: 'lander', name: 'Abgestürzter Lander', hp: 1.1, size: 0.95 };
+export const BROCKEN = { id: 'brocken', name: 'Mondbrocken', hp: 4, size: 1.7, riesig: true, gestein: true };
+export const EXTRA_WRACKS = { sonde: SONDE, lander: LANDER };   // so viel kommt vom Laser und von Ladungen an
 export const wreckCount = i => 4 + i * 2;
 export const wreckHp = (i, t) => Math.round(400 * Math.pow(i + 1, 1.7) * t.hp);
 export const wreckReward = (i, t) => Math.round(wreckHp(i, t) * 1.2 * GEBIET_AKTIV.faktor);

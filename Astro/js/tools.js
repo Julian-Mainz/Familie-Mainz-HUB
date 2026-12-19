@@ -14,10 +14,10 @@ import { BAU } from './werkzeug-modelle.js';
 
 const V = () => new THREE.Vector3();
 // Stromverbrauch (Energie je Sekunde bzw. je Einsatz)
-export const STROM = { net: 0.15, vac: 1.5, beam: 2.5, nade: 6, laser: 3, rep: 2, harp: 2.5, harpSchuss: 4 };
+export const STROM = { net: 0.15, vac: 1.5, beam: 2.5, nade: 6, laser: 3, rep: 2, harp: 2.5, harpSchuss: 4, bohr: 3 };
 // Lage in der Hand: Maßstab, Griffpunkt vor der Kamera, Drehung
 const HAND = { net: { s: 0.46, p: [0.27, -0.3, -0.5], r: [0.14, 0.26, -0.1] }, vac: { s: 0.52, p: [0.3, -0.3, -0.5], r: [0.08, 0.34, -0.08] }, beam: { s: 0.62, p: [0.31, -0.28, -0.5], r: [0.08, 0.34, -0.08] },
-    nade: { s: 1.15, p: [0.31, -0.26, -0.6], r: [0.35, 0.6, 0.25] }, laser: { s: 0.54, p: [0.3, -0.27, -0.48], r: [0.08, 0.34, -0.08] }, charge: { s: 0.8, p: [0.31, -0.3, -0.7], r: [0.45, -0.6, 0.05] }, rep: { s: 0.6, p: [0.3, -0.27, -0.5], r: [0.08, 0.34, -0.08] }, harp: { s: 0.56, p: [0.3, -0.28, -0.48], r: [0.08, 0.34, -0.08] } };
+    nade: { s: 1.15, p: [0.31, -0.26, -0.6], r: [0.35, 0.6, 0.25] }, laser: { s: 0.54, p: [0.3, -0.27, -0.48], r: [0.08, 0.34, -0.08] }, charge: { s: 0.8, p: [0.31, -0.3, -0.7], r: [0.45, -0.6, 0.05] }, rep: { s: 0.6, p: [0.3, -0.27, -0.5], r: [0.08, 0.34, -0.08] }, harp: { s: 0.56, p: [0.3, -0.28, -0.48], r: [0.08, 0.34, -0.08] }, bohr: { s: 0.6, p: [0.3, -0.27, -0.5], r: [0.08, 0.32, -0.08] } };
 const GOLD_KRATZER = 0.25;   // Goldbolzen, die nicht mit dem Kescher gefangen werden, bringen nur ein Viertel
 
 export class Tools {
@@ -74,7 +74,7 @@ export class Tools {
         const reichweite = this.cur === 'vac' || this.cur === 'beam' ? UP[this.cur].range[st.up[this.cur]] || 0 : 0;
         let sec = G.world.sectorAt(cam.position); for (let k = 1; !sec && k <= 4 && reichweite; k++) sec = G.world.sectorAt(V().copy(cam.position).addScaledVector(dir, reichweite * k / 4));
         this.cool -= dt; this.nadeCool -= dt; let active = false;
-        const leer = G.akkuLeer(), sperre = id => { if (!leer) return false; this.hinweis('leer', 'Anzug-Akku leer – nur der Kescher geht noch. Taste N: Notruf', 4000); return true; };
+        const leer = G.akkuLeer(), sperre = id => { if (id === 'vac' && G.saugiVoll && G.saugiVoll()) { this.hinweis('staub', 'Saugi voller Mondstaub – an Schleuse oder Abgabeports ausblasen lassen', 4000); return true; } if (!leer) return false; this.hinweis('leer', 'Anzug-Akku leer – nur der Kescher geht noch. Taste N: Notruf', 4000); return true; };
         const wantNade = (alt && st.up.nade) || (down && this.cur === 'nade');
         if (wantNade && this.nadeCool <= 0 && !this._nadeHeld) { this._nadeHeld = true; if (!sperre('nade')) { this.strom('nade', STROM.nade); this.throwNade(); } }
         if (!alt && !(down && this.cur === 'nade')) this._nadeHeld = false;
@@ -93,7 +93,7 @@ export class Tools {
         }
         if (down && (this.cur === 'vac' || this.cur === 'beam') && !sperre(this.cur)) {
             active = true; const isVac = this.cur === 'vac', lvl = st.up[this.cur], rate = UP[this.cur].vals[lvl], range = UP[this.cur].range[lvl];
-            this.strom(this.cur, STROM[this.cur] * dt);
+            this.strom(this.cur, STROM[this.cur] * dt); if (isVac && G.saugiStaub) G.saugiStaub(dt);
             G.checkStar(range, false);
             // Fundstücke: der Saugi holt Netzpakete, der Traktorstrahl auch Wracksegmente
             if (F) { const f = isVac ? F.imKegel(cam.position, dir, range, Math.cos(0.42), ['paket']) : F.aufStrahl(cam.position, dir, range, 1.8, ['paket', 'seg']); f.slice(0, 1).forEach(x => F.ziehen(x));

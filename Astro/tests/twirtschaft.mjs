@@ -1,5 +1,7 @@
 // Wirtschaft (Fahrplan Schritt 6): passen Einnahmen und Preise zu allen 8 Sektoren?
 // Läuft ohne Browser: node Astro/tests/twirtschaft.mjs        (md = Tabelle für konzept/WIRTSCHAFT.md ausgeben)
+import { durchrechnenTeil2, TEIL2_PLAN, teilwertIn } from '../js/wirtschaft.js';
+import { GEBIETE } from '../js/daten/gebiete.js';
 import { durchrechnen, SCHIFF_PREIS, TANK_PREIS, PREIS, notrufGebuehr, schleppGebuehr, tankKosten, stromKosten, TEILWERT } from '../js/wirtschaft.js';
 import { SECTORS, UP } from '../js/data.js';
 import { schiffWerte, pruefeBau, umbauKosten, VORLAGEN } from '../js/daten/bauteile.js';
@@ -36,9 +38,20 @@ K1.splice(K1.findIndex(t => t[0] === 'tank'), 1, ['tank', 2, 0, 1]); const kw = 
 check(!pruefeBau(K1).length && kw.cargo >= 2500 && kw.rate >= 160 && kw.speed >= 60 && anteil >= 0.7 && anteil <= 1.1, `Eigenbau wie K1 (${f(kw.cargo)} Teile, ${kw.rate} Teile/s, ${kw.speed} m/s) kostet ${Math.round(anteil * 100)} % des K1-Preises`);
 const u = umbauKosten(V, V.slice(0, -2)); check(u.neu === 0 && u.zurueck === 12000 && u.zahlen === -12000, 'Abbauen gibt die Hälfte zurück');
 
+// 9 Teil 2 (T2-8): Durchrechnung über alle Gebiete
+const t2 = durchrechnenTeil2(), Z2 = t2.zeilen;
+check(Z2.length === 4 && Z2.map(z => z.gebiet).join() === 'polar,geo,l1,mond', 'Teil 2: Polarbahn, GEO-Friedhof, L1, Mondorbit durchgerechnet');
+check(t2.minKonto >= 0, `Teil 2: Konto nie im Minus (tiefster Stand ${f(t2.minKonto)} ★, Start ${f(t2.start)} ★)`);
+check(GEBIETE.slice(1).every((g, i) => i === 0 || teilwertIn(g) > teilwertIn(GEBIETE[i])), 'Teile werden mit jedem Gebiet wertvoller');
+Z2.forEach(z => { const ein = z.teile + z.wracks, aus = z.freischalten + z.kaeufe + z.unterhalt; check(ein >= aus * 1.5, `${z.name}: mit Gewinn (${f(ein)} ★ Einnahmen, ${f(aus)} ★ Ausgaben)`); });
+Z2.forEach(z => z.sektoren.slice(1).forEach((s, i) => { const a = s.kosten / z.sektoren[i].ein; check(a >= 0.05 && a <= 0.4, `${z.name}, ${s.name}: Freischaltung ${Math.round(a * 100)} % der Einnahmen des Sektors davor`); }));
+check(TEIL2_PLAN.filter(p => p[2] === 'antrieb').map(p => p[0]).join() === 'orbit1,polar,geo,l1', 'Antrieb jeweils im Gebiet davor kaufbar');
+check(Z2.every(z => z.konto > 0), 'nach jedem Gebiet ist der nächste Antrieb bezahlt');
 if (process.argv[2] === 'md') {
     console.log('\n| Sektor | frei bei | Teile | Wracks | Strom/Treibstoff | Recycler | Zeit | gekauft |\n|---|---|---|---|---|---|---|---|');
     Z.forEach(z => console.log(`| ${z.sektor} ${z.name} | ${z.freiBei ? Math.round(z.freiBei * 100) + ' %' : '–'} | ${f(z.teile)} ★ | ${f(z.wracks)} ★ | ${f(z.laufend)} ★ (${(z.laufend / (z.teile + z.wracks) * 100).toFixed(1)} %) | × ${String(z.rec).replace('.', ',')} | ${Math.round(z.zeit)} min | ${z.kaeufe.length} Käufe${z.kaeufe.filter(k => k.startsWith('schiff')).map(k => ', ' + k.replace('schiff ', '').toUpperCase()).join('')} |`));
+    console.log('\n| Gebiet | Teile | Wracks | Freischalten | Käufe | Unterhalt | Konto danach |\n|---|---|---|---|---|---|---|');
+    Z2.forEach(z => console.log(`| ${z.name} | ${f(z.teile)} ★ | ${f(z.wracks)} ★ | ${f(z.freischalten)} ★ | ${f(z.kaeufe)} ★ | ${f(z.unterhalt)} ★ | ${f(z.konto)} ★ |`));
     console.log(`\nTeilwert im Schnitt ${TEILWERT.toFixed(2)} ★, Einnahmen gesamt ${f(r.gesamtEin)} ★, Spielplan ${f(r.planSumme)} ★, Spielzeit etwa ${(r.gesamtZeit / 60).toFixed(1)} h`);
 }
 if (fehler.length) { console.log('\nFEHLER:\n - ' + fehler.join('\n - ')); process.exit(1); } else console.log('\nALLES OK');

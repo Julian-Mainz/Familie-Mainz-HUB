@@ -10,7 +10,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  await rein();
  // Reisekarte
  const karte=await p.evaluate(()=>{const G=ASTRO;G.openVendor('kowalski');G.ui.tab='reise';G.ui.renderShop();const m=document.getElementById('s-main');return {karten:m.querySelectorAll('.bt-gebiet').length,knoepfe:[...m.querySelectorAll('[data-reise]')].map(b=>b.dataset.reise+':'+(b.disabled?'zu':'frei')),txt:m.innerText};});
- check(karte.karten===5&&karte.knoepfe.includes('polar:frei')&&!karte.knoepfe.includes('geo:frei')&&/Polarbahn/.test(karte.txt)&&/kommt später/.test(karte.txt),'Reisekarte mit 5 Gebieten '+JSON.stringify(karte.knoepfe));
+ check(karte.karten===5&&karte.knoepfe.includes('polar:frei')&&!karte.knoepfe.includes('geo:frei')&&/Polarbahn/.test(karte.txt)&&!/kommt später/.test(karte.txt)&&karte.knoepfe.includes('mond:zu'),'Reisekarte mit 5 Gebieten, alle angelegt '+JSON.stringify(karte.knoepfe));
  if(SHOTS){await p.evaluate(()=>{document.getElementById('s-main').scrollTop=0;});await p.screenshot({path:'/home/claude/t/zst/t24-reisekarte.png'});}
  const los=await p.evaluate(()=>{const G=ASTRO,b=G.state.betrieb,t0=b.t;document.querySelector('[data-reise="polar"]').click();return {reise:b.reise&&b.reise.ziel,kosten:t0-b.t};});
  check(los.reise==='polar'&&los.kosten===8,'Reise gestartet, 8 t Treibstoff '+JSON.stringify(los));

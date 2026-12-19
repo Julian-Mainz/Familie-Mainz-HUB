@@ -104,3 +104,49 @@ export function planSumme() {
     const st = { up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), schiffe: [], ausbau: {} }; let s = SECTORS.reduce((a, x) => a + x.cost, 0);
     for (const p of SPIELPLAN) { s += preisVon(p, st); kaufen(p, st); } return s;
 }
+
+// ---------- Teil 2 (T2-8): Durchrechnung über die vier neuen Gebiete ----------
+// Start: Spielstand am Ende von Teil 1 (alles ausgebaut, MF-40). Je Gebiet: Einnahmen aus Teilen und Wracks (inkl. Funksatelliten
+// und Mondbrocken), Freischaltungen der Sektoren, Einkäufe nach TEIL2_PLAN und laufender Unterhalt der Station (Lieferungen, Schätzung).
+import { GEBIETE } from './daten/gebiete.js';
+import { MODULE } from './daten/betrieb.js';
+import { RIESE, BROCKEN, SONDE, LANDER } from './data.js';
+// [Gebiet, in dem man es kauft, Art, id, Stufe] – Module bei Kowalski, Ausrüstung und Werkzeuge bei Werner
+export const TEIL2_PLAN = [
+    ['orbit1', 'modul', 'antrieb', 1], ['orbit1', 'modul', 'solar', 2], ['orbit1', 'modul', 'batterie', 2], ['orbit1', 'modul', 'hydro', 2], ['orbit1', 'modul', 'recycler', 1], ['orbit1', 'modul', 'lager', 1], ['orbit1', 'up', 'rep', 1],
+    ['polar', 'modul', 'reaktor', 2], ['polar', 'modul', 'batterie', 3], ['polar', 'modul', 'repdrohne', 1], ['polar', 'modul', 'raffinerie', 1], ['polar', 'modul', 'wohn', 2], ['polar', 'up', 'rep', 2],
+    ['polar', 'modul', 'antrieb', 2], ['polar', 'modul', 'schild', 1], ['polar', 'up', 'strahl', 1], ['polar', 'up', 'harp', 1],
+    ['geo', 'modul', 'schild', 2], ['geo', 'up', 'harp', 2], ['geo', 'up', 'strahl', 2], ['geo', 'modul', 'raffinerie', 2], ['geo', 'modul', 'lager', 2], ['geo', 'modul', 'repdrohne', 2],
+    ['geo', 'modul', 'antrieb', 3], ['geo', 'up', 'sgen', 1],
+    ['l1', 'modul', 'schild', 3], ['l1', 'up', 'sgen', 2], ['l1', 'up', 'harp', 3], ['l1', 'modul', 'reaktor', 3], ['l1', 'modul', 'wohn', 3],
+    ['l1', 'modul', 'antrieb', 4], ['l1', 'up', 'bohr', 1], ['l1', 'up', 'schuerf', 1],
+    ['mond', 'up', 'bohr', 2], ['mond', 'up', 'schuerf', 2], ['mond', 'up', 'bohr', 3], ['mond', 'up', 'schuerf', 3], ['mond', 'up', 'sgen', 3], ['mond', 'up', 'strahl', 3], ['mond', 'modul', 'raffinerie', 3], ['mond', 'modul', 'repdrohne', 3],
+];
+// Unterhalt der Station je Stunde Spielzeit (Lieferungen von Ersatzteilen, Filtern, Nahrung; weiter draußen teurer) – Schätzung
+export const UNTERHALT = { orbit1: 8000, polar: 15000, geo: 25000, l1: 45000, mond: 40000 };
+const plan2Preis = (p, st) => { const [, art, id, stufe] = p; let s = 0; if (art === 'modul') { const m = MODULE.find(x => x.id === id); for (let l = st.mod[id] || 0; l < stufe; l++) s += m.preise[l]; } else { const u = UP[id]; for (let l = st.up[id] || 0; l < stufe; l++) s += u.costs[l]; } return s; };
+const plan2Kauf = (p, st) => { const [, art, id, stufe] = p; if (art === 'modul') st.mod[id] = Math.max(st.mod[id] || 0, stufe); else st.up[id] = Math.max(st.up[id] || 0, stufe); };
+// Teilwert in einem Gebiet: andere Gewichte, Wert × Gebietsfaktor (Gold vorsichtig ein Viertel)
+export const teilwertIn = g => { const gw = k => g.gewichte && g.gewichte[k.id] !== undefined ? g.gewichte[k.id] : k.weight, s = KINDS.reduce((a, k) => a + gw(k), 0); return KINDS.reduce((a, k) => a + gw(k) / s * k.value * (k.id === 'gold' ? 0.25 : 1), 0) * g.faktor; };
+const EXTRA = { sonde: SONDE, lander: LANDER };
+function wrackWert(g, i) {   // Prämie aller Wracks eines Sektors × 1,3 (Segmente/Stücke)
+    const typen = WRECK_TYPES.map(t => (g.wracks && EXTRA[g.wracks[t.id]]) || t), schnitt = typen.reduce((a, t) => a + t.hp, 0) / typen.length, n = wreckCount(i), r = g.riesen ? g.riesen(i) : 0, b = g.brocken ? g.brocken(i) : 0;
+    return (wreckReward(i, { hp: schnitt }) * (n - r - b) + wreckReward(i, RIESE) * r + wreckReward(i, BROCKEN) * b) * g.faktor * 1.3;
+}
+export function durchrechnenTeil2(start) {
+    const t1 = durchrechnen(), st = { credits: start ?? t1.st.credits + 1000000 - t1.rest, up: { ...t1.st.up }, schiffe: [...t1.st.schiffe], ausbau: { ...t1.st.ausbau }, mod: {} };
+    Object.keys(UP).forEach(k => { if (st.up[k] === undefined) st.up[k] = 0; });
+    const rec = UP.rec.vals[UP.rec.vals.length - 1], zeilen = []; let offen = TEIL2_PLAN.slice(), minKonto = Infinity;
+    const einkaufen = gid => { const z = []; for (const p of offen.filter(x => x[0] === gid)) { const preis = plan2Preis(p, st); st.credits -= preis; plan2Kauf(p, st); z.push(`${p[2]} ${p[3]}`); minKonto = Math.min(minKonto, st.credits); } offen = offen.filter(x => x[0] !== gid); return z; };
+    const vorOrbit = einkaufen('orbit1');
+    for (const g of GEBIETE.slice(1)) {
+        const z = { gebiet: g.id, name: g.kurz, teile: 0, wracks: 0, freischalten: 0, kaeufe: 0, unterhalt: 0, zeit: 0, sektoren: [] }, tw = teilwertIn(g);
+        st.credits -= g.reise * 2400; z.kaeufe += g.reise * 2400;   // Treibstoff für die Reise (Lieferpreis)
+        g.sektoren.forEach((s, i) => { const L = leistung(st, s), teile = s.parts * tw * rec, wr = wrackWert(g, i) * rec, min = s.parts / L.rate / 60;
+            if (i > 0) { st.credits -= s.cost; z.freischalten += s.cost; minKonto = Math.min(minKonto, st.credits); }
+            st.credits += teile + wr; z.teile += teile; z.wracks += wr; z.zeit += min; z.sektoren.push({ name: s.name, ein: teile + wr, kosten: s.cost, min }); });
+        z.unterhalt = UNTERHALT[g.id] * z.zeit / 60; st.credits -= z.unterhalt;
+        const vorher = st.credits; z.gekauft = einkaufen(g.id); z.kaeufe += vorher - st.credits; z.konto = st.credits; zeilen.push(z);
+    }
+    return { zeilen, vorOrbit, start: t1.st.credits + 1000000 - t1.rest, minKonto, st };
+}

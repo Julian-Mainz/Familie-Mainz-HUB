@@ -52,7 +52,7 @@ export class Funde {
         const G = this.G, st = G.state;
         if (f.art === 'seg') {
             const v0 = Math.floor(f.wert * UP.rec.vals[st.up.rec]), v = this.G.raffinerie ? this.G.raffinerie(v0) : v0; st.credits += v; st.stat.earned += v; st.stat.segmente = (st.stat.segmente || 0) + 1;
-            G.ui.flash(`${f.typ === 'funksat' ? 'Satellitenteil' : 'Wracksegment'} geborgen: + ${fmt(v)} ★`, true); G.sound.cash(); this.weg(f); return true;
+            G.ui.flash(`${f.typ === 'funksat' ? 'Satellitenteil' : f.typ === 'gestein' ? 'Mondgestein' : 'Wracksegment'} geborgen: + ${fmt(v)} ★`, true); G.sound.cash(); this.weg(f); return true;
         }
         const raum = this.raum(); if (raum <= 0) { f.p.copy(f.zug.von); f.zug = null; this.hinweis(G.flying ? 'Laderaum voll – das Paket wartet hier' : 'Rucksack voll – das Paket wartet hier'); return false; }
         const n = Math.min(raum, f.n), anteil = n / f.n, teile = Math.round(f.teile * anteil), wert = f.wert * anteil, gold = Math.round(f.gold * anteil);
