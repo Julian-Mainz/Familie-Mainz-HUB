@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (13)
+
+### Astro räumt auf 1.32: Hinaus auf die Stege (Teil 3, Schritt T3-5)
+- Pad-Schleusen haben eine Außentür (TUEREN *-aussen in Astro/js/daten/raeume.js): sie geht auf, wenn Astro davorsteht (innen oder auf dem Steg), mit Zischen; außen gleiten die Türflügel zur Seite (Station.padTuer), die Hülle hat dort eine echte Öffnung.
+- Stege und Pads sind begehbar wie Räume (FLAECHEN in Astro/js/daten/station.js, Laufraster des Erdgeschosses jetzt bis zu den Pads): Schwerkraft, Geländer an den Stegen, ohne Abblenden hinaus und wieder hinein. Draußen läuft der Anzug-Sauerstoff, drinnen füllt er sich wieder; bei leerem Sauerstoff holt Kowalski Astro ins Quartier.
+- Über den Rand eines Pads schwebt Astro ins All (G.schweben: Lage, Blickrichtung und Schwung werden übernommen). Aus dem All knapp über einem Pad aufsetzen schaltet die Schwerkraft wieder an (Station.padLandung, G.aufPad, Interior.betreten) – ebenfalls ohne Schnitt.
+- Spielstände auf einem Pad oder Steg bleiben dort. Hinweis in den Schleusen geändert.
+- Tests: tsteg.cjs neu (Tür, Steg, Geländer, Pad, Sauerstoff, schweben, aufsetzen, zurück, Türen zu); tfund.cjs und tgrundriss.cjs nutzen die Grenzen des Laufrasters.
+- Windows-Programm des Spiels 1.32.0.
+- Geänderte Dateien: Astro/js/interior.js, Astro/js/main.js, Astro/js/station.js, Astro/js/daten/station.js, Astro/js/daten/raeume.js, Astro/index.html, Astro/tests/tsteg.cjs, Astro/tests/tfund.cjs, Astro/tests/tgrundriss.cjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (12)
 
 ### Astro räumt auf 1.31: Neue Außenhülle aus dem Grundriss (Teil 3, Schritt T3-4)

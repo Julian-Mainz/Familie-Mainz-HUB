@@ -18,6 +18,7 @@ import { moebel } from './kern/moebel.js';
 import { ausstellungsModell } from './wrecks.js';
 import { SCHAUFUNDE, GEBIET } from './daten/gebiete.js';
 import { platzhalter } from './kern/asset.js';
+import { FLAECHEN } from './daten/station.js';
 
 // Räume aus den Daten: id → [x0, z0, x1, z1, Höhe]
 const ROOMS = Object.fromEntries(Object.entries(RAEUME).map(([id, r]) => [id, [...r.grundriss, r.hoehe]]));
@@ -31,7 +32,11 @@ for (const t of TUEREN) OPEN[t.etage || 0].push([t.achse, t.bei, t.von, t.bis, t
 // Fenster mit Bereich (von–bis) an jeder Wand: werden wie Öffnungen behandelt, darunter Brüstung, darüber Wand
 const SEITE = (k, seite) => { const [x0, z0, x1, z1] = WROOMS[k]; return { x0: ['x', x0, 1], x1: ['x', x1, -1], z0: ['z', z0, 1], z1: ['z', z1, -1] }[seite]; };
 for (const k of WELT_IDS) for (const f0 of RAEUME[k].fenster || []) if (f0.von != null) { const f = weltFenster(k, f0), [ax, at, dir] = SEITE(k, f.seite); OPEN[etageVon(k)].push([ax, at, f.von, f.bis, f.oben, { ...f, raum: k, dir }]); }
-const { bx: BX, bz: BZ } = grenzen(3), CELL = 0.2;
+const G0 = grenzen(3), CELL = 0.2;
+// Teil 3 (T3-5): begehbare Flächen draußen (Pads und Stege) gehören mit ins Laufraster des Erdgeschosses
+const BX = [Math.min(G0.bx[0], ...FLAECHEN.map(f => f.r[0] - 3)), Math.max(G0.bx[1], ...FLAECHEN.map(f => f.r[2] + 3))], BZ = [Math.min(G0.bz[0], ...FLAECHEN.map(f => f.r[1] - 3)), Math.max(G0.bz[1], ...FLAECHEN.map(f => f.r[3] + 3))];
+const flaecheBei = (x, z) => FLAECHEN.find(f => x > f.r[0] && x < f.r[2] && z > f.r[1] && z < f.r[3]) || null;
+const PAD_TUEREN = TUEREN.filter(t => t.aussen);
 // Grube im Atrium (Stufen zur Holo-Erde) und innere Schleusentür in Stationskoordinaten
 const GRUBEN = WELT_IDS.filter(id => RAEUME[id].grube).map(id => { const G = RAEUME[id].grube, L = lage(id); return { x: G.mitte[0] + L.dx, z: G.mitte[1] + L.dz, stufen: G.stufen }; });
 const SCHLEUSE_INNEN = TUEREN.find(t => t.id === 'schleuse-innen');
@@ -43,7 +48,7 @@ export class Interior {
         this.G = G; this.scene = new THREE.Scene(); this.inside = false;
         this.pos = new THREE.Vector3(0, 0, 3); this.vel = new THREE.Vector3(); this.onGround = true; this.bob = 0; this.vy = 0;
         this.robots = {}; this.inter = []; this.slots = []; this.modelle = {}; this.belebt = []; this.tafeln = []; this.hoehen = []; this.ebenen = []; this.bewohner = []; this.starSlots = []; this.lifeObj = { screens: [], ads: [] }; this.greeted = {}; this.screens = []; this.shipObjs = [];
-        this.M = stationsMaterial(); this.koll = new Kollision(); this.koll.abbild = f => this.kollAbbild(f); this.modulTeile = []; this.modKey = null; this.etage = 0; this.aktRaum = null;
+        this.M = stationsMaterial(); this.koll = new Kollision(); this.padAuf = {}; this.padZischt = {}; this.rasterGrenzen = { bx: BX, bz: BZ }; this.koll.abbild = f => this.kollAbbild(f); this.modulTeile = []; this.modKey = null; this.etage = 0; this.aktRaum = null;
         this.buildRooms(); this.buildProps(); this.buildFromData(); dress(this, ROOMS); this.buildLights(); this.einordnen(); this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.buildGrid(); this.life = new Life(this); this.life.dust && (this.life.dust.userData.raum = 'atrium'); this.einordnen();   // Teil 3: auch das Leben im Atrium an seinen Platz
         this.airlock = { state: 'idle', t: 0, inner: 0, innerWant: 0 };
     }
@@ -445,7 +450,7 @@ export class Interior {
     // Laufraster je Etage (Formen der Etage, Räume der Etage); this.grid = Erdgeschoss (für Prüfungen)
     buildGrid() {
         this.grids = ETAGEN.map((Y, e) => { const ids = WELT_IDS.filter(id => etageVon(id) === e).map(id => WROOMS[id]);
-            const innen = (x, z) => { for (const [x0, z0, x1, z1] of ids) if (x > x0 && x < x1 && z > z0 && z < z1) return true; return false; };
+            const innen = (x, z) => { for (const [x0, z0, x1, z1] of ids) if (x > x0 && x < x1 && z > z0 && z < z1) return true; return !e && !!flaecheBei(x, z); };
             return this.koll.raster(BX, BZ, CELL, 0.45, innen, Y + 1); });
         this.grid = this.grids[0].g; this.GW = this.grids[0].W; this.GH = this.grids[0].H;
     }
@@ -459,16 +464,24 @@ export class Interior {
     }
     free(x, z, e = this.etage) {
         if (!this.innerOpen && Math.abs(z - SCHLEUSE_INNEN.bei) < 0.5 && x > SCHLEUSE_INNEN.von - 0.2 && x < SCHLEUSE_INNEN.bis + 0.2) return false;          // innere Schleusentür zu
+        if (!e) for (const t of PAD_TUEREN) if ((this.padAuf[t.pad] || 0) < 0.85) { const q = t.achse === 'z' ? z : x, u = t.achse === 'z' ? x : z; if (Math.abs(q - t.bei) < 0.5 && u > t.von - 0.2 && u < t.bis + 0.2) return false; }   // Außentür einer Pad-Schleuse zu
         const G = this.grids[e], i = Math.floor((x - BX[0]) / CELL), j = Math.floor((z - BZ[0]) / CELL); if (i < 0 || j < 0 || i >= G.W || j >= G.H) return false; return G.g[j * G.W + i] === 1;
     }
+    // draußen auf einem Pad oder Steg (nicht in einem Raum)?
+    flaeche(x = this.pos.x, z = this.pos.z) { return this.etage ? null : (raumBei(x, z, 0) ? null : flaecheBei(x, z)); }
     get innerOpen() { return this.airlock.inner > 0.85; }
     // ---------- Betreten / Verlassen ----------
     enter(saved) {
         this.inside = true; this.greeted = {}; const G = this.G;
-        if (saved && !raumBei(saved.x, saved.z, saved.y || 0)) saved = { ...this.startPunkt('quartier'), yaw: 0 };   // alter Spielstand (vor dem Umbau): im Quartier aufwachen
+        if (saved && !raumBei(saved.x, saved.z, saved.y || 0) && !flaecheBei(saved.x, saved.z)) saved = { ...this.startPunkt('quartier'), yaw: 0 };   // alter Spielstand (vor dem Umbau): im Quartier aufwachen
         if (saved) { const y = saved.y || 0; this.etage = y >= ETAGEN[1] - 0.8 ? 1 : 0; this.pos.set(saved.x, this.ground(saved.x, saved.z), saved.z); G.player.yaw = saved.yaw; G.player.pitch = 0; this.airlock.inner = this.airlock.innerWant = 1; this.airlock.state = 'idle'; }
         else { const S = RAEUME.schleuse.start, [sx, sz] = this.inWelt('schleuse', S.pos[0], S.pos[1]); this.etage = 0; this.pos.set(sx, 0, sz); G.player.yaw = S.blick; G.player.pitch = 0; this.airlock.inner = 0; this.airlock.innerWant = 0; this.airlock.state = 'cycleIn'; this.airlock.t = 2.6; G.sound.hiss && G.sound.hiss(2.4); }
         this.vel.set(0, 0, 0); this.vy = 0; this.syncDrones(); this.drawMap(); this.updateStars();
+    }
+    // Teil 3 (T3-5): aus dem All auf einem Pad aufsetzen – ohne Schleuse, ohne Abblenden (x, z: Innenkoordinaten)
+    betreten(x, z, vx = 0, vz = 0) {
+        this.inside = true; this.greeted = {}; this.etage = 0; this.draussen = flaecheBei(x, z); this.pos.set(x, 0, z); this.vel.set(vx, 0, vz); this.vy = 0; this.onGround = true;
+        this.airlock.inner = this.airlock.innerWant = 1; this.airlock.state = 'idle'; this.syncDrones(); this.drawMap(); this.updateStars(); this.kulisse();
     }
     // Für Prüfungen: Punkt einer Vorlage → Station [x, z, Etage] (Punkte außerhalb der Vorlagen bleiben), Station → Vorlage des Raums [x, y, z]
     ausVorlage(x, z, e = 0) { const rid = vorlageBei(x, z, 0); if (!rid || RAEUME[rid].neu) return [x, z, e]; const L = lage(rid); return L ? [x + L.dx, z + L.dz, etageVon(rid)] : [x, z, e]; }
@@ -495,6 +508,12 @@ export class Interior {
         if (al.state === 'cycleIn') { al.t -= dt; this.lamp(al.t > 0.6 ? 'rot' : 'gruen'); if (al.t <= 0) { al.state = 'idle'; al.innerWant = 1; G.sound.tone(880, 0.15, 'sine', 0.1, 1, 0.3); } }
         else if (al.state === 'cycleOut') { al.t -= dt; this.lamp('rot'); if (al.t <= 0) { al.state = 'idle'; G.exitStation(); return; } }
         else this.lamp('gruen');
+        // Außentüren der Pad-Schleusen: gehen auf, wenn Astro davorsteht (drinnen oder draußen)
+        for (const t of PAD_TUEREN) { const mx = t.achse === 'z' ? (t.von + t.bis) / 2 : t.bei, mz = t.achse === 'z' ? t.bei : (t.von + t.bis) / 2, will = !this.etage && Math.hypot(this.pos.x - mx, this.pos.z - mz) < 3.4 ? 1 : 0, vorher = this.padAuf[t.pad] || 0;
+            if (will && vorher < 0.05 && !this.padZischt[t.pad]) { this.padZischt[t.pad] = true; G.sound.hiss && G.sound.hiss(0.9); } if (!will && vorher < 0.05) this.padZischt[t.pad] = false;
+            const auf = this.padAuf[t.pad] = vorher + (will - vorher) * Math.min(1, dt * 4); if (G.station && G.station.padTuer) G.station.padTuer(t.pad, auf); }
+        // draußen auf Pad oder Steg: Hinweis beim ersten Schritt hinaus
+        { const fl = this.flaeche(); if (fl && !this.draussen) { this.draussen = fl; if (!this.draussenGemeldet) { this.draussenGemeldet = true; G.ui.flash(`Draußen an Pad ${fl.pad} – Schwerkraft an, Luft aus dem Anzug. Über den Rand des Pads schwebst du ins All.`); } } else if (!fl) this.draussen = null; else this.draussen = fl; }
         // Laufen (Etage nach Höhe der Füße)
         P.look(); this.life.update(dt); this.etage = this.pos.y >= ETAGEN[1] - 0.8 ? 1 : 0;
         const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0), r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
@@ -503,6 +522,8 @@ export class Interior {
         let wx = fx * f + rx * r, wz = fz * f + rz * r; const wl = Math.hypot(wx, wz); if (wl > 1) { wx /= wl; wz /= wl; }
         const a = 1 - Math.exp(-dt * 10); this.vel.x += (wx * sp - this.vel.x) * a; this.vel.z += (wz * sp - this.vel.z) * a;
         const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt;
+        // über den Rand eines Pads: ins All schweben (Teil 3, T3-5)
+        if (this.draussen && this.draussen.art === 'pad' && !flaecheBei(nx, nz) && !raumBei(nx, nz, 0)) { const R = this.draussen.r; if (nx <= R[0] || nx >= R[2] || nz <= R[1] || nz >= R[3]) { G.schweben && G.schweben(); return; } }
         // Körper (Radius 0,4) gegen Höhen prüfen: keine Stufe über 0,45 m, auch nicht am Rand des Körpers (Galerie, Treppenwangen)
         const can = (x, z) => this.free(x, z) && this.bewohner.every(b => b.etage !== this.etage || Math.hypot(x - b.x, z - b.z) > 0.85) && Math.max(this.ground(x, z), this.ground(x + 0.4, z), this.ground(x - 0.4, z), this.ground(x, z + 0.4), this.ground(x, z - 0.4)) - this.pos.y <= 0.45;
         if (can(nx, this.pos.z)) this.pos.x = nx; else this.vel.x = 0;

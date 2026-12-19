@@ -24,6 +24,7 @@ Browser-Tests mit Playwright (Chromium, WebGL über SwiftShader). Sie laden das 
 | `tgeo.cjs` | Teil 2, GEO-Friedhof: Ankunft (5 Sektoren, Titanplatten, kleine Erde), Strahlendosis am Anzug mit und ohne Strahlenschutz, Notruf bei voller Dosis, Funksatellit mit der Harpune Stück für Stück bergen (Kern zuletzt), Laser nur 5 %, Strahlungsschild außen, Reisekarte, Läden (`shots` macht Bilder) |
 | `twartung.cjs` | Teil 2, Wartung: Einschlag mit Meldung und Marke außen, Reparaturgerät an der Schadstelle, Reparaturdrohne, Raffinerie (Abzweig, Produktwahl, Kiste nach 90 s), Schmelzofen im Maschinenraum (`shots` macht Bilder) |
 | `tgrundriss.cjs` | Teil 3, neuer Grundriss: alle Räume im Erdgeschoss zu Fuß erreichbar, Treppe hoch und runter, Geländer am Treppenloch, Leitstelle und Aussichtsdeck oben, acht Landepads mit ASOP-Terminals, ferne Räume ausgeblendet |
+| `tsteg.cjs` | Teil 3, hinaus auf die Stege: Außentür der Pad-Schleuse geht auf, Steg mit Geländer, Pad mit Schwerkraft, Sauerstoff zählt draußen, über den Rand ins All schweben (ohne Abblenden), auf einem Pad wieder aufsetzen, über den Steg zurück hinein, Türen schließen wieder |
 | `tspiel.cjs` | Spielablauf: fangen, abgeben, Wrack, Schiff kaufen, starten, saugen, landen, Spielstand |
 
 Starten (aus dem Repo-Ordner):

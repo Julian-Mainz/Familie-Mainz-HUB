@@ -3,7 +3,8 @@ import * as THREE from '../three.module.min.js';
 import { SAVE_KEY, SECTORS, UP, TOOLS, MISSIONS, ACH, RADIO, KINDS, TOTAL, VENDORS, GEBIET_AKTIV, gebietSetzen } from './data.js';
 import { World, U_TIME, encodeAlive, decodeAlive } from './world.js';
 import { Gfx, MANAGER } from './gfx.js';
-import { Station, SPAWN, PORTS, GATE_POS, AIRLOCK, AIRLOCK_AUS, INNEN_MATRIX } from './station.js';
+import { aussenNachInnen } from './daten/station.js';
+import { Station, SPAWN, PORTS, GATE_POS, AIRLOCK, AIRLOCK_AUS, INNEN_MATRIX, INNEN_DREHUNG, INNEN_WINKEL } from './station.js';
 import { Interior } from './interior.js';
 import { Wrecks } from './wrecks.js';
 import { SHIPS, SCHIFF_AUSBAU, ausbauStufe, setzeEigenesSchiff } from './ships.js';
@@ -188,6 +189,20 @@ G.exitStation = () => {
         G.station.doorOpen = 1; G.station.doorWant = 1; G.sound.door(); setTimeout(() => { G.station.doorWant = 0; }, 1400);
         fade(false); G.tools.select(G.state.tool); save();
     }, 450);
+};
+// Teil 3 (T3-5): vom Pad-Rand ins All schweben und aus dem All auf einem Pad aufsetzen – beides ohne Schnitt
+G.schweben = () => {
+    const I = G.interior, st = G.state, P = G.player; if (!G.inside || G.entering) return;
+    const auge = new THREE.Vector3(I.pos.x, I.pos.y + 1.65, I.pos.z).applyMatrix4(INNEN_MATRIX), v = new THREE.Vector3(I.vel.x, I.vy, I.vel.z).applyQuaternion(INNEN_DREHUNG);
+    I.inside = false; G.inside = false; document.body.classList.remove('inside'); G.gfx.setInside(null);
+    P.pos.copy(auge); P.vel.copy(v).multiplyScalar(0.8); P.yaw += INNEN_WINKEL; G.camera.position.copy(P.pos);
+    G.tools.select(st.tool); st.stat.schweben = (st.stat.schweben || 0) + 1; if (st.stat.schweben === 1) G.ui.flash('Du schwebst – Anzugdüsen an. Zurück: auf einem Pad aufsetzen oder durch die Luftschleuse.'); save();
+};
+G.aufPad = (pad, lokal) => {
+    const I = G.interior, P = G.player, [x, , z] = aussenNachInnen(lokal.x, lokal.y, lokal.z), v = P.vel.clone().applyQuaternion(INNEN_DREHUNG.clone().invert());
+    G.inside = true; document.body.classList.add('inside'); I.betreten(x, z, v.x * 0.5, v.z * 0.5); G.gfx.setInside(I.scene);
+    P.yaw -= INNEN_WINKEL; P.vel.set(0, 0, 0); G.mouse.l = G.mouse.r = false; G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0);
+    G.sound.noise(0.12, 300, 0.2); G.ui.flash(`Auf Pad ${pad} aufgesetzt – Schwerkraft an`); G.ui.hud(1); save();
 };
 G.openVendor = id => {
     const v = VENDORS[id]; if (!v) return; const r = G.interior.robots[id]; if (r) r.talk(1.6);
@@ -394,6 +409,8 @@ function tick(dt) {
     const st = G.state, run = G.playing && !G.paused;
     if (run && G.inside) {
         st.stat.playMs += dt * 1000; G.interior.update(dt); droneUpd(dt);
+        if (G.inside) { const vorher = st.o2 ?? 1; if (G.interior.draussen) { st.o2 = Math.max(0, vorher - dt / 1200); if (vorher >= 0.2 && st.o2 < 0.2) G.ui.flash('Sauerstoff unter 20 % – zurück in die Schleuse'); if (vorher > 0 && st.o2 <= 0) { st.o2 = 0.05; G.ui.flash('Sauerstoff leer – Kowalski holt dich rein'); const q = G.interior.startPunkt('quartier'); G.interior.platz(q.x, q.z, 0); } }
+            else { st.o2 = Math.min(1, vorher + 0.2 * dt); st.dosis = Math.max(0, (st.dosis || 0) - dt / 60); } }
         checkT += dt; if (checkT > 0.5) { checkT = 0; check(); }
         saveT += dt; if (saveT > 15) { saveT = 0; save(); }
     } else if (run && G.flying) {
@@ -410,6 +427,7 @@ function tick(dt) {
         st.stat.playMs += dt * 1000;
         if (G.entering) { G.player.keys.clear(); G.player.vel.multiplyScalar(0.9); }
         G.player.update(dt, st); G.station.collide(G.player.pos, G.player.vel); G.wrecks.update(dt, G.mouse.l, G.tools.cur); G.camera.position.copy(G.player.pos);
+        if (!G.entering) { const pl = G.station.padLandung(G.player.pos, G.player.vel); if (pl) { G.aufPad(pl.id, pl.lokal); return; } }
         if (G.player.moving && !G.entering) G.strom((G.player.boosting ? 2.4 : 0.8) * dt);
         if (G.station.imLadefeld(G.player.pos)) G.laden(15 * dt);
         // Sauerstoff (Bild 27): reicht draußen 20 Minuten, füllt sich an Schleuse und Ports, in der Station und im Schiff
