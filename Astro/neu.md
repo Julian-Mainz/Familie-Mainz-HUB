@@ -1,3 +1,11 @@
+**Landepads mit ASOP (1.33)**
+
+- An jedem ASOP-Terminal in den Lounges rufst du dein Schiff auf das Pad davor: der Lift fährt es aus dem Lager unter dem Pad hoch, ein Warnrahmen blinkt solange
+- Steht es da, kannst du es am selben Terminal wieder einlagern – oder du gehst raus aufs Pad und steigst ein (E): das Schiff hebt senkrecht ab, ganz ohne Abblenden
+- Zurück landest du mit Landehilfe: in der Nähe eines freien Pads E drücken, das Schiff schwebt selbst über das Pad und setzt auf. Du steigst am Steg aus und läufst hinein
+- Jedes Schiff braucht ein passendes Pad: der Müllfrachter MF-40 passt nur auf die großen Pads C1 und D1. Pad B1 bleibt für den Versorgungsfrachter frei
+- Gekaufte Schiffe und dein Eigenbau stehen gleich auf einem freien passenden Pad
+
 **Hinaus auf die Stege (1.32)**
 
 - Die Schleusen in den Lounges führen jetzt nach draußen: die Außentür geht auf, wenn du davorstehst, und du läufst über den Steg auf dein Landepad – ohne Abblenden
