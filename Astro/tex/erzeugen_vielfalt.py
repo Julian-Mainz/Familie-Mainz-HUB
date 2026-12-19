@@ -479,6 +479,46 @@ def mli(n=512):
     speichern('mli', base, h, 5, 0.6 - 0.25 * knitter, 0.5)
 
 
+# ================= Teil 3 (T3-7): Innen-Look im Stil von Port Olisar / Star Citizen =================
+@textur
+def w_olisar(n=1024):
+    """helle Verbundpaneele 2 × 1,33 m mit Fasenkanten, schmalen Schattenfugen, Wartungsklappen und Lüftungsgittern (eine Kachel = 4 m)"""
+    m, ident, lx, ly, rand = kacheln(n, 2, 3, 0.0035, 0.0, 41); p = je_platte(ident, 7); q = je_platte(ident, 9)
+    fase = np.clip(rand * 6, 0, 1)                                                  # Paneelkante fällt zur Fuge hin ab
+    klappe = ((q > 0.72) & (np.abs(lx - 0.5) < 0.16) & (np.abs(ly - 0.55) < 0.12)).astype(np.float32)
+    kr = ((q > 0.72) & (np.abs(np.abs(lx - 0.5) - 0.16) < 0.006) & (np.abs(ly - 0.55) < 0.12)) | ((q > 0.72) & (np.abs(np.abs(ly - 0.55) - 0.12) < 0.008) & (np.abs(lx - 0.5) < 0.16))
+    gitter = ((q < 0.12) & (np.abs(lx - 0.5) < 0.28) & (ly > 0.78) & (ly < 0.88)) * (0.5 + 0.5 * np.sign(np.sin(lx * np.pi * 2 * 40)))
+    rille = ((np.abs(ly - 0.18) < 0.004) | (np.abs(ly - 0.82) < 0.004)) & (p > 0.5)
+    h = fase * 0.8 - m * 0.4 - kr * 0.3 - gitter * 0.35 - rille * 0.15 + rauschen(n, 10, 4, 42) * 0.02
+    base = mische(flaeche(n, 0xeceae4), flaeche(n, 0xdcdad3), p * 0.8) * (0.97 + 0.03 * rauschen(n, 4, 5, 43))[..., None]
+    base = mische(base, flaeche(n, 0xc9c7c0), (1 - fase) * 0.6); base = mische(base, flaeche(n, 0x34373c), m * 0.9)
+    base = mische(base, flaeche(n, 0x55595f), kr.astype(np.float32) * 0.9); base = mische(base, flaeche(n, 0x2a2d31), gitter * 0.85); base = mische(base, flaeche(n, 0xa9a7a1), rille.astype(np.float32) * 0.7)
+    base = mische(base, flaeche(n, 0x8a8478), schlieren(n, 44, 0.12))
+    speichern('w-olisar', base, h, 5, 0.42 + 0.08 * rauschen(n, 6, 4, 45), 0.12)
+
+@textur
+def d_olisar(n=1024):
+    """Deckenkassetten 1 × 1 m, mittelgrau, jede vierte mit Lochblech (eine Kachel = 4 m)"""
+    m, ident, lx, ly, rand = kacheln(n, 4, 4, 0.006, 0.0, 51); p = je_platte(ident, 3); u, v = koord(n)
+    loch = ((p > 0.75) & ((np.sin(u * np.pi * 2 * 160) > 0.6) & (np.sin(v * np.pi * 2 * 160) > 0.6))).astype(np.float32)
+    h = np.clip(rand * 4, 0, 1) * 0.7 - m * 0.5 - loch * 0.3
+    base = mische(flaeche(n, 0x9aa0a6), flaeche(n, 0x8c9298), p) * (0.95 + 0.05 * rauschen(n, 5, 4, 52))[..., None]
+    base = mische(base, flaeche(n, 0x2b2e33), m * 0.9); base = mische(base, flaeche(n, 0x3a3e44), loch * 0.8)
+    speichern('d-olisar', base, h, 4, 0.6, 0.2)
+
+@textur
+def b_olisar(n=1024):
+    """Boden: Graphitplatten 1 × 1 m mit hellen Einlagen alle 2 m und feiner Rutschstruktur (eine Kachel = 4 m)"""
+    m, ident, lx, ly, rand = kacheln(n, 4, 4, 0.003, 0.0, 61); p = je_platte(ident, 5); u, v = koord(n)
+    band = (((np.abs((u * 2) % 1 - 0.5) > 0.493) | (np.abs((v * 2) % 1 - 0.5) > 0.493))).astype(np.float32)
+    korn = (np.sin(u * np.pi * 2 * 220) * np.sin(v * np.pi * 2 * 220) > 0.7).astype(np.float32) * (p > 0.4)
+    h = 0.6 - m * 0.6 + korn * 0.12 - band * 0.2 + rauschen(n, 14, 4, 62) * 0.03
+    base = mische(flaeche(n, 0x34383d), flaeche(n, 0x2c3035), p) * (0.94 + 0.06 * rauschen(n, 5, 5, 63))[..., None]
+    base = mische(base, flaeche(n, 0x15171a), m * 0.9); base = mische(base, flaeche(n, 0xb9bdc2), band * 0.85)
+    base += kratzer(n, 220, 64, 0.04, 0.12)[..., None]
+    speichern('b-olisar', base, h, 4, 0.38 + 0.15 * rauschen(n, 6, 4, 65), 0.35)
+
+
 if __name__ == '__main__':
     namen = sys.argv[1:] or list(TEX)
     for name in namen: TEX[name]()
