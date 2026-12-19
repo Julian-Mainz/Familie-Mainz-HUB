@@ -134,8 +134,8 @@ void main(){
 }` }));
         atm.position.copy(EARTH_C); this.far.add(atm); this.atm = atm;
         const moon = new THREE.Mesh(new THREE.SphereGeometry(900, 96, 48), new THREE.MeshStandardMaterial({ map: tex('mond.jpg'), roughness: 1, metalness: 0 }));
-        moon.position.set(-14000, 5200, -26000); this.far.add(moon);
-        const ml = new THREE.DirectionalLight(0xffffff, 3); ml.position.copy(SUN_DIR).multiplyScalar(1000).add(moon.position); ml.target = moon; this.far.add(ml, ml.target);
+        moon.position.set(-14000, 5200, -26000); this.far.add(moon); this.moon = moon; this.mondBasis = moon.position.clone();
+        const ml = new THREE.DirectionalLight(0xffffff, 3); ml.position.copy(SUN_DIR).multiplyScalar(1000).add(moon.position); ml.target = moon; this.far.add(ml, ml.target); this.mondLicht = ml;
     }
     // ---------- Sonne: helle Scheibe, Strahlenkranz und Blendflecken ----------
     buildSun() {
@@ -200,7 +200,9 @@ void main(){
     // Teil 2: Gebiet (Polarbahn: Erde gekippt, Pole im Blick) und Erdschatten (k = 1 Sonne, 0 Schatten)
     gebiet(g) { const k = (g && g.erdeKippen) || 0; this.earth.rotation.x = k; this.clouds.rotation.x = k; this.sonneBasis = this.sonneBasis || this.sun.intensity;
         // weiter draußen (GEO-Friedhof): Erde kleiner und weiter weg, weniger Erdlicht
-        const e = g && g.erde, s = e ? e.r : 1, c = EARTH_C.clone().multiplyScalar(e ? e.abstand : 1); this.erdeC = c; this.erdeR = EARTH_R * s;
+        const e = g && g.erde, s = e ? e.r : 1, c = e && e.pos ? new THREE.Vector3(...e.pos) : EARTH_C.clone().multiplyScalar(e ? e.abstand : 1); this.erdeC = c; this.erdeR = EARTH_R * s;
+        // Mondorbit: der Mond rückt groß unter die Station
+        const mo = g && g.mond; this.moon.position.copy(mo ? new THREE.Vector3(...mo.pos) : this.mondBasis); this.moon.scale.setScalar(mo ? mo.r / 900 : 1); this.mondLicht.position.copy(SUN_DIR).multiplyScalar(mo ? 8000 : 1000).add(this.moon.position);
         [this.earth, this.clouds, this.atm].forEach(m => { m.scale.setScalar(s); m.position.copy(c); }); this.atm.material.uniforms.uC.value = c; this.atm.material.uniforms.uR.value = this.erdeR;
         this.erdlichtBasis = this.erdlichtBasis || this.earthshine.intensity; this.earthshine.intensity = this.erdlichtBasis * (e ? 0.35 : 1); }
     schatten(k) { this.sonneK = k; this.sonneBasis = this.sonneBasis || this.sun.intensity; this.sun.intensity = this.sonneBasis * (0.12 + 0.88 * k);

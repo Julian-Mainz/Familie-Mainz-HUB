@@ -7,7 +7,7 @@ import { DOCK } from './station.js';
 
 const V = () => new THREE.Vector3();
 
-function drohnenModell() {
+export function drohnenModell() {
     const g = new THREE.Group(), weiss = new THREE.MeshStandardMaterial({ color: 0xe8eaec, roughness: 0.4, metalness: 0.2 }), dunkel = new THREE.MeshStandardMaterial({ color: 0x2b3036, roughness: 0.5, metalness: 0.6 });
     const cyan = new THREE.MeshStandardMaterial({ color: 0x041218, emissive: 0x22d3ee, emissiveIntensity: 2.5 });
     g.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.45, 0.9), weiss));

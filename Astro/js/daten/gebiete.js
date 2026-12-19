@@ -29,6 +29,15 @@ const L1 = [
     { id: 'sonnenwindkante', name: 'Sonnenwindkante', parts: 100000, per: 4, dist: 1120, ang: 5.7, y: -58, r: 64, cost: 1200000, tint: 0xf472b6 },
 ];
 
+// Mondorbit (T2-8): der Mond groß unter der Station, abgestürzte Lander, Mondbrocken mit Gestein, Mondstaub
+const MOND = [
+    { id: 'landeplatz', name: 'Alter Landeplatz', parts: 6000, per: 1, dist: 210, ang: 0.5, y: 10, r: 22, cost: 0, tint: 0xe5e7eb },
+    { id: 'kraterrand', name: 'Kraterrand', parts: 16000, per: 1, dist: 430, ang: 1.75, y: -24, r: 32, cost: 150000, tint: 0xd6d3d1 },
+    { id: 'heliumfeld', name: 'Helium-Feld', parts: 34000, per: 2, dist: 650, ang: 3.0, y: 30, r: 42, cost: 400000, tint: 0x7dd3fc },
+    { id: 'landergrab', name: 'Landergrab', parts: 66000, per: 3, dist: 870, ang: 4.25, y: -40, r: 54, cost: 1000000, tint: 0xfca5a5 },
+    { id: 'meer-der-ruhe', name: 'Meer der Ruhe', parts: 110000, per: 4, dist: 1100, ang: 5.5, y: 46, r: 66, cost: 2200000, tint: 0xfde68a },
+];
+
 export const GEBIETE = [
     { id: 'orbit1', name: 'Orbit 1 (Wertstoffhof)', kurz: 'Orbit 1', antrieb: 0, faktor: 1, reise: 8, text: 'Die Heimat der Station. Gereinigt – hier fing alles an.', offen: true },
     { id: 'polar', name: 'Polarbahn', kurz: 'Polarbahn', antrieb: 1, faktor: 2, reise: 8, sektoren: POLAR, offen: true,
@@ -44,7 +53,11 @@ export const GEBIETE = [
         strahlung: 1, stuerme: { erstNach: 240, abstand: [480, 840], warnung: 60, dauer: 45 }, liefer: { zeit: 3, preis: 2.5 }, erde: { r: 0.07, abstand: 3.6 },
         gewichte: { schraube: 26, blech: 30, kabel: 20, panel: 23, gold: 1 }, namen: { blech: 'Goldfolie', panel: 'Sondenteil' }, farben: { blech: [0xe0b04a, 0xc8952e, 0xf2d27a] },
         wracks: { kapsel: 'sonde', modul: 'sonde' } },
-    { id: 'mond', name: 'Mondorbit', kurz: 'Mondorbit', antrieb: 4, faktor: 12, reise: 26, offen: false, text: 'Abgestürzte Lander, Mondgestein, Helium-3. Kommt mit Schritt T2-8.' },
+    { id: 'mond', name: 'Mondorbit', kurz: 'Mondorbit', antrieb: 4, faktor: 12, reise: 26, sektoren: MOND, offen: true,
+        text: 'Der Mond groß unter der Station: abgestürzte Lander, Helium-3-Behälter und Mondbrocken voller Gestein für Bohrer und Schürfdrohnen. Mondstaub verstopft den Saugi und die Filter der Station. Ohne Atmosphäre und Magnetfeld: etwas Strahlung.',
+        strahlung: 0.5, staub: 1, liefer: { zeit: 2, preis: 2 }, erde: { r: 0.11, pos: [-9000, 9500, -24000] }, mond: { pos: [0, -5200, 0], r: 3600 }, brocken: i => 2 + Math.floor(i / 2),
+        gewichte: { schraube: 24, blech: 32, kabel: 20, panel: 23, gold: 1.2 }, namen: { blech: 'Landerblech', panel: 'Landebein', gold: 'Helium-3-Behälter' }, farben: { blech: [0xd4d4d8, 0xa1a1aa, 0xe7c46a] },
+        wracks: { kapsel: 'lander', modul: 'lander' } },
 ];
 export const GEBIET = Object.fromEntries(GEBIETE.map(g => [g.id, g]));
 export const gebietVon = st => GEBIET[(st && st.gebiet) || 'orbit1'] || GEBIET.orbit1;
@@ -72,6 +85,8 @@ export function gebietGeschafft(st, id) {
 export const strahlung = st => gebietVon(st).strahlung || 0;
 // Lieferungen werden teurer und langsamer, je weiter draußen die Station steht (T2-7)
 export const lieferFaktor = st => gebietVon(st).liefer || { zeit: 1, preis: 1 };
+// Mondstaub (T2-8): 0 = keiner
+export const staub = st => gebietVon(st).staub || 0;
 
 // Schattenphasen: 1 = volle Sonne, 0 = Erdschatten (weicher Übergang 20 s)
 export function sonne(st, uhr) {

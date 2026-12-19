@@ -6,7 +6,7 @@ METEOR.erstNach = 1e9; METEOR.min = METEOR.max = 1e9;   // Einschläge nur, wo d
 import { sturmPhase, sturmAktiv, STURM, lieferzeit } from '../js/daten/betrieb.js';
 import { schiffWerte, VORLAGEN } from '../js/daten/bauteile.js';
 import { VERBRAUCHER, stationsStrahlung, STRAHLUNG, SCHILD_SCHUTZ } from '../js/daten/betrieb.js';
-import { gebietGeschafft, strahlung, leeresGebiet } from '../js/daten/gebiete.js';
+import { gebietGeschafft, strahlung, leeresGebiet, staub, GEBIETE } from '../js/daten/gebiete.js';
 import { neuerBetrieb, schritt, bilanz, laeuft, kaufe, schalte, reichweite, BEWOHNER, BASIS, sauberBetrieb, teil2Offen, bewohnerAktiv, MODULE, baueModul, stufe, K, erzeugung, garten, bestelle, korbPreis, lagerSumme, FRACHT, BESTELLUNG, LIEFERUNG } from '../js/daten/betrieb.js';
 const ok = [], bad = []; const VERBR = (st, id) => VERBRAUCHER.find(v => v.id === id).kw(st); const schalte_ = st => schalte(st, 'hydro'); const check = (c, m) => (c ? ok : bad).push(m);
 const voll = () => ({ finished: true, credits: 1e6, stat: { earned: 0 }, up: { drones: 30, dgreif: 5, dscout: 3 }, betrieb: null });
@@ -91,7 +91,7 @@ const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += 
 // T2-4: Reise und Polarbahn
 { const st = voll(); st.up = { drones: 5 }; schritt(st, 0.1); const b = st.betrieb; st.credits = 1e7; Object.assign(st, { gebiet: 'orbit1', unlocked: 8, sec: Array.from({ length: 8 }, (_, i) => ({ a: '', done: 100 + i, cur: 0 })), found: [0, 1], wrecks: ['0-1'], wreckOpen: [], wreckRep: [], funde: [], droneTarget: 3 });
   check(/Antrieb Stufe 1/.test(reiseGrund(st, 'polar', {})), 'ohne Antrieb keine Reise'); baueModul(st, 'antrieb');
-  check(/Erst Polarbahn ganz säubern/.test(reiseGrund(st, 'geo', {})), 'GEO-Friedhof erst nach der Polarbahn'); check(/später/.test(reiseGrund(st, 'mond', {})), 'Mondorbit kommt später'); check(/schon hier/.test(reiseGrund(st, 'orbit1', {})), 'Ziel = hier wird abgelehnt');
+  check(/Erst Polarbahn ganz säubern/.test(reiseGrund(st, 'geo', {})), 'GEO-Friedhof erst nach der Polarbahn'); check(GEBIETE.every(g => g.offen), 'alle fünf Gebiete sind offen'); check(/schon hier/.test(reiseGrund(st, 'orbit1', {})), 'Ziel = hier wird abgelehnt');
   check(/in der Station/.test(reiseGrund(st, 'polar', { draussen: true })) && /Schiff/.test(reiseGrund(st, 'polar', { schiffDraussen: true })), 'nur aus der Station, Schiff im Hangar');
   b.t = 5; check(/Treibstoff/.test(reiseGrund(st, 'polar', {})), 'zu wenig Treibstoff'); b.t = 20;
   check(reiseStart(st, 'polar', {}) === null && b.t === 12 && b.reise.t === REISEZEIT, 'Reise startet, kostet 8 t');
@@ -165,4 +165,16 @@ const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += 
   lauf(st, g.stuerme.dauer + 1); b.schaeden = []; baueModul(st, 'schild'); baueModul(st, 'schild'); b.sturm.t = 0.5; lauf(st, 1); b.z = 1; lauf(st, g.stuerme.warnung); check(b.schaeden.length === 0 && b.z > 0.999, 'Schild Stufe 3: der Sturm prallt ab');
   b.mod.antrieb = 3; b.t = 25; b.sturm = { phase: 'ruhe', t: 100 }; check(reiseStart(st, 'orbit1', {}) === null, 'Rückreise'); b.reise = null; gebietWechseln(st, 'orbit1'); lauf(st, 1); check(!b.sturm && sturmPhase(st) === 'ruhe' && lieferzeit(st) === FRACHT.lieferzeit, 'in Orbit 1 keine Stürme, normale Lieferzeit');
   const t = [...VORLAGEN.sammler.teile]; check(!schiffWerte(t).schild && schiffWerte([...t, ['schild', 0, 1, 0]]).schild, 'Bauteil Schild-Generator macht den Eigenbau sturmfest'); }
+// ---------- T2-8: Mondorbit, Mondstaub ----------
+{ const st = voll(); lauf(st, 1); const b = st.betrieb; b.metT = 1e9; b.mod = { antrieb: 4 }; b.t = 40; st.credits = 5e6; st.gebieteSauber = ['polar', 'geo'];
+  const g = GEBIET.mond; check(g.offen && g.sektoren.length === 5 && g.faktor === 12 && g.staub === 1 && g.strahlung === 0.5 && !g.stuerme, 'Mondorbit offen: 5 Sektoren, Schrott × 12, Mondstaub, etwas Strahlung, keine Stürme');
+  check(g.brocken(0) === 2 && g.brocken(4) === 4 && g.namen.gold === 'Helium-3-Behälter', 'Mondbrocken je Sektor 2 bis 4, Helium-3-Behälter');
+  check(/Erst L1 ganz säubern/.test(reiseGrund(st, 'mond', {})), 'Mondorbit erst nach L1'); st.gebieteSauber.push('l1');
+  b.mod.antrieb = 3; check(/Antrieb Stufe 4/.test(reiseGrund(st, 'mond', {})), 'Antrieb Stufe 4 nötig'); b.mod.antrieb = 4;
+  check(/Tank fasst nur 20 t, die Reise braucht 26 t – Lagermodul/.test(reiseGrund(st, 'mond', {})), 'Tank zu klein: Lagermodul nötig'); b.mod.lager = 2; b.t = 30;
+  b.filter = 1; lauf(st, 600); const ohne = 1 - b.filter;
+  b.t = 30; check(reiseStart(st, 'mond', {}) === null && b.t === 30 - g.reise, `Reise zum Mond: ${g.reise} t Treibstoff`); lauf(st, REISEZEIT + 1); b.reise = null; gebietWechseln(st, 'mond');
+  check(st.gebiet === 'mond' && staub(st) === 1 && lieferzeit(st) === FRACHT.lieferzeit * 2, 'Ankunft am Mond, Lieferzeit doppelt');
+  b.filter = 1; lauf(st, 600); const mit = 1 - b.filter; check(Math.abs(mit / ohne - 2) < 0.05, `Mondstaub: Filter verschleißen doppelt (${(ohne * 100).toFixed(2)} % → ${(mit * 100).toFixed(2)} % in 10 min)`);
+  b.t = 30; check(reiseStart(st, 'l1', {}) === null, 'Rückreise nach L1 möglich'); }
 console.log('OK:\n - ' + ok.join('\n - ')); if (bad.length) { console.log('\nFEHLER:\n - ' + bad.join('\n - ')); process.exit(1); } else console.log('\nALLES OK');

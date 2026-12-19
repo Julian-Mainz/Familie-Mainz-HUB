@@ -256,4 +256,19 @@ export function harpune() {
     return g;
 }
 
-export const BAU = { net: kescher, vac: saugi, beam: traktor, nade: granate, laser: schneidlaser, charge: sprengladung, rep: reparaturgeraet, harp: harpune };
+// Bohrer (Teil 2, T2-8): Motorgehäuse mit Kühlrippen, Bohrfutter, Spiralbohrer mit Hartmetallspitze (dreht sich beim Bohren)
+export function bohrer() {
+    const M = mats(), g = new THREE.Group(), a = baukasten(g);
+    a(box(0.1, 0.12, 0.26, 0.02), M.gelb, [0, 0.02, -0.22]); for (let k = 0; k < 5; k++) a(box(0.104, 0.124, 0.012), M.dunkel, [0, 0.02, -0.14 - k * 0.035]);
+    a(zyl(0.045, 0.08, 20), M.rahmen, [0, 0.02, -0.38], ZR); a(zyl(0.032, 0.05, 16), M.titan, [0, 0.02, -0.44], ZR);
+    const kopf = new THREE.Group(); kopf.position.set(0, 0.02, -0.47); g.add(kopf); const k = baukasten(kopf);
+    k(zyl(0.014, 0.34, 10), M.titan, [0, 0, -0.17], ZR);
+    for (let i = 0; i < 9; i++) k(box(0.05, 0.008, 0.03), M.dunkel, [0, 0, -0.04 - i * 0.034], [0, 0, i * 0.7]);
+    k(new THREE.ConeGeometry(0.022, 0.06, 10), M.gelb, [0, 0, -0.37], [-Math.PI / 2, 0, 0]);
+    a(box(0.04, 0.15, 0.05, 0.012), M.gummi, [0, -0.1, -0.12], [-0.25, 0, 0]); a(box(0.035, 0.03, 0.02), M.rot || M.gelb, [0, -0.035, -0.1]);
+    a(box(0.07, 0.03, 0.12), M.rahmen, [0, 0.1, -0.24]); a(box(0.02, 0.02, 0.02), M.gruen, [0.03, 0.12, -0.2]);
+    g.userData.kopf = kopf; g.userData.tip = new THREE.Vector3(0, 0.02, -0.86);
+    return g;
+}
+
+export const BAU = { net: kescher, vac: saugi, beam: traktor, nade: granate, laser: schneidlaser, charge: sprengladung, rep: reparaturgeraet, harp: harpune, bohr: bohrer };

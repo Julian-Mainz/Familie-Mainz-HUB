@@ -1,4 +1,4 @@
-import { GEBIET, GEBIETE, gebietVon, sonne, strahlung, gebietGeschafft, lieferFaktor } from './gebiete.js';
+import { GEBIET, GEBIETE, gebietVon, sonne, strahlung, gebietGeschafft, lieferFaktor, staub } from './gebiete.js';
 // Astro räumt auf – Teil 2, Schritt T2-1: Stationsbetrieb (Energie, Nahrung, Wasser, Treibstoff, Zustand, Bewohner).
 // Reine Spiellogik ohne three.js: läuft im Spiel und direkt in Node (Test Astro/tests/tbetrieb.mjs).
 // Zeit: dt in Sekunden; Raten stehen „je Minute“ und gelten nur, solange das Spiel läuft (offline geht nichts kaputt).
@@ -204,7 +204,7 @@ export function schritt(st, dt) {
     const leute = bewohnerDa(b).length;
     b.n = Math.max(0, Math.min(K(b).n, b.n + (garten(st) - leute * BASIS.portionen) * m));
     b.w = Math.max(0, Math.min(K(b).w, b.w - wasserVerbrauch(st) * m));
-    b.filter = Math.max(0, b.filter - BASIS.filterVerschleiss * (1 - 0.25 * stufe(b, 'recycler')) * m);
+    b.filter = Math.max(0, b.filter - BASIS.filterVerschleiss * (1 - 0.25 * stufe(b, 'recycler')) * (1 + staub(st)) * m);   // Mondstaub: Filter verschleißen doppelt
     // Treibstoff und Zustand
     b.t = Math.max(0, b.t - treibstoffVerbrauch(b) * m);
     const sr = stationsStrahlung(st);
@@ -323,6 +323,7 @@ export function reiseGrund(st, ziel, ctx = {}) {
     if (b.reise) return 'Die Station ist schon unterwegs';
     const vorher = GEBIETE[GEBIETE.indexOf(g) - 1]; if (GEBIETE.indexOf(g) > 1 && !(st.gebiete && st.gebiete[ziel]) && !gebietGeschafft(st, vorher.id)) return `Erst ${vorher.kurz} ganz säubern`;
     if (stufe(b, 'antrieb') < Math.max(g.antrieb, gebietVon(st).antrieb)) return `Dafür braucht der Antrieb Stufe ${Math.max(g.antrieb, gebietVon(st).antrieb)}`;
+    const braucht = ziel === 'orbit1' ? gebietVon(st).reise : g.reise; if (braucht > K(b).t) return `Der Tank fasst nur ${K(b).t} t, die Reise braucht ${braucht} t – Lagermodul ausbauen`;
     if (b.t < g.reise + 0.01 && ziel !== 'orbit1' || b.t < gebietVon(st).reise && ziel === 'orbit1') return `Zu wenig Treibstoff – die Reise braucht ${ziel === 'orbit1' ? gebietVon(st).reise : g.reise} t`;
     if (b.flug) return 'Erst die Lieferung des Frachters abwarten';
     if (ctx.schiffDraussen) return 'Erst das Schiff in den Hangar bringen';
