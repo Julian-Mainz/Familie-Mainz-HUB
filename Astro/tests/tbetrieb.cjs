@@ -53,7 +53,7 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
   return {vis:!!fern,abst:fern?Math.round(fern.distanceTo(m.DOCK)):-1,t:Math.round(b.flug.t),hud:document.getElementById('h-station').innerText};});
  check(anf.vis&&anf.abst>100&&/Frachter kommt in 0:5/.test(anf.hud),'Frachter im Anflug sichtbar, Anzeige zählt runter '+JSON.stringify(anf));
  const dock=await p.evaluate(async()=>{const G=ASTRO,b=G.state.betrieb,m=await import('./js/station.js');for(let i=0;i<60;i++)G.step(1);const pos=G.frachter.lage();return {phase:b.flug.phase,abst:pos?Math.round(pos.distanceTo(m.DOCK)):-1,innen:G.frachter.innen.visible};});
- check(dock.phase==='angedockt'&&dock.abst>20&&dock.abst<60&&dock.innen,'Frachter hat am Hangartor angedockt '+JSON.stringify(dock));
+ check(dock.phase==='angedockt'&&dock.abst>10&&dock.abst<60&&dock.innen,'Frachter hat am Hangartor angedockt '+JSON.stringify(dock));
  if(SHOTS){await p.evaluate(async()=>{const THREE=await import('./three.module.min.js');const G=ASTRO,F=G.frachter,P=F.aussen.position,cam=new THREE.PerspectiveCamera(50,960/540,0.5,20000);
    cam.position.copy(P).addScaledVector(F.out,60).add(new THREE.Vector3(0,22,0)).addScaledVector(new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),F.out),-55);cam.lookAt(P.clone().addScaledVector(F.out,-30));
    document.querySelectorAll('body > *:not(canvas)').forEach(e=>e.style.visibility='hidden');G.gfx.renderer.render(G.scene,cam);});

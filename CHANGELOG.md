@@ -2,6 +2,21 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (10)
+
+### Astro räumt auf 1.29: Neue Außenhülle (Teil 3, Schritt T3-2)
+- Die Station außen ist neu gebaut (Astro/js/station.js, Daten in Astro/js/daten/station.js): eine geschlossene Station mit durchgehender Hülle, in der die Räume liegen – Kiel mit Technikdeck und Landevorfeld, Achterschiff mit Schauraum (Glasfront), offener Hangar hinter dem Kraftfeld, Mittelschiff um Atrium, Leitstelle, Läden, Werkstatt und Garten, Brücke mit Fensterband und Antenne, Bug mit der Wertstoff-Annahme. Abgeschrägte Kanten, Gurtbänder, Rippen, Dachtechnik.
+- Die Hülle liegt knapp um die Räume aus raeume.js; die Fenster der Räume werden geradeaus auf die Außenhaut übertragen (gleiche Stelle, Brüstung und Teilung wie drinnen), über dem Atrium sitzt das Glasdach. Die Luftschleuse liegt in einer offenen Schleusenbucht, deren Wände genau die Raumwände sind.
+- Umrechnung innen → außen: innenNachAussen in daten/station.js (Deck um 180° gedreht, Mitte bei innen x 16 / z 10). Grundlage für T3-3 „Eine Welt“.
+- Wohnring Ø 340 m mit Röhre Ø 18 m, Fensterbändern, Kabinenerkern, Krankenstation (rotes Kreuz) und Aufschrift; er dreht sich echt, eine Runde in 26 Sekunden. Sechs Speichen mit Aufzugsschacht und fahrender Kabine auf einem Drehlager um das Deck, vier feste Stützen vom Deck zum Lager.
+- Am stillen Deck: vier Abgabeports an der Annahme (zeigen zu den Sektoren, Schriftzug darüber, Kräne und Container auf dem Dach), Hangar mit Kraftfeld (innen Landefeld, Licht und die Container wie drinnen), Schleuse mit Plattform, vier Andockschleusen an der Hangarwand, Solarflügel an Auslegern am Kiel.
+- Module außen (Teil 2) sitzen jetzt alle am stillen Deck, damit Reparaturen nicht einem drehenden Ring hinterherfliegen müssen: Gewächshäuser auf dem Garten, Wohnkapseln auf dem Wohnflügel, Wassertanks auf dem Lager, Reaktor unter dem Maschinenraum, Batterien, Raffinerie und Lagercontainer auf der Annahme, Triebwerke unter dem Heck. Das Strahlungsschild umhüllt den Wohnring und dreht mit.
+- Zusammenstöße neu: Kästen für die Hüllblöcke, Hangar und Schleuse, mitdrehende Speichen, Wohnring und Drehlager als Ringe. Neue Lagepunkte AIRLOCK_AUS, DOCK_AUS, EINSCHLAG; der Versorgungsfrachter dockt außen genau dort an, wo man ihn innen hinter dem Kraftfeld sieht; trudelnde Satelliten schlagen über dem Hangardach ein.
+- Tests: taussen.cjs neu (Bauplan mit Kiel, Achterschiff, Mittelschiff, Bug, Brücke, Schleusenbucht, Glasdach; Kollision an allen Teilen, Ring dreht eine Viertelrunde in 6,5 s, Schleuse rein und raus), tgeo.cjs (Schildplatten am Wohnring), tbetrieb.cjs (Frachter-Abstand am Tor).
+- Windows-Programm des Spiels 1.29.0.
+- Geänderte Dateien: Astro/js/station.js, Astro/js/daten/station.js, Astro/js/main.js, Astro/js/frachter.js, Astro/js/shipfly.js, Astro/js/schrott.js, Astro/index.html, Astro/tests/taussen.cjs, Astro/tests/tgeo.cjs, Astro/tests/tbetrieb.cjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (9)
 
 ### Astro räumt auf 1.28: Reise ohne Neuladen (Teil 3, Schritt T3-1)

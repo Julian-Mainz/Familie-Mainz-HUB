@@ -1,3 +1,10 @@
+**Die neue Station (1.29)**
+
+- Die Station ist jetzt eine richtige, geschlossene Raumstation: eine durchgehende Hülle mit Kiel, Achterschiff, Mittelschiff, Brücke und Bug, in der alle Räume liegen. Die Fenster sitzen genau dort, wo du drinnen hinausschaust – Schauraum, Aussichtsdeck, Leitstelle, Hangar, dazu das Glasdach über dem Atrium
+- Außen herum dreht sich der große Wohnring (340 m) mit Kabinen und Krankenstation – eine Runde in 26 Sekunden, das ergibt dort Erdschwerkraft. Aufzüge fahren in den Speichen
+- Die vier Abgabeports sitzen an der Wertstoff-Annahme und zeigen zu den Sektoren, die Luftschleuse liegt in einer offenen Bucht in der Hülle, das Hangartor steht offen hinter einem Kraftfeld
+- Alle Ausbauten (Gewächshäuser, Batterien, Tanks, Reaktor, Triebwerke …) hängen am stillen Deck, damit du sie in Ruhe reparieren kannst
+
 **Reise ohne Ladebildschirm (1.28)**
 
 - Nach drei Minuten Reise kommt die Station jetzt **ohne Neuladen** im neuen Gebiet an: kurzer heller Blitz, wenn die Triebwerke ausgehen, und schon treiben die neuen Sektoren vor dem Fenster. Du bleibst, wo du bist – in der Leitstelle, draußen im Anzug oder im Schiff

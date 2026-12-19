@@ -6,8 +6,9 @@ import * as THREE from '../three.module.min.js';
 import { SECTORS, WRECK_TYPES, UP } from './data.js';
 import { schrottSchritt, nachschubMenge, EREIGNIS, tagPruefen, tagSchritt, heute, auftragTitel } from './daten/schrott.js';
 import { neuerSchaden, SCHAEDEN } from './daten/betrieb.js';
+import { EINSCHLAG } from './station.js';
 
-const ZIEL = new THREE.Vector3(0, 0, 0), fmt = n => Math.round(n).toLocaleString('de-DE');
+const ZIEL = EINSCHLAG, fmt = n => Math.round(n).toLocaleString('de-DE');
 
 export class Schrott {
     constructor(G) { this.G = G; this.trudler = null; this.schauerT = 0; this.tagT = 0; }
