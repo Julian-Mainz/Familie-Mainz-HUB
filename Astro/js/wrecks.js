@@ -22,6 +22,15 @@ function mats() {
     MATS.kristall = new THREE.MeshStandardMaterial({ color: 0xa8ecff, emissive: 0x38bdf8, emissiveIntensity: 1.8, roughness: 0.15, metalness: 0.1 });
     return MATS;
 }
+// Ausstellungsstücke (Schauraum und besondere Funde draußen, T2): Modelle aus dem Wrackbaukasten, etwas aufgehübscht
+export function ausstellungsModell(art) {
+    const M = mats(), g = new THREE.Group();
+    if (art === 'antenne') { const f = build('funksat', 5), sch = f.children.find(c => c.userData.name === 'Parabolantenne'), turm = f.children.find(c => c.userData.name === 'Antennenturm'); [sch, turm].forEach(x => g.add(x)); g.children.forEach(x => x.position.y -= 1.4); }
+    else g.add(build(art, art === 'sat' ? 77 : art === 'sonde' ? 9 : 3));
+    if (art === 'sonde') { const lang = []; g.traverse(o => { if (o.isMesh && o.geometry.parameters && o.geometry.parameters.height > 8) lang.push(o); }); lang.forEach(o => o.parent.remove(o));   // ohne den langen Magnetometermast
+        const platte = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 40), new THREE.MeshStandardMaterial({ color: 0xd4a84a, metalness: 1, roughness: 0.25 })); platte.rotation.z = Math.PI / 2; platte.position.set(1.52, 0, 0); g.add(platte); }
+    g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return g;
+}
 function build(type, seed) {
     const M = mats(), g = new THREE.Group(), r = rng(seed), o = (geo, m, p, rot) => { const x = new THREE.Mesh(geo, m); if (p) x.position.set(...p); if (rot) x.rotation.set(...rot); x.castShadow = x.receiveShadow = true; g.add(x); return x; };
     if (type === 'stufe') {

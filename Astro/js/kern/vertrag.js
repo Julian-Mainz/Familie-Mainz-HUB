@@ -45,7 +45,7 @@ export const BEWOHNER = ['doc', 'frachtbot', 'crew1', 'crew2', 'barista', 'schra
 export const TEILE = ['wand', 'wand-tuer', 'fenster', 'rahmen', 'boden', 'decke', 'treppe', 'gelaender', 'saeule', 'terminal'];
 
 // Einrichtung (Möbel-Bausteine, kern/moebel.js)
-export const EINRICHTUNG = ['koje', 'spind', 'schreibtisch', 'regal', 'trophaeen', 'vitrine', 'kiste', 'griff', 'bodentext', 'konsole', 'stuhl', 'holotisch', 'bildschirmwand',
+export const EINRICHTUNG = ['ausstellung', 'koje', 'spind', 'schreibtisch', 'regal', 'trophaeen', 'vitrine', 'kiste', 'griff', 'bodentext', 'konsole', 'stuhl', 'holotisch', 'bildschirmwand',
     'theke', 'lochwand', 'laserregal', 'warnlampe', 'gasflasche', 'feuerloescher', 'korb', 'container', 'hangartor', 'laufkran',
     'cafetheke', 'hocker', 'sitzecke', 'sofa', 'tisch', 'pflanzwand', 'pflanzkuebel', 'fernrohr', 'infotafel', 'holotafel', 'poster',
     'medbett', 'medschrank', 'trennwand', 'hochregal', 'kabinentuer', 'bank', 'pinnwand', 'hydroregal', 'reaktor', 'batterieschrank', 'wassertank', 'schmelzofen'];

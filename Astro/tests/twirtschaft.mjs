@@ -43,7 +43,9 @@ const t2 = durchrechnenTeil2(), Z2 = t2.zeilen;
 check(Z2.length === 4 && Z2.map(z => z.gebiet).join() === 'polar,geo,l1,mond', 'Teil 2: Polarbahn, GEO-Friedhof, L1, Mondorbit durchgerechnet');
 check(t2.minKonto >= 0, `Teil 2: Konto nie im Minus (tiefster Stand ${f(t2.minKonto)} ★, Start ${f(t2.start)} ★)`);
 check(GEBIETE.slice(1).every((g, i) => i === 0 || teilwertIn(g) > teilwertIn(GEBIETE[i])), 'Teile werden mit jedem Gebiet wertvoller');
-Z2.forEach(z => { const ein = z.teile + z.wracks, aus = z.freischalten + z.kaeufe + z.unterhalt; check(ein >= aus * 1.5, `${z.name}: mit Gewinn (${f(ein)} ★ Einnahmen, ${f(aus)} ★ Ausgaben)`); });
+Z2.forEach(z => { const ein = z.teile + z.wracks; check(ein >= 2 * (z.freischalten + z.unterhalt), `${z.name}: Arbeit lohnt sich (${f(ein)} ★ Einnahmen, ${f(z.freischalten + z.unterhalt)} ★ Freischalten und Unterhalt)`);
+  const a = z.kaeufe / ein; check(a >= 0.3 && a <= 1.2, `${z.name}: Ausbau kostet spürbar – ${Math.round(a * 100)} % der Einnahmen`); });
+{ const ein = Z2.reduce((a, z) => a + z.teile + z.wracks, 0), ende = Z2[Z2.length - 1].konto; check(ende <= ein * 0.3, `Teil 2: am Ende nicht einfach reich – Konto ${f(ende)} ★ bei ${f(ein)} ★ Einnahmen (${Math.round(ende / ein * 100)} %)`); }
 Z2.forEach(z => z.sektoren.slice(1).forEach((s, i) => { const a = s.kosten / z.sektoren[i].ein; check(a >= 0.05 && a <= 0.4, `${z.name}, ${s.name}: Freischaltung ${Math.round(a * 100)} % der Einnahmen des Sektors davor`); }));
 check(TEIL2_PLAN.filter(p => p[2] === 'antrieb').map(p => p[0]).join() === 'orbit1,polar,geo,l1', 'Antrieb jeweils im Gebiet davor kaufbar');
 check(Z2.every(z => z.konto > 0), 'nach jedem Gebiet ist der nächste Antrieb bezahlt');

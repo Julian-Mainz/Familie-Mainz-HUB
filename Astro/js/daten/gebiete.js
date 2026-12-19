@@ -98,3 +98,15 @@ export function schattenInfo(st, uhr) {
     const s = gebietVon(st).schatten; if (!s) return null; const t = ((uhr % s.zyklus) + s.zyklus) % s.zyklus, hell = s.zyklus - s.dauer;
     return t < hell ? { schatten: false, rest: hell - t } : { schatten: true, rest: s.zyklus - t };
 }
+
+// ---------- Besondere Funde für den Schauraum (je Gebiet einer) ----------
+// Treibt in Sektor sek des Gebiets mit gelbem Leuchtfeuer; nah heranfliegen birgt ihn, Kowalski bringt ihn in den Schauraum.
+// Jedes ausgestellte Stück lockt Besucher an: alle 10 Minuten Spielzeit gibt es Trinkgeld im Atrium.
+export const SCHAUFUNDE = [
+    { id: 'wettersat', gebiet: 'polar', sek: 2, modell: 'sat', name: 'Erhaltener Wettersatellit', text: 'Fast unversehrt – die Kamera zeigt noch Wolkenbilder von damals.', trinkgeld: 20000 },
+    { id: 'funkantenne', gebiet: 'geo', sek: 2, modell: 'antenne', name: 'Alte Funkantenne mit Inschrift', text: 'Am Rand eingraviert: „Wir haben euch gehört.“', trinkgeld: 40000 },
+    { id: 'schallplatte', gebiet: 'l1', sek: 2, modell: 'sonde', name: 'Raumsonde mit Schallplatte', text: 'Goldene Platte mit Grüßen und Geräuschen von der Erde.', trinkgeld: 70000 },
+    { id: 'mondlander', gebiet: 'mond', sek: 2, modell: 'lander', name: 'Teile eines alten Mondlanders', text: 'Landebein und Abstiegsstufe einer frühen Mondlandung.', trinkgeld: 120000 },
+];
+export const TRINKGELD_TAKT = 600;
+export const trinkgeld = st => SCHAUFUNDE.filter(f => (st.schauFunde || []).includes(f.id)).reduce((a, f) => a + f.trinkgeld, 0);

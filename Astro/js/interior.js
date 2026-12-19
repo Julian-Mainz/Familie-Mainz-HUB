@@ -14,6 +14,8 @@ import { stationsMaterial, wandMaterial, material } from './kern/material.js';
 import { Kollision } from './kern/kollision.js';
 import { setze, teil, TEIL_INFO } from './kern/baukasten.js';
 import { moebel } from './kern/moebel.js';
+import { ausstellungsModell } from './wrecks.js';
+import { SCHAUFUNDE, GEBIET } from './daten/gebiete.js';
 import { platzhalter } from './kern/asset.js';
 
 // Räume aus den Daten: id → [x0, z0, x1, z1, Höhe]
@@ -264,11 +266,27 @@ export class Interior {
         const t = TEIL_INFO[e.teil] ? { bildschirme: [], sterne: [], ...teil(e.teil, e) } : moebel(e.teil, e), [x, z] = e.pos, ry = e.blick || 0; t.objekt.position.set(x, e.y || 0, z); t.objekt.rotation.y = ry; t.objekt.userData.raum = rid; t.objekt.userData.einrichtung = { raum: rid, teil: e.teil }; this.scene.add(t.objekt);
         const tag = e.modul ? `modul:${e.modul}:${this.modulTeile.length}` : 'moebel:' + e.teil;
         if (t.kollision.length && !e.ohneKollision) this.koll.uebernehmen(t.kollision, x, z, ry, tag);
+        if (e.fund) (this.ausstellungen || (this.ausstellungen = [])).push({ obj: t.objekt, fund: SCHAUFUNDE.find(f => f.id === e.fund), da: null });
         if (e.modul) { t.objekt.userData.modul = { id: e.modul, ab: e.ab || 1 }; this.modulTeile.push({ obj: t.objekt, e, koll: e.ohneKollision ? [] : t.kollision, tag, an: true }); }
         t.bildschirme.forEach(b => this.lifeObj.screens.push({ ...b, raum: rid }));
         this.starSlots.push(...t.sterne); if (t.belebt) this.belebt.push({ raum: rid, f: t.belebt });
         t.objekt.traverse(o => { if (o.userData.fortschritt) this.tafeln.push(o); });
         return t.objekt;
+    }
+    // Teil 2: besondere Funde auf ihre Sockel im Schauraum stellen (sobald geborgen), Infotafel beschriften
+    ausstellungZeigen(liste = []) {
+        const key = liste.join(); if (key === this.fundKey || !this.ausstellungen) return; this.fundKey = key;
+        for (const a of this.ausstellungen) { const da = liste.includes(a.fund.id);
+            if (da && !a.modell) { const m = ausstellungsModell(a.fund.modell), box = new THREE.Box3().setFromObject(m), gr = box.getSize(new THREE.Vector3()), s = ({ sat: 3.4, antenne: 2.8, sonde: 2.8, lander: 2.8 }[a.fund.modell] || 2.6) / Math.max(gr.x, gr.y, gr.z), c = box.getCenter(new THREE.Vector3());
+                m.scale.setScalar(s); m.position.set(-c.x * s, 0.86 + gr.y * s / 2 - c.y * s + 0.15, -c.z * s); const halter = new THREE.Group(); halter.add(m); halter.userData.dreht = true; a.obj.add(halter); a.modell = halter; }
+            if (a.modell) a.modell.visible = da;
+            if (a.da === da) continue; a.da = da; const t = a.obj.userData.tafel, c = t.userData.canvas, x = c.getContext('2d'), W = c.width, H = c.height, F = (w, s) => `${w} ${s}px "Bahnschrift", "Arial Narrow", Arial, sans-serif`;
+            x.fillStyle = '#0b0a16'; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(167,139,250,.7)'; x.lineWidth = 4; x.strokeRect(8, 8, W - 16, H - 16);
+            x.fillStyle = '#a78bfa'; x.font = F(600, 26); x.fillText(('Fund aus: ' + GEBIET[a.fund.gebiet].name).toUpperCase(), 30, 52);
+            if (da) { x.fillStyle = '#f5f3ff'; x.font = F(700, 40); x.fillText(a.fund.name, 30, 112); x.fillStyle = '#c4b5fd'; x.font = F(500, 27);
+                const woerter = a.fund.text.split(' '); let z = '', y = 170; for (const w of woerter) { if (x.measureText(z + w).width > W - 70) { x.fillText(z, 30, y); y += 36; z = ''; } z += w + ' '; } x.fillText(z, 30, y); }
+            else { x.fillStyle = '#6b6488'; x.font = F(700, 40); x.fillText('Noch leer', 30, 112); x.font = F(500, 27); x.fillText(`Ein besonderer Fund treibt in Sektor ${a.fund.sek + 1}.`, 30, 170); }
+            t.needsUpdate = true; }
     }
     // Teil 2 (T2-3): Einrichtung der Module zeigen, sobald die Ausbaustufe erreicht ist (Kollision und Laufraster mit)
     modulZeigen(mod = {}) {
@@ -380,7 +398,8 @@ export class Interior {
     // ---------- Jedes Bild ----------
     update(dt) {
         const G = this.G, P = G.player, k = P.keys, cam = G.camera;
-        this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {});
+        this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.ausstellungZeigen(G.state.schauFunde || []);
+        (this.ausstellungen || []).forEach(a => { if (a.modell && a.modell.visible) a.modell.rotation.y += dt * 0.2; });
         if (this.montage) this.montage.g.rotation.y += dt * 0.25;
         // Schleuse
         const al = this.airlock; al.inner += (al.innerWant - al.inner) * Math.min(1, dt * 3);

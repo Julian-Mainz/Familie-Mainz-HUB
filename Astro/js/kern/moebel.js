@@ -102,6 +102,14 @@ const BAU = {
         b.k(W, hoehe, 0.01, 0, y0 + hoehe / 2, tiefe, 'glas');
         return b.fertig();
     },
+    // Ausstellungssockel (Teil 2, Schauraum): runder Sockel mit violettem Lichtring, Infotafel vorne (+Z); das Fundstück setzt interior.ausstellungZeigen darauf
+    ausstellung({ radius = 1.5 }) {
+        const b = new Bau(); b.zyl(radius, radius + 0.12, 0.8, 0, 0.4, 0, 'panzer', 40); b.zyl(radius - 0.04, radius - 0.04, 0.06, 0, 0.83, 0, 'dunkel', 40);
+        b.zyl(radius + 0.03, radius + 0.03, 0.05, 0, 0.76, 0, leuchtMaterial(0xa78bfa, 2.2, 0), 40);
+        b.k(0.07, 1.05, 0.07, 0, 0.52, radius + 0.55, 'rahmen');
+        const t = leinwand(640, 300, null), p = b.flaeche(1.15, 0.54, 0, 1.2, radius + 0.6, new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, roughness: 0.6 }), 0, -0.35);
+        b.box(-radius - 0.12, -radius - 0.12, radius + 0.12, radius + 0.7); const f = b.fertig(); f.objekt.userData.tafel = t; return f;
+    },
     // Sternsplitter-Vitrine: Schrank mit Glashaube, 8 Plätze (leuchten, wenn gefunden)
     vitrine({ breite = 1.6, tiefe = 0.8 }) {
         const b = new Bau(), W = breite;
