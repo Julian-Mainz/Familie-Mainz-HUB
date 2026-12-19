@@ -483,6 +483,14 @@ def mli(n=512):
 @textur
 def w_olisar(n=1024):
     """helle Verbundpaneele 2 × 1,33 m mit Fasenkanten, schmalen Schattenfugen, Wartungsklappen und Lüftungsgittern (eine Kachel = 4 m)"""
+    olisar_wand('w-olisar', n, 0xeceae4, 0xdcdad3, 0xc9c7c0, 0x34373c, 0x55595f, 0xa9a7a1, 0.42, 0.12)
+
+@textur
+def w_olisar_d(n=1024):
+    """dieselben Paneele dunkel und metallisch – Werkstatt, Lager, Maschinenraum, Schleusen"""
+    olisar_wand('w-olisar-d', n, 0x6a7078, 0x5c6168, 0x4b5057, 0x1c1e21, 0x8a9098, 0x7c828a, 0.5, 0.55)
+
+def olisar_wand(name, n, hell, mittel, kante, fuge, klappe_c, rille_c, rau, metall):
     m, ident, lx, ly, rand = kacheln(n, 2, 3, 0.0035, 0.0, 41); p = je_platte(ident, 7); q = je_platte(ident, 9)
     fase = np.clip(rand * 6, 0, 1)                                                  # Paneelkante fällt zur Fuge hin ab
     klappe = ((q > 0.72) & (np.abs(lx - 0.5) < 0.16) & (np.abs(ly - 0.55) < 0.12)).astype(np.float32)
@@ -490,11 +498,12 @@ def w_olisar(n=1024):
     gitter = ((q < 0.12) & (np.abs(lx - 0.5) < 0.28) & (ly > 0.78) & (ly < 0.88)) * (0.5 + 0.5 * np.sign(np.sin(lx * np.pi * 2 * 40)))
     rille = ((np.abs(ly - 0.18) < 0.004) | (np.abs(ly - 0.82) < 0.004)) & (p > 0.5)
     h = fase * 0.8 - m * 0.4 - kr * 0.3 - gitter * 0.35 - rille * 0.15 + rauschen(n, 10, 4, 42) * 0.02
-    base = mische(flaeche(n, 0xeceae4), flaeche(n, 0xdcdad3), p * 0.8) * (0.97 + 0.03 * rauschen(n, 4, 5, 43))[..., None]
-    base = mische(base, flaeche(n, 0xc9c7c0), (1 - fase) * 0.6); base = mische(base, flaeche(n, 0x34373c), m * 0.9)
-    base = mische(base, flaeche(n, 0x55595f), kr.astype(np.float32) * 0.9); base = mische(base, flaeche(n, 0x2a2d31), gitter * 0.85); base = mische(base, flaeche(n, 0xa9a7a1), rille.astype(np.float32) * 0.7)
-    base = mische(base, flaeche(n, 0x8a8478), schlieren(n, 44, 0.12))
-    speichern('w-olisar', base, h, 5, 0.42 + 0.08 * rauschen(n, 6, 4, 45), 0.12)
+    base = mische(flaeche(n, hell), flaeche(n, mittel), p * 0.8) * (0.97 + 0.03 * rauschen(n, 4, 5, 43))[..., None]
+    base = mische(base, flaeche(n, kante), (1 - fase) * 0.6); base = mische(base, flaeche(n, fuge), m * 0.9)
+    base = mische(base, flaeche(n, klappe_c), kr.astype(np.float32) * 0.9); base = mische(base, flaeche(n, 0x2a2d31), gitter * 0.85); base = mische(base, flaeche(n, rille_c), rille.astype(np.float32) * 0.7)
+    base = mische(base, flaeche(n, 0x8a8478), schlieren(n, 44, 0.12 if metall < 0.3 else 0.3))
+    if metall >= 0.3: base += kratzer(n, 140, 46, 0.05, 0.18)[..., None]
+    speichern(name, base, h, 5, rau + 0.08 * rauschen(n, 6, 4, 45), metall)
 
 @textur
 def d_olisar(n=1024):

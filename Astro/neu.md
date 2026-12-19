@@ -1,3 +1,11 @@
+**Neuer Innen-Look (1.34)**
+
+- Die ganze Station innen im Stil von Port Olisar: helle Verbundpaneele mit feinen Fugen, Deckenkassetten, Graphitböden mit hellen Fugen
+- Oben an den Wänden eine schräge Voute mit durchgehendem Lichtband, in den Wänden Lichtlisenen, unten eine Sockelleiste mit Leuchtlinie in der Raumfarbe
+- Jeder Bereich hat seine Note: Streben kühl und klar, Lounges, Quartier, Kabinen und Garten warm, Krankenstation hell und kühl
+- Werkstatt, Lager, Maschinenraum, Frachtlager, Drohnenbucht, Annahme und die Schleusen in dunklen Metallpaneelen mit Gesims und Rohren
+- Im Erdgeschoss sind die Wandverkleidungen wieder da, die Wand zwischen Galerie und Atrium flimmert nicht mehr
+
 **Landepads mit ASOP (1.33)**
 
 - An jedem ASOP-Terminal in den Lounges rufst du dein Schiff auf das Pad davor: der Lift fährt es aus dem Lager unter dem Pad hoch, ein Warnrahmen blinkt solange

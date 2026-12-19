@@ -73,18 +73,21 @@ export function dress(I, ROOMS) {
         for (const [e, sd] of [[g.plus, 1], [g.minus, -1]]) {
             if (!e) continue; const k = e.k, h = ROOMS[k][4], face = g.at + sd * 0.15, len = g.b - g.a, mid = (g.a + g.b) / 2;
             const put = (m, along, off, y, w, hh, d, tile = 4) => { const c = face + sd * (off + d / 2); if (g.ax === 'x') B.put(m, wboxGeo(d, hh, w, c, y, along, tile)); else B.put(m, wboxGeo(w, hh, d, along, y, c, tile)); };
-            if (OLISAR(k)) { olisarWand(B, g, k, h, sd, face, len, mid, put, { voute, rahmen, acc: accMat(k), licht: RAEUME[k].stil.licht === 'warm' ? lichtW : lichtK }, keeps); continue; }
-            if (g.y0 !== 0) continue;
+            if (OLISAR(k)) { const ind = RAEUME[k].stil.wandTextur === 'w-olisar-d';   // Betriebsräume: dunkle Paneele, statt Voute Gesims und Rohre
+                olisarWand(B, g, k, h, sd, face, len, mid, put, { voute, rahmen, acc: accMat(k), licht: RAEUME[k].stil.licht === 'warm' ? lichtW : lichtK, ind, gesims: mat.gesims }, keeps);
+                if (!(ind && PIPES.includes(k) && g.y0 === 0)) continue; }
+            else if (g.y0 !== 0) continue;
+            if (!OLISAR(k)) {
             put(mat.sockel, mid, 0, 0.525, len, 1.05, 0.05, 2);
             put(accMat(k), mid, 0, 1.12, len, 0.07, 0.035);
-            put(mat.gesims, mid, 0, h - 0.16, len, 0.32, 0.14);
+            put(mat.gesims, mid, 0, h - 0.16, len, 0.32, 0.14); }
             if (PIPES.includes(k)) {
                 const cyl = (r, y, off, m) => { const c = face + sd * off, geo = new THREE.CylinderGeometry(r, r, len, 14, 1, true); if (g.ax === 'x') B.put(m, geo, c, y, mid, Math.PI / 2, 0, 0); else B.put(m, geo, mid, y, c, 0, 0, Math.PI / 2); };
                 const y1 = h - (h > 5 ? 0.62 : 0.5), y2 = h - (h > 5 ? 0.92 : 0.72);
                 cyl(0.07, y1, 0.24, mat.rohrG); cyl(0.1, y2, 0.36, mat.rohr);
                 for (let t = g.a + 1; t < g.b - 0.5; t += 2) put(mat.traeger, t, 0, (y1 + y2) / 2, 0.06, 0.55, 0.5);
             }
-            if (PILLARS.includes(k) && len >= 1.4) {
+            if (PILLARS.includes(k) && !OLISAR(k) && len >= 1.4) {
                 const pos = [g.a + 0.35, g.b - 0.35], inner = Math.max(0, Math.round((len - 0.7) / 4.5) - 1);
                 for (let i = 1; i <= inner; i++) pos.push(g.a + 0.35 + (len - 0.7) * i / (inner + 1));
                 pos.forEach((p, i) => {
@@ -117,7 +120,8 @@ export function dress(I, ROOMS) {
 // Teil 3 (T3-7): Wand im Olisar-Stil – Sockelleiste mit Leitfarbe, Voute (45°-Schräge an der Decke) mit Lichtband, Lichtlisenen alle ~6 m
 function olisarWand(B, g, k, h, sd, face, len, mid, put, M, keeps) {
     const oben = g.H >= h - 0.01, unten = g.y0 === 0;
-    if (oben && len > 0.3) {   // Voute: Platte schräg von der Wand (0,66 m unter der Decke) bis zur Decke (0,66 m vor der Wand), darunter ein Lichtband
+    if (oben && M.ind) put(M.gesims, mid, 0, h - 0.16, len, 0.32, 0.14);
+    if (oben && len > 0.3 && !M.ind) {   // Voute: Platte schräg von der Wand (0,66 m unter der Decke) bis zur Decke (0,66 m vor der Wand), darunter ein Lichtband
         const s = 0.66, c = face + sd * s / 2, y = h - s / 2, geo = wboxGeo(g.ax === 'x' ? 0.05 : len, s * Math.SQRT2, g.ax === 'x' ? len : 0.05, 0, 0, 0, 2);
         if (g.ax === 'x') B.put(M.voute, geo, c, y, mid, 0, 0, -sd * Math.PI / 4); else B.put(M.voute, geo, mid, y, c, sd * Math.PI / 4, 0, 0);
         put(M.licht, mid, 0, h - s - 0.05, len, 0.06, 0.04); put(M.rahmen, mid, 0, h - s - 0.12, len, 0.08, 0.06);
@@ -125,7 +129,7 @@ function olisarWand(B, g, k, h, sd, face, len, mid, put, M, keeps) {
     if (!unten) return;
     put(M.rahmen, mid, 0, 0.16, len, 0.32, 0.06); put(M.acc, mid, 0.01, 0.345, len, 0.03, 0.04);   // Sockel und Leitfarbe
     if (len < 2.4 || !oben) return;                                                      // Lisenen nur auf Wandstücken über die ganze Raumhöhe
-    const n = Math.max(1, Math.round(len / 6)), top = h - 0.86;
+    const n = Math.max(1, Math.round(len / 6)), top = M.ind ? h - (PIPES.includes(k) ? 1.25 : 0.5) : h - 0.86;
     for (let i = 0; i < n; i++) { const p = g.a + len * (i + 0.5) / n;
         if (keeps.some(([ax, at, a0, a1]) => ax === g.ax && Math.abs(at - g.at) < 0.6 && p + 0.3 > a0 && p - 0.3 < a1)) continue;
         put(M.rahmen, p, 0, (0.36 + top) / 2, 0.42, top - 0.36, 0.07); put(M.licht, p, 0.07, (0.7 + top - 0.3) / 2, 0.06, top - 1.0, 0.02); }
