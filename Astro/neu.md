@@ -1,9 +1,7 @@
-**Die Station reist: Polarbahn (1.21)**
+**Wartung und Raffinerie (1.22)**
 
-- Neues Modul **Antrieb** bei Kowalski („Station ausbauen“): ein Triebwerksring mit Ionentriebwerken am Heck
-- Neuer Reiter **Reisekarte** in der Leitstelle: fünf Gebiete – Orbit 1, **Polarbahn**, GEO-Friedhof, Lagrange-Punkt L1, Mondorbit (die letzten drei kommen später)
-- Eine **Reise dauert 3 Minuten** und kostet 8 t Treibstoff. Unterwegs bleiben Schleuse und Hangar zu, die Station bebt beim Zünden und Bremsen, Kowalski funkt mit
-- **Polarbahn:** 5 neue Sektoren, **Schrott ist doppelt so viel wert**, die Erde zeigt die Pole. Alle 10 Minuten kommt eine **Erdschatten-Phase** von 4 Minuten – dann liefern die Solarflügel nichts. Batterie und Reaktor helfen
-- Jedes Gebiet **behält seinen Stand**: Zurückreisen nach Orbit 1 geht jederzeit
-- Neues Werkzeug **Reparaturgerät** (Taste 7, bei Werner): repariert die Station von außen und Wracks vor dem Zerlegen – reparierte Wracks bringen **50 % mehr**
-- **1.21.1:** Die Ankunftsmeldung nach der Reise hat jetzt einen „Weiter“-Knopf – vorher ließ sie sich nicht schließen. Meldungen gehen außerdem immer mit Esc, Enter oder Leertaste zu
+- **Mikrometeoriten** schlagen alle 7 bis 13 Minuten in die Station ein. Jeder Schaden wirkt, bis er repariert ist: Leck im Rumpf, Solarflügel getroffen, Batteriekasten, Gewächshaus, Wassertank, Reaktor-Kühlung oder Wohnkapsel
+- Außen siehst du jede Schadstelle: **rotes Blinklicht, Funken, austretende Luft**. Mit dem **Reparaturgerät** (Taste 7) einfach draufhalten
+- Neues Modul **Reparaturdrohnen**: sie fliegen vom Hangartor selbst zu jedem Schaden und flicken ihn – ohne Schäden pflegen sie den Zustand
+- Neues Modul **Raffinerie**: ein Teil des abgegebenen Schrotts wird Rohstoff, der **Schmelzofen** im Maschinenraum macht daraus Kisten mit **Treibstoff, Filtern oder Ersatzteilen** fürs Frachtlager – die Station versorgt sich selbst
+- In der Leitstelle unter „Stationsbetrieb“: neue Abschnitte **Wartung** (alle Schäden mit Fortschritt) und **Raffinerie** (an/aus, Produkt wählen)

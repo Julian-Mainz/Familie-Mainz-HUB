@@ -13,7 +13,7 @@ function drohnenModell() {
     g.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.45, 0.9), weiss));
     for (const [x, z] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 6, 16), dunkel); r.rotation.x = Math.PI / 2; r.position.set(x, 0.1, z); g.add(r); const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.9), dunkel); arm.position.set(x / 2, 0.05, z / 2); arm.rotation.y = Math.atan2(x, z); g.add(arm); }
     const auge = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), cyan); auge.position.set(0, -0.25, 0.35); g.add(auge);
-    g.traverse(o => { o.castShadow = true; }); return g;
+    g.scale.setScalar(1.6); g.traverse(o => { o.castShadow = true; }); return g;
 }
 
 export class Wartung {
