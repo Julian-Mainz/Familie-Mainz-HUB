@@ -219,3 +219,9 @@ body.inside .radar-box { display: none; }
 .bt-pips { display: flex; gap: 4px; margin-left: auto; } .bt-pips i { width: 14px; height: 6px; background: rgba(148, 163, 184, .25); } .bt-pips i.on { background: var(--cyan); }
 .bt-modul .val { font-size: 15px; } .bt-modul p b { color: var(--txt); font-weight: 600; } .bt-modul .bt-info { color: var(--mut); font-size: 13px; } .bt-modul.voll { border-color: rgba(34, 211, 238, .4); }
 .bt-modul .max { margin-top: 12px; padding: 11px; text-align: center; font-family: var(--head); letter-spacing: 1px; color: var(--cyan); border: 1px dashed rgba(34, 211, 238, .4); }
+
+/* Teil 2: Reisekarte */
+.bt-route { display: grid; gap: 10px; } .bt-gebiet .ch { gap: 12px; } .bt-nr { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line2); font-family: var(--head); font-size: 18px; color: var(--mut); flex: none; }
+.bt-gebiet.hier { border-color: rgba(34, 211, 238, .6); } .bt-gebiet.hier .bt-nr { border-color: var(--cyan); color: var(--cyan); } .bt-gebiet.zu { opacity: .55; } .bt-gebiet .buy { width: 100%; margin-top: 10px; }
+.bt-reise-an { margin-bottom: 12px; border-color: rgba(34, 211, 238, .6); } .bt-reise-an .bar i { background: var(--cyan); } .bt-reise-an .val b { color: var(--cyan); }
+.sw-reise { color: var(--acc); } .sw-schatten { color: #a5b4fc; }

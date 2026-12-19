@@ -2,6 +2,21 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (1)
+
+### Astro räumt auf 1.21: Reise in die Polarbahn (Schritt T2-4)
+- Neue Daten Astro/js/daten/gebiete.js: fünf Gebiete (Orbit 1, Polarbahn offen; GEO-Friedhof, L1, Mondorbit folgen), je Gebiet Sektoren, Wertfaktor, Reisekosten, Schatten und Himmel; Ein- und Auspacken der Gebietsfelder (Sektoren, Freischaltung, Sternsplitter, Wracks, Fundstücke, Drohnenziel).
+- data.js liest das aktive Gebiet aus dem Spielstand: in der Polarbahn 5 eigene Sektoren (142.000 Teile), Schrott und Wrackprämien × 2, andere Mischung.
+- Modul Antrieb (4 Stufen, 50.000–900.000 ★) mit Triebwerksring und Ionentriebwerken am Heck.
+- Reisekarte bei Kowalski: Bedingungen (Antrieb, Treibstoff, kein Frachter, Schiff im Hangar, in der Station), 3 Minuten Reise mit Beben, Meldungen und Anzeige; Schleuse und Hangar gesperrt; bei Ankunft speichern, neu laden, direkt weiterspielen mit Ankunftsmeldung. Spielstand aus dem Konto in einem anderen Gebiet → einmal neu laden.
+- Polarbahn: Erdschatten 4 von 10 Minuten (kein Solarstrom, Sonne und Belichtung gedämpft, Anzeige in der Stationsleiste), Erde gekippt mit Blick auf die Pole; Fortschrittsanzeige zählt die Teile des Gebiets; Meldung, wenn ein Gebiet ganz sauber ist.
+- Neues Werkzeug Reparaturgerät (Taste 7, 3 Stufen bei Werner, nur in Teil 2): repariert die Station von außen (Zustand) und Wracks; reparierte Wracks bringen 50 % mehr Prämie (gespeichert in „wreckRep“).
+- Spielstand: neue Felder „gebiet“, „gebiete“, „wreckRep“, „gebieteSauber“ und Reise im Stationsbetrieb; Version bleibt 8.
+- Neuer Test Astro/tests/treise.cjs, tbetrieb.mjs erweitert; tanzeige wartet robuster auf den Notruf.
+- Windows-Programm des Spiels 1.21.0.
+- Geänderte Dateien: Astro/js/daten/gebiete.js (neu), Astro/js/data.js, Astro/js/daten/betrieb.js, Astro/js/main.js, Astro/js/ui.js, Astro/js/gfx.js, Astro/js/station.js, Astro/js/wrecks.js, Astro/js/tools.js, Astro/js/werkzeug-modelle.js, Astro/js/interior.js, Astro/js/save.js, Astro/js/kern/vertrag.js, Astro/index.html, Astro/style.css, Astro/tests/treise.cjs (neu), Astro/tests/tbetrieb.mjs, Astro/tests/tbetrieb.cjs, Astro/tests/tanzeige.cjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 18.12.2026 (8)
 
 ### Astro räumt auf 1.20: Station ausbauen (Schritt T2-3)

@@ -241,6 +241,15 @@ export class Station {
             for (let i = 0; i < lv('reaktor'); i++) { const t = new THREE.TorusGeometry(4.08, 0.35, 8, 40); const o = mesh(t, reaktorGlut, V3(0, y, zm + (i - (lv('reaktor') - 1) / 2) * 4)); o.castShadow = false; }
             for (let i = 0; i < 2 * lv('reaktor'); i++) { const sd = i % 2 ? 1 : -1, zz = zm + (Math.floor(i / 2) - (lv('reaktor') - 1) / 2) * 6.5; const p = uvs(new THREE.BoxGeometry(12, 0.25, 5.6), 3, 1.4); p.translate(sd * 11, y, zz); mesh(p, M.kuehler); mesh(cyl(0.2, V3(sd * 4, y, zz), V3(sd * 5, y, zz), 6), M.metall); }
             this.caps.push([V3(0, y, z0), V3(0, y, z1), 4.4]); }
+        // Antrieb: Triebwerksring am Heck mit Ionentriebwerken (je Stufe größer, ab Stufe 2 vier Düsen)
+        if (lv('antrieb')) { const n = lv('antrieb'), Z0 = STATION.rumpf.von, zr = Z0 + 3, rr = R + 4.5, gr = 1.7 + n * 0.3, blau = this.ionGlut || (this.ionGlut = new THREE.MeshStandardMaterial({ color: 0x020814, emissive: 0x60a5fa, emissiveIntensity: 3 }));
+            const ring = new THREE.TorusGeometry(rr, 1.1, 10, 72); ring.translate(0, 0, zr); mesh(ring, M.rumpfD);
+            const winkel = n >= 2 ? [0.25, 0.75, 1.25, 1.75] : [0.25, 1.25];
+            for (const w of winkel) { const a = w * Math.PI, x = Math.cos(a) * (rr + gr * 0.6), y = Math.sin(a) * (rr + gr * 0.6);
+                mesh(cyl(gr, V3(x, y, zr + 4), V3(x, y, zr - 3), 24), M.anthrazit); mesh(along(new THREE.CylinderGeometry(gr * 1.25, gr * 0.85, 1, 24, 1, true), V3(x, y, zr - 3), V3(x, y, zr - 6.5)), M.metall);
+                const glut = mesh(new THREE.CircleGeometry(gr * 1.05, 24), blau, V3(x, y, zr - 6.3), new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), V3(0, 0, -1))); glut.castShadow = false;
+                mesh(cyl(0.5, V3(Math.cos(a) * (R + 0.5), Math.sin(a) * (R + 0.5), zr), V3(x, y, zr), 8), M.anthrazit);
+                this.caps.push([V3(x, y, zr + 4), V3(x, y, zr - 6.5), gr * 1.3]); } }
         // Lagermodul: Container-Gestell oben auf dem Rumpf (je Stufe 2 × 2 Container)
         const CC = [M.cBlau, M.cOrange, M.cGrau, M.cWeiss];
         for (let i = 0; i < lv('lager'); i++) { const z = -48 + i * 7; mesh(new THREE.BoxGeometry(11, 0.6, 6.8), M.anthrazit, V3(-2.4, R + 0.3, z));
@@ -259,6 +268,14 @@ export class Station {
         this.alLight.material.emissive.setHex(this.doorWant ? 0xfacc15 : 0x4ade80);
     }
     // Spieler aus der Station herausschieben (Kapseln und Ring, in Stationskoordinaten)
+    // Teil 2: trifft ein Strahl die Station? (Reparaturgerät) → Trefferpunkt in Weltkoordinaten oder null
+    trifft(origin, dir, range) {
+        const o = this.group.worldToLocal(origin.clone()), d = dir.clone().applyQuaternion(ROT.clone().invert()), p = new THREE.Vector3(), ab = new THREE.Vector3(), ap = new THREE.Vector3(), q = new THREE.Vector3();
+        for (let t = 0; t <= range; t += 0.4) { p.copy(o).addScaledVector(d, t);
+            for (const [a, b, r] of this.caps) { ab.subVectors(b, a); ap.subVectors(p, a); const k = Math.max(0, Math.min(1, ap.dot(ab) / ab.lengthSq())); q.copy(a).addScaledVector(ab, k); if (p.distanceTo(q) < r) return this.group.localToWorld(p.clone()); }
+            const rr = Math.hypot(p.y, p.z) || 1e-4; q.set(this.ringX, p.y / rr * this.ringR, p.z / rr * this.ringR); if (p.distanceTo(q) < 7) return this.group.localToWorld(p.clone()); }
+        return null;
+    }
     collide(p, vel, pad = 0) {
         const lp = this.group.worldToLocal(p.clone()), lv = vel.clone().applyQuaternion(ROT.clone().invert()); let hit = false;
         const ab = new THREE.Vector3(), ap = new THREE.Vector3(), q = new THREE.Vector3(), n = new THREE.Vector3();

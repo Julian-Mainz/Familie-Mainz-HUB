@@ -1,3 +1,4 @@
+import { GEBIET, GEBIETE, gebietVon, sonne } from './gebiete.js';
 // Astro räumt auf – Teil 2, Schritt T2-1: Stationsbetrieb (Energie, Nahrung, Wasser, Treibstoff, Zustand, Bewohner).
 // Reine Spiellogik ohne three.js: läuft im Spiel und direkt in Node (Test Astro/tests/tbetrieb.mjs).
 // Zeit: dt in Sekunden; Raten stehen „je Minute“ und gelten nur, solange das Spiel läuft (offline geht nichts kaputt).
@@ -78,6 +79,7 @@ const leeresLager = () => Object.fromEntries(BESTELLUNG.map(x => [x.id, 0]));
 export function bestelle(st, korb) {
     const b = st.betrieb; if (!b) return 'Noch kein Stationsbetrieb';
     if (b.flug) return 'Der Frachter ist schon unterwegs – nächste Bestellung nach dieser Lieferung';
+    if (b.reise) return 'Während der Reise fliegt kein Frachter';
     const n = korbSumme(korb); if (!n) return 'Nichts im Warenkorb';
     if (lagerSumme(b) + n > K(b).lager) return `Im Frachtlager ist nur Platz für ${K(b).lager - lagerSumme(b)} Kisten`;
     const preis = korbPreis(korb); if (st.credits < preis) return 'Nicht genug Sternmünzen';
@@ -92,6 +94,7 @@ export const MODULE = [
     { id: 'hydro', name: 'Hydrokultur', preise: [12000, 30000, 55000, 90000], wirkung: s => `${String(0.5 + 1 * s).replace('.', ',')} Portionen/min, ${15 * s} kW, ${s} l Wasser/min`, info: 'Pflanzregale im Hydrokultur-Garten, Gewächshäuser am Ring' },
     { id: 'recycler', name: 'Wasser-Recycler', preise: [10000, 25000, 50000], wirkung: s => `+${3 * s} % Rückgewinnung, Filter halten ${s ? Math.round(100 / (1 - 0.25 * s)) : 100} %`, info: 'Tanks im Maschinenraum und am Ring' },
     { id: 'lager', name: 'Lagermodul', preise: [8000, 20000, 40000, 65000], wirkung: s => `${12 + 6 * s} Kisten · ${300 + 100 * s} Port. · ${(1000 + 500 * s).toLocaleString('de-DE')} l · ${20 + 5 * s} t`, info: 'Container-Gestell auf dem Rumpf, größere Tanks' },
+    { id: 'antrieb', name: 'Antrieb (Ionentriebwerk)', preise: [50000, 150000, 400000, 900000], wirkung: s => s ? `Reisen bis ${GEBIETE[s].kurz}` : 'kein Antrieb – die Station bleibt in Orbit 1', info: 'Triebwerksring am Heck; Reisen in der Leitstelle unter „Reisekarte“' },
     { id: 'wohn', name: 'Wohnmodul', preise: [20000, 45000, 80000, 120000], wirkung: s => `${8 + 2 * s} Bewohner`, info: 'je Stufe zwei neue Bewohner, mehr Miete, mehr Verbrauch' },
 ];
 export const stufe = (b, id) => Math.max(0, Math.min(MODULE.find(m => m.id === id).preise.length, ((b && b.mod) || {})[id] | 0));
@@ -116,7 +119,7 @@ export const WERTE = [
 export const teil2Offen = st => !!(st && st.finished);
 export function neuerBetrieb() {
     const k = kapazitaet({}); return { mod: {}, e: k.e, n: k.n, w: k.w, t: k.t, z: 1, filter: 1, an: {}, ab: [], bew: Object.fromEntries(BEWOHNER.map(x => [x.id, { z: 0.8, weg: false, t: 0 }])),
-        warn: {}, abT: 0, zuT: 0, okT: 0, miete: 0, uhr: 0, lager: leeresLager(), flug: null, roboT: 0 };
+        warn: {}, abT: 0, zuT: 0, okT: 0, miete: 0, uhr: 0, lager: leeresLager(), flug: null, roboT: 0, reise: null };
 }
 // alten oder fremden Stand auf die richtige Form bringen
 export function sauberBetrieb(o) {
@@ -128,6 +131,7 @@ export function sauberBetrieb(o) {
     const mod = {}; MODULE.forEach(m => { const v = ((o.mod || {})[m.id]) | 0; if (v > 0) mod[m.id] = Math.min(m.preise.length, v); }); b.mod = mod;
     const lg = leeresLager(); BESTELLUNG.forEach(x => { lg[x.id] = Math.max(0, Math.min(K(b).lager, (o.lager || {})[x.id] | 0)); }); b.lager = lg;
     const f = o.flug; b.flug = f && typeof f === 'object' && ['anflug', 'angedockt', 'abflug'].includes(f.phase) ? { teile: Object.fromEntries(BESTELLUNG.map(x => [x.id, Math.max(0, (f.teile || {})[x.id] | 0)])), phase: f.phase, t: Number.isFinite(+f.t) ? +f.t : 0, n: f.n | 0 } : null;
+    const r = o.reise; b.reise = r && GEBIET[r.ziel] ? { ziel: r.ziel, t: Math.max(0, +r.t || 0), von: GEBIET[r.von] ? r.von : 'orbit1' } : null;
     return b;
 }
 
@@ -137,9 +141,10 @@ export const bewohnerAktiv = b => BEWOHNER.slice(0, K(b).leute);                
 export const bewohnerDa = b => bewohnerAktiv(b).filter(x => !b.bew[x.id].weg);
 
 // ---------- Strombilanz ----------
-export const solarKw = b => (BASIS.solarKw + 60 * stufe(b, 'solar')) * (0.5 + 0.5 * Math.max(0, Math.min(1, b.z)));
+export const solarRoh = b => (BASIS.solarKw + 60 * stufe(b, 'solar')) * (0.5 + 0.5 * Math.max(0, Math.min(1, b.z)));
+export const solarKw = (b, st) => solarRoh(b) * (st ? sonne(st, b.uhr || 0) : 1);          // im Erdschatten (Polarbahn) liefern die Flügel nichts
 export const reaktorKw = b => b.t > 0 ? REAKTOR_KW[stufe(b, 'reaktor')] : 0;
-export function erzeugung(st) { const b = st.betrieb; return solarKw(b) + reaktorKw(b); }
+export function erzeugung(st) { const b = st.betrieb; return solarKw(b, st) + reaktorKw(b); }
 // Garten: kleiner Garten im Wohnring + Hydrokultur (nur mit Strom und Wasser)
 export const hydroAn = (st) => { const b = st.betrieb; return stufe(b, 'hydro') > 0 && laeuft(st, 'hydro') && b.w > 0; };
 export const garten = st => BASIS.garten + (hydroAn(st) ? stufe(st.betrieb, 'hydro') : 0);
@@ -203,6 +208,13 @@ export function schritt(st, dt) {
     // Ausgezogene kommen zurück, wenn alles 10 Minuten gut läuft (einer nach dem anderen)
     b.okT = allg >= 0.9 && bewohnerDa(b).length < bewohnerAktiv(b).length ? b.okT + dt : 0;
     if (b.okT > 600) { const x = bewohnerAktiv(b).find(y => b.bew[y.id].weg); if (x) { const p = b.bew[x.id]; p.weg = false; p.z = 0.6; out.push({ art: 'ok', text: `${x.name} ist wieder eingezogen` }); } b.okT = 0; }
+    // Reise: Countdown, Meldungen; bei 0 meldet „ankunft“ (main.js wechselt das Gebiet und lädt neu)
+    if (b.reise && b.reise.t > 0) { const r = b.reise, vor = r.t; r.t = Math.max(0, r.t - dt); const g = GEBIET[r.ziel];
+        const bei = s => vor > s && r.t <= s;
+        if (bei(REISEZEIT - 0.01)) out.push({ art: 'ok', text: `Triebwerke gezündet – Reise nach ${g.kurz}`, funk: `Kowalski hier: Alle festhalten! Wir verlassen ${GEBIET[r.von].kurz}. Drei Minuten bis ${g.kurz}.` });
+        if (bei(REISEZEIT / 2)) out.push({ art: 'ok', text: `Halbe Strecke nach ${g.kurz}` });
+        if (bei(30)) out.push({ art: 'ok', text: `Noch 30 Sekunden bis ${g.kurz}`, funk: 'Kowalski hier: Bremsmanöver beginnt. Gleich sind wir da.' });
+        if (r.t <= 0) out.push({ art: 'ankunft', text: `Ankunft: ${g.name}`, ziel: r.ziel }); }
     // Versorgungsfrachter: Anflug → angedockt (Kisten ins Frachtlager) → Abflug
     const f = b.flug;
     if (f) { f.t -= dt;
@@ -225,6 +237,22 @@ export function schritt(st, dt) {
     }
     return out;
 }
+
+// ---------- Reise (T2-4): 3 Minuten, nur aus der Station heraus ----------
+export const REISEZEIT = 180;
+export function reiseGrund(st, ziel, ctx = {}) {
+    const b = st.betrieb, g = GEBIET[ziel]; if (!b) return 'Noch kein Stationsbetrieb'; if (!g) return 'Unbekanntes Ziel';
+    if ((st.gebiet || 'orbit1') === ziel) return 'Die Station ist schon hier';
+    if (!g.offen) return 'Dieses Gebiet kommt in einem späteren Schritt';
+    if (b.reise) return 'Die Station ist schon unterwegs';
+    if (stufe(b, 'antrieb') < Math.max(g.antrieb, gebietVon(st).antrieb)) return `Dafür braucht der Antrieb Stufe ${Math.max(g.antrieb, gebietVon(st).antrieb)}`;
+    if (b.t < g.reise + 0.01 && ziel !== 'orbit1' || b.t < gebietVon(st).reise && ziel === 'orbit1') return `Zu wenig Treibstoff – die Reise braucht ${ziel === 'orbit1' ? gebietVon(st).reise : g.reise} t`;
+    if (b.flug) return 'Erst die Lieferung des Frachters abwarten';
+    if (ctx.schiffDraussen) return 'Erst das Schiff in den Hangar bringen';
+    if (ctx.draussen) return 'Reisen geht nur, wenn du in der Station bist';
+    return null;
+}
+export function reiseStart(st, ziel, ctx) { const grund = reiseGrund(st, ziel, ctx); if (grund) return grund; const b = st.betrieb, t = ziel === 'orbit1' ? gebietVon(st).reise : GEBIET[ziel].reise; b.t -= t; b.reise = { ziel, t: REISEZEIT, von: st.gebiet || 'orbit1' }; return null; }
 
 // ---------- Kaufen und Schalten ----------
 export function kaufe(st, id) {

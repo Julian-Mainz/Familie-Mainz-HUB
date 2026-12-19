@@ -1,9 +1,8 @@
-**Station ausbauen (1.20)**
+**Die Station reist: Polarbahn (1.21)**
 
-- Bei **Kowalski** gibt es den neuen Reiter **„Station ausbauen“** mit 7 Modulen und zusammen 27 Stufen:
-  - **Solarflügel** (bis 600 kW), **Batteriebank** (bis 2.200 kWh), **Reaktor** (Strom aus Treibstoff, bis 260 kW)
-  - **Hydrokultur** (bis 4,5 Portionen je Minute – damit wird die Station satt), **Wasser-Recycler** (Filter halten länger)
-  - **Lagermodul** (bis 36 Kisten im Frachtlager, größere Tanks), **Wohnmodul** (bis 16 Bewohner – mehr Miete, mehr Verbrauch)
-- **Zwei neue Räume** hinter dem Lager: der **Hydrokultur-Garten** mit Pflanzregalen unter violettem Licht und der **Maschinenraum** mit Reaktor, Akkuschränken und Wassertanks – sie füllen sich mit jeder Ausbaustufe
-- **Außen** wächst die Station mit: Gewächshäuser und Wohnkapseln am Ring, Batteriekästen und Wassertanks, weitere Solarflügel, der Reaktor unter dem Rumpf und Container auf dem Rumpf
-- **8 neue Bewohner** mit Namen und Wünschen ziehen mit dem Wohnmodul ein
+- Neues Modul **Antrieb** bei Kowalski („Station ausbauen“): ein Triebwerksring mit Ionentriebwerken am Heck
+- Neuer Reiter **Reisekarte** in der Leitstelle: fünf Gebiete – Orbit 1, **Polarbahn**, GEO-Friedhof, Lagrange-Punkt L1, Mondorbit (die letzten drei kommen später)
+- Eine **Reise dauert 3 Minuten** und kostet 8 t Treibstoff. Unterwegs bleiben Schleuse und Hangar zu, die Station bebt beim Zünden und Bremsen, Kowalski funkt mit
+- **Polarbahn:** 5 neue Sektoren, **Schrott ist doppelt so viel wert**, die Erde zeigt die Pole. Alle 10 Minuten kommt eine **Erdschatten-Phase** von 4 Minuten – dann liefern die Solarflügel nichts. Batterie und Reaktor helfen
+- Jedes Gebiet **behält seinen Stand**: Zurückreisen nach Orbit 1 geht jederzeit
+- Neues Werkzeug **Reparaturgerät** (Taste 7, bei Werner): repariert die Station von außen und Wracks vor dem Zerlegen – reparierte Wracks bringen **50 % mehr**

@@ -1,0 +1,49 @@
+// Astro räumt auf – Teil 2: die Gebiete, in die die Station reisen kann (T2-4).
+// Jedes Gebiet hat eigene Sektoren; Schrott ist dort „faktor“-mal so viel wert. Was ein Gebiet ausmacht (Himmel, Schatten),
+// steht hier als Daten. Welches Gebiet gerade aktiv ist, steht im Spielstand („gebiet“); data.js liest es beim Start.
+
+// Sektoren wie in data.js: Teile, sichtbare Stücke (Klumpen), Lage, Radius, Freischaltpreis, Farbe
+const POLAR = [
+    { id: 'polar-tor', name: 'Polartor', parts: 3000, per: 1, dist: 160, ang: 0.6, y: 10, r: 15, cost: 0, tint: 0x7dd3fc },
+    { id: 'eisbahn', name: 'Eisbahn der Wettersatelliten', parts: 9000, per: 1, dist: 260, ang: 1.8, y: -22, r: 24, cost: 15000, tint: 0xa5f3fc },
+    { id: 'nordlicht-schleier', name: 'Nordlicht-Schleier', parts: 20000, per: 1, dist: 380, ang: 3.1, y: 34, r: 34, cost: 50000, tint: 0x86efac },
+    { id: 'kamera-kluft', name: 'Kamera-Kluft', parts: 40000, per: 2, dist: 540, ang: 4.3, y: -38, r: 46, cost: 140000, tint: 0xc4b5fd },
+    { id: 'polarwirbel', name: 'Großer Polarwirbel', parts: 70000, per: 3, dist: 720, ang: 5.4, y: 48, r: 58, cost: 320000, tint: 0xf0abfc },
+];
+
+export const GEBIETE = [
+    { id: 'orbit1', name: 'Orbit 1 (Wertstoffhof)', kurz: 'Orbit 1', antrieb: 0, faktor: 1, reise: 8, text: 'Die Heimat der Station. Gereinigt – hier fing alles an.', offen: true },
+    { id: 'polar', name: 'Polarbahn', kurz: 'Polarbahn', antrieb: 1, faktor: 2, reise: 8, sektoren: POLAR, offen: true,
+        text: 'Tote Erdbeobachtungs-Satelliten über den Polen. Lange Erdschatten-Phasen: die Solarflügel liefern dann nichts.',
+        schatten: { zyklus: 600, dauer: 240 }, gewichte: { schraube: 30, blech: 26, kabel: 22, panel: 21, gold: 0.5 }, erdeKippen: 1.15 },
+    { id: 'geo', name: 'GEO-Friedhof', kurz: 'GEO-Friedhof', antrieb: 2, faktor: 4, reise: 14, offen: false, text: 'Riesige Funksatelliten im Friedhofsorbit. Strahlung beim Hinflug. Kommt mit Schritt T2-6.' },
+    { id: 'l1', name: 'Lagrange-Punkt L1', kurz: 'L1', antrieb: 3, faktor: 7, reise: 20, offen: false, text: 'Ausgebrannte Raketenstufen und alte Sonden, Sonnenstürme. Kommt mit Schritt T2-7.' },
+    { id: 'mond', name: 'Mondorbit', kurz: 'Mondorbit', antrieb: 4, faktor: 12, reise: 26, offen: false, text: 'Abgestürzte Lander, Mondgestein, Helium-3. Kommt mit Schritt T2-8.' },
+];
+export const GEBIET = Object.fromEntries(GEBIETE.map(g => [g.id, g]));
+export const gebietVon = st => GEBIET[(st && st.gebiet) || 'orbit1'] || GEBIET.orbit1;
+
+// Felder des Spielstands, die zu einem Gebiet gehören (beim Reisen eingepackt und ausgepackt)
+export const GEBIETS_FELDER = ['unlocked', 'sec', 'found', 'wrecks', 'wreckOpen', 'wreckRep', 'funde', 'droneTarget'];
+export function leeresGebiet(n) { return { unlocked: 1, sec: Array.from({ length: n }, () => ({ a: '', done: 0, cur: 0 })), found: [], wrecks: [], wreckOpen: [], wreckRep: [], funde: [], droneTarget: -1 }; }
+export const sektorZahl = id => id === 'orbit1' ? 8 : (GEBIET[id].sektoren || []).length;
+// Gebiet wechseln: aktuelles einpacken, Ziel auspacken (oder neu anlegen)
+export function gebietWechseln(st, ziel) {
+    const von = st.gebiet || 'orbit1'; st.gebiete = st.gebiete || {};
+    st.gebiete[von] = Object.fromEntries(GEBIETS_FELDER.map(k => [k, st[k] === undefined ? leeresGebiet(sektorZahl(von))[k] : st[k]]));
+    const neu = st.gebiete[ziel] || leeresGebiet(sektorZahl(ziel)); GEBIETS_FELDER.forEach(k => { st[k] = neu[k] === undefined ? leeresGebiet(sektorZahl(ziel))[k] : neu[k]; });
+    delete st.gebiete[ziel]; st.gebiet = ziel; st.player = null; st.shipPos = null; return st;
+}
+// Ist ein Gebiet ganz sauber? (für das aktive Gebiet aus den Sektoren, sonst aus dem eingepackten Stand)
+export function gebietSauber(sec, defs) { return defs.length > 0 && defs.every((d, i) => (sec[i] && sec[i].done) >= d.count); }
+
+// Schattenphasen: 1 = volle Sonne, 0 = Erdschatten (weicher Übergang 20 s)
+export function sonne(st, uhr) {
+    const s = gebietVon(st).schatten; if (!s) return 1; const t = ((uhr % s.zyklus) + s.zyklus) % s.zyklus, hell = s.zyklus - s.dauer, w = 20;
+    if (t < hell - w) return 1; if (t < hell) return (hell - t) / w; if (t < s.zyklus - w) return 0; return (t - (s.zyklus - w)) / w;
+}
+// Sekunden bis zum nächsten Wechsel und ob gerade Schatten ist
+export function schattenInfo(st, uhr) {
+    const s = gebietVon(st).schatten; if (!s) return null; const t = ((uhr % s.zyklus) + s.zyklus) % s.zyklus, hell = s.zyklus - s.dauer;
+    return t < hell ? { schatten: false, rest: hell - t } : { schatten: true, rest: s.zyklus - t };
+}

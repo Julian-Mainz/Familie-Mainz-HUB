@@ -212,4 +212,17 @@ export function sprengladung() {
     return g;
 }
 
-export const BAU = { net: kescher, vac: saugi, beam: traktor, nade: granate, laser: schneidlaser, charge: sprengladung };
+// 7 – Reparaturgerät (Teil 2): Schweißbrenner mit Drahtvorschub, cyanfarbene Düse (0,8 m)
+export function reparaturgeraet() {
+    const M = mats(), g = new THREE.Group(), a = baukasten(g), cyan = new THREE.MeshStandardMaterial({ color: 0x041218, emissive: 0x22d3ee, emissiveIntensity: 2.6 });
+    a(box(0.1, 0.12, 0.3, 0.02), M.weiss, [0, 0.02, -0.24]); a(box(0.102, 0.03, 0.2), M.gelb, [0, 0.07, -0.26]);
+    a(zyl(0.05, 0.2, 20), M.rahmen, [0, 0.02, -0.48], ZR); a(zyl(0.032, 0.14, 16), M.titan, [0, 0.02, -0.64], ZR); a(zyl(0.02, 0.06, 12), M.dunkel, [0, 0.02, -0.73], ZR);
+    for (const z of [-0.42, -0.54]) a(new THREE.TorusGeometry(0.052, 0.007, 6, 20), M.dunkel, [0, 0.02, z]);
+    g.userData.linse = a(new THREE.CircleGeometry(0.018, 16), cyan, [0, 0.02, -0.761], [0, Math.PI, 0]);
+    a(zyl(0.035, 0.2, 16), M.rost, [0.075, -0.01, -0.22], ZR); a(box(0.002, 0.04, 0.09), cyan, [-0.0511, 0.04, -0.2]);
+    a(box(0.04, 0.14, 0.05, 0.012), M.gummi, [0, -0.1, -0.06], [-0.3, 0, 0]); a(box(0.035, 0.12, 0.05), M.gummi, [0, -0.02, 0.06]);
+    g.userData.tip = new THREE.Vector3(0, 0.02, -0.77);
+    return g;
+}
+
+export const BAU = { net: kescher, vac: saugi, beam: traktor, nade: granate, laser: schneidlaser, charge: sprengladung, rep: reparaturgeraet };
