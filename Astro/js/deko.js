@@ -280,7 +280,7 @@ const ADS = [
     [['KEHRFIX K1', 110, 0.32], ['Nie wieder Rucksack.', 46, 0.55], ['Jetzt bei Luxx im Schauraum.', 40, 0.8], ['#1e1b4b', '#6d28d9'], '#ede9fe'],
     [['RUMMS!', 130, 0.36], ['Wracks zerlegen wie ein Profi.', 46, 0.6], ['Schrottbrecher – links hinten.', 40, 0.82], ['#450a0a', '#b91c1c'], '#fee2e2'],
     [['SCHROTTBAR', 100, 0.32], ['Öl, Kühlmittel, frischer Strom.', 46, 0.55], ['Gleich hier an der Südwand.', 40, 0.8], ['#083344', '#0e7490'], '#ecfeff'],
-    [['HANK SAGT:', 90, 0.3], ['Mehr Drohnen = mehr Feierabend.', 44, 0.55], ['Hangar – durch die grüne Tür.', 40, 0.8], ['#052e16', '#15803d'], '#f0fdf4'],
+    [['HANK SAGT:', 90, 0.3], ['Mehr Drohnen = mehr Feierabend.', 44, 0.55], ['Drohnenbucht – Strebe C.', 40, 0.8], ['#052e16', '#15803d'], '#f0fdf4'],
     [['ORBIT 1', 120, 0.34], ['Gemeinsam für einen sauberen Himmel.', 42, 0.58], ['Ihre Leitstelle · Kowalski', 38, 0.82], ['#0f172a', '#1d4ed8'], '#e0e7ff'],
 ];
 function drawAd(t, n) {
@@ -293,7 +293,7 @@ function drawAd(t, n) {
 function drawKiosk(t, G) {
     const c = t.userData.canvas, x = c.getContext('2d'), W = c.width, H = c.height; x.fillStyle = '#04121a'; x.fillRect(0, 0, W, H);
     x.fillStyle = '#2dd4bf'; x.font = FONT(700, 24); x.fillText('WILLKOMMEN AUF ORBIT 1', 14, 34); x.fillStyle = '#94a3b8'; x.font = FONT(500, 15);
-    ['◄ Werner, Rumms (Westseite)', '► Luxx · Schiffe (Ostseite)', '▲ Leitstelle, Aussichtsdeck', '▼ Quartier, Hangar, Schleuse'].forEach((s, i) => x.fillText(s, 14, 68 + i * 26));
+    ['◄ Werner, Rumms (Westseite)', '► Luxx · Schiffe (Ostseite)', '▲ Leitstelle, Aussichtsdeck', '▼ Quartier, Pads, Schleuse'].forEach((s, i) => x.fillText(s, 14, 68 + i * 26));
     const st = G && G.state; if (st) { x.fillStyle = '#facc15'; x.font = FONT(700, 18); x.fillText(`Orbit gereinigt: ${(st.total / 10000).toLocaleString('de-DE', { maximumFractionDigits: 2 })} %`, 14, 196); }
     t.needsUpdate = true;
 }

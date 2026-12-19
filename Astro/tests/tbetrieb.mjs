@@ -60,7 +60,7 @@ const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += 
   check(bestelle(st, {}) && bestelle(st, { nahrung: 13 }), 'leerer Korb und zu viele Kisten werden abgelehnt');
   check(bestelle(st, korb) === null && c0 - st.credits === preis && b.flug.phase === 'anflug', 'Bestellung aufgegeben, bezahlt');
   check(/unterwegs/.test(bestelle(st, { wasser: 1 })), 'nur ein Frachter gleichzeitig');
-  const ev = lauf(st, FRACHT.lieferzeit + 1); check(b.flug.phase === 'angedockt' && ev.some(e => /angedockt/.test(e.text)), 'nach der Lieferzeit angedockt');
+  const ev = lauf(st, FRACHT.lieferzeit + 1); check(b.flug.phase === 'angedockt' && ev.some(e => /gelandet/.test(e.text)), 'nach der Lieferzeit auf Pad B1 gelandet');
   lauf(st, FRACHT.entladen / 2); const halb = lagerSumme(b); check(halb > 0 && halb < 6, 'Kisten kommen nach und nach ins Lager: ' + halb);
   const ev2 = lauf(st, FRACHT.entladen); check(b.lager.nahrung === 3 && b.lager.wasser === 2 && b.lager.ersatzteile === 1 && b.flug.phase === 'abflug' && ev2.some(e => /im Frachtlager/.test(e.text)), 'alle 6 Kisten im Frachtlager');
   lauf(st, FRACHT.abflug + 1); check(b.flug === null, 'Frachter ist weg');

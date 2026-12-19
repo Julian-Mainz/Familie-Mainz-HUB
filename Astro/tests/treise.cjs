@@ -32,7 +32,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  check(sch.dunkel<sch.hell*0.3&&/Erdschatten – Sonne in/.test(sch.hud),'Erdschatten: Sonne dunkel, Anzeige '+JSON.stringify({h:sch.hell,d:sch.dunkel}));
  // raus: Reparaturgerät an der Station
  await p.evaluate(()=>{const G=ASTRO;G.state.betrieb.uhr=60;G.exitStation();});await W(1500);await p.evaluate(()=>ASTRO.step(0.5));
- const rep=await p.evaluate(async()=>{const G=ASTRO,st=G.state,b=st.betrieb,m=await import('./js/station.js');const out=m.AIRLOCK.clone().setY(0).normalize();G.player.pos.copy(m.AIRLOCK).addScaledVector(out,6);G.player.vel.set(0,0,0);G.player.yaw=Math.atan2(out.x,out.z);G.player.pitch=0;
+ const rep=await p.evaluate(async()=>{const G=ASTRO,st=G.state,b=st.betrieb,m=await import('./js/station.js');const out=m.AIRLOCK_AUS.clone();G.player.pos.copy(m.AIRLOCK).addScaledVector(out,2);G.player.vel.set(0,0,0);G.player.yaw=Math.atan2(out.x,out.z);G.player.pitch=0.25;
   G.tools.select('rep');b.z=0.5;G.mouse.l=true;for(let i=0;i<20;i++)G.step(0.1);G.mouse.l=false;G.ui.hud(1);return {inside:G.inside,z:b.z,tool:G.tools.cur,hot:[...document.querySelectorAll('#hotbar .slot')].map(s=>s.dataset.t).join(',')};});
  check(!rep.inside&&rep.tool==='rep'&&rep.z>0.53&&/rep/.test(rep.hot),'Reparaturgerät repariert die Station von außen '+JSON.stringify(rep));
  if(SHOTS){await p.evaluate(()=>{const G=ASTRO;G.mouse.l=true;G.step(0.1);G.step(0.1);G.gfx.render&&G.gfx.render();});await p.screenshot({path:'/home/claude/t/zst/t24-reparatur.png'});await p.evaluate(()=>{ASTRO.mouse.l=false;});}

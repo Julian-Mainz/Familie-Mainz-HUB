@@ -100,7 +100,7 @@ export class UI {
         document.querySelector('.bag').classList.toggle('full', bn >= cap); $('shipbar').hidden = !fly;
         // Bild 27: Wert im Rucksack, Warnung kurz vor voll, Kompass mit Richtung zur Station
         const wert = (fly ? (st.cargo ? st.cargo.value : 0) : st.bag.value) * UP.rec.vals[st.up.rec]; $('h-bagwert').textContent = `Wert ≈ ${fmt(wert)} ★`;
-        const warn = $('h-bagwarn'); warn.hidden = !(bn >= cap * 0.85 && bn < cap && !G.inside); warn.textContent = fly ? 'Laderaum beinah voll → zum Hangar' : 'Rucksack beinah voll → zum Abgabeport';
+        const warn = $('h-bagwarn'); warn.hidden = !(bn >= cap * 0.85 && bn < cap && !G.inside); warn.textContent = fly ? 'Laderaum beinah voll → zu Pad C2' : 'Rucksack beinah voll → zum Abgabeport';
         this.kompass();
         const o2 = st.o2 ?? 1; $('h-o2').textContent = Math.ceil(o2 * 100) + ' %'; $('h-o2bar').style.width = o2 * 100 + '%'; $('h-akkubox').classList.toggle('o2low', o2 < 0.2);
         { const sb = $('h-staubbox'), an = staub(st) > 0, d = st.saugiStaub || 0; sb.hidden = !an; if (an) { $('h-staub').textContent = Math.floor(d * 100) + ' %'; $('h-staubbar').style.width = d * 100 + '%'; sb.classList.toggle('hoch', d >= 1); } }
@@ -124,7 +124,7 @@ export class UI {
         if (G.inside) { const n = G.interior.near; pr.hidden = !n || G.interior.airlock.state !== 'idle'; if (n) pr.innerHTML = `<kbd>E</kbd>${esc(n.label)}`;
             if (G.interior.airlock.state !== 'idle') { pr.hidden = false; pr.innerHTML = 'Schleuse arbeitet …'; } }
         else if (G.entering) { pr.hidden = false; pr.innerHTML = 'Schleuse öffnet …'; }
-        else if (fly) { if (G.flight.canLand()) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Im Hangar landen'; } else if (bn >= cap) { pr.hidden = false; pr.innerHTML = 'Laderaum voll – ab zur Station'; } else pr.hidden = true; }
+        else if (fly) { if (G.flight.canLand()) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Auf Pad C2 landen'; } else if (bn >= cap) { pr.hidden = false; pr.innerHTML = 'Laderaum voll – ab zur Station'; } else pr.hidden = true; }
         else if (G.flight.canEnter()) { pr.hidden = false; pr.innerHTML = `<kbd>E</kbd>In ${esc(G.flight.def.name)} einsteigen`; }
         else if (G.station.inGate(G.camera.position) && st.unlocked > 1) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd>Sprungtor benutzen'; }
         else if (G.akkuLeer()) { pr.hidden = false; pr.innerHTML = `Anzug-Akku leer – <kbd>N</kbd>Notruf (${fmt(G.notrufGebuehr())} ★)`; }
@@ -150,7 +150,7 @@ export class UI {
         const cr = $('cross'); cr.className = G.tools.cur === 'vac' ? 'ring' : G.tools.cur === 'beam' ? 'beam' : '';
         this.hotbarCd();
     }
-    shipbar() { const d = this.G.flight.def; if (!d) return; $('shipbar').innerHTML = `<b>${esc(d.name.toUpperCase())}</b><span><kbd>Linke Maus</kbd>Saugdüse</span>${d.laser ? '<span><kbd>Rechte Maus</kbd>Schneidlaser</span>' : ''}<span><kbd>Umschalt</kbd>Boost</span><span><kbd>V</kbd>Ansicht</span><span><kbd>E</kbd>Aussteigen · am Hangar landen</span><span id="fuel">Tank</span>`; this.G.flight.drawDash(true); }
+    shipbar() { const d = this.G.flight.def; if (!d) return; $('shipbar').innerHTML = `<b>${esc(d.name.toUpperCase())}</b><span><kbd>Linke Maus</kbd>Saugdüse</span>${d.laser ? '<span><kbd>Rechte Maus</kbd>Schneidlaser</span>' : ''}<span><kbd>Umschalt</kbd>Boost</span><span><kbd>V</kbd>Ansicht</span><span><kbd>E</kbd>Aussteigen · auf Pad C2 landen</span><span id="fuel">Tank</span>`; this.G.flight.drawDash(true); }
     hotbar() {
         const st = this.G.state, cur = this.G.tools.cur;
         $('hotbar').innerHTML = TOOLS.filter(t => !t.teil2 || st.betrieb).map(t => { const ok = t.need(st); return `<div class="slot${t.id === cur ? ' on' : ''}${ok ? '' : ' locked'}" data-t="${t.id}"><kbd>${t.key}</kbd>${ok ? ICON[t.id] : ICON.lock}<span>${t.name}${t.id === 'charge' && ok ? ` (${st.charges || 0})` : ''}</span>${t.id === 'nade' ? '<i class="cd"></i>' : ''}</div>`; }).join('');
@@ -175,7 +175,7 @@ export class UI {
         const st = G.state, cp = cam.position;
         // Station
         const port = G.station.nearestPort(cp); this.mark('st', port, 'Abgabeport', fmt(cp.distanceTo(port)) + ' m', 'st', st.bag.n >= G.cap() ? '#f87171' : '#4ade80', true);
-        if (G.flying) this.mark('dock', DOCK, 'Hangar', fmt(cp.distanceTo(DOCK)) + ' m', 'st', '#4ade80', cp.distanceTo(DOCK) < 600);
+        if (G.flying) this.mark('dock', DOCK, 'Pad C2', fmt(cp.distanceTo(DOCK)) + ' m', 'st', '#4ade80', cp.distanceTo(DOCK) < 600);
         else if (st.shipAt === 'space' && G.flight.id && G.flight.holder.visible) this.mark('ship', G.flight.holder.position, G.flight.def.name, fmt(cp.distanceTo(G.flight.holder.position)) + ' m', 'st', '#67e8f9', true);
         if (!G.flying && cp.distanceTo(AIRLOCK) < 250) this.mark('al', AIRLOCK, 'Luftschleuse', fmt(cp.distanceTo(AIRLOCK)) + ' m', 'st', '#facc15', false);
         if (st.up.gate) this.mark('gate', GATE_POS, 'Sprungtor', fmt(cp.distanceTo(GATE_POS)) + ' m', 'st', '#a78bfa', cp.distanceTo(GATE_POS) < 400);
@@ -216,7 +216,7 @@ export class UI {
         const sp = sturmPhase(st), stT = b.sturm ? b.sturm.t : 0, tr = this.G.schrott && this.G.schrott.trudler, ta = st.tag && st.tag.liste.find(x => x.status === 'laeuft');
         const t2 = (tr ? `<div class="sw-fracht sw-sturm">Satellit im Anflug – Einschlag in ${uhrzeit(tr.c.distanceTo(new tr.c.constructor()) / Math.max(0.1, tr.vel.length()))}</div>` : '') + (ta ? `<div class="sw-fracht">Auftrag: ${esc(auftragTitel(ta))} · ${uhrzeit(ta.rest)} · ${Math.floor(fortschritt(st, ta) * 100)} %</div>` : '');
         const rz = t2 + (sp !== 'ruhe' ? `<div class="sw-fracht sw-sturm">${sp === 'warnung' ? `Sonnensturm in ${uhrzeit(stT)} – in Deckung!` : `Sonnensturm! Noch ${uhrzeit(stT)}${this.G.sgenAn ? ' · Schild-Generator an' : ''}`}</div>` : '') + (sg > 0 ? `<div class="sw-fracht ${sr > 0 ? 'sw-strahl' : ''}">${sr > 0 ? `Strahlung · Schild ${Math.round(SCHILD_SCHUTZ[stufe(b, 'schild')] * 100)} %` : 'Strahlung · Schild hält alles ab'}</div>` : '') + (ns ? `<div class="sw-fracht sw-schaden">${ns} ${ns === 1 ? 'Schaden' : 'Schäden'} an der Station${stufe(b, 'repdrohne') ? ' · Drohnen reparieren' : ''}</div>` : '') + (r && r.t > 0 ? `<div class="sw-fracht sw-reise">Reise nach ${esc(GEBIET[r.ziel].kurz)} · ${uhrzeit(r.t)}</div>` : '') + (si ? `<div class="sw-fracht ${si.schatten ? 'sw-schatten' : ''}">${si.schatten ? `Erdschatten – Sonne in ${uhrzeit(si.rest)}` : `Sonne – Erdschatten in ${uhrzeit(si.rest)}`}</div>` : '');
-        const f = b.flug, fz = rz + (f ? `<div class="sw-fracht">${f.phase === 'anflug' ? `Frachter kommt in ${uhrzeit(f.t)}` : f.phase === 'angedockt' ? 'Frachter entlädt im Hangar' : 'Frachter legt ab'}</div>` : '');
+        const f = b.flug, fz = rz + (f ? `<div class="sw-fracht">${f.phase === 'anflug' ? `Frachter kommt in ${uhrzeit(f.t)}` : f.phase === 'angedockt' ? 'Frachter entlädt auf Pad B1' : 'Frachter legt ab'}</div>` : '');
         const html2 = html + fz;
         if (el._h !== html2) { el.innerHTML = html2; el._h = html2; } el.classList.toggle('alarm', aus > 0 || WERTE.some(w => b[w.id] <= 0));
     }
@@ -234,7 +234,7 @@ export class UI {
         const bar = r => `<div class="bar"><i style="width:${(Math.max(0, Math.min(1, r)) * 100).toFixed(1)}%"></i></div>`;
         const G = this.G, st = G.state, b = st.betrieb, hier = st.gebiet || 'orbit1', ctx = { draussen: !G.inside, schiffDraussen: st.shipAt === 'space' }, r = b.reise;
         const fertig = st.sec.length && st.sec.every((x, i) => x.done >= SECTORS[i].count);
-        const kopf = r ? `<div class="card bt-reise-an"><h4>Unterwegs nach ${esc(GEBIET[r.ziel].name)}</h4><div class="val">Ankunft in <b>${uhrzeit(r.t)}</b></div>${bar(1 - r.t / REISEZEIT)}<p>Schleuse und Hangar bleiben zu, bis die Station angekommen ist.</p></div>`
+        const kopf = r ? `<div class="card bt-reise-an"><h4>Unterwegs nach ${esc(GEBIET[r.ziel].name)}</h4><div class="val">Ankunft in <b>${uhrzeit(r.t)}</b></div>${bar(1 - r.t / REISEZEIT)}<p>Schleuse und Pads bleiben zu, bis die Station angekommen ist.</p></div>`
             : `<p class="note" style="margin-top:0">Hier: <b>${esc(gebietVon(st).name)}</b> · ${fertig ? 'alle Sektoren sauber' : `${st.sec.filter((x, i) => x.done >= SECTORS[i].count).length} von ${SECTORS.length} Sektoren sauber`}. Eine Reise dauert ${uhrzeit(REISEZEIT)} Minuten und kostet Treibstoff; jedes Gebiet behält seinen Stand.</p>`;
         const karten = GEBIETE.map((g, i) => { const ist = g.id === hier, grund = ist ? null : reiseGrund(st, g.id, ctx), kosten = g.id === 'orbit1' ? gebietVon(st).reise : g.reise;
             const pack = st.gebiete && st.gebiete[g.id], stand = ist ? 'Die Station ist hier' : !g.offen ? 'kommt später' : pack ? `${pack.sec.filter(x => x.done > 0).length ? 'schon besucht' : 'besucht'}` : 'noch nie besucht';
@@ -272,7 +272,7 @@ export class UI {
             return `<div class="bw${p.weg ? ' weg' : ''}"><div><b>${esc(x.name)}</b><small>${esc(x.job)}</small></div><div class="bw-z">${p.weg ? '<em class="aus">ausgezogen</em>' : `${bar(p.z, p.z < 0.25 ? 'rot' : p.z < 0.5 ? 'gelb' : '')}<small>${p.z >= 0.5 ? `zahlt ${BASIS.miete} ★/min` : 'zahlt keine Miete'}</small>`}</div><div class="bw-w ${ok ? 'ok' : ''}">${ok ? '✓' : '✗'} ${esc(x.wunsch)}</div></div>`; }).join('')}</div>`;
         // Lieferungen mit dem Frachter (T2-2)
         const korb = this.korb || (this.korb = {}), f = b.flug, frei = K(b).lager - lagerSumme(b), nk = korbSumme(korb), preis = korbPreis(korb, st), flugPreis = korbPreis({ x: 1 }, st), lz = lieferzeit(st);
-        const status = !f ? `<b class="pos">bereit</b> – Lieferzeit ${uhrzeit(lz)} min${lz > FRACHT.lieferzeit ? ' (weit draußen)' : ''}` : f.phase === 'anflug' ? `unterwegs mit ${f.n} ${f.n === 1 ? 'Kiste' : 'Kisten'} – Ankunft in <b>${uhrzeit(f.t)}</b>` : f.phase === 'angedockt' ? '<b>angedockt</b> – entlädt im Hangar' : 'legt ab';
+        const status = !f ? `<b class="pos">bereit</b> – Lieferzeit ${uhrzeit(lz)} min${lz > FRACHT.lieferzeit ? ' (weit draußen)' : ''}` : f.phase === 'anflug' ? `unterwegs mit ${f.n} ${f.n === 1 ? 'Kiste' : 'Kisten'} – Ankunft in <b>${uhrzeit(f.t)}</b>` : f.phase === 'angedockt' ? '<b>gelandet</b> – entlädt auf Pad B1' : 'legt ab';
         const lieferung = `<div class="card bt-fracht"><div class="ch"><div><h4>${esc(FRACHT.name)}</h4><small style="color:var(--mut)">Frachtlager (Strebe B): ${lagerSumme(b)} von ${K(b).lager} Kisten · der Fracht-Roboter füllt nach, sobald eine Kiste ganz hineinpasst</small></div></div>
             <div class="val">${status}</div>
             <div class="bt-lager">${BESTELLUNG.map(x => `<span style="--k:#${x.farbe.toString(16).padStart(6, '0')}"><i></i>${esc(x.name)} <b>${b.lager[x.id]}</b></span>`).join('')}</div>

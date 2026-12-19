@@ -13,10 +13,10 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  for(const id of ['k1','b1','mf40']){
   const r=await p.evaluate(async id=>{const G=ASTRO,F=G.flight,T=await import('./three.module.min.js');G.inside=false;document.body.classList.remove('inside');G.gfx.setInside(null);G.state.shipSel=id;F.setShip(id);F.view='cockpit';
    const g=G.station.group,sp=g.localToWorld(new T.Vector3(0,-40,0)),aus=g.localToWorld(new T.Vector3(1,0,0)).sub(g.localToWorld(new T.Vector3(0,0,0))).normalize();
-   const K=F.def.kollision,hl=Math.max(0,K.laenge/2-K.radius);F.place(sp.clone().addScaledVector(aus,hl+K.radius+3.2+15),Math.atan2(aus.x,aus.z),0);G.player.yaw=F.yaw;G.player.pitch=0;G.flying=true;G.state.flying=true;F.board();G.player.vel.set(0,0,0);F.fuel=1;
+   const K=F.def.kollision,hl=Math.max(0,K.laenge/2-K.radius);F.place(sp.clone().addScaledVector(aus,hl+K.radius+4.8+15),Math.atan2(aus.x,aus.z),0);G.player.yaw=F.yaw;G.player.pitch=0;G.flying=true;G.state.flying=true;F.board();G.player.vel.set(0,0,0);F.fuel=1;
    const kk=G.player.keys;kk.add('KeyW');for(let i=0;i<80;i++)G.step(0.05);kk.delete('KeyW');
-   const lp=g.worldToLocal(G.player.pos.clone());return {schirme:Object.keys(F.ck.schirme).sort().join(','),abstand:+Math.hypot(lp.x,lp.z).toFixed(1),soll:+(hl+K.radius+3.2).toFixed(1),sichtbar:F.holder.visible};},id);
-  check(r.schirme.length>10&&r.abstand>=r.soll-0.3,`${id}: Cockpit (${r.schirme}), Kapsel hält den Bug vor der Speiche (${r.abstand}/${r.soll} m)`);
+   const lp=g.worldToLocal(G.player.pos.clone());return {schirme:Object.keys(F.ck.schirme).sort().join(','),abstand:+Math.hypot(lp.x,lp.z).toFixed(1),soll:+(hl+K.radius+4.8).toFixed(1),sichtbar:F.holder.visible};},id);
+  check(r.schirme.length>10&&r.abstand>=r.soll-0.3,`${id}: Cockpit (${r.schirme}), Kapsel hält den Bug vor dem Mittelturm (${r.abstand}/${r.soll} m)`);
   if(id==='mf40')check(r.sichtbar,'MF-40: Frachtdeck im Cockpit sichtbar');
   if(SHOTS){await p.evaluate(async id=>{const G=ASTRO,F=G.flight,T=await import('./three.module.min.js'),m=await import('./js/station.js');const g=G.station.group,ziel=g.localToWorld(new T.Vector3(0,0,id==='b1'?0:10));
     const start=m.AIRLOCK.clone().add(new T.Vector3(id==='mf40'?150:id==='b1'?110:95,id==='mf40'?20:12,id==='b1'?-60:40));F.place(start,0,0);const to=ziel.clone().sub(start);F.yaw=Math.atan2(-to.x,-to.z);F.pitch=Math.atan2(to.y,Math.hypot(to.x,to.z));G.player.yaw=F.yaw;G.player.pitch=F.pitch;G.player.vel.set(0,0,0);G.mouse.l=id==='k1';

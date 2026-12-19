@@ -27,11 +27,13 @@ export const SECTORS = [
     { id: 'chaos-kern', name: 'Kern des Chaos', parts: 400000, per: 4, dist: 1465, ang: 2.9, y: 60, r: 88, cost: 900000, tint: 0xef4444 },
 ];
 const ORBIT1_SEKTOREN = SECTORS.map(d => ({ ...d })), KINDS_BASIS = KINDS.map(k => ({ ...k, colors: [...k.colors] }));
+// Teil 3: die Station reicht mit Streben und Pads gut 175 m weit – kein Sektor liegt näher als 250 m (plus sein Radius) an der Mitte
+export const SEKTOR_ABSTAND = 250;
 // Gebiet setzen: dessen Sektoren, Schrottwerte, Gewichte, Namen und Farben (Orbit 1 = die Grundwerte)
 export function gebietSetzen(g) {
     GEBIET_AKTIV = g;
     SECTORS.splice(0, SECTORS.length, ...(g.sektoren || ORBIT1_SEKTOREN).map(d => ({ ...d })));
-    SECTORS.forEach((s, i) => { s.i = i; s.count = Math.round(s.parts / s.per); s.cx = Math.cos(s.ang) * s.dist; s.cz = Math.sin(s.ang) * s.dist; s.cy = s.y; });
+    SECTORS.forEach((s, i) => { s.i = i; s.dist = Math.max(s.dist, SEKTOR_ABSTAND + s.r); s.count = Math.round(s.parts / s.per); s.cx = Math.cos(s.ang) * s.dist; s.cz = Math.sin(s.ang) * s.dist; s.cy = s.y; });
     KINDS.forEach((k, i) => { const b = KINDS_BASIS[i]; Object.assign(k, b, { colors: [...b.colors] });
         if (g.faktor !== 1) { k.value *= g.faktor; if (g.gewichte && g.gewichte[k.id] !== undefined) k.weight = g.gewichte[k.id]; if (g.namen && g.namen[k.id]) k.name = g.namen[k.id]; if (g.farben && g.farben[k.id]) k.colors = [...g.farben[k.id]]; } });
 }
@@ -58,7 +60,7 @@ export const UPGRADES = [
     { id: 'harp', tab: 'werkzeuge', icon: 'harp', name: 'Harpune', unit: '×', desc: 'Taste 8 (Teil 2): Für die riesigen Funksatelliten im GEO-Friedhof, die für den Schneidlaser zu groß sind. Linksklick schießt die Harpune ins Wrack, Maustaste halten zieht am Seil, bis ein Stück abreißt und zu dir kommt. Stück für Stück. Ziehen braucht Strom.', vals: [0, 1, 1.6, 2.5], costs: [300000, 1200000, 3000000], req: s => !!s.betrieb, fmt: v => v ? `Zugkraft × ${String(v).replace('.', ',')}` : 'nicht vorhanden', range: [0, 45, 60, 80] },
     { id: 'bohr', tab: 'werkzeuge', icon: 'bohr', name: 'Bohrer', unit: '×', desc: 'Taste 9 (Teil 2): Für die Mondbrocken im Mondorbit. Nah ran, auf eine helle Gesteinsader zielen und die Maustaste halten – das Gestein bricht heraus und kommt zu dir. Braucht Strom.', vals: [0, 1, 1.6, 2.5], costs: [1500000, 4000000, 10000000], req: s => !!s.betrieb, fmt: v => v ? `Bohrtempo × ${String(v).replace('.', ',')}` : 'nicht vorhanden', range: [0, 9, 11, 13] },
     // Automatik
-    { id: 'schuerf', tab: 'automatik', icon: 'bohr', name: 'Schürfdrohne', unit: 'Drohnen', desc: 'Teil 2: Fliegt selbst vom Hangartor zu den Mondbrocken in freigeschalteten Sektoren, bohrt eine Ader nach der anderen heraus und liefert das Gestein ab. Jede Stufe eine Drohne mehr.', vals: [0, 1, 2, 3], costs: [3000000, 8000000, 18000000], req: s => !!s.betrieb, fmt: v => v ? v + (v === 1 ? ' Drohne' : ' Drohnen') : 'keine' },
+    { id: 'schuerf', tab: 'automatik', icon: 'bohr', name: 'Schürfdrohne', unit: 'Drohnen', desc: 'Teil 2: Fliegt selbst von der Drohnenbucht zu den Mondbrocken in freigeschalteten Sektoren, bohrt eine Ader nach der anderen heraus und liefert das Gestein ab. Jede Stufe eine Drohne mehr.', vals: [0, 1, 2, 3], costs: [3000000, 8000000, 18000000], req: s => !!s.betrieb, fmt: v => v ? v + (v === 1 ? ' Drohne' : ' Drohnen') : 'keine' },
     { id: 'drones', tab: 'automatik', icon: 'drone', name: 'Sammler D-01', unit: 'Drohnen', desc: 'Fliegen selbstständig ins Einsatzgebiet, sammeln und liefern ab. Arbeiten auch, wenn das Spiel zu ist (dann halb so schnell, höchstens 8 Stunden).', vals: Array.from({ length: 31 }, (_, i) => i), costs: geo(1000, 1.2, 30), fmt: v => v + (v === 1 ? ' Drohne' : ' Drohnen') },
     { id: 'dgreif', tab: 'automatik', icon: 'drone', name: 'Greifer D-02', unit: 'Drohnen', desc: 'Schwere Bergungsdrohne: holt Wracksegmente und Netzpakete selbstständig zur Station und liefert sie ab.', vals: [0, 1, 2, 3, 4, 5], costs: [15000, 40000, 100000, 250000, 600000], req: s => s.up.drones > 0 },
     { id: 'dscout', tab: 'automatik', icon: 'scan', name: 'Scout D-03', unit: 'Drohnen', desc: 'Sensordrohne: kreist über dem Einsatzgebiet oder deinem Sektor, markiert Goldbolzen für den Kescher und spürt Sternsplitter auf.', vals: [0, 1, 2, 3], costs: [8000, 30000, 90000], req: s => s.up.drones > 0 },
@@ -79,9 +81,9 @@ export const CHARGE_PRICE = s => 150 * (1 + s.up.boom);              // Preis je
 export const VENDORS = {
     werner: { name: 'Werner', job: 'Werkzeug & Ausrüstung', tabs: ['werkzeuge', 'ausruestung'], hi: ['Moin! Werner mein Name, Werkzeug mein Spiel.', 'Na, wieder was kaputtgekescht?', 'Für jeden Schrott das passende Werkzeug.'] },
     rumms: { name: 'Rumms', job: 'Schrottbrecher – Schrott-Waffen', tabs: ['waffen'], hi: ['RUMMS! Äh, hallo. Wracks zerlegen? Bist hier richtig.', 'Laser an, Wrack auf. So einfach.', 'Vorsicht mit den Ladungen. Ich hab nur noch zwei Finger.'] },
-    luxx: { name: 'Luxx', job: 'Schiffe', tabs: [], ships: true, hi: ['Willkommen im Schauraum, Liebling.', 'Alle drei sind sofort lieferbar. Hank stellt dir dein Schiff in den Hangar.', 'Diese Linien! Diese Triebwerke!'] },
+    luxx: { name: 'Luxx', job: 'Schiffe', tabs: [], ships: true, hi: ['Willkommen im Schauraum, Liebling.', 'Alle drei sind sofort lieferbar. Hank stellt dir dein Schiff auf Pad C2.', 'Diese Linien! Diese Triebwerke!'] },
     kowalski: { name: 'Kowalski', job: 'Leitstelle – Sektoren & Station', tabs: ['sektoren', 'tag', 'station', 'betrieb', 'ausbau', 'reise'], hi: ['Da bist du ja. Kaffee? Ach nee, du trinkst ja nix.', 'Die Leitstelle. Hier läuft alles zusammen. Meistens.', 'Neue Sektoren gibt es bei mir.'] },
-    hank: { name: 'Hank', job: 'Hangar – Drohnen', tabs: ['automatik'], hi: ['Hey Boss! Die Drohnen laufen rund.', 'Mehr Drohnen? Ich hab noch Platz im Hangar.', 'Frisch geölt und startklar.'] },
+    hank: { name: 'Hank', job: 'Werft – Drohnen', tabs: ['automatik'], hi: ['Hey Boss! Die Drohnen laufen rund.', 'Mehr Drohnen? Ich hab noch Platz in der Drohnenbucht.', 'Frisch geölt und startklar.'] },
     quartier: { name: 'Quartier', job: 'Erfolge & Statistik', tabs: ['erfolge'], hi: [] },
 };
 
@@ -106,7 +108,7 @@ export const MISSIONS = [
     { t: 'Saugi 3000', d: 'Kauf bei Werner den Staubsauger. Linke Maustaste halten saugt alles heran.', check: s => s.up.vac >= 1, reward: 80 },
     { t: 'Parkbucht halb sauber', d: 'Räume Sektor 1 zur Hälfte auf.', check: s => s.sec[0].done >= SECTORS[0].count * 0.5, reward: 150 },
     { t: 'Neues Gebiet', d: 'Schalte bei Kowalski in der Leitstelle den Satelliten-Friedhof frei.', check: s => s.unlocked >= 2, reward: 200 },
-    { t: 'Fleißige Helfer', d: 'Kauf bei Hank im Hangar deine erste Sammeldrohne.', check: s => s.up.drones >= 1, reward: 400 },
+    { t: 'Fleißige Helfer', d: 'Kauf bei Hank in der Drohnenbucht deine erste Sammeldrohne.', check: s => s.up.drones >= 1, reward: 400 },
     { t: 'Großschrott', d: 'Kauf bei Rumms (Schrottbrecher) den Schneidlaser und zerleg ein Wrack. Wracks sind die großen Brocken in den Sektoren. Die Segmente holst du mit dem Kescher oder dem Traktorstrahl.', check: s => (s.stat.wrecks || 0) >= 1, reward: 800 },
     { t: 'Die Nadel im Heuhaufen', d: 'In jedem Sektor versteckt sich ein Sternsplitter. Finde einen und fang ihn mit dem Kescher (Taste 1). Der Scanner (Taste F) hilft.', check: s => s.found.length >= 1, reward: 600 },
     { t: 'Parkbucht blitzblank', d: 'Räume Sektor 1 komplett auf.', check: s => s.sec[0].done >= SECTORS[0].count, reward: 800 },
@@ -118,7 +120,7 @@ export const MISSIONS = [
     { t: 'Kabelsalat', d: 'Schalte Sektor 4 frei.', check: s => s.unlocked >= 4, reward: 8000 },
     { t: '100.000 Teile', d: 'Zehn Prozent des Orbits sind sauber.', check: s => s.total >= 100000, reward: 40000 },
     { t: 'Die Große Wolke', d: 'Schalte Sektor 7 frei.', check: s => s.unlocked >= 7, reward: 150000 },
-    { t: 'Kapitän', d: 'Kauf bei Luxx (Schauraum) dein erstes Schiff und starte es im Hangar.', check: s => (s.ships || []).length >= 1 && (s.stat.shipFlights || 0) >= 1, reward: 25000 },
+    { t: 'Kapitän', d: 'Kauf bei Luxx (Schauraum) dein erstes Schiff und starte es am ASOP-Terminal.', check: s => (s.ships || []).length >= 1 && (s.stat.shipFlights || 0) >= 1, reward: 25000 },
     { t: 'Der ganze Orbit', d: 'Hol alle 1.000.000 Teile raus.', check: s => s.total >= TOTAL, reward: 1000000 },
 ];
 
@@ -164,7 +166,7 @@ export const RADIO = {
     unlock: ['Neuer Sektor freigegeben. Pass auf, da draußen ist mehr los.', 'Freigabe erteilt. Viel Glück.'],
     wreck: ['Sauber zerlegt. Die Bergungsprämie ist unterwegs.', 'Wieder ein Brocken weniger.', 'Das gab ordentlich Funken.'],
     inside: ['Willkommen auf Orbit 1. Werner, Rumms, Luxx und Hank warten schon.', 'Schön, dass du reinschaust.'],
-    drone: ['Drohne startklar. Die arbeitet auch, wenn du Feierabend machst.', 'Noch eine Drohne. Bald brauchen wir einen größeren Hangar.'],
+    drone: ['Drohne startklar. Die arbeitet auch, wenn du Feierabend machst.', 'Noch eine Drohne. Bald brauchen wir eine größere Drohnenbucht.'],
 };
 
 // Wracks (Großschrott): je Sektor eine feste Zahl, mit Schneidlaser oder Sprengladung zerlegen

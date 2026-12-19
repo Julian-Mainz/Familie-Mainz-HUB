@@ -264,7 +264,7 @@ export function schritt(st, dt) {
     const f = b.flug;
     if (f) { f.t -= dt;
         if (f.phase === 'anflug' && sturmAktiv(st)) { f.t += dt; if (!f.wartet) { f.wartet = true; out.push({ art: 'ok', text: `${FRACHT.name} wartet den Sonnensturm ab` }); } }
-        if (f.phase === 'anflug' && f.t <= 0) { f.phase = 'angedockt'; f.t = FRACHT.entladen; out.push({ art: 'ok', text: `${FRACHT.name} hat im Hangar angedockt`, funk: 'Kowalski hier: Der Pelikan ist da. Die Kisten landen im Frachtlager im Hangar, der Fracht-Roboter füllt daraus nach.' }); }
+        if (f.phase === 'anflug' && f.t <= 0) { f.phase = 'angedockt'; f.t = FRACHT.entladen; out.push({ art: 'ok', text: `${FRACHT.name} ist auf Pad B1 gelandet`, funk: 'Kowalski hier: Der Pelikan ist da. Die Kisten landen im Frachtlager in Strebe B, der Fracht-Roboter füllt daraus nach.' }); }
         if (f.phase === 'angedockt') { const rest = BESTELLUNG.reduce((a, x) => a + f.teile[x.id], 0), soll = Math.ceil(f.n * Math.min(1, (1 - f.t / FRACHT.entladen) * 1.25));
             if (f.n - rest < soll) { const x = BESTELLUNG.find(y => f.teile[y.id] > 0); if (x) { f.teile[x.id]--; b.lager[x.id]++; } }
             if (f.t <= 0) { BESTELLUNG.forEach(x => { b.lager[x.id] += f.teile[x.id]; f.teile[x.id] = 0; }); f.phase = 'abflug'; f.t = FRACHT.abflug; out.push({ art: 'ok', text: `${f.n} ${f.n === 1 ? 'Kiste' : 'Kisten'} im Frachtlager – der Pelikan legt ab` }); } }
@@ -326,7 +326,7 @@ export function reiseGrund(st, ziel, ctx = {}) {
     const braucht = ziel === 'orbit1' ? gebietVon(st).reise : g.reise; if (braucht > K(b).t) return `Der Tank fasst nur ${K(b).t} t, die Reise braucht ${braucht} t – Lagermodul ausbauen`;
     if (b.t < g.reise + 0.01 && ziel !== 'orbit1' || b.t < gebietVon(st).reise && ziel === 'orbit1') return `Zu wenig Treibstoff – die Reise braucht ${ziel === 'orbit1' ? gebietVon(st).reise : g.reise} t`;
     if (b.flug) return 'Erst die Lieferung des Frachters abwarten';
-    if (ctx.schiffDraussen) return 'Erst das Schiff in den Hangar bringen';
+    if (ctx.schiffDraussen) return 'Erst das Schiff auf Pad C2 zurückbringen';
     if (ctx.draussen) return 'Reisen geht nur, wenn du in der Station bist';
     return null;
 }
