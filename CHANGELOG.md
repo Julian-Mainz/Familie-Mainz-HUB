@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (9)
+
+### Astro räumt auf 1.28: Reise ohne Neuladen (Teil 3, Schritt T3-1)
+- Gebietswechsel im laufenden Spiel: data.js hat jetzt gebietSetzen (Sektoren, Schrottwerte, Gewichte, Namen, Farben; GEBIET_AKTIV ist eine lebende Bindung), World.neueSektoren baut die Sektoren neu, Wrecks.leeren und Drones.neu räumen das alte Gebiet ab, Funde, Schaufunde, Trudler, Harpune, Bohrer und Schürfdrohnen werden zurückgesetzt, Himmel über gfx.gebiet.
+- Ankunft: kurzer heller Blitz statt Abblenden und Neuladen, Ankunftsmeldung wie bisher; man bleibt, wo man ist.
+- Spielstand aus dem Konto in einem anderen Gebiet: Gebiet wird gesetzt statt die Seite neu zu laden.
+- treise.cjs prüft: kein Neuladen, Blitz, Rückreise, dreimal hin und zurück ohne Reste in der Szene; tgeo, tl1, tmond, tschaufunde ohne Warten aufs Neuladen.
+- Windows-Programm des Spiels 1.28.0.
+- Geänderte Dateien: Astro/js/data.js, Astro/js/main.js, Astro/js/world.js, Astro/js/wrecks.js, Astro/js/drones.js, Astro/style.css, Astro/index.html, Astro/tests/treise.cjs, Astro/tests/tgeo.cjs, Astro/tests/tl1.cjs, Astro/tests/tmond.cjs, Astro/tests/tschaufunde.cjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (8)
 
 ### Astro räumt auf 1.27: Fundstücke für den Schauraum und neue Preise in Teil 2

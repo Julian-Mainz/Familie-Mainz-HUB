@@ -5,7 +5,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  await p.click('#b-play');
  await p.evaluate(()=>{const G=ASTRO,st=G.state;G.player.locked=true;G.paused=false;st.intro=true;document.querySelectorAll('#pause,#clicktip,#radio').forEach(e=>e.hidden=true);st.finished=true;st.credits=3000000;G.step(0.5);
   const b=st.betrieb;b.mod={antrieb:3,solar:2};b.metT=1e9;st.up.strahl=3;st.up.laser=1;st.gebieteSauber=['polar','geo'];G.save();});
- await Promise.all([p.waitForEvent('load',{timeout:120000}),p.evaluate(()=>ASTRO.ankunft('l1'))]);
+ await p.evaluate(()=>ASTRO.ankunft('l1'));
  await p.waitForFunction(()=>window.__astroReady&&window.ASTRO&&ASTRO.playing,null,{timeout:300000});
  const dlg=await p.evaluate(()=>{const d=document.getElementById('dialog'),t=d.innerText,b=d.querySelector('[data-act="ok"]');b&&b.click();return {t:t.slice(0,120),zu:d.hidden};});
  check(/Lagrange-Punkt L1/.test(dlg.t)&&dlg.zu,'Ankunftsmeldung L1 '+JSON.stringify(dlg));

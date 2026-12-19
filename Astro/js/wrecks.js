@@ -185,6 +185,12 @@ export class Wrecks {
         G.radio('wreck', 0.7); G.save();
         if (this.target === w) this.target = null;
     }
+    // Reise ohne Neuladen (T3-1): alle Wracks, Ladungen und Effekte des alten Gebiets weg; ensure() baut die neuen
+    leeren() {
+        for (const w of this.list) { w.dead = true; this.G.scene.remove(w.mesh); }
+        for (const c of this.charges || []) c.mesh && c.mesh.parent && c.mesh.parent.remove(c.mesh);
+        this.list = []; this.charges = []; this.made = new Set(); this.target = null;
+    }
     // Trudelnder Satellit (T2-9): fliegt in zeit Sekunden von start auf ziel zu; zerlegt bringt er die doppelte Prämie
     trudler(start, ziel, zeit, i, t) {
         const m = build(t.id, 4242 + i), sc = t.size * (1 + i * 0.12) * 1.3; m.scale.setScalar(sc); m.position.copy(start); m.rotation.set(1, 2, 0.5);

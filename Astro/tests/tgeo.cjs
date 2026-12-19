@@ -8,7 +8,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  // Reisekarte: GEO-Friedhof frei
  const karte=await p.evaluate(()=>{const G=ASTRO;G.inside=true;const b=G.state.betrieb;return null;});
  // Ankunft direkt auslösen (die Reise selbst prüft treise.cjs)
- await Promise.all([p.waitForEvent('load',{timeout:120000}),p.evaluate(()=>ASTRO.ankunft('geo'))]);
+ await p.evaluate(()=>ASTRO.ankunft('geo'));
  await p.waitForFunction(()=>window.__astroReady&&window.ASTRO&&ASTRO.playing,null,{timeout:300000});
  const dlg=await p.evaluate(()=>{const d=document.getElementById('dialog'),t=d.innerText,b=d.querySelector('[data-act="ok"]');b&&b.click();return {t:t.slice(0,160),zu:d.hidden};});
  check(/GEO-Friedhof/.test(dlg.t)&&dlg.zu,'Ankunftsmeldung GEO-Friedhof '+JSON.stringify(dlg));

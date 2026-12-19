@@ -2,8 +2,9 @@
 import { GEBIET } from './daten/gebiete.js';
 export const SAVE_KEY = 'astro-aufraeumen-v1';
 export const TOTAL = 1000000;
-// Teil 2: In welchem Gebiet steht die Station? (steht im Spielstand; beim Reisen wird die Seite neu geladen)
-export const GEBIET_AKTIV = (() => { try { const o = JSON.parse(globalThis.localStorage && localStorage.getItem(SAVE_KEY) || 'null'); return o && GEBIET[o.gebiet] && GEBIET[o.gebiet].sektoren ? GEBIET[o.gebiet] : GEBIET.orbit1; } catch (e) { return GEBIET.orbit1; } })();
+// Teil 2: In welchem Gebiet steht die Station? (steht im Spielstand). Seit Teil 3 (T3-1) wird beim Reisen nicht mehr neu geladen:
+// gebietSetzen tauscht Sektoren und Schrottwerte im laufenden Spiel (GEBIET_AKTIV ist eine lebende Bindung).
+export let GEBIET_AKTIV = (() => { try { const o = JSON.parse(globalThis.localStorage && localStorage.getItem(SAVE_KEY) || 'null'); return o && GEBIET[o.gebiet] && GEBIET[o.gebiet].sektoren ? GEBIET[o.gebiet] : GEBIET.orbit1; } catch (e) { return GEBIET.orbit1; } })();
 
 // Schrottarten: Wert in Sternmünzen, Farbe(n), Größe
 export const KINDS = [
@@ -25,9 +26,16 @@ export const SECTORS = [
     { id: 'grosse-wolke', name: 'Die Große Wolke', parts: 300000, per: 3, dist: 1165, ang: 0.9, y: -55, r: 76, cost: 450000, tint: 0xf472b6 },
     { id: 'chaos-kern', name: 'Kern des Chaos', parts: 400000, per: 4, dist: 1465, ang: 2.9, y: 60, r: 88, cost: 900000, tint: 0xef4444 },
 ];
-if (GEBIET_AKTIV.sektoren) SECTORS.splice(0, SECTORS.length, ...GEBIET_AKTIV.sektoren.map(d => ({ ...d })));   // anderes Gebiet: dessen Sektoren
-if (GEBIET_AKTIV.faktor !== 1) KINDS.forEach(k => { const g = GEBIET_AKTIV; k.value *= g.faktor; if (g.gewichte && g.gewichte[k.id] !== undefined) k.weight = g.gewichte[k.id]; if (g.namen && g.namen[k.id]) k.name = g.namen[k.id]; if (g.farben && g.farben[k.id]) k.colors = g.farben[k.id]; });
-SECTORS.forEach((s, i) => { s.i = i; s.count = Math.round(s.parts / s.per); s.cx = Math.cos(s.ang) * s.dist; s.cz = Math.sin(s.ang) * s.dist; s.cy = s.y; });
+const ORBIT1_SEKTOREN = SECTORS.map(d => ({ ...d })), KINDS_BASIS = KINDS.map(k => ({ ...k, colors: [...k.colors] }));
+// Gebiet setzen: dessen Sektoren, Schrottwerte, Gewichte, Namen und Farben (Orbit 1 = die Grundwerte)
+export function gebietSetzen(g) {
+    GEBIET_AKTIV = g;
+    SECTORS.splice(0, SECTORS.length, ...(g.sektoren || ORBIT1_SEKTOREN).map(d => ({ ...d })));
+    SECTORS.forEach((s, i) => { s.i = i; s.count = Math.round(s.parts / s.per); s.cx = Math.cos(s.ang) * s.dist; s.cz = Math.sin(s.ang) * s.dist; s.cy = s.y; });
+    KINDS.forEach((k, i) => { const b = KINDS_BASIS[i]; Object.assign(k, b, { colors: [...b.colors] });
+        if (g.faktor !== 1) { k.value *= g.faktor; if (g.gewichte && g.gewichte[k.id] !== undefined) k.weight = g.gewichte[k.id]; if (g.namen && g.namen[k.id]) k.name = g.namen[k.id]; if (g.farben && g.farben[k.id]) k.colors = [...g.farben[k.id]]; } });
+}
+gebietSetzen(GEBIET_AKTIV);
 export const UNLOCK_PCT = 0.5;
 
 // Upgrades: Stufen mit Kosten und Wert. req = nur sichtbar/kaufbar, wenn Bedingung erfüllt
