@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (8)
+
+### Astro räumt auf 1.27: Fundstücke für den Schauraum und neue Preise in Teil 2
+- Besondere Funde (SCHAUFUNDE in daten/gebiete.js, neue Datei Astro/js/schaufunde.js): je Gebiet ein Stück in Sektor 3 mit gelbem Leuchtfeuer, Funkspruch sobald der Sektor frei ist, Bergen durch Heranfliegen (zu Fuß oder im Schiff). Spielstand-Felder „schauFunde“, „schauHinweis“, „schauT“.
+- Schauraum: vier Ausstellungssockel an der Ostwand (neue Einrichtung „ausstellung“ mit Lichtring und Infotafel), Modelle aus dem Wrackbaukasten (ausstellungsModell in wrecks.js), drehen sich langsam; zusätzliches Licht an der Ostwand; Bodentext „Fundstücke aus dem All“.
+- Trinkgeld: alle 10 Minuten Spielzeit 20.000 / 40.000 / 70.000 / 120.000 ★ je ausgestelltem Stück.
+- Preise Teil 2 angehoben (bereits gekaufte Stufen bleiben): Antrieb 50.000 / 1,5 Mio / 5 Mio / 10 Mio, Strahlungsschild 0,4 / 1,5 / 5 Mio, Harpune 0,3 / 1,2 / 3 Mio, Strahlenschutz 0,15 / 0,6 / 2 Mio, Schild-Generator 0,5 / 2 / 5 Mio, Bohrer 1,5 / 4 / 10 Mio, Schürfdrohne 3 / 8 / 18 Mio. Durchrechnung: Konto am Ende von Teil 2 etwa 14 Mio statt 91 Mio.
+- Neue Prüfungen in twirtschaft.mjs (Ausbau 30–120 % der Einnahmen je Gebiet, am Ende höchstens 30 % auf dem Konto); neuer Test Astro/tests/tschaufunde.cjs; tbetrieb.mjs angepasst.
+- Windows-Programm des Spiels 1.27.0.
+- Geänderte Dateien: Astro/js/schaufunde.js (neu), Astro/js/daten/gebiete.js, Astro/js/daten/betrieb.js, Astro/js/daten/raeume.js, Astro/js/data.js, Astro/js/wrecks.js, Astro/js/interior.js, Astro/js/kern/moebel.js, Astro/js/kern/vertrag.js, Astro/js/main.js, Astro/index.html, Astro/tests/tschaufunde.cjs (neu), Astro/tests/twirtschaft.mjs, Astro/tests/tbetrieb.mjs, Astro/tests/README.md, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (7)
 
 ### Astro räumt auf 1.26: Der Schrott kommt wieder (Schritt T2-9)

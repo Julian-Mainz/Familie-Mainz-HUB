@@ -108,6 +108,10 @@ export const RAEUME = {
             { teil: 'holotafel', pos: [30.4, 38.6], blick: -PI / 2, titel: 'LUXX KONFIGURATOR', zeilen: ['Farbe · Laderaum', 'Triebwerk · Laser', 'Ausbau folgt'] },
             { teil: 'pflanzkuebel', pos: [24.15, 45.4], blick: PI / 2, breite: 1.2 },
             { teil: 'bodentext', pos: [36, 46], blick: -PI / 2, text: 'LUXX SCHIFFE // VERTRIEBSZENTRUM DEPOT-01', breite: 8, hoehe: 0.6, farbe: 'rgba(226,232,240,.55)' },
+            // Teil 2: besondere Funde aus den Gebieten an der Ostwand (Infotafel zur Raummitte)
+            { teil: 'ausstellung', pos: [95.5, 22], blick: -PI / 2, fund: 'wettersat' }, { teil: 'ausstellung', pos: [95.5, 30.5], blick: -PI / 2, fund: 'funkantenne' },
+            { teil: 'ausstellung', pos: [95.5, 39], blick: -PI / 2, fund: 'schallplatte' }, { teil: 'ausstellung', pos: [95.5, 47.5], blick: -PI / 2, fund: 'mondlander' },
+            { teil: 'bodentext', pos: [90.5, 34.8], blick: -PI / 2, text: 'FUNDSTÜCKE AUS DEM ALL', breite: 6, hoehe: 0.5, farbe: 'rgba(196,181,253,.6)' },
         ],
         schilder: [
             { text: 'LUXX SCHIFFE', farbe: '#f8fafc', pos: [26.5, 7.2, 31], blick: -PI / 2, w: 6.5, h: 1.4, sub: 'SCHIFFSVERKAUF · NEUBESTELLUNG · UPGRADES', haengen: 10 },
@@ -115,7 +119,7 @@ export const RAEUME = {
         ],
         // Ausstellungsplätze: rund (r) oder eckig (w × d)
         schiffe: [{ schiff: 'k1', pos: [40, 32], blick: 0.65, r: 8.5 }, { schiff: 'b1', pos: [70, 35], blick: -0.55, r: 18 }, { schiff: 'mf40', pos: [62, 63.5], blick: -PI / 2, w: 62, d: 18 }],
-        lichter: [[40, 15, 32, 0xe9e2ff, 60, 26], [70, 15, 35, 0xe9e2ff, 80, 32], [62, 15, 63, 0xe9e2ff, 90, 36], [90, 15, 50, 0xe9e2ff, 50, 30]],
+        lichter: [[40, 15, 32, 0xe9e2ff, 60, 26], [70, 15, 35, 0xe9e2ff, 80, 32], [62, 15, 63, 0xe9e2ff, 90, 36], [90, 15, 50, 0xe9e2ff, 50, 30], [92, 7, 35, 0xfff6e8, 28, 16]],   // letztes: Fundstücke an der Ostwand
     },
     leitstelle: {                                          // nach Konzeptbild 11
         name: 'Leitstelle', grundriss: [-28, 44, -2, 66], hoehe: 10,
