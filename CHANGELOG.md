@@ -2,6 +2,21 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 19.12.2026 (17)
+
+### Astro räumt auf 1.36: Außen nach Vorlage (Teil 3, Schritt T3-9)
+- Neue Außenform nach Julians Bild (Astro/js/station.js, Astro/js/daten/station.js): Hauptzylinder (Radius 30 m, 218 m lang) längs der Streben C und D aus Platten; offen, wo Räume herausragen (Schauraum, Leitstelle, Aussichtsdeck, Kabinengang, Streben A und B), als Luke über dem Glasdach des Atriums, an den Ports und am Schleusentunnel. Dunkle Kragen, Fensterreihen, kleine Aufbauten, Stirnseiten mit Aussparung für die Gänge.
+- Abgabeports auf der Südseite des Zylinders (Höhe der Achse) statt an der Wertstoffhalle; Schriftzug WERTSTOFFHOF ORBIT 1 an die Hülle geschmiegt. Luftschleuse über einen kurzen Tunnel durch die Hülle.
+- Dachdeck oben mit Containerreihen, drei Kränen und Antenne; Raffinerie und Lagermodul stehen jetzt dort.
+- Großer flacher Ring unter der Achse (Radius 118 m) mit acht gelben Knotenblöcken, vier Andockmodulen, vier Gitter-Speichen zum Zylinder und Stützen zu den Lounges B, C und D.
+- Triebwerksblock mit vier Düsen am Westende über der Lounge C; das Antriebs-Modul lässt die Düsen heller glühen und setzt je Stufe zwei kleine Ionentriebwerke dazu. Frachtdeck mit Containern und Kran außen am Pad D1. Zwei Solarmasten (oben auf dem Deck, unten unter der Mitte) mit je drei Flügelpaaren, weitere mit dem Solar-Modul.
+- Entfallen: Mittelturm, die drei Olisar-Ringe, die Ausleger am Turm, Wertstoffhalle und Technikdeck. Kollision für den Zylinder als Walze; Außenschmuck an Räumen im Zylinder entfällt.
+- Innen unverändert; die Fenster von Werkstatt und Quartier schauen jetzt in den Zylinder.
+- Test Astro/tests/taussen.cjs auf die neuen Teile umgestellt.
+- Windows-Programm des Spiels 1.36.0.
+- Geänderte Dateien: Astro/js/station.js, Astro/js/daten/station.js, Astro/index.html, Astro/neu.md, Astro/exe/package.json, Astro/tests/taussen.cjs, Astro/tests/README.md
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (16)
 
 ### Astro räumt auf 1.35: Feinschliff (Teil 3, Schritt T3-8)

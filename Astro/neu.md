@@ -1,3 +1,13 @@
+**Außen nach Vorlage (1.36)**
+
+- Die Station sieht von außen aus wie Julians Bild: ein langer liegender Hauptzylinder mit dem Schriftzug WERTSTOFFHOF ORBIT 1, darin Hub, Werkstatt, Drohnenbucht und Annahme
+- Die vier Abgabeports mit grünen Leuchtringen sitzen jetzt an der Südseite des Zylinders, daneben führt ein kurzer Tunnel zur Luftschleuse
+- Oben auf dem Zylinder ein Dachdeck mit Containerreihen, drei gelben Kränen und der Antenne; durch eine Luke sieht man von oben auf das Glasdach des Atriums
+- Unter der Station ein großer Ring mit gelben Knotenblöcken, vier Andockmodulen und gelben Gitter-Speichen zum Zylinder; Stützen tragen die Lounges B, C und D
+- Am Westende ein Triebwerksblock mit vier Düsen (das Antriebs-Modul lässt sie heller glühen und setzt kleine Ionentriebwerke dazu), am Pad D1 ein Frachtdeck mit Containern und Kran
+- Solarmasten als Gittertürme oben und unten; Schauraum, Leitstelle, Aussichtsdeck, Kabinen und die Streben A und B ragen als Module aus dem Zylinder
+- Innen bleibt alles, wie es war
+
 **Feinschliff (1.35)**
 
 - Die Station läuft flüssiger: Wände, Böden, Decken und feste Möbel werden zusammengefasst gezeichnet, Räume hinter Wänden gar nicht – im Quartier etwa ein Drittel der Arbeit von vorher
