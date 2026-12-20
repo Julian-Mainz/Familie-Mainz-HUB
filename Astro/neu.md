@@ -1,3 +1,12 @@
+**Neuer Bergungsschlepper B1 (1.38)**
+
+- Der B1 ist komplett neu gebaut: Panzerbrücke mit Frontscheiben, Seitenfenstern und Anzeigen, vier Suchscheinwerfer
+- Zwei Schwerlast-Greifarme mit Hydraulik und Magnetklauen unter der Brücke
+- Kantiger Mittelblock mit Seitentür, Leiter, Wartungsgang mit Geländer, Kuppel und Antennen
+- Hinten ein Gitterrahmen mit gelber Schleppwinde und Teleskop-Ausleger
+- Zwei große Triebwerke an Auslegern, vorn mit Lüfterrad und blauem Einlass, hinten mit Düsenglühen
+- Der MF-40 folgt als Nächstes
+
 **Neuer Kehrfix K1 (1.37)**
 
 - Der Kehrfix K1 ist komplett neu gebaut: kantiger Rumpf mit Paneelfugen, gelben und grauen Farbflächen, Luxx- und K1-Schriftzug

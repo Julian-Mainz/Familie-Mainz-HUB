@@ -2,6 +2,16 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 20.12.2026 (3)
+
+### Astro räumt auf 1.38: Neuer Bergungsschlepper B1 (Teil 4, Schritt T4-2)
+- Bergungsschlepper B1 neu aus der Modell-Werkstatt (Astro/werkstatt/b1.py, Astro/modelle/b1.glb, 3,2 MB) nach konzept/17: Panzerbrücke mit Front- und Dachscheiben, Seitenfenstern und Anzeigen dahinter, vier Suchscheinwerfer, zwei Greifarme mit Schultergehäuse, Hydraulik und Magnetklauen, kantiger Mittelblock mit Seitentür, Leiter, Wartungsgang, Kuppel, Lüftung und Steuerdüsen, Landebeine, Gitterrahmen mit Schleppwinde und Teleskop-Ausleger, zwei Schwerlast-Triebwerke an Kastenträgern mit Lüfterrad, blauem Einlass und Düsenglühen. Rund 31.000 Dreiecke nah, 9.400 mittel, 2.500 fern.
+- Einbindung (Astro/js/ships.js, Astro/js/kern/asset.js): B1 lädt wie der K1 aus der Datei; Maße, Kollision und Werte bleiben gleich.
+- Test Astro/tests/tmodelle.cjs prüft jetzt K1 und B1.
+- Windows-Programm des Spiels 1.38.0.
+- Geänderte Dateien: Astro/werkstatt/b1.py, Astro/werkstatt/README.md, Astro/modelle/b1.glb, Astro/js/ships.js, Astro/js/kern/asset.js, Astro/index.html, Astro/neu.md, Astro/exe/package.json, Astro/tests/tmodelle.cjs, Astro/tests/README.md
+- Firestore-Regeln: keine Änderung
+
 ## 20.12.2026 (2)
 
 ### Astro räumt auf 1.37: Neuer Kehrfix K1 (Teil 4, Schritt T4-1)
