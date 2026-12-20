@@ -1,3 +1,9 @@
+**Fehler behoben (1.36.1)**
+
+- Treppenhaus: Über der Treppe ragte ein Stück der Außenhülle in den Schacht – das blau schimmernde Band ist weg, der Schacht zwischen Decke und Galerie hat jetzt saubere Wände
+- Pad D1 lag 7 m im Schauraum: es sitzt jetzt 10 m weiter östlich. Der Müllfrachter MF-40 steht auf D1 längs zum Steg und steckt nicht mehr in der Wand des Schauraums
+- Licht: Lampen blenden beim Gehen weich ein und aus statt zu springen
+
 **Außen nach Vorlage (1.36)**
 
 - Die Station sieht von außen aus wie Julians Bild: ein langer liegender Hauptzylinder mit dem Schriftzug WERTSTOFFHOF ORBIT 1, darin Hub, Werkstatt, Drohnenbucht und Annahme

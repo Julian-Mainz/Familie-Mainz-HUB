@@ -361,7 +361,7 @@ export const PADS = {
     A1: { pos: [-14, 388], groesse: 24 }, A2: { pos: [62, 402], groesse: 40 },   // A2 liegt nördlich vom Schauraum
     B1: { pos: [-41, 192], groesse: 40 }, B2: { pos: [35, 192], groesse: 24 },
     C1: { pos: [-118, 356], groesse: 50 }, C2: { pos: [-152, 296], groesse: 40 },   // C2: Steg mit Knick vor der Schleuse
-    D1: { pos: [118, 356], groesse: 50 }, D2: { pos: [118, 252], groesse: 24 },
+    D1: { pos: [128, 356], groesse: 50, lang: { laengs: true, versatz: [0, 5] } }, D2: { pos: [118, 252], groesse: 24 },   // D1: 10 m weiter östlich (lag 7 m im Schauraum); lange Schiffe (MF-40) stehen längs zum Steg und etwas weiter draußen
 };
 const asop = (pad, pos, blick) => ({ teil: 'terminal', pos, blick, text: 'ASOP · PAD ' + pad, zeilen: ['Schiff rufen · starten', 'Schiff einlagern', 'Landehilfe an'] });
 const asopZone = (pad, pos) => ({ pos, r: 2.2, aktion: 'landefeld', pad });
