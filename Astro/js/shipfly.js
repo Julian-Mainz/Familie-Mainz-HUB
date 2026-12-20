@@ -63,7 +63,7 @@ export class Flight {
     buildCockpit(id) {
         const eigen = id === 'eigen'; if (eigen) id = 'k1';   // Eigenbau: Einsitzer-Kanzel wie der K1, aber mit eigenem Bauplan-Bildschirm
         const s = new THREE.Scene(), ck = { scene: s, id, schirme: {}, teile: {} };
-        s.add(new THREE.AmbientLight(0x2a3346, 0.9)); const sun = ck.sun = new THREE.DirectionalLight(0xfff1dc, 2.5); s.add(sun); if (this.G.gfx) s.environment = this.G.gfx.envTex;
+        s.add(new THREE.AmbientLight(0x2a3346, 0.9)); const sun = ck.sun = new THREE.DirectionalLight(0xfff1dc, 2.5); s.add(sun); if (this.G.gfx) this.G.gfx.envSetzen(s);
         const fr = pbr('metall', { color: 0x2b3038, env: 1 }), lack = pbr('robolack', { repeat: 1, color: 0xdcded8, env: 0.8 }), dunkel = pbr('metall', { color: 0x1d2127, env: 0.8 }), gelb = pbr('lack', { repeat: 0.5, color: 0xeaa81b, env: 0.8 }), warn = pbr('warn', { repeat: 1, env: 0.5 });
         const em = (c, i = 2) => new THREE.MeshStandardMaterial({ color: 0, emissive: c, emissiveIntensity: i });
         const box = (w, h, d, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); s.add(o); return o; };

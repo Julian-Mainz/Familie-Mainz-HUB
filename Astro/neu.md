@@ -1,3 +1,10 @@
+**Licht und Bild (1.40)**
+
+- Schiffe und Station spiegeln jetzt die echte Erde, die Sonne und den Sternenhimmel
+- Schiffslack glänzt mit Klarlack (ab Grafik „Mittel“)
+- Auf Grafik „Hoch“ werden Ecken, Fugen und Spalten dunkler, alles wirkt plastischer
+- Drinnen kein heller Schleier mehr über den Räumen, Schilder sind klarer
+
 **Neuer Müllfrachter MF-40 (1.39)**
 
 - Der MF-40 ist komplett neu gebaut: Kommando-Sektion mit Fensterband, Anzeigen, Andockluke und MF-40-Schriftzug

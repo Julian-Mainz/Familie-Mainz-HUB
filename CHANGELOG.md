@@ -2,6 +2,16 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 20.12.2026 (5)
+
+### Astro räumt auf 1.40: Licht und Bild (Teil 4, Schritt T4-4)
+- Umgebungsbild (Astro/js/gfx.js): Spiegelungen und Grundlicht kommen jetzt aus dem echten Sternenhimmel, der beleuchteten Erde mit Wolken, Nachtlichtern und blauem Lufthüllen-Schein und der Sonne; im Mondorbit spiegelt sich der Mond mit. Vorher war es nur ein Farbverlauf. Bei jedem Gebietswechsel wird es neu gerechnet; Werkzeug, Cockpits und Werkstatt bekommen es mit (Astro/js/tools.js, Astro/js/shipfly.js, Astro/js/bau/werkstatt.js).
+- Klarlack (Astro/js/gfx.js, Astro/js/ships.js): Lack und Rumpf der Schiffe haben ab Grafikstufe „Mittel“ eine glänzende Klarlack-Schicht.
+- Umgebungsverdeckung auf „Hoch“: Ecken, Fugen und Spalten werden im Bild dunkler (eigener Nachbearbeitungs-Schritt, halbe Auflösung, nur die nahe Szene, Leuchtendes bleibt hell, ab 260 m ausgeblendet).
+- Glühen: drinnen glühen nur noch Lampen und Bildschirme, helle Wände verschleiern den Raum nicht mehr; draußen wie bisher.
+- Geänderte Dateien: Astro/js/gfx.js, Astro/js/ships.js, Astro/js/tools.js, Astro/js/shipfly.js, Astro/js/bau/werkstatt.js, Astro/index.html, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 20.12.2026 (4)
 
 ### Astro räumt auf 1.39: Neuer Müllfrachter MF-40 (Teil 4, Schritt T4-3)
