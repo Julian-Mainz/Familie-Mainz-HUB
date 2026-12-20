@@ -207,7 +207,7 @@ export function buildShip(id) {
 
 // ---------- Teil 4 (T4-1): Schiffe aus der Modell-Werkstatt (.glb mit drei Detailstufen) ----------
 // Solange die Datei lädt (oder wenn sie fehlt), steht das Code-Modell da; danach wird in allen gebauten Schiffen getauscht.
-export const DATEI_SCHIFFE = ['k1'];
+export const DATEI_SCHIFFE = ['k1', 'b1'];
 const GLB = {}, WARTEND = [];
 export const LOD_ABSTAND = [0, 45, 140];                              // ab diesen Metern die nächste Detailstufe
 const LEUCHT = { duese: 3, kern: 2.2, licht: 5, rot: 5, gruen: 5, anzeige: 1.6, bernstein: 2.5 };

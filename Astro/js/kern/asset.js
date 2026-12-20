@@ -10,6 +10,7 @@ export const MODELLE = {
     'test-kiste': { datei: 'modelle/test-kiste.glb', groesse: [1.6, 1.2, 2.4], vorwaerts: '-x', kollision: 'box' },
     // Teil 4: Schiffe aus der Modell-Werkstatt (Astro/werkstatt, Blender-Bauskripte), Maße nach Bauplan
     'k1': { datei: 'modelle/k1.glb', groesse: [8.2, 4.1, 12.9], vorwaerts: '+z', kollision: 'box' },
+    'b1': { datei: 'modelle/b1.glb', groesse: [18.5, 7.8, 28], vorwaerts: '+z', kollision: 'box' },
 };
 
 const ACHSEN = { '+z': 0, '-x': Math.PI / 2, '-z': Math.PI, '+x': -Math.PI / 2 };       // Drehung um Y, damit die Achse nach +Z zeigt
