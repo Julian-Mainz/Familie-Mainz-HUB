@@ -38,7 +38,7 @@ function mats(art = 'k1') {
 }
 function basisMats() {
     if (MAT) return MAT;
-    const lack = (c, r = 2) => pbr('lack', { repeat: r, ao: true, color: c, env: 0.9 }), haut = c => pbr('rumpf', { repeat: 0.3, ao: true, color: c, env: 1 });
+    const lack = (c, r = 2) => pbr('lack', { repeat: r, ao: true, color: c, env: 0.9, klarlack: [0.7, 0.18] }), haut = c => pbr('rumpf', { repeat: 0.3, ao: true, color: c, env: 1, klarlack: [0.35, 0.3] });   // T4-4: Klarlack
     MAT = {
         weiss: haut(0xe4e5e0), grau: haut(0x7a8087), gelb: lack(0xeaa81b), orange: lack(0xb34d22), blau: lack(0x1c3d5a),
         dunkel: pbr('metall', { repeat: 1, color: 0x2b2f35, env: 1 }), metall: pbr('metall', { repeat: 1, env: 1.2 }), warn: pbr('warn', { repeat: 1, env: 0.6 }),

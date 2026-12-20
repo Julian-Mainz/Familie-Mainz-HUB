@@ -27,7 +27,7 @@ export class Tools {
         this.vs = new THREE.Scene(); this.vc = new THREE.PerspectiveCamera(60, 1, 0.01, 10);
         this.vs.add(new THREE.AmbientLight(0x1a2033, 0.4)); this.vSun = new THREE.DirectionalLight(0xfff1dc, 3.6); this.vEarth = new THREE.DirectionalLight(0x4f7dcc, 0.6); this.vs.add(this.vSun, this.vEarth);
         this.vFill = new THREE.DirectionalLight(0xdfe8ff, 1.1); this.vFill.position.set(-1, 1.4, 1.2); this.vs.add(this.vFill);   // Aufhelllicht von oben links, damit das Werkzeug immer lesbar ist
-        if (G.gfx) this.vs.environment = G.gfx.envTex;
+        if (G.gfx) G.gfx.envSetzen(this.vs);
         this.models = Object.fromEntries(Object.entries(BAU).map(([id, bau]) => [id, bau()]));
         Object.entries(this.models).forEach(([id, m]) => { m.visible = false; m.scale.setScalar(HAND[id].s); this.vs.add(m); });
         if (G.gfx) G.gfx.setViewModel(this.vs, this.vc);

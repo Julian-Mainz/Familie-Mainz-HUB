@@ -24,7 +24,7 @@ export class Werkstatt {
     }
     // ---------- Szene ----------
     szene() {
-        if (this.sc) return; const s = this.sc = new THREE.Scene(); s.background = new THREE.Color(0x0b1220); if (this.G.gfx && this.G.gfx.envTex) s.environment = this.G.gfx.envTex;
+        if (this.sc) return; const s = this.sc = new THREE.Scene(); s.background = new THREE.Color(0x0b1220); if (this.G.gfx && this.G.gfx.envTex) this.G.gfx.envSetzen(s);
         s.add(new THREE.HemisphereLight(0xcfe3ff, 0x1a2230, 1.1)); const l = new THREE.DirectionalLight(0xfff4e6, 2.6); l.position.set(20, 30, 14); s.add(l); const l2 = new THREE.DirectionalLight(0x88aaff, 0.8); l2.position.set(-20, 10, -20); s.add(l2);
         // Bauraum (Rahmen) und Montageboden
         const [x0, x1] = RASTER.x, [y0, y1] = RASTER.y, [z0, z1] = RASTER.z, h = ZELLE / 2;

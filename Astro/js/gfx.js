@@ -5,6 +5,7 @@ import { EffectComposer } from '../vendor/postprocessing/EffectComposer.js';
 import { RenderPass } from '../vendor/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from '../vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from '../vendor/postprocessing/OutputPass.js';
+import { Pass, FullScreenQuad } from '../vendor/postprocessing/Pass.js';
 import { rng } from './world.js';
 
 export const SUN_DIR = new THREE.Vector3(0.62, 0.32, -0.71).normalize();
@@ -19,11 +20,15 @@ export function tex(name, srgb = true, repeat = 1, versatz = 0) {
     return (cache[key] = t);
 }
 // PBR-Material aus einer Textur-Familie (name.jpg, name-n.jpg, name-orm.jpg)
+// T4-4: o.klarlack = [Stärke, Rauheit] → Lack mit glänzender Klarlack-Schicht (ab Grafikstufe „Mittel“)
+export const KLARLACK = { an: true };
 export function pbr(name, o = {}) {
     const rep = o.repeat || 1, off = o.offset || 0, orm = tex(name + '-orm.jpg', false, rep, off);
-    const m = new THREE.MeshStandardMaterial({ map: tex(name + '.jpg', true, rep, off), normalMap: tex(name + '-n.jpg', false, rep, off), roughnessMap: orm, metalnessMap: orm, aoMap: o.ao ? orm : null, aoMapIntensity: 0.8,
+    const kl = o.klarlack && KLARLACK.an, Art = kl ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+    const m = new Art({ map: tex(name + '.jpg', true, rep, off), normalMap: tex(name + '-n.jpg', false, rep, off), roughnessMap: orm, metalnessMap: orm, aoMap: o.ao ? orm : null, aoMapIntensity: 0.8,
         roughness: o.rough ?? 1, metalness: o.metal ?? 1, color: o.color ?? 0xffffff, envMapIntensity: o.env ?? 1, normalScale: new THREE.Vector2(o.ns ?? 1, o.ns ?? 1), side: o.side ?? THREE.FrontSide });
     if (o.emissive) { m.emissive = new THREE.Color(o.emissive); m.emissiveIntensity = o.ei ?? 1; }
+    if (kl) { m.clearcoat = o.klarlack[0]; m.clearcoatRoughness = o.klarlack[1]; }
     return m;
 }
 
@@ -31,7 +36,7 @@ const LOGV = ''; // (ferne Szene hat eine eigene Kamera mit großem Sichtbereich
 
 export class Gfx {
     constructor(canvas, settings) {
-        const q = this.q = settings.quality;
+        const q = this.q = settings.quality; KLARLACK.an = q !== 'low'; this.envNutzer = new Set();
         const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: q === 'low', powerPreference: 'high-performance', stencil: false });
         r.setPixelRatio(Math.min(devicePixelRatio, q === 'high' ? 2 : q === 'mid' ? 1.25 : 1));
         r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
@@ -165,17 +170,32 @@ void main(){
         this.earthshine = new THREE.DirectionalLight(0x4f7dcc, 0.55); this.earthshine.position.set(0, -1, 0.15).multiplyScalar(300); s.add(this.earthshine);
         s.add(new THREE.AmbientLight(0x1a2033, 0.35));
     }
-    // Spiegelungen: Umgebungsbild aus Erde (unten), Sonne und Himmel
+    // Spiegelungen und Grundlicht: Umgebungsbild aus dem echten Sternenhimmel, der beleuchteten Erde (mit Nachtlichtern und Lufthülle), der Sonne und im Mondorbit dem Mond.
+    // T4-4: vorher nur ein Farbverlauf. Wird bei jedem Gebietswechsel neu gerechnet (Erde kleiner, Mond nah).
     buildEnv() {
-        const env = new THREE.Scene();
-        env.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uSun: { value: SUN_DIR } },
+        const env = new THREE.Scene(), C = this.erdeC || EARTH_C, R = this.erdeR || EARTH_R, D = C.length(), A = 60, kipp = this.earth ? this.earth.rotation.x : 0;
+        env.add(new THREE.Mesh(new THREE.SphereGeometry(90, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { tSky: { value: this.skyTex } },
             vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-            fragmentShader: `uniform vec3 uSun; varying vec3 vD; void main(){ vec3 d = normalize(vD); float down = smoothstep(.05, -.55, d.y);
-  vec3 earth = mix(vec3(.05,.12,.3), vec3(.18,.32,.6), smoothstep(-.4,-1.,d.y)) * 1.2; float sun = pow(max(dot(d,uSun),0.), 400.) * 60. + pow(max(dot(d,uSun),0.), 8.) * .4;
-  vec3 c = mix(vec3(.004,.005,.012), earth, down) + vec3(1.,.95,.88)*sun; gl_FragColor = vec4(c,1.); }` })));
-        const pm = new THREE.PMREMGenerator(this.renderer); this.envTex = pm.fromScene(env, 0.02).texture; pm.dispose();
-        this.scene.environment = this.envTex;
+            fragmentShader: 'uniform samplerCube tSky; varying vec3 vD; void main(){ vec3 d = normalize(vD); gl_FragColor = vec4(textureCube(tSky, d).rgb*1.4 + vec3(.002,.003,.006) + vec3(.05,.1,.22) * smoothstep(.05, -.5, d.y), 1.); }' })));
+        const erde = new THREE.Mesh(new THREE.SphereGeometry(A * R / D, 96, 48), new THREE.ShaderMaterial({ uniforms: { uSun: { value: SUN_DIR }, tDay: { value: tex('erde-tag.jpg') }, tNight: { value: tex('erde-nacht.jpg') }, tCloud: { value: tex('erde-wolken.jpg', false) } },
+            vertexShader: 'varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
+            fragmentShader: `uniform sampler2D tDay, tNight, tCloud; uniform vec3 uSun; varying vec2 vUv; varying vec3 vN;
+void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-.12, .22, sd), l = max(sd, 0.);
+  float cl = texture2D(tCloud, vUv).r; vec3 alb = mix(texture2D(tDay, vUv).rgb, vec3(.9), smoothstep(.1,.9,cl)*.8);
+  vec3 c = alb * l * 4. + vec3(.25,.45,1.) * .45 * day + vec3(.03,.06,.14) + texture2D(tNight, vUv).rgb * vec3(1.,.8,.55) * .6 * (1.-day);
+  gl_FragColor = vec4(c, 1.); }` }));
+        erde.position.copy(C).normalize().multiplyScalar(A); erde.rotation.set(kipp, 2.4, 0); env.add(erde);
+        const sonne = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.95, 0.88).multiplyScalar(80) }));
+        sonne.position.copy(SUN_DIR).multiplyScalar(80); env.add(sonne);
+        if (this.moon && this.moon.position.length() < 20000) {                    // Mondorbit: der große Mond unter der Station spiegelt sich mit
+            const mp = this.moon.position, mr = 900 * this.moon.scale.x, md = mp.length(), mond = new THREE.Mesh(new THREE.SphereGeometry(A * mr / md, 48, 24), new THREE.MeshLambertMaterial({ map: tex('mond.jpg') }));
+            mond.position.copy(mp).normalize().multiplyScalar(A); env.add(mond); const l = new THREE.DirectionalLight(0xffffff, 3); l.position.copy(SUN_DIR); env.add(l); }
+        const pm = new THREE.PMREMGenerator(this.renderer), alt = this.envTex; this.envTex = pm.fromScene(env, 0.02, 0.1, 100).texture; pm.dispose();
+        env.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+        this.scene.environment = this.envTex; this.envNutzer.forEach(sc => { sc.environment = this.envTex; }); if (alt) alt.dispose();
     }
+    // Andere Szenen (Werkzeug, Cockpits, Werkstatt) bekommen dasselbe Umgebungsbild und werden bei einem Wechsel mitgezogen
+    envSetzen(sc) { this.envNutzer.add(sc); sc.environment = this.envTex; }
     buildComposer() {
         const r = this.renderer, size = r.getDrawingBufferSize(new THREE.Vector2());
         const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: this.q === 'high' ? 8 : 4 });
@@ -183,9 +203,10 @@ void main(){
         c.addPass(new RenderPass(this.far, this.farCam));
         const zw = this.zweitPass = new RenderPass(this.scene, this.camera); zw.clear = false; zw.clearDepth = true; zw.enabled = false; c.addPass(zw);   // T3-3: die andere Welt (innen ↔ außen) mit derselben Tiefe
         const near = this.nearPass = new RenderPass(this.scene, this.camera); near.clear = false; near.clearDepth = true; c.addPass(near);
+        if (this.q === 'high') { this.aoPass = new AOPass(this, size.x, size.y); c.addPass(this.aoPass); }   // T4-4: Umgebungsverdeckung nur auf „Hoch“
         this.vmPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()); this.vmPass.clear = false; this.vmPass.clearDepth = true; c.addPass(this.vmPass);
         const fp = this.flarePass = new RenderPass(this.flareScene, this.flareCam); fp.clear = false; fp.clearDepth = true; c.addPass(fp);
-        this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.38, 0.5, 0.95); c.addPass(this.bloom);
+        this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.4, 0.5, 0.95); c.addPass(this.bloom);   // Schwelle wechselt drinnen/draußen (update)
         c.addPass(new OutputPass());
     }
     // Drinnen: eigene Szene; durch die Fenster sieht man die echte Außenwelt (T3-3 „Eine Welt“)
@@ -203,6 +224,7 @@ void main(){
         const w = innerWidth, h = innerHeight; this.renderer.setSize(w, h, false);
         [this.camera, this.farCam].forEach(c => { c.aspect = w / h; c.updateProjectionMatrix(); });
         if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
+        if (this.aoPass) { const z = this.renderer.getDrawingBufferSize(new THREE.Vector2()); this.aoPass.groesse(z.x, z.y); }
     }
     // T3-8: Auflösung passt sich an. Braucht ein Bild im Mittel länger als 1/40 s, sinkt sie in Stufen bis 60 %; läuft es eine Weile mit über 55 Bildern, steigt sie wieder –
     // aber für 30 s nicht über die Stufe, die zuletzt zu langsam war (sonst pendelt es).
@@ -225,7 +247,8 @@ void main(){
         // Mondorbit: der Mond rückt groß unter die Station
         const mo = g && g.mond; this.moon.position.copy(mo ? new THREE.Vector3(...mo.pos) : this.mondBasis); this.moon.scale.setScalar(mo ? mo.r / 900 : 1); this.mondLicht.position.copy(SUN_DIR).multiplyScalar(mo ? 8000 : 1000).add(this.moon.position);
         [this.earth, this.clouds, this.atm].forEach(m => { m.scale.setScalar(s); m.position.copy(c); }); this.atm.material.uniforms.uC.value = c; this.atm.material.uniforms.uR.value = this.erdeR;
-        this.erdlichtBasis = this.erdlichtBasis || this.earthshine.intensity; this.earthshine.intensity = this.erdlichtBasis * (e ? 0.35 : 1); }
+        this.erdlichtBasis = this.erdlichtBasis || this.earthshine.intensity; this.earthshine.intensity = this.erdlichtBasis * (e ? 0.35 : 1);
+        this.buildEnv(); }
     schatten(k) { this.sonneK = k; this.sonneBasis = this.sonneBasis || this.sun.intensity; this.sun.intensity = this.sonneBasis * (0.12 + 0.88 * k);
         if (this.expBasis === undefined) this.expBasis = this.renderer.toneMappingExposure; }
     // T3-8: Belichtung gleitet beim Wechsel zwischen drinnen (Räume mit Luft) und draußen (All, Stege, Pads) – kein Sprung mehr an Schleuse und Pad-Rand.
@@ -245,6 +268,8 @@ void main(){
             const durch = this.inside || zweitAn; if (durch !== this.durch) { this.durch = durch; if (this.wechsel) this.wechsel(durch); } }
         if (this.innenScene && this.lichtWahl && (this.inside || zweitAn)) this.lichtWahl(this.inside ? this.camera : this.cam2, dt);   // T3-8: Lampen drinnen auf die sichtbaren Lichter
         this.zweitAn = zweitAn; if (this.zweitPass) { this.zweitPass.enabled = zweitAn; this.nearPass.clearDepth = !zweitAn; }
+        // T4-4: drinnen glühen nur Lampen und Bildschirme; helle, beleuchtete Wände lagen über der Schwelle und verschleierten den ganzen Raum
+        if (this.bloom) { const ziel = this.inside && !this.imFreien ? 2.0 : 0.95, b = this.bloom; const sprung = this.bloomDrin !== !!this.inside; this.bloomDrin = !!this.inside; b.threshold += (ziel - b.threshold) * (sprung ? 1 : Math.min(1, dt * 3)); }
         this.belichtung(dt); this.farCam.position.copy(cam.position); this.farCam.quaternion.copy(cam.quaternion);
         this.earthU.uTime.value = t; this.earth.rotation.y += dt * 0.0006; this.clouds.rotation.y += dt * 0.00068;
         this.sun.position.copy(cam.position).addScaledVector(SUN_DIR, 300); this.sun.target.position.copy(cam.position);
@@ -263,5 +288,65 @@ void main(){
         if (this.zweitAn) r.render(this.inside ? this.scene : this.innenScene, this.cam2);
         r.render(this.inside || this.scene, this.camera);
         if (this.vmScene && this.vmOn) { r.clearDepth(); r.render(this.vmScene, this.vmCam); } r.autoClear = true;
+    }
+}
+
+// T4-4: Umgebungsverdeckung (Ecken, Fugen und Spalten werden dunkler). Nur auf „Hoch“.
+// Die nahe Szene wird ein zweites Mal in halber Auflösung nur als Tiefe gezeichnet (ohne Durchsichtiges, Punkte, Linien, ohne Schattenkarte),
+// daraus rechnet ein Shader die Verdeckung, ein zweiter glättet sie kantenerhaltend und dunkelt das fertige Bild ab. Ferne Szene und Werkzeug bleiben unberührt.
+class AOPass extends Pass {
+    constructor(gfx, w, h) {
+        super(); this.gfx = gfx; this.needsSwap = true; this.radius = 1.6; this.staerke = 1.15; this.weit = 260;
+        this.tiefeMat = new THREE.MeshBasicMaterial({ colorWrite: false });
+        this.tiefe = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+        this.ao = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+        const proj = { uInv: { value: new THREE.Matrix4() }, uP: { value: new THREE.Matrix4() } };
+        this.aoMat = new THREE.ShaderMaterial({ uniforms: { ...proj, tTiefe: { value: this.tiefe.depthTexture }, uGr: { value: new THREE.Vector2() }, uR: { value: this.radius }, uK: { value: this.staerke }, uWeit: { value: this.weit } },
+            vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+            fragmentShader: `uniform sampler2D tTiefe; uniform mat4 uInv, uP; uniform vec2 uGr; uniform float uR, uK, uWeit; varying vec2 vUv;
+vec3 pos(vec2 uv){ float d = texture2D(tTiefe, uv).x; vec4 p = uInv * vec4(uv*2.-1., d*2.-1., 1.); return p.xyz / p.w; }
+void main(){
+  float d = texture2D(tTiefe, vUv).x; if (d >= .99999) { gl_FragColor = vec4(1.); return; }
+  vec2 px = 1. / uGr; vec3 P = pos(vUv);
+  vec3 r = pos(vUv + vec2(px.x,0.)) - P, l = P - pos(vUv - vec2(px.x,0.)), u = pos(vUv + vec2(0.,px.y)) - P, dn = P - pos(vUv - vec2(0.,px.y));
+  vec3 N = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(dn.z) ? u : dn));
+  float rp = uR * uP[1][1] * .5 * uGr.y / -P.z; rp = min(rp, 48.); if (rp < 1.) { gl_FragColor = vec4(1.); return; }
+  float rot = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2831853, sum = 0.;
+  for (int i = 0; i < 14; i++) { float t = (float(i) + .5) / 14.; float a = rot + float(i) * 2.3999632; vec2 o = vec2(cos(a), sin(a)) * t * rp * px;
+    vec3 v = pos(vUv + o) - P; float L = length(v); sum += min(max(dot(N, v) - .04 - .003 * -P.z, 0.) / max(L, .05), 1.) * (1. - smoothstep(uR * .6, uR * 1.4, L)); }   // kleine Stufen (unter 4 cm) zählen nicht
+  float ao = clamp(1. - uK * sum / 14., 0., 1.); ao = mix(ao, 1., smoothstep(uWeit * .6, uWeit, -P.z));
+  gl_FragColor = vec4(ao, ao, ao, 1.); }` });
+        this.mischMat = new THREE.ShaderMaterial({ uniforms: { ...proj, tBild: { value: null }, tAO: { value: this.ao.texture }, tTiefe: { value: this.tiefe.depthTexture }, uGr: { value: new THREE.Vector2() } },
+            vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+            fragmentShader: `uniform sampler2D tBild, tAO, tTiefe; uniform mat4 uInv; uniform vec2 uGr; varying vec2 vUv;
+float lz(vec2 uv){ float d = texture2D(tTiefe, uv).x; vec4 p = uInv * vec4(uv*2.-1., d*2.-1., 1.); return p.z / p.w; }
+void main(){
+  vec4 c = texture2D(tBild, vUv); float z0 = lz(vUv), s = 0., w = 0.; vec2 px = 1. / uGr;
+  for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) { vec2 uv = vUv + vec2(float(x), float(y)) * px; float k = 1. / (1. + abs(lz(uv) - z0) * 40. / max(-z0, .5)); s += texture2D(tAO, uv).r * k; w += k; }
+  float ao = s / max(w, 1e-4); ao = mix(ao, 1., smoothstep(1., 3., dot(c.rgb, vec3(.2126, .7152, .0722))));   // Leuchtendes bleibt hell
+  gl_FragColor = vec4(c.rgb * ao, c.a); }` });
+        this.quadAO = new FullScreenQuad(this.aoMat); this.quadMisch = new FullScreenQuad(this.mischMat); this.verstecken = []; this.listeT = 0; this.listeSzene = null;
+        this.groesse(w, h);
+    }
+    groesse(w, h) { const a = Math.max(1, Math.round(w / 2)), b = Math.max(1, Math.round(h / 2)); this.tiefe.setSize(a, b); this.ao.setSize(a, b); this.aoMat.uniforms.uGr.value.set(a, b); this.mischMat.uniforms.uGr.value.set(a, b); }
+    setSize(w, h) { this.groesse(w, h); }
+    // Was nicht in die Tiefe darf: Durchsichtiges, Punkte, Linien, Sprites (alle 2 s neu gesammelt)
+    liste(scene) {
+        const now = performance.now(); if (scene === this.listeSzene && now - this.listeT < 2000) return this.verstecken;
+        const l = []; scene.traverse(o => { if (!o.visible) return; const m = o.material; if (o.isPoints || o.isLine || o.isSprite || (m && (Array.isArray(m) ? m.some(x => x.transparent || !x.depthWrite) : m.transparent || !m.depthWrite))) l.push(o); });
+        this.listeSzene = scene; this.listeT = now; return (this.verstecken = l);
+    }
+    render(renderer, writeBuffer, readBuffer) {
+        const g = this.gfx, scene = g.nearPass.scene, cam = g.camera;
+        const weg = this.liste(scene).filter(o => o.visible); weg.forEach(o => { o.visible = false; });
+        const altOver = scene.overrideMaterial, altBg = scene.background, altSchatten = renderer.shadowMap.autoUpdate, altClear = renderer.autoClear;
+        scene.overrideMaterial = this.tiefeMat; scene.background = null; renderer.shadowMap.autoUpdate = false; renderer.autoClear = true;
+        renderer.setRenderTarget(this.tiefe); renderer.clear(); renderer.render(scene, cam);
+        scene.overrideMaterial = altOver; scene.background = altBg; renderer.shadowMap.autoUpdate = altSchatten; weg.forEach(o => { o.visible = true; });
+        const u = this.aoMat.uniforms; u.uInv.value.copy(cam.projectionMatrixInverse); u.uP.value.copy(cam.projectionMatrix); this.mischMat.uniforms.uInv.value.copy(cam.projectionMatrixInverse);
+        u.uR.value = this.radius; u.uK.value = this.staerke; u.uWeit.value = this.weit;
+        renderer.setRenderTarget(this.ao); this.quadAO.render(renderer);
+        this.mischMat.uniforms.tBild.value = readBuffer.texture; renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.quadMisch.render(renderer);
+        renderer.autoClear = altClear;
     }
 }
