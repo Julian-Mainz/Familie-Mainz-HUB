@@ -17,6 +17,9 @@ MATERIALIEN = {
     'metall_dunkel':  ((0.05, 0.055, 0.065), 0.55, 0.80, None, 0),
     'metall_blank':   ((0.55, 0.56, 0.58), 0.30, 1.00, None, 0),
     'container_orange': ((0.62, 0.22, 0.08), 0.60, 0.20, None, 0),
+    'container_blau':   ((0.12, 0.27, 0.42), 0.60, 0.20, None, 0),
+    'container_grau':   ((0.50, 0.52, 0.54), 0.60, 0.20, None, 0),
+    'container_weiss':  ((0.78, 0.79, 0.76), 0.60, 0.20, None, 0),
     'warn':           ((0.80, 0.60, 0.10), 0.55, 0.10, None, 0),
     'gummi':          ((0.02, 0.02, 0.02), 0.90, 0.00, None, 0),
     'glas_kanzel':    ((0.03, 0.06, 0.10), 0.05, 0.90, None, 0),
@@ -33,10 +36,22 @@ MATERIALIEN = {
 def leeren():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
+# Detailstufen werden nicht ausgedünnt, sondern neu gebaut: stufe 0 = nah (alles), 1 = mittel, 2 = fern.
+# Mittel: halb so viele Segmente, keine Fasen und Fugen, keine Schriften und Kleinteile unter 30 cm.
+# Fern: ein Viertel der Segmente, nur noch Teile ab 1 m und Leuchtteile. So bleibt die Schattierung sauber.
+def _seg(seg, stufe, mindest=6):
+    return seg if stufe == 0 else max(mindest, int(round(seg * (0.5 if stufe == 1 else 0.25))))
+
 class Bau:
     """Sammelt Teile je Material in einem bmesh (Spiel-Achsen)."""
-    def __init__(self, name):
-        self.name = name; self.bm = {}
+    def __init__(self, name, stufe=0):
+        self.name = name; self.bm = {}; self.stufe = stufe
+
+    def _weg(self, mat, groesse):                  # Teil auf dieser Stufe weglassen?
+        if self.stufe == 0: return False
+        grenze = 0.3 if self.stufe == 1 else 1.0
+        if mat.startswith('leucht'): grenze = 0.0 if self.stufe == 1 else 0.12
+        return groesse < grenze
 
     def _ziel(self, mat):
         if mat not in MATERIALIEN: raise KeyError('Unbekanntes Material ' + mat)
@@ -62,6 +77,9 @@ class Bau:
 
     # Kasten mit gefasten Kanten
     def kasten(self, mat, groesse, pos=(0, 0, 0), rot=(0, 0, 0), fase=0.03):
+        if self._weg(mat, max(groesse)): return
+        if self.stufe == 2 and sorted(groesse)[1] < 0.3 and not mat.startswith('leucht'): return     # dünne Leisten fern weglassen
+        if self.stufe: fase = 0
         bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
         bmesh.ops.scale(bm, vec=Vector(groesse), verts=bm.verts)
         self.kanten_fasen(bm, min(fase, min(groesse) * 0.45))
@@ -69,12 +87,16 @@ class Bau:
 
     # Zylinder/Kegel entlang +z (lokal), r1 hinten, r2 vorne
     def zylinder(self, mat, r1, r2, laenge, pos=(0, 0, 0), rot=(0, 0, 0), seg=24, deckel=True, fase=0.0):
+        if self._weg(mat, max(2 * r1, 2 * r2, laenge)): return
+        seg = _seg(seg, self.stufe); fase = 0 if self.stufe else fase
         bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=deckel, cap_tris=False, segments=seg, radius1=r1, radius2=r2, depth=laenge)
         if fase: self.kanten_fasen(bm, fase, 40)
         self._rein(mat, bm, self.matrix(pos, rot))
 
     # Drehkörper um +z: profil = [(radius, z), …]
     def drehkoerper(self, mat, profil, pos=(0, 0, 0), rot=(0, 0, 0), seg=32, zu_vorne=False, zu_hinten=False):
+        if self._weg(mat, 2 * max(r for r, _ in profil)): return
+        seg = _seg(seg, self.stufe, 8)
         bm = bmesh.new(); ringe = []
         for r, z in profil:
             ringe.append([bm.verts.new((r * math.cos(2 * math.pi * i / seg), r * math.sin(2 * math.pi * i / seg), z)) for i in range(seg)])
@@ -88,6 +110,8 @@ class Bau:
         self._rein(mat, bm, self.matrix(pos, rot))
 
     def ring(self, mat, R, r, pos=(0, 0, 0), rot=(0, 0, 0), seg=40, segr=10):
+        if self._weg(mat, 2 * R if self.stufe == 1 else 8 * r): return
+        seg = _seg(seg, self.stufe, 8); segr = _seg(segr, self.stufe, 4)
         bm = bmesh.new(); ringe = []
         for i in range(seg):
             a = 2 * math.pi * i / seg; c = Vector((math.cos(a), math.sin(a), 0))
@@ -102,6 +126,8 @@ class Bau:
 
     # Stab zwischen zwei Punkten
     def stab(self, mat, a, b, r=0.05, seg=8):
+        if self.stufe and r < (0.05 if self.stufe == 1 else 0.12) and not mat.startswith('leucht'): return
+        seg = _seg(seg, self.stufe, 4)
         a, b = Vector(a), Vector(b); d = b - a
         q = Vector((0, 0, 1)).rotation_difference(d.normalized())
         bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=d.length)
@@ -109,6 +135,9 @@ class Bau:
 
     # flaches Vieleck (x, y in der Ebene) mit Dicke entlang lokal z; für Flossen, Flügel, Platten
     def platte(self, mat, umriss, dicke, pos=(0, 0, 0), rot=(0, 0, 0), fase=0.02):
+        ausd = max(max(x for x, _ in umriss) - min(x for x, _ in umriss), max(y for _, y in umriss) - min(y for _, y in umriss))
+        if self._weg(mat, ausd): return
+        if self.stufe: fase = 0
         bm = bmesh.new(); vs = [bm.verts.new((x, y, -dicke / 2)) for x, y in umriss]
         f = bm.faces.new(vs); r = bmesh.ops.extrude_face_region(bm, geom=[f])
         bmesh.ops.translate(bm, vec=(0, 0, dicke), verts=[v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)])
@@ -119,6 +148,7 @@ class Bau:
     # Rumpf aus Querschnitten: schnitte = [(z, [(x, y), …]), …] (gleich viele Punkte, gegen den Uhrzeigersinn von hinten gesehen)
     # Paneelfugen: jede Fläche wird leicht eingesetzt (fuge = Breite, tiefe = wie tief)
     def rumpf(self, mat, schnitte, fuge=0.025, tiefe=0.012, fase=0.02, deckel=(True, True), pos=(0, 0, 0), farbe=None):
+        if self.stufe: fuge = 0; fase = 0
         bm = bmesh.new(); ringe = [[bm.verts.new((x, y, z)) for x, y in pts] for z, pts in schnitte]
         n = len(ringe[0])
         for a, b in zip(ringe, ringe[1:]):
@@ -145,6 +175,8 @@ class Bau:
 
     # Lüftungsgitter: Rahmen + schräge Lamellen auf einer Fläche (Mitte, Normale, Ausrichtung 'x'|'y'|'z')
     def gitter(self, pos, breite, hoehe, normale=(1, 0, 0), lamellen=6, rahmen='rumpf_grau', innen='metall_dunkel'):
+        if self.stufe == 2: return
+        if self.stufe == 1: lamellen = 0
         n = Vector(normale).normalized(); q = Vector((0, 0, 1)).rotation_difference(n); M = Matrix.Translation(Vector(pos)) @ q.to_matrix().to_4x4()
         self._teil_lokal(rahmen, M, breite + 0.08, hoehe + 0.08, 0.04, (0, 0, 0.0))
         self._teil_lokal(innen, M, breite, hoehe, 0.05, (0, 0, -0.005))
@@ -154,11 +186,13 @@ class Bau:
             self._rein(rahmen, bm, M @ Matrix.Translation((0, y, 0.03)) @ Matrix.Rotation(-0.6, 4, 'X'))
 
     def _teil_lokal(self, mat, M, b, h, d, off):
+        if self.stufe and max(b, h) < 0.3: return
         bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(b, h, d), verts=bm.verts)
         self.kanten_fasen(bm, min(0.012, d * 0.4)); self._rein(mat, bm, M @ Matrix.Translation(off))
 
     # Wartungsluke: flacher Deckel mit Fase und zwei Griffen
     def luke(self, pos, breite, hoehe, normale=(1, 0, 0), mat='rumpf_grau'):
+        if self.stufe: return
         n = Vector(normale).normalized(); q = Vector((0, 0, 1)).rotation_difference(n); M = Matrix.Translation(Vector(pos)) @ q.to_matrix().to_4x4()
         self._teil_lokal(mat, M, breite, hoehe, 0.04, (0, 0, 0.01))
         for s in (-1, 1):
@@ -166,6 +200,7 @@ class Bau:
 
     # Steuerdüsen-Block: Gehäuse mit zwei bis drei kleinen Düsen
     def steuerduesen(self, pos, richtungen):
+        if self.stufe: return
         self.kasten('rumpf_grau', (0.32, 0.32, 0.32), pos, fase=0.04)
         for d in richtungen:
             d = Vector(d).normalized(); q = Vector((0, 0, 1)).rotation_difference(d)
@@ -173,18 +208,22 @@ class Bau:
             self._rein('metall_dunkel', bm, Matrix.Translation(Vector(pos) + d * 0.2) @ q.to_matrix().to_4x4())
 
     def antenne(self, fuss, hoehe, r=0.015):
+        if self.stufe: return
         a = Vector(fuss); self.zylinder('metall_dunkel', 0.06, 0.05, 0.08, a + Vector((0, 0.04, 0)), (-math.pi / 2, 0, 0), 10)
         self.stab('metall_blank', a, a + Vector((0, hoehe, 0)), r, 6)
         bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=5, radius=0.035)
         self._rein('leucht_rot', bm, Matrix.Translation(a + Vector((0, hoehe, 0))))
 
     def kugel(self, mat, r, pos, halb=False, seg=16, scale=(1, 1, 1)):
+        if self._weg(mat, 2 * r): return
+        seg = _seg(seg, self.stufe, 6)
         bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(4, seg // 2), radius=r)
         if halb: bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -1e-4], context='VERTS')
         self._rein(mat, bm, self.matrix(pos, (-math.pi / 2, 0, 0) if halb else (0, 0, 0), scale))
 
     # Schriftzug als flache Körper (Aufkleber), liegt auf einer Fläche (Normale) und läuft entlang 'richtung'
     def schrift(self, mat, text, groesse, pos, normale=(1, 0, 0), richtung=(0, 0, 1), dicke=0.006):
+        if self.stufe: return
         cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.size = groesse; cu.extrude = dicke / 2; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
         ob = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(ob)
         dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
@@ -254,6 +293,12 @@ def ao_backen(ob, proben=48, abstand=1.2):
         r = math.sqrt(u); a = 2 * math.pi * v; richt.append(Vector((r * math.cos(a), r * math.sin(a), math.sqrt(max(0.0, 1 - u)))))
     if 'ao' not in me.color_attributes: me.color_attributes.new('ao', 'BYTE_COLOR', 'CORNER')
     ca = me.color_attributes['ao']; me.color_attributes.active_color = ca
+    # Große Flächen haben nur Ecken als Messpunkte: Container nicht ganz abdunkeln (Ecken stecken im Rahmen)
+    hell = {i for i, m in enumerate(me.materials) if m.name.startswith('container')}
+    boden = [0.22] * len(me.loops)
+    for poly in me.polygons:
+        if poly.material_index in hell:
+            for li in poly.loop_indices: boden[li] = 0.62
     cache = {}
     for l in me.loops:
         n = Vector(l.normal) if hasattr(l, 'normal') else me.vertices[l.vertex_index].normal
@@ -267,16 +312,27 @@ def ao_backen(ob, proben=48, abstand=1.2):
                 hit = baum.ray_cast(p, M @ d, abstand)
                 if hit[0] is not None: dunkel += 1.0 - (hit[3] / abstand) ** 0.7
             cache[key] = 1.0 - dunkel / proben
-        v = min(1.0, 0.22 + 0.86 * cache[key]); ca.data[l.index].color = (v, v, v, 1.0)
+        v = min(1.0, boden[l.index] + (1.08 - boden[l.index]) * cache[key]); ca.data[l.index].color = (v, v, v, 1.0)
 
-# Detailstufe: Kopie mit weniger Flächen
-def detailstufe(ob, name, anteil):
+# Alle drei Detailstufen aus derselben Bau-Funktion: bauen(b) wird je Stufe neu aufgerufen
+def stufen_bauen(name, bauen, abstand=1.2, proben=48):
+    objekte = []
+    for stufe in (0, 1, 2):
+        b = Bau('%s_LOD%d' % (name, stufe), stufe); bauen(b); ob = b.fertig()
+        uv_wie_spiel(ob); ao_backen(ob, proben=proben if stufe == 0 else 24, abstand=abstand)
+        objekte.append(ob)
+    return objekte
+
+# Detailstufe: Kopie mit weniger Flächen (alt, ausgedünnt – macht fleckige Schattierung, nicht mehr benutzt)
+def detailstufe(ob, name, anteil, abstand=1.2):
     neu = ob.copy(); neu.data = ob.data.copy(); neu.name = name; neu.data.name = name
     bpy.context.scene.collection.objects.link(neu)
     mod = neu.modifiers.new('weniger', 'DECIMATE'); mod.ratio = anteil; mod.use_collapse_triangulate = True
     bpy.context.view_layer.objects.active = neu
     for o in bpy.context.selected_objects: o.select_set(False)
     neu.select_set(True); bpy.ops.object.modifier_apply(modifier='weniger')
+    # Schatten neu backen: die alten Eckfarben aus feinen Fugen würden sich sonst über große Dreiecke ziehen (fleckig)
+    ao_backen(neu, proben=24, abstand=abstand)
     return neu
 
 def dreiecke(ob):

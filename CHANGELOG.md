@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 20.12.2026 (4)
+
+### Astro räumt auf 1.39: Neuer Müllfrachter MF-40 (Teil 4, Schritt T4-3)
+- Müllfrachter MF-40 neu aus der Modell-Werkstatt (Astro/werkstatt/mf40.py, Astro/modelle/mf40.glb, 4,1 MB): Kommando-Sektion mit Fensterband, Anzeigen, Seitengondeln mit Lüftungsgittern, Andockluke und Schriftzug, Saugdüse unter dem Bug, Kiel mit 24 Containern in sechs Farben, Eckpfosten und gelben Halteschienen, Gittermast-Träger mit Kreuzstreben, zwei Gitterkräne, Landebeine, Heckblock und vier Triebwerke an Auslegern mit Lüfterrad und Düsenglühen. Rund 41.000 Dreiecke nah, 14.000 mittel, 4.600 fern.
+- Detailstufen (Astro/werkstatt/bausteine.py): werden jetzt für jede Stufe sauber neu gebaut (weniger Segmente, kleine Teile und Fugen weg) statt ausgedünnt. Das ausgedünnte Modell hatte aus der Ferne fleckige Dreiecks-Schatten. Dazu dunkeln große Containerflächen nicht mehr ganz ab. K1 und B1 sind damit neu erzeugt (Astro/modelle/k1.glb 2,0 MB, Astro/modelle/b1.glb 2,7 MB), Form und Teile bleiben gleich.
+- Einbindung (Astro/js/ships.js, Astro/js/kern/asset.js): MF-40 lädt aus der Datei; Maße, Kollision und Werte bleiben gleich. Die Abstände für die Detailstufen wachsen mit der Schiffslänge.
+- Test Astro/tests/tmodelle.cjs prüft jetzt K1, B1 und MF-40.
+- Windows-Programm des Spiels 1.39.0.
+- Geänderte Dateien: Astro/werkstatt/bausteine.py, Astro/werkstatt/k1.py, Astro/werkstatt/b1.py, Astro/werkstatt/mf40.py, Astro/werkstatt/README.md, Astro/modelle/k1.glb, Astro/modelle/b1.glb, Astro/modelle/mf40.glb, Astro/js/ships.js, Astro/js/kern/asset.js, Astro/index.html, Astro/neu.md, Astro/exe/package.json, Astro/tests/tmodelle.cjs, Astro/tests/README.md
+- Firestore-Regeln: keine Änderung
+
 ## 20.12.2026 (3)
 
 ### Astro räumt auf 1.38: Neuer Bergungsschlepper B1 (Teil 4, Schritt T4-2)

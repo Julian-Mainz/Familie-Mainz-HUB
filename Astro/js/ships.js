@@ -207,11 +207,12 @@ export function buildShip(id) {
 
 // ---------- Teil 4 (T4-1): Schiffe aus der Modell-Werkstatt (.glb mit drei Detailstufen) ----------
 // Solange die Datei lädt (oder wenn sie fehlt), steht das Code-Modell da; danach wird in allen gebauten Schiffen getauscht.
-export const DATEI_SCHIFFE = ['k1', 'b1'];
+export const DATEI_SCHIFFE = ['k1', 'b1', 'mf40'];
 const GLB = {}, WARTEND = [];
-export const LOD_ABSTAND = [0, 45, 140];                              // ab diesen Metern die nächste Detailstufe
+export const LOD_ABSTAND = [0, 45, 140];                              // ab diesen Metern die nächste Detailstufe (für 12,9 m Länge, wächst mit der Schiffslänge)
+const MASSE_Z = { k1: 12.9, b1: 28, mf40: 56 };
 const LEUCHT = { duese: 3, kern: 2.2, licht: 5, rot: 5, gruen: 5, anzeige: 1.6, bernstein: 2.5 };
-const HAUT_MAT = { rumpf_weiss: 'weiss', rumpf_grau: 'grau', lack_gelb: 'gelb', lack_orange: 'orange', metall_dunkel: 'dunkel', metall_blank: 'metall', container_orange: 'cOrange', warn: 'warn' };
+const HAUT_MAT = { rumpf_weiss: 'weiss', rumpf_grau: 'grau', lack_gelb: 'gelb', lack_orange: 'orange', metall_dunkel: 'dunkel', metall_blank: 'metall', container_orange: 'cOrange', container_blau: 'cBlau', container_grau: 'cGrau', container_weiss: 'cWeiss', warn: 'warn' };
 function vorlage(id) {
     if (GLB[id] === undefined && !GLB['laedt:' + id]) { GLB['laedt:' + id] = true;
         ladeModell(id).then(m => { GLB[id] = m ? glbSchiff(id, m) : null;
@@ -222,7 +223,8 @@ function vorlage(id) {
 function glbSchiff(id, g) {
     let l0 = null; g.traverse(o => { if (!l0 && /_LOD0$/.test(o.name)) l0 = o; });
     if (l0) { const par = l0.parent, lod = new THREE.LOD();
-        [0, 1, 2].forEach(i => { const o = par.getObjectByName(l0.name.replace(/LOD0$/, 'LOD' + i)); if (o) { par.remove(o); lod.addLevel(o, LOD_ABSTAND[i]); } }); par.add(lod); }
+        const k = (MASSE_Z[id] || 12.9) / 12.9;          // größere Schiffe wechseln später
+        [0, 1, 2].forEach(i => { const o = par.getObjectByName(l0.name.replace(/LOD0$/, 'LOD' + i)); if (o) { par.remove(o); lod.addLevel(o, LOD_ABSTAND[i] * k); } }); par.add(lod); }
     const M = mats(id), cache = {};
     g.traverse(o => { if (!o.isMesh) return;
         o.material = [].concat(o.material).map(mt => { const n = mt.name || ''; if (cache[n]) return cache[n]; let neu = mt;
