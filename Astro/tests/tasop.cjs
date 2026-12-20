@@ -33,7 +33,7 @@ const {start}=require('./kopf.cjs');
  const unterwegs=await p.evaluate(()=>{for(let i=0;i<20;i++)ASTRO.step(0.1);return {flying:ASTRO.flying,landung:!!ASTRO.flight.landung};});
  await schritte(40);
  const s6=await p.evaluate(async()=>{const G=ASTRO,I=G.interior,R=await import('./js/daten/raeume.js'),m=I.hangarShip.children[0];return {flying:G.flying,inside:G.inside,at:G.state.shipAt,pad:G.state.shipPad,auf:I.draussen&&I.draussen.art+' '+I.draussen.pad,x:m&&+m.position.x.toFixed(1),z:m&&+m.position.z.toFixed(1),near:I.near&&I.near.label};});
- check(s6a==='D1'&&unterwegs.flying&&unterwegs.landung&&!s6.flying&&s6.inside&&s6.at==='hangar'&&s6.pad==='D1'&&s6.x===118&&s6.z===356&&/D1/.test(s6.auf||'')&&!(await fade()),'Mit Landehilfe auf Pad D1 gelandet, am Steg ausgestiegen '+JSON.stringify({s6a,unterwegs,s6}));
+ check(s6a==='D1'&&unterwegs.flying&&unterwegs.landung&&!s6.flying&&s6.inside&&s6.at==='hangar'&&s6.pad==='D1'&&s6.x===128&&s6.z===356&&/D1/.test(s6.auf||'')&&!(await fade()),'Mit Landehilfe auf Pad D1 gelandet, am Steg ausgestiegen '+JSON.stringify({s6a,unterwegs,s6}));
  const s7=await p.evaluate(()=>{const G=ASTRO;G.save();const raw=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/astro/i.test(k)))||'{}');return {pad:G.state.shipPad,gespeichert:raw.shipPad};});
  check(s7.pad==='D1','Pad im Spielstand '+JSON.stringify(s7));
  await ende();})();

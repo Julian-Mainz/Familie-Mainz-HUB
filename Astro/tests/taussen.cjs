@@ -13,6 +13,21 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
  // nichts von der Hülle ragt in einen Raum (Kästen der Hülle schneiden kein Rauminneres außer dem eigenen)
  const rein=await p.evaluate(async()=>{const D=await import('./js/daten/station.js'),f=[];for(const h of D.HUELLE)for(const o of D.HUELLE){if(o===h)continue;const a=h.innen,b=o.innen;if(Math.min(a[3],b[3])-Math.max(a[0],b[0])>0.01&&Math.min(a[4],b[4])-Math.max(a[1],b[1])>0.01&&Math.min(a[5],b[5])-Math.max(a[2],b[2])>0.01)f.push(h.id+'/'+o.id);}return f;});
  check(rein.length===0,'Räume überschneiden sich nicht '+JSON.stringify(rein));
+ // nichts von der Außenhülle im Inneren eines Raums oder Treppenschachts (man sähe es von drinnen), kein Pad über einem Raum
+ const eindr=await p.evaluate(async()=>{const T=await import('./three.module.min.js'),D=await import('./js/daten/station.js'),R=await import('./js/daten/raeume.js');const S=ASTRO.station,g=S.group,je={};const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),m=new T.Vector3();g.updateMatrixWorld(true);const inv=g.matrixWorld.clone().invert();
+  const raum=D.HUELLE.map(h=>[h.id,h.innen]).concat(Object.entries(R.RAEUME).filter(([,r])=>r.deckenloch).map(([id,r])=>{const [x0,z0,x1,z1]=r.deckenloch;return [id+'-schacht',[x0-D.DECK.mitte[0],0,z0-D.DECK.mitte[1],x1-D.DECK.mitte[0],6.6,z1-D.DECK.mitte[1]]];}));
+  g.traverse(o=>{if(!o.isMesh||!o.visible)return;const mw=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),pos=o.geometry.attributes.position,idx=o.geometry.index,n=idx?idx.count:pos.count;
+   for(let i=0;i<n;i+=3){a.fromBufferAttribute(pos,idx?idx.getX(i):i).applyMatrix4(mw);b.fromBufferAttribute(pos,idx?idx.getX(i+1):i+1).applyMatrix4(mw);c.fromBufferAttribute(pos,idx?idx.getX(i+2):i+2).applyMatrix4(mw);m.copy(a).add(b).add(c).multiplyScalar(1/3);
+    for(const [id,q] of raum){const e=0.06;if(m.x>q[0]+e&&m.x<q[3]-e&&m.y>q[1]+e&&m.y<q[4]-e&&m.z>q[2]+e&&m.z<q[5]-e)je[id]=(je[id]||0)+1;}}});
+  const pads=[];for(const [id,P] of Object.entries(R.PADS)){const s=P.groesse/2;for(const rid of R.WELT_IDS){const [x0,z0,x1,z1]=R.weltBox(rid);if(Math.min(P.pos[0]+s,x1)-Math.max(P.pos[0]-s,x0)>0.01&&Math.min(P.pos[1]+s,z1)-Math.max(P.pos[1]-s,z0)>0.01)pads.push(id+'/'+rid);}}
+  return {je,pads};});
+ check(!Object.keys(eindr.je).length&&!eindr.pads.length,'Keine Außenteile in Räumen oder im Treppenschacht, kein Pad über einem Raum '+JSON.stringify(eindr));
+ // geparkte Schiffe stoßen nirgends an (jedes Schiff auf jedem passenden Pad)
+ const park=await p.evaluate(async()=>{const T=await import('./three.module.min.js'),SH=await import('./js/ships.js'),D=await import('./js/daten/station.js');const I=ASTRO.interior,S=ASTRO.station,g=S.group,out=[];let n=0;
+  for(const def of SH.SHIPS){const K=def.kollision;for(const P of D.LANDEPADS){if(!I.padPasst(P.id,def.id))continue;n++;const gier=I.padGier(P.id,def.id),pp=I.parkPunkt(P.id,def.id),fw=new T.Vector3(-Math.sin(gier),0,-Math.cos(gier)),hl=Math.max(0,K.laenge/2-K.radius);let max=0;
+   for(let t=-hl;t<=hl+1e-6;t+=Math.max(0.5,hl/8))for(const y of [K.radius+0.2,K.radius+2]){const w=g.localToWorld(new T.Vector3(pp[0]-D.DECK.mitte[0],y,pp[1]-D.DECK.mitte[1]).addScaledVector(fw,t)),q=w.clone();S.collide(q,new T.Vector3(),K.radius*0.9);max=Math.max(max,q.distanceTo(w));}
+   if(max>0.3)out.push(def.id+'@'+P.id+' '+max.toFixed(1));}}return {n,out};});
+ check(park.n>=10&&!park.out.length,'Geparkte Schiffe stoßen nirgends an ('+park.n+' Schiff-Pad-Paare) '+JSON.stringify(park.out));
  // Fenster: von nahem durchsichtig (Räume dahinter werden gezeichnet), von weitem leuchtend
  const fe=await p.evaluate(async()=>{const T=await import('./three.module.min.js'),G=ASTRO,S=G.station,g=S.group,cam=G.camera;const an=(x,y,z)=>{cam.position.copy(g.localToWorld(new T.Vector3(x,y,z)));cam.updateMatrixWorld();G.gfx.update(0.016,1);return {zweit:G.gfx.zweitAn,schau:S.fensterMesh.schauraum.material===S.glasDurch,lounge:S.fensterMesh.loungeA.material===S.glasDurch};};
   return {nah:an(62,10,120),weit:an(-700,300,-700),fenster:Object.keys(S.fensterMesh).length};});

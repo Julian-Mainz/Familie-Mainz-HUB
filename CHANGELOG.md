@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 20.12.2026 (1)
+
+### Astro räumt auf 1.36.1: Treppenhaus, Pad D1, weiches Licht
+- Treppenhaus (Astro/js/station.js): Die Südwand der Leitstellen-Hülle reichte zwischen Treppenhausdecke und Galerieboden in den Treppenschacht und war von der Treppe aus als bläuliches Band zu sehen. Treppenschächte (Deckenloch bis zur Etage darüber) zählen jetzt wie Räume, dort entsteht keine Außenhülle; dazu ein Sicherheitsnetz beim Zusammenfügen, das jedes Hüllen-Dreieck im Inneren eines Raums oder Schachts weglässt (betraf auch kleine Leisten in den Lounges und die Kantenlichter von Pad D1).
+- Schachtrand (Astro/js/interior.js): zwischen Treppenhausdecke und Galerieboden schließen vier Wandstücke den Spalt um das Deckenloch.
+- Pad D1 (Astro/js/daten/raeume.js): lag 7 m im Schauraum, jetzt 10 m weiter östlich (Mitte x 128). Lange Schiffe (MF-40) stehen auf D1 längs zum Steg und 5 m weiter draußen (PADS.D1.lang); quer steckten sie in der Schauraumwand fest. Landehilfe, Einsteigen und Parken nutzen dieselbe Stelle (parkPunkt, padGier).
+- Lampen-Satz (lichterWaehlen): Lichter blenden über eine Drittelsekunde ein und aus, zwei Lampen bleiben für ausblendende frei; nach einem Sprung (Betreten, Teleport) sofort.
+- Tests: taussen prüft jetzt auch, dass kein Hüllenteil in einem Raum oder Treppenschacht liegt, kein Pad über einem Raum und kein geparktes Schiff irgendwo anstößt; tasop erwartet D1 an der neuen Stelle.
+- Windows-Programm des Spiels 1.36.1.
+- Geänderte Dateien: Astro/js/station.js, Astro/js/interior.js, Astro/js/gfx.js, Astro/js/main.js, Astro/js/daten/raeume.js, Astro/index.html, Astro/neu.md, Astro/exe/package.json, Astro/tests/taussen.cjs, Astro/tests/tasop.cjs
+- Firestore-Regeln: keine Änderung
+
 ## 19.12.2026 (17)
 
 ### Astro räumt auf 1.36: Außen nach Vorlage (Teil 3, Schritt T3-9)

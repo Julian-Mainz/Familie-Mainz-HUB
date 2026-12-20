@@ -184,6 +184,10 @@ export class Interior {
                 [[S[0] - 0.2, 0], [S[2] + 0.2, 0]].forEach(([x]) => this.box(0.4, 1.2, S[3] - S[1] + 0.4, M.dunkel, x, h + 0.4, scz)); [S[1] - 0.2, S[3] + 0.2].forEach(z => this.box(S[2] - S[0] + 0.4, 1.2, 0.4, M.dunkel, scx, h + 0.4, z));
                 this.add(new THREE.PlaneGeometry(S[2] - S[0] + 1, S[3] - S[1] + 1), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide }), [scx, h + 1.05, scz], [Math.PI / 2, 0, 0]).visible = false;
             } else for (const [a0, b0, a1, b1] of Interior.ohne(x0, z0, x1, z1, R0.deckenloch)) part(a0, b0, a1, b1);
+            // Deckenloch (Treppe nach oben): Schachtrand zwischen Decke und dem Boden darüber schließen – sonst sieht man durch den Spalt hinaus
+            if (R0.deckenloch && !e) { const [a0, b0, a1, b1] = R0.deckenloch, y0 = h - 0.05, y1 = ETAGEN[1] - 0.03, hy = (y0 + y1) / 2, d = y1 - y0, t = 0.12; const sm = this.wallMat(k);
+                this.box(a1 - a0 + 2 * t, d, t, sm, (a0 + a1) / 2, hy, b0 - t / 2); this.box(a1 - a0 + 2 * t, d, t, sm, (a0 + a1) / 2, hy, b1 + t / 2);
+                this.box(t, d, b1 - b0, sm, a0 - t / 2, hy, (b0 + b1) / 2); this.box(t, d, b1 - b0, sm, a1 + t / 2, hy, (b0 + b1) / 2); }
             const strips = Math.max(1, Math.round(w / 5)); for (let i = 0; i < strips; i++) { const sx = x0 + (i + 0.5) * w / strips; const S = OL; if (S && sx > S[0] - 0.5 && sx < S[2] + 0.5) { for (const [za, zb] of [[z0 + 0.6, S[1]], [S[3], z1 - 0.6]]) this.box(0.35, 0.06, zb - za, M.stripW, sx, h - 0.04, (za + zb) / 2); continue; } this.box(0.35, 0.06, d - 1.2, R0.stil.licht === 'warm' ? M.stripW : M.strip, sx, h - 0.04, cz); }
             // dir: auf welcher Seite der Linie der Raum liegt
             edges.push({ ax: 'z', at: z0, a: x0, b: x1, k, h, dir: 1 }, { ax: 'z', at: z1, a: x0, b: x1, k, h, dir: -1 }, { ax: 'x', at: x0, a: z0, b: z1, k, h, dir: 1 }, { ax: 'x', at: x1, a: z0, b: z1, k, h, dir: -1 });
@@ -504,14 +508,19 @@ export class Interior {
         this.lichtPool = Array.from({ length: K }, () => { const l = new THREE.PointLight(0xffffff, 0, 1, 1.4); l.userData.welt = true; l.userData.pool = true; s.add(l); return l; });
     }
     // T3-8: Lampen auf die sichtbaren Lichter setzen (cam in Innenkoordinaten: drinnen die Kamera, von draußen die zweite Kamera)
-    lichterWaehlen(cam) {
+    // Weich: Lichter blenden über eine Drittelsekunde ein und aus (dt: Zeit seit dem letzten Aufruf; ohne = sofort). Zwei Lampen bleiben frei für ausblendende Lichter.
+    lichterWaehlen(cam, dt = 1) {
         const D = this.lichtDaten, P = this.lichtPool; if (!D || !P) return;
         const fr = this._fr || (this._fr = new THREE.Frustum()), m = this._fm || (this._fm = new THREE.Matrix4()), k = this._fk || (this._fk = new THREE.Sphere()), RG = this.raumGruppen || {}, cp = cam.position, wahl = this._wahl || (this._wahl = []);
         cam.updateMatrixWorld(); fr.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); wahl.length = 0;
-        for (const L of D) { const g = RG[L.raum]; if (g && !g.visible) continue; k.center.copy(L.p); k.radius = L.d; if (!fr.intersectsSphere(k)) continue; L.abst = L.p.distanceToSquared(cp); wahl.push(L); }
-        if (wahl.length > P.length) wahl.sort((a, b) => a.abst - b.abst);
-        for (let i = 0; i < P.length; i++) { const l = P[i], L = wahl[i]; if (!L) { l.intensity = 0; continue; } l.position.copy(L.p); l.color.copy(L.c); l.intensity = L.i; l.distance = L.d; }
-        this.lichterAn = Math.min(wahl.length, P.length); this.lichterGesehen = wahl.length;
+        for (const L of D) { L.soll = false; const g = RG[L.raum]; if (g && !g.visible) continue; k.center.copy(L.p); k.radius = L.d; if (!fr.intersectsSphere(k)) continue; L.abst = L.p.distanceToSquared(cp); wahl.push(L); }
+        wahl.sort((a, b) => a.abst - b.abst); const frei = Math.max(1, P.length - 2); for (let i = 0; i < Math.min(frei, wahl.length); i++) wahl[i].soll = true;
+        const sprung = !this._lcp || this._lcp.distanceToSquared(cp) > 9; (this._lcp || (this._lcp = new THREE.Vector3())).copy(cp);   // nach einem Sprung (Betreten, Teleport) sofort
+        const schritt = dt >= 0.5 || sprung ? 1 : dt * 3, an = this._an || (this._an = []); an.length = 0;
+        for (const L of D) { L.w = L.w || 0; L.w = L.soll ? Math.min(1, L.w + schritt) : Math.max(0, L.w - schritt); if (L.w > 0) an.push(L); }
+        an.sort((a, b) => (b.soll - a.soll) || (b.w - a.w));
+        for (let i = 0; i < P.length; i++) { const l = P[i], L = an[i]; if (!L) { l.intensity = 0; continue; } l.position.copy(L.p); l.color.copy(L.c); l.intensity = L.i * L.w * L.w * (3 - 2 * L.w); l.distance = L.d; }
+        this.lichterAn = Math.min(an.length, P.length); this.lichterGesehen = wahl.length;
     }
     // Umgebungsbild für Spiegelungen (einmal, nach dem Aufbau) – mit allen Lichtern der Räume, wie früher
     bakeEnv(renderer) { const alle = this.lichtDaten.map(L => { const l = new THREE.PointLight(L.c, L.i, L.d, 1.4); l.position.copy(L.p); this.scene.add(l); return l; }), pool = this.lichtPool.map(l => l.visible); this.lichtPool.forEach(l => { l.visible = false; });
@@ -664,12 +673,15 @@ export class Interior {
         this.G.save();
     }
     // Ausrichtung eines Schiffs auf dem Pad: quer zum Steg (so ragt auch ein langes Schiff nie über den Steg)
-    padGier(pad) { const L = LANDEPADS.find(x => x.id === pad), w = L.weg, n = w.length; return Math.atan2(-Math.sign(w[n - 1][0] - w[n - 2][0]), -Math.sign(w[n - 1][1] - w[n - 2][1])) + Math.PI / 2; }
+    padGier(pad, id) { const L = LANDEPADS.find(x => x.id === pad), w = L.weg, n = w.length, P = PADS[pad]; return Math.atan2(-Math.sign(w[n - 1][0] - w[n - 2][0]), -Math.sign(w[n - 1][1] - w[n - 2][1])) + (this.langParken(pad, id) ? 0 : Math.PI / 2); }
+    // Pads mit eigener Regel für lange Schiffe (länger als 40 m): längs zum Steg und verschoben (P.lang)
+    langParken(pad, id) { const P = PADS[pad]; return !!(P && P.lang && id && this.schiffMass(id) > 40); }
+    parkPunkt(pad, id) { const P = PADS[pad], v = this.langParken(pad, id) ? P.lang.versatz : [0, 0]; return [P.pos[0] + v[0], P.pos[1] + v[1]]; }
     // Schiff auf ein Pad stellen (pad: Kennung; unten: noch im Lift, ohne Kollision)
     setHangarShip(id, pad = this.G.state.shipPad || 'C2', unten = false) {
         this.hangarShip.clear(); this.koll.entfernen('schiff'); this.schiffMitte = null; this.hangarShip.position.y = unten ? -9 : 0;
-        if (id && pad) { const P = PADS[pad], m = buildShip(id);
-            m.position.set(P.pos[0], 0.13, P.pos[1]); m.rotation.y = this.padGier(pad); this.hangarShip.add(m); m.updateMatrixWorld(true); this.shipPad = { x: P.pos[0], z: P.pos[1], r: P.groesse / 2, id: pad, gier: m.rotation.y };
+        if (id && pad) { const P = PADS[pad], m = buildShip(id), [px, pz] = this.parkPunkt(pad, id);
+            m.position.set(px, 0.13, pz); m.rotation.y = this.padGier(pad, id); this.hangarShip.add(m); m.updateMatrixWorld(true); this.shipPad = { x: px, z: pz, r: P.groesse / 2, id: pad, gier: m.rotation.y };
             const bb = new THREE.Box3().setFromObject(m); this.schiffMitte = bb.getCenter(new THREE.Vector3()); this.schiffR = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2;
             if (!unten) this.koll.box(bb.min.x - 0.5, bb.min.z - 0.5, bb.max.x + 0.5, bb.max.z + 0.5, 'schiff'); this.padR = this.schiffR + 4; }
         else this.padR = 12;
