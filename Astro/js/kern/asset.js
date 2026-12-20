@@ -8,6 +8,8 @@ import { GLTFLoader } from '../../vendor/loaders/GLTFLoader.js';
 // Modell-Liste: Datei, Zielgröße [Breite x, Höhe y, Länge z] in Metern, Vorwärtsachse der Datei, Kollisionsform
 export const MODELLE = {
     'test-kiste': { datei: 'modelle/test-kiste.glb', groesse: [1.6, 1.2, 2.4], vorwaerts: '-x', kollision: 'box' },
+    // Teil 4: Schiffe aus der Modell-Werkstatt (Astro/werkstatt, Blender-Bauskripte), Maße nach Bauplan
+    'k1': { datei: 'modelle/k1.glb', groesse: [8.2, 4.1, 12.9], vorwaerts: '+z', kollision: 'box' },
 };
 
 const ACHSEN = { '+z': 0, '-x': Math.PI / 2, '-z': Math.PI, '+x': -Math.PI / 2 };       // Drehung um Y, damit die Achse nach +Z zeigt

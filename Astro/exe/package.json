@@ -1,7 +1,7 @@
 {
   "name": "astro-raeumt-auf",
   "productName": "Astro räumt auf",
-  "version": "1.36.1",
+  "version": "1.37.0",
   "description": "Astro räumt auf – 3D-Spiel aus dem J.Mainz System",
   "main": "main.js",
   "author": "Julian Mainz",

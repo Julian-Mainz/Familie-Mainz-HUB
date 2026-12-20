@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 20.12.2026 (2)
+
+### Astro räumt auf 1.37: Neuer Kehrfix K1 (Teil 4, Schritt T4-1)
+- Modell-Werkstatt (Astro/werkstatt): Bauskripte für Blender, die Modelle komplett aus Code bauen und als .glb mit drei Detailstufen speichern. Bausteine für Rumpf aus Querschnitten mit Fasen, Paneelfugen und Farbflächen, Drehkörper, Ringe, Platten, Lüftungsgitter, Luken, Steuerdüsen, Antennen und Schriftzüge. Schatten in Fugen und Ecken werden selbst gerechnet und in die Eckfarben gebacken. Texturkoordinaten wie bei den Code-Modellen, damit die Texturen aus Astro/tex passen.
+- Kehrfix K1 neu (Astro/werkstatt/k1.py, Astro/modelle/k1.glb, 2,5 MB): kantiger Rumpf mit Rückengrat, Glaskanzel mit Streben, Sitz und Anzeigen, Saugdüse mit Magnetring, acht Klammern und Leuchtkern, zwei Triebwerksgondeln mit Lüfterrad und Düsenglühen an Stummelflügeln, Heckflossen, Frachtbehälter mit Rippen und Klammern, Kufen, Lüftungsgitter, Luken, Steuerdüsen, Antennen, Leitungen, Schriftzüge LUXX, K1 und KEHRFIX. Rund 24.000 Dreiecke nah, 7.200 mittel, 1.900 fern.
+- Einbindung (Astro/js/ships.js, Astro/js/kern/asset.js): Schiffe aus Dateien laden im Hintergrund; bis dahin steht das Code-Modell da und wird danach überall getauscht (Flug, Schauraum, Pads). Detailstufen ab 45 m und 140 m. Haut-Materialien bekommen die Spiel-Texturen, Leuchtteile feste Stärken, die Kanzel durchsichtiges Glas. Maße, Kollision und Werte des K1 bleiben gleich.
+- Neuer Test Astro/tests/tmodelle.cjs (Detailstufen, Flächen, Maße, Materialien, Dateigröße, Tausch im Flug und im Schauraum).
+- Windows-Programm des Spiels 1.37.0.
+- Geänderte Dateien: Astro/werkstatt/README.md, Astro/werkstatt/bausteine.py, Astro/werkstatt/k1.py, Astro/modelle/k1.glb, Astro/js/ships.js, Astro/js/kern/asset.js, Astro/index.html, Astro/neu.md, Astro/exe/package.json, Astro/tests/tmodelle.cjs, Astro/tests/README.md
+- Firestore-Regeln: keine Änderung
+
 ## 20.12.2026 (1)
 
 ### Astro räumt auf 1.36.1: Treppenhaus, Pad D1, weiches Licht
