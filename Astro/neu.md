@@ -1,3 +1,11 @@
+**Neuer Müllfrachter MF-40 (1.39)**
+
+- Der MF-40 ist komplett neu gebaut: Kommando-Sektion mit Fensterband, Anzeigen, Andockluke und MF-40-Schriftzug
+- Saugdüse unter dem Bug, 24 bunte Container in gelben Halteschienen
+- Oben ein Gittermast mit zwei Ladekränen
+- Vier Triebwerke an Auslegern mit Lüfterrad und Düsenglühen
+- K1, B1 und MF-40 sehen jetzt auch aus der Ferne sauber aus, ohne fleckige Schatten
+
 **Neuer Bergungsschlepper B1 (1.38)**
 
 - Der B1 ist komplett neu gebaut: Panzerbrücke mit Frontscheiben, Seitenfenstern und Anzeigen, vier Suchscheinwerfer

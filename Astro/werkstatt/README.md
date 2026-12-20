@@ -24,7 +24,7 @@ Das Skript meldet Maße, Dreiecke je Stufe und Anzahl der Materialien. `AO_PROBE
   - alles andere bleibt wie in der Datei
 - Texturkoordinaten wie im Spiel (`uv_wie_spiel`): Würfelprojektion, 1 Einheit = 2 m.
 - Die Maße in `MODELLE` (js/kern/asset.js) sind verbindlich, die Datei wird darauf gebracht. Fehlt die Datei, steht das Code-Modell da.
-- Ziel je Schiff: nah höchstens 50.000 Dreiecke (B1: 60.000), Datei höchstens 3,5 MB. `tests/tmodelle.cjs` prüft das.
+- Ziel je Schiff: nah höchstens 50.000 Dreiecke (B1: 60.000, MF-40: 70.000), Datei höchstens 3,5 MB (MF-40: 5,5 MB). `tests/tmodelle.cjs` prüft das.
 
 ## Dateien
 
@@ -33,3 +33,4 @@ Das Skript meldet Maße, Dreiecke je Stufe und Anzahl der Materialien. `AO_PROBE
 | `bausteine.py` | Bausteine: Kasten mit Fase, Zylinder, Drehkörper, Ring, Stab, Platte, Rumpf aus Querschnitten mit Paneelfugen und Farbflächen, Lüftungsgitter, Luke, Steuerdüsen, Antenne, Schriftzug; Texturkoordinaten, Schatten backen, Detailstufen, Export |
 | `k1.py` | Kehrfix K1 (12,9 × 8,2 × 4,1 m) nach konzept/06 und 07 |
 | `b1.py` | Bergungsschlepper B1 (28 × 18,5 × 7,8 m) nach konzept/06, 07 und 17 |
+| `mf40.py` | Müllfrachter MF-40 (56 × 16,4 × 11,2 m) nach konzept/06, 07 und 18 |

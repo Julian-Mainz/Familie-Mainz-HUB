@@ -1,6 +1,6 @@
-// Teil 4: Schiffe aus der Modell-Werkstatt (T4-1 K1, T4-2 B1). Lädt die .glb, prüft Detailstufen, Maße, Materialien, Größe und den Tausch im Spiel.
+// Teil 4: Schiffe aus der Modell-Werkstatt (T4-1 K1, T4-2 B1, T4-3 MF-40). Lädt die .glb, prüft Detailstufen, Maße, Materialien, Größe und den Tausch im Spiel.
 const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
-const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000]},b1:{mass:[18.5,7.8,28],tri:[20000,60000]}};
+const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8,28],tri:[20000,60000],mb:3.5},mf40:{mass:[16.4,11.2,56],tri:[25000,70000],mb:5.5}};
 (async()=>{const {p,check,ende}=await start(Q);
  for(const id of Object.keys(SOLL)){const S0=SOLL[id];
  const r=await p.evaluate(async(id)=>{const T=await import('./three.module.min.js'),S=await import('./js/ships.js');
@@ -24,9 +24,7 @@ const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000]},b1:{mass:[18.5,7.8,28],tr
  check(r.farben,N+': gebackene Schatten (Eckfarben) an allen festen Materialien');
  check(r.haut>=6,N+': Spiel-Texturen auf Rumpf, Lack, Metall ('+r.haut+')');
  check(r.glas&&r.leucht>=4,N+': Glas und Leuchtteile ('+r.leucht+')');
- check(r.bytes<3.5e6,N+': Datei klein genug ('+(r.bytes/1e6).toFixed(2)+' MB)');
+ check(r.bytes<S0.mb*1e6,N+': Datei klein genug ('+(r.bytes/1e6).toFixed(2)+' MB)');
  check(r.flug==='glb',N+' im Flug aus der Datei');
  check(r.schau.length>0&&r.schau.every(q=>q==='glb'),N+' im Schauraum getauscht ('+r.schau.join(',')+')');}
- const mf=await p.evaluate(async()=>{const S=await import('./js/ships.js');return S.buildShip('mf40').userData.quelle;});
- check(mf==='code','MF-40 bleibt vorerst Code-Modell');
  await ende();})();
