@@ -1,0 +1,34 @@
+# Modell-Werkstatt (Teil 4)
+
+Hier entstehen die detaillierten 3D-Modelle des Spiels als Bauskripte für Blender. Jedes Skript baut ein Modell komplett aus Code
+(Rumpf aus Querschnitten, Fasen, Paneelfugen, Kleinteile, Schriftzüge), rechnet die Schatten in Fugen und Ecken in die Eckfarben
+und speichert eine `.glb` mit drei Detailstufen in `Astro/modelle/`. Keine fremden Modelle, keine KI.
+
+## Bauen
+
+```
+sudo apt-get install blender python3-numpy      # einmalig (Blender 4.0)
+blender -b -P Astro/werkstatt/k1.py -- Astro/modelle/k1.glb
+```
+
+Das Skript meldet Maße, Dreiecke je Stufe und Anzahl der Materialien. `AO_PROBEN=64` macht die Schatten feiner (Standard 48).
+
+## Regeln
+
+- Spiel-Achsen: Meter, +y oben, +z Bug, Unterkante y = 0. Erst beim Zusammenfügen wird in Blender-Achsen gedreht.
+- Drei Detailstufen mit den Namen `<NAME>_LOD0`, `_LOD1` (30 %), `_LOD2` (8 %). Das Spiel steckt sie zu einem `THREE.LOD` zusammen (`LOD_ABSTAND` in js/ships.js).
+- Materialnamen bestimmen das Aussehen im Spiel:
+  - `rumpf_weiss`, `rumpf_grau`, `lack_gelb`, `lack_orange`, `metall_dunkel`, `metall_blank`, `container_orange`, `warn` → Texturen aus `Astro/tex` (wie die Code-Modelle), dazu die gebackenen Eckfarben
+  - `leucht_…` → Leuchtteile (Stärke je Art in js/ships.js, `LEUCHT`)
+  - `glas_…` → durchsichtiges Glas
+  - alles andere bleibt wie in der Datei
+- Texturkoordinaten wie im Spiel (`uv_wie_spiel`): Würfelprojektion, 1 Einheit = 2 m.
+- Die Maße in `MODELLE` (js/kern/asset.js) sind verbindlich, die Datei wird darauf gebracht. Fehlt die Datei, steht das Code-Modell da.
+- Ziel je Schiff: nah höchstens 50.000 Dreiecke, Datei höchstens 3,5 MB. `tests/tmodelle.cjs` prüft das.
+
+## Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `bausteine.py` | Bausteine: Kasten mit Fase, Zylinder, Drehkörper, Ring, Stab, Platte, Rumpf aus Querschnitten mit Paneelfugen und Farbflächen, Lüftungsgitter, Luke, Steuerdüsen, Antenne, Schriftzug; Texturkoordinaten, Schatten backen, Detailstufen, Export |
+| `k1.py` | Kehrfix K1 (12,9 × 8,2 × 4,1 m) nach konzept/06 und 07 |

@@ -1,3 +1,12 @@
+**Neuer Kehrfix K1 (1.37)**
+
+- Der Kehrfix K1 ist komplett neu gebaut: kantiger Rumpf mit Paneelfugen, gelben und grauen Farbflächen, Luxx- und K1-Schriftzug
+- Kanzel aus Glas mit Streben, drinnen Sitz und leuchtende Anzeigen
+- Saugdüse mit Magnetring, acht Klammern und Leuchtkern, Triebwerke mit Lüfterrad vorn und blauem Glühen hinten
+- Viele Kleinteile: Lüftungsgitter, Wartungsluken, Steuerdüsen, Antennen, Leitungen, Kufen, Frachtbehälter mit Rippen
+- Schatten in Fugen und Ecken lassen das Schiff echter wirken. Aus der Ferne zeichnet das Spiel eine einfachere Fassung, damit es flüssig bleibt
+- B1 und MF-40 folgen in den nächsten Versionen
+
 **Fehler behoben (1.36.1)**
 
 - Treppenhaus: Über der Treppe ragte ein Stück der Außenhülle in den Schacht – das blau schimmernde Band ist weg, der Schacht zwischen Decke und Galerie hat jetzt saubere Wände

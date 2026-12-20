@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr } from './gfx.js';
 import { SCHIFF_PREIS, TANK_PREIS } from './wirtschaft.js';
 import { ZELLE, schiffWerte, sauber } from './daten/bauteile.js';
+import { ladeModell } from './kern/asset.js';
 
 // Ausbaustufen je Schiff (bei Luxx): je zwei Stufen, Preis als Anteil am Schiffspreis
 export const SCHIFF_AUSBAU = [
@@ -193,7 +194,48 @@ function mf40() {
 
 // genau auf die Maße des Bauplans bringen (L × B × H)
 const DIM = { k1: [12.9 / 12.0, 8.2 / 8.5, 4.1 / 4.4], b1: [28 / 29.5, 18.5 / 18.9, 1], mf40: [56 / 56.3, 16.4 / 16.8, 11.2 / 12.1] };
-export function buildShip(id) { if (id === 'eigen') return eigenesModell(EIGEN.teile || []); const g = id === 'k1' ? k1() : id === 'mf40' ? mf40() : b1(), d = DIM[id] || DIM.b1, w = new THREE.Group(); g.scale.set(d[1], d[2], d[0]); w.add(g); return w; }
+function codeSchiff(id) { const g = id === 'k1' ? k1() : id === 'mf40' ? mf40() : b1(), d = DIM[id] || DIM.b1; g.scale.set(d[1], d[2], d[0]); return g; }
+export function buildShip(id) {
+    if (id === 'eigen') return eigenesModell(EIGEN.teile || []);
+    const w = new THREE.Group(); w.userData.schiff = id;           // userData: wird beim Bündeln der Räume nicht zusammengefasst (Modell wird später getauscht)
+    const v = DATEI_SCHIFFE.includes(id) ? vorlage(id) : null;
+    if (v) { w.add(v.clone()); w.userData.quelle = 'glb'; return w; }
+    w.add(codeSchiff(id)); w.userData.quelle = 'code';
+    if (DATEI_SCHIFFE.includes(id) && GLB[id] === undefined) WARTEND.push(w);
+    return w;
+}
+
+// ---------- Teil 4 (T4-1): Schiffe aus der Modell-Werkstatt (.glb mit drei Detailstufen) ----------
+// Solange die Datei lädt (oder wenn sie fehlt), steht das Code-Modell da; danach wird in allen gebauten Schiffen getauscht.
+export const DATEI_SCHIFFE = ['k1'];
+const GLB = {}, WARTEND = [];
+export const LOD_ABSTAND = [0, 45, 140];                              // ab diesen Metern die nächste Detailstufe
+const LEUCHT = { duese: 3, kern: 2.2, licht: 5, rot: 5, gruen: 5, anzeige: 1.6, bernstein: 2.5 };
+const HAUT_MAT = { rumpf_weiss: 'weiss', rumpf_grau: 'grau', lack_gelb: 'gelb', lack_orange: 'orange', metall_dunkel: 'dunkel', metall_blank: 'metall', container_orange: 'cOrange', warn: 'warn' };
+function vorlage(id) {
+    if (GLB[id] === undefined && !GLB['laedt:' + id]) { GLB['laedt:' + id] = true;
+        ladeModell(id).then(m => { GLB[id] = m ? glbSchiff(id, m) : null;
+            for (const w of WARTEND.splice(0)) { const sid = w.userData.schiff; if (!GLB[sid]) continue; w.clear(); w.add(GLB[sid].clone()); w.userData.quelle = 'glb'; } }); }
+    return GLB[id] || null;
+}
+// Detailstufen zu einem THREE.LOD zusammenstecken, Materialien auf die Spiel-Texturen umstellen
+function glbSchiff(id, g) {
+    let l0 = null; g.traverse(o => { if (!l0 && /_LOD0$/.test(o.name)) l0 = o; });
+    if (l0) { const par = l0.parent, lod = new THREE.LOD();
+        [0, 1, 2].forEach(i => { const o = par.getObjectByName(l0.name.replace(/LOD0$/, 'LOD' + i)); if (o) { par.remove(o); lod.addLevel(o, LOD_ABSTAND[i]); } }); par.add(lod); }
+    const M = mats(id), cache = {};
+    g.traverse(o => { if (!o.isMesh) return;
+        o.material = [].concat(o.material).map(mt => { const n = mt.name || ''; if (cache[n]) return cache[n]; let neu = mt;
+            if (HAUT_MAT[n]) { neu = M[HAUT_MAT[n]].clone(); neu.vertexColors = true; }
+            else if (n.startsWith('leucht_')) { neu = mt.clone(); neu.vertexColors = false; neu.toneMapped = true; neu.emissiveIntensity = LEUCHT[n.slice(7)] ?? 2.5; neu.color.setHex(0x050505); }
+            else if (n.startsWith('glas')) { neu = new THREE.MeshStandardMaterial({ name: n, color: 0x0b1626, metalness: 0.6, roughness: 0.05, envMapIntensity: 2.2, transparent: true, opacity: 0.42, depthWrite: false, emissive: 0x1a3550, emissiveIntensity: 0.25 }); }
+            else { neu = mt.clone(); neu.vertexColors = true; }
+            return (cache[n] = neu); });
+        if (o.material.length === 1) o.material = o.material[0];
+        const glas = [].concat(o.material).some(mt => mt.transparent); o.castShadow = !glas; o.receiveShadow = true; });
+    g.userData.quelle = 'glb'; return g;
+}
+DATEI_SCHIFFE.forEach(vorlage);
 
 // ---------- Versorgungsfrachter VF-2 „Pelikan“ (Teil 2, T2-2): 25 × 9 × 7 m, Bug nach +Z ----------
 // Kanzel vorn, Rückgrat mit 4 × 4 Frachtcontainern, gelbe Ladegestelle, Heckblock mit vier Triebwerken, Solarflügel

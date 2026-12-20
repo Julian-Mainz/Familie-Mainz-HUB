@@ -1,0 +1,289 @@
+# Astro räumt auf – Modell-Werkstatt (Teil 4): gemeinsame Bausteine für Blender-Bauskripte.
+# Alle Maße in Metern und in Spiel-Achsen: +x rechts (grünes Positionslicht), +y oben, +z Bug.
+# Erst ganz am Ende wird in Blender-Achsen gedreht; der glTF-Export dreht wieder zurück.
+# Jedes Teil gehört zu einem Material. Gleiche Materialien werden zu einem Körper zusammengefasst.
+import bpy, bmesh, math
+from mathutils import Matrix, Vector, Euler
+
+SPIEL_ZU_BLENDER = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+
+# Materialien: Name → (Grundfarbe, Rauheit, Metall, Leuchtfarbe, Leuchtstärke)
+# Im Spiel bekommen die Haut-Materialien (rumpf_…, lack_…, metall_…, container_…, warn) die Texturen aus Astro/tex.
+MATERIALIEN = {
+    'rumpf_weiss':    ((0.80, 0.80, 0.77), 0.45, 0.25, None, 0),
+    'rumpf_grau':     ((0.22, 0.24, 0.26), 0.50, 0.35, None, 0),
+    'lack_gelb':      ((0.83, 0.55, 0.05), 0.40, 0.10, None, 0),
+    'lack_orange':    ((0.60, 0.17, 0.05), 0.45, 0.10, None, 0),
+    'metall_dunkel':  ((0.05, 0.055, 0.065), 0.55, 0.80, None, 0),
+    'metall_blank':   ((0.55, 0.56, 0.58), 0.30, 1.00, None, 0),
+    'container_orange': ((0.62, 0.22, 0.08), 0.60, 0.20, None, 0),
+    'warn':           ((0.80, 0.60, 0.10), 0.55, 0.10, None, 0),
+    'gummi':          ((0.02, 0.02, 0.02), 0.90, 0.00, None, 0),
+    'glas_kanzel':    ((0.03, 0.06, 0.10), 0.05, 0.90, None, 0),
+    'innen':          ((0.10, 0.11, 0.12), 0.70, 0.30, None, 0),
+    'leucht_duese':   ((0.0, 0.0, 0.0), 1.0, 0.0, (0.49, 0.77, 1.0), 3.0),
+    'leucht_kern':    ((0.0, 0.0, 0.0), 1.0, 0.0, (0.40, 0.91, 0.98), 2.2),
+    'leucht_licht':   ((0.0, 0.0, 0.0), 1.0, 0.0, (1.0, 0.96, 0.87), 5.0),
+    'leucht_rot':     ((0.0, 0.0, 0.0), 1.0, 0.0, (0.94, 0.27, 0.27), 5.0),
+    'leucht_gruen':   ((0.0, 0.0, 0.0), 1.0, 0.0, (0.13, 0.77, 0.37), 5.0),
+    'leucht_anzeige': ((0.0, 0.0, 0.0), 1.0, 0.0, (0.35, 0.75, 1.0), 1.6),
+    'leucht_bernstein': ((0.0, 0.0, 0.0), 1.0, 0.0, (1.0, 0.62, 0.15), 2.5),
+}
+
+def leeren():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+class Bau:
+    """Sammelt Teile je Material in einem bmesh (Spiel-Achsen)."""
+    def __init__(self, name):
+        self.name = name; self.bm = {}
+
+    def _ziel(self, mat):
+        if mat not in MATERIALIEN: raise KeyError('Unbekanntes Material ' + mat)
+        if mat not in self.bm: self.bm[mat] = bmesh.new()
+        return self.bm[mat]
+
+    # ein fertiges Teil-bmesh mit Matrix in das Material-bmesh übernehmen
+    def _rein(self, mat, teil, M=None):
+        if M is not None: bmesh.ops.transform(teil, matrix=M, verts=teil.verts)
+        me = bpy.data.meshes.new('tmp'); teil.to_mesh(me); teil.free()
+        self._ziel(mat).from_mesh(me); bpy.data.meshes.remove(me)
+
+    @staticmethod
+    def matrix(pos=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
+        return Matrix.Translation(Vector(pos)) @ Euler(rot, 'XYZ').to_matrix().to_4x4() @ Matrix.Diagonal(Vector((*scale, 1)))
+
+    @staticmethod
+    def kanten_fasen(bm, breite, winkel=30, segmente=1):
+        if breite <= 0: return
+        bm.edges.ensure_lookup_table()
+        kanten = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(winkel)]
+        if kanten: bmesh.ops.bevel(bm, geom=kanten, offset=breite, segments=segmente, profile=0.5, affect='EDGES', clamp_overlap=True)
+
+    # Kasten mit gefasten Kanten
+    def kasten(self, mat, groesse, pos=(0, 0, 0), rot=(0, 0, 0), fase=0.03):
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.scale(bm, vec=Vector(groesse), verts=bm.verts)
+        self.kanten_fasen(bm, min(fase, min(groesse) * 0.45))
+        self._rein(mat, bm, self.matrix(pos, rot))
+
+    # Zylinder/Kegel entlang +z (lokal), r1 hinten, r2 vorne
+    def zylinder(self, mat, r1, r2, laenge, pos=(0, 0, 0), rot=(0, 0, 0), seg=24, deckel=True, fase=0.0):
+        bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=deckel, cap_tris=False, segments=seg, radius1=r1, radius2=r2, depth=laenge)
+        if fase: self.kanten_fasen(bm, fase, 40)
+        self._rein(mat, bm, self.matrix(pos, rot))
+
+    # Drehkörper um +z: profil = [(radius, z), …]
+    def drehkoerper(self, mat, profil, pos=(0, 0, 0), rot=(0, 0, 0), seg=32, zu_vorne=False, zu_hinten=False):
+        bm = bmesh.new(); ringe = []
+        for r, z in profil:
+            ringe.append([bm.verts.new((r * math.cos(2 * math.pi * i / seg), r * math.sin(2 * math.pi * i / seg), z)) for i in range(seg)])
+        for a, b in zip(ringe, ringe[1:]):
+            for i in range(seg):
+                j = (i + 1) % seg
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+        if zu_hinten: bm.faces.new(list(reversed(ringe[0])))
+        if zu_vorne: bm.faces.new(ringe[-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        self._rein(mat, bm, self.matrix(pos, rot))
+
+    def ring(self, mat, R, r, pos=(0, 0, 0), rot=(0, 0, 0), seg=40, segr=10):
+        bm = bmesh.new(); ringe = []
+        for i in range(seg):
+            a = 2 * math.pi * i / seg; c = Vector((math.cos(a), math.sin(a), 0))
+            ringe.append([bm.verts.new(c * (R + r * math.cos(2 * math.pi * k / segr)) + Vector((0, 0, r * math.sin(2 * math.pi * k / segr)))) for k in range(segr)])
+        for i in range(seg):
+            a, b = ringe[i], ringe[(i + 1) % seg]
+            for k in range(segr):
+                l = (k + 1) % segr
+                bm.faces.new((a[k], b[k], b[l], a[l]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        self._rein(mat, bm, self.matrix(pos, rot))
+
+    # Stab zwischen zwei Punkten
+    def stab(self, mat, a, b, r=0.05, seg=8):
+        a, b = Vector(a), Vector(b); d = b - a
+        q = Vector((0, 0, 1)).rotation_difference(d.normalized())
+        bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=d.length)
+        self._rein(mat, bm, Matrix.Translation((a + b) / 2) @ q.to_matrix().to_4x4())
+
+    # flaches Vieleck (x, y in der Ebene) mit Dicke entlang lokal z; für Flossen, Flügel, Platten
+    def platte(self, mat, umriss, dicke, pos=(0, 0, 0), rot=(0, 0, 0), fase=0.02):
+        bm = bmesh.new(); vs = [bm.verts.new((x, y, -dicke / 2)) for x, y in umriss]
+        f = bm.faces.new(vs); r = bmesh.ops.extrude_face_region(bm, geom=[f])
+        bmesh.ops.translate(bm, vec=(0, 0, dicke), verts=[v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        self.kanten_fasen(bm, min(fase, dicke * 0.45))
+        self._rein(mat, bm, self.matrix(pos, rot))
+
+    # Rumpf aus Querschnitten: schnitte = [(z, [(x, y), …]), …] (gleich viele Punkte, gegen den Uhrzeigersinn von hinten gesehen)
+    # Paneelfugen: jede Fläche wird leicht eingesetzt (fuge = Breite, tiefe = wie tief)
+    def rumpf(self, mat, schnitte, fuge=0.025, tiefe=0.012, fase=0.02, deckel=(True, True), pos=(0, 0, 0), farbe=None):
+        bm = bmesh.new(); ringe = [[bm.verts.new((x, y, z)) for x, y in pts] for z, pts in schnitte]
+        n = len(ringe[0])
+        for a, b in zip(ringe, ringe[1:]):
+            for i in range(n):
+                j = (i + 1) % n; bm.faces.new((a[i], a[j], b[j], b[i]))
+        enden = []
+        if deckel[0]: enden.append(bm.faces.new(list(reversed(ringe[0]))))
+        if deckel[1]: enden.append(bm.faces.new(ringe[-1]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        self.kanten_fasen(bm, fase, 25); bm.faces.index_update()
+        if fuge:
+            gross = [f for f in bm.faces if f.calc_area() > 0.12 and f not in enden]
+            bmesh.ops.inset_individual(bm, faces=gross, thickness=fuge, depth=-tiefe, use_even_offset=True)
+        if farbe:                                     # farbe(mitte, normale) → Material je Paneel (Farbflächen)
+            wahl = {}
+            for f in bm.faces: wahl.setdefault(farbe(f.calc_center_median(), f.normal) or mat, []).append(f.index)
+            for m, idx in wahl.items():
+                teil = bm.copy(); teil.faces.ensure_lookup_table(); keep = set(idx)
+                bmesh.ops.delete(teil, geom=[f for f in teil.faces if f.index not in keep], context='FACES')
+                self._rein(m, teil, Matrix.Translation(Vector(pos)))
+            bm.free(); return ringe
+        self._rein(mat, bm, Matrix.Translation(Vector(pos)))
+        return ringe
+
+    # Lüftungsgitter: Rahmen + schräge Lamellen auf einer Fläche (Mitte, Normale, Ausrichtung 'x'|'y'|'z')
+    def gitter(self, pos, breite, hoehe, normale=(1, 0, 0), lamellen=6, rahmen='rumpf_grau', innen='metall_dunkel'):
+        n = Vector(normale).normalized(); q = Vector((0, 0, 1)).rotation_difference(n); M = Matrix.Translation(Vector(pos)) @ q.to_matrix().to_4x4()
+        self._teil_lokal(rahmen, M, breite + 0.08, hoehe + 0.08, 0.04, (0, 0, 0.0))
+        self._teil_lokal(innen, M, breite, hoehe, 0.05, (0, 0, -0.005))
+        for i in range(lamellen):
+            y = -hoehe / 2 + (i + 0.5) * hoehe / lamellen
+            bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(breite * 0.96, hoehe / lamellen * 0.75, 0.015), verts=bm.verts)
+            self._rein(rahmen, bm, M @ Matrix.Translation((0, y, 0.03)) @ Matrix.Rotation(-0.6, 4, 'X'))
+
+    def _teil_lokal(self, mat, M, b, h, d, off):
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(b, h, d), verts=bm.verts)
+        self.kanten_fasen(bm, min(0.012, d * 0.4)); self._rein(mat, bm, M @ Matrix.Translation(off))
+
+    # Wartungsluke: flacher Deckel mit Fase und zwei Griffen
+    def luke(self, pos, breite, hoehe, normale=(1, 0, 0), mat='rumpf_grau'):
+        n = Vector(normale).normalized(); q = Vector((0, 0, 1)).rotation_difference(n); M = Matrix.Translation(Vector(pos)) @ q.to_matrix().to_4x4()
+        self._teil_lokal(mat, M, breite, hoehe, 0.04, (0, 0, 0.01))
+        for s in (-1, 1):
+            self._teil_lokal('metall_dunkel', M, 0.04, hoehe * 0.35, 0.05, (s * breite * 0.3, 0, 0.05))
+
+    # Steuerdüsen-Block: Gehäuse mit zwei bis drei kleinen Düsen
+    def steuerduesen(self, pos, richtungen):
+        self.kasten('rumpf_grau', (0.32, 0.32, 0.32), pos, fase=0.04)
+        for d in richtungen:
+            d = Vector(d).normalized(); q = Vector((0, 0, 1)).rotation_difference(d)
+            bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=12, radius1=0.05, radius2=0.08, depth=0.12)
+            self._rein('metall_dunkel', bm, Matrix.Translation(Vector(pos) + d * 0.2) @ q.to_matrix().to_4x4())
+
+    def antenne(self, fuss, hoehe, r=0.015):
+        a = Vector(fuss); self.zylinder('metall_dunkel', 0.06, 0.05, 0.08, a + Vector((0, 0.04, 0)), (-math.pi / 2, 0, 0), 10)
+        self.stab('metall_blank', a, a + Vector((0, hoehe, 0)), r, 6)
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=5, radius=0.035)
+        self._rein('leucht_rot', bm, Matrix.Translation(a + Vector((0, hoehe, 0))))
+
+    def kugel(self, mat, r, pos, halb=False, seg=16, scale=(1, 1, 1)):
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(4, seg // 2), radius=r)
+        if halb: bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -1e-4], context='VERTS')
+        self._rein(mat, bm, self.matrix(pos, (-math.pi / 2, 0, 0) if halb else (0, 0, 0), scale))
+
+    # Schriftzug als flache Körper (Aufkleber), liegt auf einer Fläche (Normale) und läuft entlang 'richtung'
+    def schrift(self, mat, text, groesse, pos, normale=(1, 0, 0), richtung=(0, 0, 1), dicke=0.006):
+        cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.size = groesse; cu.extrude = dicke / 2; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
+        ob = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(ob)
+        dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+        bpy.data.objects.remove(ob); bpy.data.curves.remove(cu)
+        bm = bmesh.new(); bm.from_mesh(me); bpy.data.meshes.remove(me)
+        n = Vector(normale).normalized(); r = Vector(richtung).normalized(); oben = n.cross(r)
+        M = Matrix(((r.x, oben.x, n.x, 0), (r.y, oben.y, n.y, 0), (r.z, oben.z, n.z, 0), (0, 0, 0, 1)))
+        self._rein(mat, bm, Matrix.Translation(Vector(pos) + n * dicke) @ M)
+
+    # alles in ein Blender-Objekt mit Materialien, gedreht in Blender-Achsen
+    def fertig(self, glatt_winkel=35):
+        me = bpy.data.meshes.new(self.name); gesamt = bmesh.new(); mats = []
+        for mat, bm in self.bm.items():
+            idx = len(mats); mats.append(mat)
+            for f in bm.faces: f.material_index = idx
+            tmp = bpy.data.meshes.new('tmp'); bm.to_mesh(tmp); gesamt.from_mesh(tmp); bpy.data.meshes.remove(tmp); bm.free()
+        bmesh.ops.remove_doubles(gesamt, verts=gesamt.verts, dist=1e-5)
+        bmesh.ops.transform(gesamt, matrix=SPIEL_ZU_BLENDER, verts=gesamt.verts)
+        gesamt.to_mesh(me); gesamt.free()
+        ob = bpy.data.objects.new(self.name, me); bpy.context.scene.collection.objects.link(ob)
+        for m in mats: me.materials.append(material(m))
+        for p in me.polygons: p.use_smooth = True
+        if hasattr(me, 'use_auto_smooth'): me.use_auto_smooth = True; me.auto_smooth_angle = math.radians(glatt_winkel)
+        self.bm = {}
+        return ob
+
+def material(name):
+    if name in bpy.data.materials: return bpy.data.materials[name]
+    farbe, rau, metall, leucht, staerke = MATERIALIEN[name]
+    m = bpy.data.materials.new(name); m.use_nodes = True; p = m.node_tree.nodes['Principled BSDF']
+    p.inputs['Base Color'].default_value = (*farbe, 1); p.inputs['Roughness'].default_value = rau; p.inputs['Metallic'].default_value = metall
+    if leucht:
+        p.inputs['Emission Color'].default_value = (*leucht, 1); p.inputs['Emission Strength'].default_value = staerke
+    if name.startswith('glas'):
+        p.inputs['Alpha'].default_value = 0.35; m.blend_method = 'BLEND'
+    # Umgebungsverdeckung aus den Eckfarben (Farbattribut „ao“) mit der Grundfarbe multiplizieren – so zeigt es auch Blender
+    return m
+
+# Texturkoordinaten wie im Spiel (projUV in ships.js): Würfelprojektion, 1 Einheit = 2 m, nach der Flächennormale
+def uv_wie_spiel(ob, kachel=2.0):
+    me = ob.data; bm = bmesh.new(); bm.from_mesh(me); uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        n = f.normal; ax, ay, az = abs(n.x), abs(n.z), abs(n.y)       # Spiel-Achsen: x = x, y = Blender z, z = −Blender y
+        for l in f.loops:
+            X, Y, Z = l.vert.co.x, l.vert.co.z, -l.vert.co.y
+            if ax >= ay and ax >= az: l[uv].uv = (Z / kachel, Y / kachel)
+            elif ay >= az: l[uv].uv = (X / kachel, Z / kachel)
+            else: l[uv].uv = (X / kachel, Y / kachel)
+    bm.to_mesh(me); bm.free()
+
+# Umgebungsverdeckung in die Eckfarben backen: von jeder Ecke Strahlen in die Halbkugel, Treffer im Umkreis dunkeln ab.
+# Selbst gerechnet (BVH-Baum aus mathutils), damit es ohne Grafikkarte und ohne Cycles läuft. Glas verdeckt nichts.
+def ao_backen(ob, proben=48, abstand=1.2):
+    import random
+    from mathutils.bvhtree import BVHTree
+    me = ob.data; random.seed(1)
+    if hasattr(me, 'calc_normals_split'): me.calc_normals_split()
+    glas = {i for i, m in enumerate(me.materials) if m.name.startswith('glas')}
+    bm = bmesh.new(); bm.from_mesh(me)
+    weg = [f for f in bm.faces if f.material_index in glas]
+    bmesh.ops.delete(bm, geom=weg, context='FACES')
+    baum = BVHTree.FromBMesh(bm); bm.free()
+    # feste Richtungen (Kosinus-verteilt um +z), je Ecke gedreht
+    richt = []
+    for i in range(proben):
+        u, v = (i + 0.5) / proben, (i * 0.618034) % 1.0
+        r = math.sqrt(u); a = 2 * math.pi * v; richt.append(Vector((r * math.cos(a), r * math.sin(a), math.sqrt(max(0.0, 1 - u)))))
+    if 'ao' not in me.color_attributes: me.color_attributes.new('ao', 'BYTE_COLOR', 'CORNER')
+    ca = me.color_attributes['ao']; me.color_attributes.active_color = ca
+    cache = {}
+    for l in me.loops:
+        n = Vector(l.normal) if hasattr(l, 'normal') else me.vertices[l.vertex_index].normal
+        key = (l.vertex_index, round(n.x, 2), round(n.y, 2), round(n.z, 2))
+        if key not in cache:
+            p = me.vertices[l.vertex_index].co + n * 0.012
+            q = Vector((0, 0, 1)).rotation_difference(n); dreh = random.random() * 2 * math.pi
+            from mathutils import Matrix as Mx
+            M = q.to_matrix() @ Mx.Rotation(dreh, 3, 'Z'); dunkel = 0.0
+            for d in richt:
+                hit = baum.ray_cast(p, M @ d, abstand)
+                if hit[0] is not None: dunkel += 1.0 - (hit[3] / abstand) ** 0.7
+            cache[key] = 1.0 - dunkel / proben
+        v = min(1.0, 0.22 + 0.86 * cache[key]); ca.data[l.index].color = (v, v, v, 1.0)
+
+# Detailstufe: Kopie mit weniger Flächen
+def detailstufe(ob, name, anteil):
+    neu = ob.copy(); neu.data = ob.data.copy(); neu.name = name; neu.data.name = name
+    bpy.context.scene.collection.objects.link(neu)
+    mod = neu.modifiers.new('weniger', 'DECIMATE'); mod.ratio = anteil; mod.use_collapse_triangulate = True
+    bpy.context.view_layer.objects.active = neu
+    for o in bpy.context.selected_objects: o.select_set(False)
+    neu.select_set(True); bpy.ops.object.modifier_apply(modifier='weniger')
+    return neu
+
+def dreiecke(ob):
+    return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+
+def exportieren(pfad, objekte):
+    for o in bpy.context.selected_objects: o.select_set(False)
+    for o in objekte: o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=pfad, export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
+                              export_colors=True, export_normals=True, export_texcoords=True, export_materials='EXPORT', export_extras=True)
