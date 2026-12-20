@@ -4,6 +4,7 @@
 # Aufbau nach konzept/06 und 07: kantiger Hauptrumpf, Kanzel mit Streben, Saugdüse mit Magnetring vorn,
 # zwei Triebwerksgondeln an Stummelflügeln, Frachtbehälter unten, zwei schräge Heckflossen.
 import sys, os, math
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bausteine as B
 from mathutils import Vector
