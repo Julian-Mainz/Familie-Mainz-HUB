@@ -1,3 +1,11 @@
+**Station außen, erster Teil (1.41)**
+
+- Neue Kräne auf dem Dach mit Führerhaus, Leiter, Laufkatze und Haken
+- Neue Antenne mit großer Parabolschüssel
+- Triebwerksblock mit Paneelen, Lüftungsgittern und vier echten Düsenglocken
+- Ringknoten und Andockmodule mit Geländern, Bolzen, Klammern und Bullaugen
+- Fehler behoben: einige Stationsteile leuchteten grell weiß, jetzt sind sie richtig beleuchtet
+
 **Licht und Bild (1.40)**
 
 - Schiffe und Station spiegeln jetzt die echte Erde, die Sonne und den Sternenhimmel

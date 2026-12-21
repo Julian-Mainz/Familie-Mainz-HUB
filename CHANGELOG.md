@@ -2,6 +2,16 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 21.12.2026 (1)
+
+### Astro räumt auf 1.41: Station außen, erster Teil (Teil 4, Schritt T4-5)
+- Neue Bauteile aus der Modell-Werkstatt (Astro/werkstatt/station.py → Astro/modelle/st-kran.glb, st-antenne.glb, st-triebwerk.glb, st-knoten.glb, st-modul.glb, zusammen 3,7 MB, je drei Detailstufen): die drei Kräne auf dem Dachdeck (Gitterturm mit Leiter und Bühnen, Führerhaus mit Fenstern, Ausleger mit Laufkatze und Haken, Gegengewicht, Abspannung, Warnleuchte), die Antenne (Gittermast, Bühne mit Geländer, Parabolschüssel mit Rippen und Speisearmen, Querantennen), der Triebwerksblock (Paneele, Bänder, Lüftungsgitter, Luken, Leitungen, Kühlplatten, vier Düsen mit Glocke, Schwenkzylindern und Leuchtring), die acht Ringknoten (Kragen mit Bolzen, Laufband, Deck mit Geländer, Steuerdüsen, Leuchten) und die vier Andockmodule (Spanten, Andockklammern, Bullaugen, Handläufe).
+- Einbau (Astro/js/station.js, Astro/js/kern/asset.js): Bis die Dateien geladen sind, steht das Code-Modell; danach werden alle Plätze einer Art je Material zu einem Körper zusammengefasst (wenige Zeichenaufrufe). Lage, Kollision, Bauplan und Positionslichter bleiben gleich.
+- Fehler behoben: Zwei Materialien der Station (dunkler Rumpf und Fensterlicht am Zylinder) standen versehentlich in einem Kommentar. Alle Teile damit (Ränder des Zylinders, Lounge-Gehäuse, Düsenkragen, Kragen an Ring und Modulen, Zylinderfenster) leuchteten dadurch weiß und unbeleuchtet. Jetzt sind sie dunkelgrau mit Schatten, die Fenster warm beleuchtet.
+- Test Astro/tests/tmodelle.cjs prüft auch die Stationsteile.
+- Geänderte Dateien: Astro/werkstatt/station.py, Astro/werkstatt/README.md, Astro/modelle/st-*.glb, Astro/js/station.js, Astro/js/kern/asset.js, Astro/index.html, Astro/neu.md, Astro/exe/package.json, Astro/tests/tmodelle.cjs, Astro/tests/README.md
+- Firestore-Regeln: keine Änderung
+
 ## 20.12.2026 (5)
 
 ### Astro räumt auf 1.40: Licht und Bild (Teil 4, Schritt T4-4)
