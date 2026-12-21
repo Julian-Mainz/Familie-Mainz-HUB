@@ -3,6 +3,7 @@
 // node Astro/tests/tleistung.cjs low
 const {start}=require('./kopf.cjs');
 (async()=>{const {p,check,ende,rein,walk}=await start(process.argv[2]||'low');await rein();
+ await p.evaluate(async()=>{const I=ASTRO.interior;for(let i=0;i<120&&!I.moebelFertig;i++)await new Promise(r=>setTimeout(r,250));});   // T4-7: erst messen, wenn die Möbel-Modelle getauscht sind
  // 1 Gebündelt: Wände, Böden, Decken und feste Möbel als wenige Körper
  const b=await p.evaluate(()=>ASTRO.interior.buendelStat);
  check(b&&b.nachher>0&&b.vorher>=3*b.nachher,'Feste Teile gebündelt '+JSON.stringify(b));

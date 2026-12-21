@@ -2,6 +2,16 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 21.12.2026 (5)
+
+### Astro räumt auf 1.44: Geräte und Möbel innen (Teil 4, Schritt T4-7)
+- Neue Modelle aus der Modell-Werkstatt (Astro/werkstatt/innen.py → Astro/modelle/m-*.glb, zusammen 3,2 MB, je drei Detailstufen): Wand-Terminal (auch alle acht ASOP-Terminals), Konsole mit Bildschirmrahmen, Ladentheke und Werkbank aus Abschnitten mit Endkappen, Fusionsreaktor, Akkuschrank, Wassertank, Schmelzofen.
+- Einbau (neu Astro/js/kern/moebel-glb.js, Astro/js/interior.js): Sobald die Datei geladen ist, wird der Körper des Code-Möbels gegen das Modell getauscht (41 Stück). Bildschirme mit Text bleiben aus dem Code, Kollision und Lage bleiben gleich. Theke, Werkbank und Konsole passen sich der Breite an, Reaktor und Tank dem Radius und der Höhe. Je Möbel höchstens 6 Materialien, das Quartier bleibt bei 415 von 450 Zeichenaufrufen.
+- In der Werkstatt steht statt der grauen Theke eine Werkbank (neues Teil „werkbank“ in Astro/js/kern/moebel.js, Astro/js/kern/vertrag.js, Astro/js/daten/raeume.js).
+- Tests: Astro/tests/tmodelle.cjs prüft die Möbel-Modelle, Astro/tests/tleistung.cjs misst erst nach dem Tausch.
+- Geänderte Dateien: Astro/werkstatt/innen.py, Astro/werkstatt/README.md, Astro/modelle/m-terminal.glb, m-konsole.glb, m-theke.glb, m-werkbank.glb, m-reaktor.glb, m-akku.glb, m-tank.glb, m-ofen.glb, Astro/js/kern/moebel-glb.js, Astro/js/interior.js, Astro/js/kern/asset.js, Astro/js/kern/moebel.js, Astro/js/kern/vertrag.js, Astro/js/daten/raeume.js, Astro/index.html, Astro/neu.md, Astro/exe/package.json, Astro/tests/tmodelle.cjs, Astro/tests/tleistung.cjs, Astro/tests/README.md, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 21.12.2026 (4)
 
 ### Astro räumt auf 1.43: Pads und Frachtdeck (Teil 4, Schritt T4-6)

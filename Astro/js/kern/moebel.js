@@ -198,6 +198,8 @@ const BAU = {
         b.k(W - 0.2, 0.03, 0.03, 0, 0.26, tiefe + 0.03, leuchtMaterial(kante || (warn ? 0xf97316 : 0x38bdf8), 1.6));
         b.box(-W / 2 - 0.06, 0, W / 2 + 0.06, tiefe + 0.15); return b.fertig();
     },
+    // Werkbank (T4-7): als Code-Modell eine graue Theke; das Modell aus der Werkstatt hat Schubladen, Holzplatte, Schraubstock und Werkzeugkasten
+    werkbank(o) { return BAU.theke({ farbe: 0x6b7280, ...o }); },
     // Lochwand mit gemalten Werkzeug-Umrissen, Haken und einem Brett mit Dosen
     lochwand({ breite = 6, hoehe = 2.4, unten = 1.1 }) {
         const b = new Bau(), W = breite;

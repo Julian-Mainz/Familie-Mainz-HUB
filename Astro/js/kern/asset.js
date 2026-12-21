@@ -17,6 +17,8 @@ export const MODELLE = {
     'st-knoten': { datei: 'modelle/st-knoten.glb', roh: true }, 'st-modul': { datei: 'modelle/st-modul.glb', roh: true },
     'st-ring': { datei: 'modelle/st-ring.glb', roh: true }, 'st-speiche': { datei: 'modelle/st-speiche.glb', roh: true }, 'st-mast': { datei: 'modelle/st-mast.glb', roh: true }, 'st-port': { datei: 'modelle/st-port.glb', roh: true },
     'st-pad': { datei: 'modelle/st-pad.glb', roh: true }, 'st-luke': { datei: 'modelle/st-luke.glb', roh: true }, 'st-container': { datei: 'modelle/st-container.glb', roh: true },   // T4-6
+    // T4-7: Geräte und Möbel innen (roh, im Rahmen des Möbels; js/kern/moebel-glb.js setzt die Teile)
+    ...Object.fromEntries(['m-terminal', 'm-konsole', 'm-theke', 'm-werkbank', 'm-reaktor', 'm-akku', 'm-tank', 'm-ofen'].map(id => [id, { datei: `modelle/${id}.glb`, roh: true }])),
 };
 
 const ACHSEN = { '+z': 0, '-x': Math.PI / 2, '-z': Math.PI, '+x': -Math.PI / 2 };       // Drehung um Y, damit die Achse nach +Z zeigt

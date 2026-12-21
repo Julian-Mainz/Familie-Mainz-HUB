@@ -5,6 +5,7 @@
 // in der Station geschoben (daten/raeume.js: LAGE); Wände, Böden und Laufraster entstehen gleich in Stationskoordinaten, je Etage.
 import * as THREE from '../three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
+import { MOEBEL_GLB, moebelTauschen } from './kern/moebel-glb.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { pbr, tex } from './gfx.js';
 import { Robot } from './robots.js';
@@ -408,6 +409,8 @@ export class Interior {
         this.starSlots.push(...t.sterne); if (t.belebt) this.belebt.push({ raum: rid, f: t.belebt });
         t.objekt.traverse(o => { if (o.userData.fortschritt) this.tafeln.push(o); });
         if (!t.belebt && !(t.sterne || []).length && !e.fund) { const [a, b] = buendel(t.objekt); const st = this.buendelStat || (this.buendelStat = { vorher: 0, nachher: 0 }); st.vorher += a; st.nachher += b; }   // T3-8: feste Möbel zu wenigen Körpern
+        if (MOEBEL_GLB[e.teil]) { const st = this.moebelStat || (this.moebelStat = { offen: 0, getauscht: 0, je: {} }); st.offen++; this.moebelFertig = false;   // T4-7: Modell aus der Werkstatt
+            moebelTauschen(t.objekt, e.teil, e).then(ok => { st.offen--; if (ok) { st.getauscht++; st.je[e.teil] = (st.je[e.teil] || 0) + 1; } if (!st.offen) this.moebelFertig = true; }); }
         return t.objekt;
     }
     // Teil 2: besondere Funde auf ihre Sockel im Schauraum stellen (sobald geborgen), Infotafel beschriften
