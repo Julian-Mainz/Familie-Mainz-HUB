@@ -2,6 +2,14 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 21.12.2026 (2)
+
+### Astro räumt auf 1.41.1: Fehler behoben, weißer Leuchtfleck an der Station
+- Über der Station stand aus manchen Blickwinkeln ein riesiger weißer Fleck. Ursache: Beim Wegschneiden der Teile, die in Räume ragen (Astro/js/station.js, ohneInnen), ging bei den gebackenen Eckfarben die Angabe „normiert“ verloren. Die Farben wurden dadurch bis zu 65535-mal zu hell, das Leuchten (Bloom) machte daraus den Fleck. Betroffen war nur der Triebwerksblock über der Lounge C.
+- Test Astro/tests/tmodelle.cjs prüft jetzt, dass alle Eckfarben normiert sind.
+- Geänderte Dateien: Astro/js/station.js, Astro/tests/tmodelle.cjs, Astro/index.html, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 21.12.2026 (1)
 
 ### Astro räumt auf 1.41: Station außen, erster Teil (Teil 4, Schritt T4-5)
