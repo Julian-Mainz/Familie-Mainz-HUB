@@ -1,3 +1,11 @@
+**Pads und Frachtdeck (1.43)**
+
+- Die acht Landepads sind neu gebaut: abgeschrägte Kante, Randrahmen, Paneele mit Lüftungsgittern, Leuchten in Gehäusen und ein Pfeiler mit Streben darunter
+- Um die Hubplattform liegt jetzt ein echter **Lukenring** mit Warnstreifen und Scharnieren
+- Vier gelbe **Halteklammern** auf jedem Pad
+- Alle Container auf dem Frachtdeck und dem Dachdeck haben Sicken, Türen mit Verriegelung und Eckbeschläge
+- Der Kran am Frachtdeck D1 ist jetzt derselbe detaillierte Kran wie auf dem Dachdeck
+
 **Station außen, zweiter Teil (1.42)**
 
 - Der große Ring hat jetzt Schienen, Lichtband, Kabelkanal, Warnband und Geländer

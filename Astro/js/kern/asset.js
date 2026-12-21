@@ -16,6 +16,7 @@ export const MODELLE = {
     'st-kran': { datei: 'modelle/st-kran.glb', roh: true }, 'st-antenne': { datei: 'modelle/st-antenne.glb', roh: true }, 'st-triebwerk': { datei: 'modelle/st-triebwerk.glb', roh: true },
     'st-knoten': { datei: 'modelle/st-knoten.glb', roh: true }, 'st-modul': { datei: 'modelle/st-modul.glb', roh: true },
     'st-ring': { datei: 'modelle/st-ring.glb', roh: true }, 'st-speiche': { datei: 'modelle/st-speiche.glb', roh: true }, 'st-mast': { datei: 'modelle/st-mast.glb', roh: true }, 'st-port': { datei: 'modelle/st-port.glb', roh: true },
+    'st-pad': { datei: 'modelle/st-pad.glb', roh: true }, 'st-luke': { datei: 'modelle/st-luke.glb', roh: true }, 'st-container': { datei: 'modelle/st-container.glb', roh: true },   // T4-6
 };
 
 const ACHSEN = { '+z': 0, '-x': Math.PI / 2, '-z': Math.PI, '+x': -Math.PI / 2 };       // Drehung um Y, damit die Achse nach +Z zeigt

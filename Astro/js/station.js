@@ -251,12 +251,14 @@ export class Station {
         this.padRinge = [];
         for (const P of LANDEPADS) { teil('landepad', 'pad-' + P.id); teil('steg', 'steg-' + P.id);
             const [cx, cz] = P.mitte, s = P.s, T = -1.6;
-            put('anthrazit', rumpfGeo(rechteck(cx - s, cz - s, cx + s, cz + s, 3), T, -0.02, 0.35)); this.kaesten.push([cx - s, T, cz - s, cx + s, 0, cz + s]);
+            ersatzArt = 'pad'; platz('pad', new THREE.Matrix4().makeTranslation(cx, 0, cz).multiply(new THREE.Matrix4().makeScale(s / 20, 1, s / 20)));   // T4-6: Plattform aus der Werkstatt
+            put('anthrazit', rumpfGeo(rechteck(cx - s, cz - s, cx + s, cz + s, 3), T, -0.02, 0.35)); ersatzArt = null; this.kaesten.push([cx - s, T, cz - s, cx + s, 0, cz + s]);
             const top = new THREE.Mesh(new THREE.PlaneGeometry(2 * s - 1.2, 2 * s - 1.2).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: padTex(P.id, P.klein), roughness: 0.82, metalness: 0.3 })); top.position.set(cx, 0.005, cz); { const w = P.weg, n = w.length; top.rotation.y = Math.atan2(-Math.sign(w[n - 1][0] - w[n - 2][0]), -Math.sign(w[n - 1][1] - w[n - 2][1])); } top.receiveShadow = true; g.add(top);   // Schrift lesbar, wenn man vom Steg kommt
             put('padRing', new THREE.TorusGeometry(s * 0.72, 0.09, 6, 96).rotateX(Math.PI / 2).translate(cx, 0.04, cz));
             { const h = (2 * s - 1.2) * (P.klein ? 0.2 : 0.16), q = []; for (const [w, d, x, z] of [[2 * h, 0.25, 0, -h], [2 * h, 0.25, 0, h], [0.25, 2 * h, -h, 0], [0.25, 2 * h, h, 0]]) q.push(new THREE.BoxGeometry(w, 0.12, d).translate(x, 0, z));
+                ersatzArt = 'luke'; platz('luke', new THREE.Matrix4().makeTranslation(cx, 0, cz).multiply(new THREE.Matrix4().makeScale(h / 6.208, h / 6.208, h / 6.208))); ersatzArt = null;   // T4-6: Lukenring des Lifts (kein Ersatz im Code)
                 const wm = new THREE.Mesh(mergeGeometries(q, false), new THREE.MeshStandardMaterial({ color: 0x1a1005, emissive: 0xff9a1a, emissiveIntensity: 3 })); wm.position.set(cx, 0.07, cz); wm.visible = false; g.add(wm); this.padWarn[P.id] = wm; }   // Lift-Warnrahmen um die Hubplattform
-            for (const sd of [-1, 1]) for (let t = -s + 5; t <= s - 5 + 1e-6; t += 5) { put('bernstein', new THREE.BoxGeometry(0.5, 0.14, 0.5).translate(cx + t, 0.07, cz + sd * (s - 0.5))); put('bernstein', new THREE.BoxGeometry(0.5, 0.14, 0.5).translate(cx + sd * (s - 0.5), 0.07, cz + t)); }
+            ersatzArt = 'pad'; for (const sd of [-1, 1]) for (let t = -s + 5; t <= s - 5 + 1e-6; t += 5) { put('bernstein', new THREE.BoxGeometry(0.5, 0.14, 0.5).translate(cx + t, 0.07, cz + sd * (s - 0.5))); put('bernstein', new THREE.BoxGeometry(0.5, 0.14, 0.5).translate(cx + sd * (s - 0.5), 0.07, cz + t)); } ersatzArt = null;
             // Flutlichtmasten an den Ecken weg vom Steg (Ankunftsrichtung = letztes Stück des Stegs)
             const weg = P.weg, wl = weg.length, dx = Math.sign(weg[wl - 1][0] - weg[wl - 2][0]), dz = Math.sign(weg[wl - 1][1] - weg[wl - 2][1]); for (const [ex, ez] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { if (ex === -dx && dx || ez === -dz && dz) continue; const x = cx + ex * (s - 1.6), z = cz + ez * (s - 1.6);
                 rod('anthrazit', V3(x, 0, z), V3(x, 7, z), 0.16, 8); bx('lackG', 0.9, 0.4, 0.9, x, 7.1, z); floods.push([x, 7.4, z]); navs.push([V3(x, 7.6, z), 0xffffff]); this.caps.push([V3(x, 0, z), V3(x, 7.3, z), 0.6]); }
@@ -267,7 +269,7 @@ export class Station {
                 for (const sd of [-1.25, 1.25]) { const A = lang ? V3(x0 + 0.1, 1.1, (z0 + z1) / 2 + sd) : V3((x0 + x1) / 2 + sd, 1.1, z0 + 0.1), B = lang ? V3(x1 - 0.1, 1.1, (z0 + z1) / 2 + sd) : V3((x0 + x1) / 2 + sd, 1.1, z1 - 0.1); rod('gelb', A, B, 0.05, 6);
                     for (let t = 0.1; t <= L - 0.1 + 1e-6; t += Math.max(1, (L - 0.2) / Math.max(1, Math.round((L - 0.2) / 2)))) { const p = A.clone().lerp(B, Math.min(1, t / L)); rod('gelb', V3(p.x, 0, p.z), p, 0.05, 6); put('lager', new THREE.BoxGeometry(0.22, 0.08, 0.22).translate(p.x, 0.05, p.z)); } }
                 if (L > 4) truss(lang ? V3(x0 + 0.5, -1.4, (z0 + z1) / 2) : V3((x0 + x1) / 2, -1.4, z0 + 0.5), lang ? V3(x1 - 0.5, -1.4, (z0 + z1) / 2) : V3((x0 + x1) / 2, -1.4, z1 - 0.5), 1.2, 'anthrazit', 0.1); }
-            put('rumpfD', cyl(1.4, V3(cx, T, cz), V3(cx, T - 4, cz), 16)); put('anthrazit', new THREE.CylinderGeometry(2.2, 1.4, 1.2, 16).translate(cx, T - 4.6, cz)); this.caps.push([V3(cx, T, cz), V3(cx, T - 5.2, cz), 2.2]);
+            ersatzArt = 'pad'; put('rumpfD', cyl(1.4, V3(cx, T, cz), V3(cx, T - 4, cz), 16)); put('anthrazit', new THREE.CylinderGeometry(2.2, 1.4, 1.2, 16).translate(cx, T - 4.6, cz)); ersatzArt = null; this.caps.push([V3(cx, T, cz), V3(cx, T - 5.2, cz), 2.2]);
             this.rumpfPunkte.push({ p: V3(cx + s * 0.4, 0.05, cz - s * 0.4), n: V3(0, 1, 0) });
         }
 
@@ -352,12 +354,14 @@ export class Station {
 
         // ---- Dachdeck oben auf dem Zylinder: Containerreihen, Kräne, Antenne ----
         teil('dachdeck'); const DD = STATION.dachdeck, DY = DD.y, CC = ['cBlau', 'cOrange', 'cGrau', 'cWeiss'];
+        // T4-6: Container (4,6 × 2,6 × 6,2, ry = 0 lang in z) aus der Werkstatt, Farbe je Stück; bis zum Laden der Kasten aus dem Code
+        const behaelter = (c, x, y, z, ry) => { const m = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); m.farbe = M[c].color; platz('container', m); ersatzArt = 'container'; put(c, uvs(new THREE.BoxGeometry(4.6, 2.6, 6.2).applyMatrix4(new THREE.Matrix4().makeTranslation(0, 1.3, 0).premultiply(m)), 2.4, 1)); ersatzArt = null; };
         for (const [x0, x1] of DD.x) { VOLL('anthrazit', [x0, DY - 0.8, DD.z[0], x1, DY, DD.z[1]]); put('gitter', new THREE.BoxGeometry(x1 - x0 - 0.6, 0.05, DD.z[1] - DD.z[0] - 0.6).translate((x0 + x1) / 2, DY + 0.02, (DD.z[0] + DD.z[1]) / 2));
             for (const z of DD.z) { const yz = zylP(0, Math.acos((z - ZY.z) / ZR)).y; bb('rumpfD', [x0, yz - 0.5, z - 0.4, x1, DY - 0.8, z + 0.4], 4); for (let x = x0 + 1; x <= x1 - 1 + 1e-6; x += (x1 - x0 - 2) / Math.round((x1 - x0 - 2) / 4)) put('bernstein', new THREE.BoxGeometry(0.4, 0.12, 0.4).translate(x, DY + 0.06, z + Math.sign(z - ZY.z) * -0.3)); }
             for (let x = x0 + 6; x < x1 - 3; x += 12) for (const z of DD.z) { const yz = zylP(0, Math.acos((z - ZY.z) / ZR)).y; rod('anthrazit', V3(x, yz, z), V3(x, DY - 0.8, z), 0.35, 6); } }
         { const rnd = zufall('dachdeck'), sperr = [[-42, 6], [-74, 6], [-95, 6], [44, 6], [84, 6]], modPlatz = [52, 100];   // frei: Mast, Kräne, Antenne; Ostdeck ab x 52 für Module
             for (const [x0, x1] of DD.x) for (let x = x0 + 3.4; x < x1 - 3; x += 5.2) { if (sperr.some(([sx, r]) => Math.abs(x - sx) < r) || (x > modPlatz[0] && x < modPlatz[1])) continue;
-                for (const z of [DD.z[0] + 3.8, DD.z[1] - 3.8]) { if (rnd() < 0.18) continue; const n = rnd() < 0.35 ? 2 : 1; for (let k = 0; k < n; k++) put(CC[Math.floor(rnd() * 4)], uvs(new THREE.BoxGeometry(4.6, 2.6, 6.2).translate(x, DY + 1.3 + k * 2.65, z), 2.4, 1)); this.kaesten.push([x - 2.3, DY, z - 3.1, x + 2.3, DY + n * 2.65, z + 3.1]); } } }
+                for (const z of [DD.z[0] + 3.8, DD.z[1] - 3.8]) { if (rnd() < 0.18) continue; const n = rnd() < 0.35 ? 2 : 1; for (let k = 0; k < n; k++) behaelter(CC[Math.floor(rnd() * 4)], x, DY + k * 2.65, z, 0); this.kaesten.push([x - 2.3, DY, z - 3.1, x + 2.3, DY + n * 2.65, z + 3.1]); } } }
         for (const [x, z, ry] of STATION.kraene) { teil('kran', `kran-${x}`); ersatzArt = 'kran'; platz('kran', new THREE.Matrix4().makeRotationY(ry).setPosition(x, DY, z)); const b0 = V3(x, DY, z); bx('anthrazit', 3, 1, 3, x, DY + 0.5, z); rod('gelb', b0, b0.clone().add(V3(0, 13, 0)), 0.55, 8); truss(b0.clone().add(V3(0, 1, 0)), b0.clone().add(V3(0, 13, 0)), 1.4, 'gelb', 0.1);
             const top2 = b0.clone().add(V3(0, 13, 0)), tip = top2.clone().add(V3(Math.sin(ry) * 16, 2.5, Math.cos(ry) * 16)), back = top2.clone().add(V3(-Math.sin(ry) * 5, 0.5, -Math.cos(ry) * 5)); truss(top2, tip, 1.2, 'gelb', 0.12); truss(top2, back, 1.2, 'gelb', 0.12); bx('anthrazit', 2.6, 2, 2.6, back.x, back.y, back.z);
             bx('lackG', 2.2, 2, 2.2, top2.x, top2.y + 1, top2.z); rod('metall', tip, tip.clone().add(V3(0, -7, 0)), 0.06, 4); bx('gelb', 1.2, 0.6, 1.2, tip.x, tip.y - 7.3, tip.z); navs.push([tip.clone().add(V3(0, 0.6, 0)), 0xef4444]); this.caps.push([b0, top2, 1.6]); this.caps.push([top2, tip, 1.2]); ersatzArt = null; }
@@ -407,9 +411,9 @@ export class Station {
         // ---- Frachtdeck am Pad D1 (Müllfrachter): Plattform außen am Pad, Containerreihen, Kran ----
         { teil('frachtdeck'); const P = LANDEPADS.find(q => q.id === 'D1'), [cx, cz] = P.mitte, s = P.s, x0 = cx + s + 0.4, x1 = x0 + 9, z0 = cz - s + 2, z1 = cz + s - 2, rnd = zufall('frachtdeck');
             put('anthrazit', rumpfGeo(rechteck(x0, z0, x1, z1, 1.5), -1.6, -0.02, 0.3)); this.kaesten.push([x0, -1.6, z0, x1, 0, z1]);
-            for (let z = z0 + 3.6; z < z1 - 3; z += 6.6) { const n = 1 + Math.floor(rnd() * 2.4); for (let k = 0; k < n; k++) put(CC[Math.floor(rnd() * 4)], uvs(new THREE.BoxGeometry(6.2, 2.6, 4.6).translate(x0 + 4.6, 1.3 + k * 2.65, z), 2.4, 1)); this.kaesten.push([x0 + 1.5, 0, z - 2.3, x0 + 7.7, n * 2.65, z + 2.3]); }
+            for (let z = z0 + 3.6; z < z1 - 3; z += 6.6) { const n = 1 + Math.floor(rnd() * 2.4); for (let k = 0; k < n; k++) behaelter(CC[Math.floor(rnd() * 4)], x0 + 4.6, k * 2.65, z, Math.PI / 2); this.kaesten.push([x0 + 1.5, 0, z - 2.3, x0 + 7.7, n * 2.65, z + 2.3]); }
             for (let z = z0 + 1; z <= z1 - 1; z += 4) put('bernstein', new THREE.BoxGeometry(0.4, 0.14, 0.4).translate(x1 - 0.4, 0.07, z));
-            const b0 = V3(x1 - 1.5, 0, z1 - 1.5); rod('gelb', b0, b0.clone().add(V3(0, 14, 0)), 0.5, 8); truss(b0, b0.clone().add(V3(0, 14, 0)), 1.3, 'gelb', 0.1); const tip = b0.clone().add(V3(-15, 16, -6)); truss(b0.clone().add(V3(0, 14, 0)), tip, 1.1, 'gelb', 0.1); rod('metall', tip, tip.clone().add(V3(0, -8, 0)), 0.06, 4);
+            const b0 = V3(x1 - 1.5, 0, z1 - 1.5); ersatzArt = 'kran'; platz('kran', new THREE.Matrix4().makeRotationY(Math.atan2(-15, -6)).setPosition(b0.x, b0.y, b0.z)); rod('gelb', b0, b0.clone().add(V3(0, 14, 0)), 0.5, 8); truss(b0, b0.clone().add(V3(0, 14, 0)), 1.3, 'gelb', 0.1); const tip = b0.clone().add(V3(-15, 16, -6)); truss(b0.clone().add(V3(0, 14, 0)), tip, 1.1, 'gelb', 0.1); rod('metall', tip, tip.clone().add(V3(0, -8, 0)), 0.06, 4); ersatzArt = null;   // T4-6: Kran an D1 = Kran aus der Werkstatt
             navs.push([tip.clone().add(V3(0, 0.6, 0)), 0xef4444]); this.caps.push([b0, b0.clone().add(V3(0, 14, 0)), 1.4]); floods.push([x1 - 0.5, 7, z0 + 1], [x1 - 0.5, 7, z1 - 1]);
             for (const z of [z0 + 1, z1 - 1]) { rod('anthrazit', V3(x1 - 0.5, 0, z), V3(x1 - 0.5, 6.6, z), 0.16, 8); } }
 
@@ -465,16 +469,21 @@ export class Station {
     // Alle Plätze einer Art werden je Detailstufe und Material zu einem Körper zusammengefasst (wenige Zeichenaufrufe), dann wird das Code-Modell ausgeblendet.
     // Kollision, Bauplan und Positionslichter bleiben beim Code. Fehlt eine Datei, bleibt das Code-Modell stehen.
     teileLaden(plaetze) {
-        const HAUT = { rumpf_weiss: 'rumpf', rumpf_grau: 'rumpfD', lack_gelb: 'gelb', lack_orange: 'lackO', metall_dunkel: 'anthrazit', metall_blank: 'metall', warn: 'warn', innen: 'innen', gummi: 'anthrazit' };
+        const HAUT = { rumpf_weiss: 'rumpf', rumpf_grau: 'rumpfD', lack_gelb: 'gelb', lack_orange: 'lackO', metall_dunkel: 'anthrazit', metall_blank: 'metall', warn: 'warn', innen: 'innen', gummi: 'anthrazit', container_weiss: 'cWeiss' };
         const LEUCHT = { licht: 'weisslicht', kern: 'lager', duese: 'lager', anzeige: 'lager', rot: 'rot', gruen: 'gruen', bernstein: 'bernstein' }, ABSTAND = [0, 160, 450], mats = {};
-        const mat = n => mats[n] || (mats[n] = HAUT[n] ? Object.assign(this.M[HAUT[n]].clone(), { vertexColors: true }) : n.startsWith('leucht_') ? this.M[LEUCHT[n.slice(7)] || 'weisslicht'] : n.startsWith('glas') ? this.M.glas : null);
+        const mat = n => mats[n] || (mats[n] = n === 'container_weiss' ? Object.assign(this.M.cWeiss.clone(), { vertexColors: true, color: new THREE.Color(1, 1, 1) }) : HAUT[n] ? Object.assign(this.M[HAUT[n]].clone(), { vertexColors: true }) : n.startsWith('leucht_') ? this.M[LEUCHT[n.slice(7)] || 'weisslicht'] : n.startsWith('glas') ? this.M.glas : null);
         this.teileGeladen = this.teileGeladen || {};
+        // T4-6: Eckfarben (gebackene Verdeckung) mit der Farbe des Platzes malnehmen – ein Material für alle Container
+        const faerben = (geo, c) => { const A = geo.attributes.color; if (!A) return; const k = A.itemSize, f = [c.r, c.g, c.b];
+            for (let i = 0; i < A.count; i++) for (let j = 0; j < 3; j++) A.array[i * k + j] = A.normalized ? Math.round(A.array[i * k + j] * f[j]) : A.array[i * k + j] * f[j];
+            A.needsUpdate = true; };
         for (const [art, liste] of Object.entries(plaetze)) ladeModell('st-' + art).then(m => { if (!m) return;
             m.updateMatrixWorld(true); const mitte = new THREE.Vector3(); liste.forEach(P => mitte.add(new THREE.Vector3().setFromMatrixPosition(P))); mitte.divideScalar(liste.length);
             const lod = new THREE.LOD(); lod.name = 'teil:' + art; lod.position.copy(mitte); const zurueck = new THREE.Matrix4().makeTranslation(-mitte.x, -mitte.y, -mitte.z); let ok = true;
             for (let i = 0; i < 3; i++) { let stufe = null; m.traverse(o => { if (!stufe && new RegExp('_LOD' + i + '$').test(o.name)) stufe = o; }); if (!stufe) { ok = false; break; }
                 const je = {}; stufe.traverse(o => { if (!o.isMesh) return; const n = (o.material && o.material.name) || ''; const basis = o.geometry.clone().applyMatrix4(o.matrixWorld);
-                    for (const P of liste) (je[n] = je[n] || []).push(this.ohneInnen(basis.clone().applyMatrix4(P).toNonIndexed()).applyMatrix4(zurueck)); });   // wie beim Code: nichts in Räumen
+                    for (const P of liste) { const geo = this.ohneInnen(basis.clone().applyMatrix4(P).toNonIndexed()).applyMatrix4(zurueck);
+                        if (P.farbe && n === 'container_weiss') faerben(geo, P.farbe); (je[n] = je[n] || []).push(geo); } });   // wie beim Code: nichts in Räumen
                 const grp = new THREE.Group();
                 for (const [n, geos] of Object.entries(je)) { const geo = mergeGeometries(geos, false), mt = mat(n); if (!geo) { ok = false; continue; }
                     const o = new THREE.Mesh(geo, mt || new THREE.MeshStandardMaterial({ vertexColors: true })); const hell = n.startsWith('leucht') || n.startsWith('glas'); o.castShadow = !hell; o.receiveShadow = true; grp.add(o); }

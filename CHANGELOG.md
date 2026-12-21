@@ -2,6 +2,15 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 21.12.2026 (4)
+
+### Astro räumt auf 1.43: Pads und Frachtdeck (Teil 4, Schritt T4-6)
+- Neue Bauteile aus der Modell-Werkstatt (Astro/werkstatt/station.py → Astro/modelle/st-pad.glb, st-luke.glb, st-container.glb, zusammen 1,3 MB, je drei Detailstufen): Landepad-Plattform (abgeschrägte Kante, Randrahmen, Schürze aus Paneelen mit Lüftungsgittern, Kantenleuchten in Gehäusen, vier flache Halteklammern, Träger und Pfeiler mit Streben und Leitungen), Lukenring des Lifts mit Warnstreifen und Scharnieren, Container mit Sicken, Türen, Verriegelungsstangen und Eckbeschlägen.
+- Einbau (Astro/js/station.js, Astro/js/kern/asset.js): Pads werden in x und z auf ihre Größe gestreckt, der Lukenring gleichmäßig auf die Hubplattform. Alle Container (Frachtdeck an D1 und Dachdeck) nutzen ein Material, die Farbe kommt je Stück in die Eckfarben – dadurch fallen die vier Container-Materialien aus dem Code weg. Der Kran an D1 ist jetzt der Werkstatt-Kran. Markierung, Lage, Kollision und Bauplan bleiben gleich.
+- Test Astro/tests/tmodelle.cjs prüft jetzt alle 12 Stationsteile.
+- Geänderte Dateien: Astro/werkstatt/station.py, Astro/werkstatt/README.md, Astro/modelle/st-pad.glb, st-luke.glb, st-container.glb, Astro/js/station.js, Astro/js/kern/asset.js, Astro/index.html, Astro/neu.md, Astro/exe/package.json, Astro/tests/tmodelle.cjs, Astro/tests/README.md, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 21.12.2026 (3)
 
 ### Astro räumt auf 1.42: Station außen, zweiter Teil (Teil 4, Schritt T4-5)
