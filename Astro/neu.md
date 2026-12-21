@@ -1,3 +1,7 @@
+**Fehler behoben (1.41.1)**
+
+- Riesiger weißer Leuchtfleck über der Station ist weg (kam vom Triebwerksblock)
+
 **Station außen, erster Teil (1.41)**
 
 - Neue Kräne auf dem Dach mit Führerhaus, Leiter, Laufkatze und Haken
