@@ -27,7 +27,7 @@ Browser-Tests mit Playwright (Chromium, WebGL über SwiftShader). Sie laden das 
 | `tgrundriss.cjs` | Teil 3, neuer Grundriss: alle Räume im Erdgeschoss zu Fuß erreichbar, Treppe hoch und runter, Geländer am Treppenloch, Leitstelle und Aussichtsdeck oben, acht Landepads mit ASOP-Terminals, ferne Räume ausgeblendet |
 | `tsteg.cjs` | Teil 3, hinaus auf die Stege: Außentür der Pad-Schleuse geht auf, Steg mit Geländer, Pad mit Schwerkraft, Sauerstoff zählt draußen, über den Rand ins All schweben (ohne Abblenden), auf einem Pad wieder aufsetzen, über den Steg zurück hinein, Türen schließen wieder |
 | `tleistung.cjs` | Teil 3, Feinschliff: feste Teile gebündelt (Wände, Böden, Decken, Möbel), Zeichenaufrufe an drei Orten im Rahmen, Räume hinter Wänden werden nicht gezeichnet, Lampen-Satz übernimmt die sichtbaren Lichter, Auflösung sinkt bei wenig Bildern und steigt wieder, Belichtung gleitet zwischen drinnen und draußen, Druckwechsel an der Pad-Schleuse hörbar, von draußen nur Räume mit Fenstern |
-| `tmodelle.cjs` | Teil 4, Modell-Werkstatt: K1, B1 und MF-40 kommen aus `modelle/*.glb`, je drei Detailstufen, Flächen je Stufe, Maße wie Bauplan, gebackene Schatten, Spiel-Texturen, Glas und Leuchtteile, Dateigröße, Tausch im Flug und im Schauraum |
+| `tmodelle.cjs` | Teil 4, Modell-Werkstatt: K1, B1 und MF-40 kommen aus `modelle/*.glb`, je drei Detailstufen, Flächen je Stufe, Maße wie Bauplan, gebackene Schatten, Spiel-Texturen, Glas und Leuchtteile, Dateigröße, Tausch im Flug und im Schauraum; dazu die Bauteile der Station (`st-*.glb`): geladen, drei Detailstufen, Code-Modell ausgeblendet |
 | `tspiel.cjs` | Spielablauf: fangen, abgeben, Wrack, Schiff kaufen, starten, saugen, landen, Spielstand |
 
 Starten (aus dem Repo-Ordner):
