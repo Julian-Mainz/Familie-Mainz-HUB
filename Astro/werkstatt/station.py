@@ -1,6 +1,6 @@
 # Astro räumt auf – Station außen, Bauteile (Teil 4, Schritt T4-5)
 # Aufruf: blender -b -P Astro/werkstatt/station.py -- Astro/modelle
-# Baut fünf Teile als eigene .glb (je drei Detailstufen): st-kran, st-antenne, st-triebwerk, st-knoten, st-modul.
+# Baut die Bauteile der Station als eigene .glb (je drei Detailstufen), Liste TEILE unten; NUR=st-pad,… baut nur diese.
 # Jedes Teil liegt in seinem eigenen Rahmen, genau so, wie station.js es setzt (keine Größenanpassung beim Laden):
 #   st-kran      Fuß auf dem Dachdeck (y = 0), Ausleger nach +z
 #   st-antenne   Fuß auf dem Dachdeck (y = 0), Rahmen wie die Station (Schüssel nach −x, oben, −z)
@@ -11,6 +11,9 @@
 #   st-speiche   Speiche vom Zylinder (Ursprung) nach +z bis zum Ring, 82,46 m lang (station.js streckt auf die echte Länge)
 #   st-mast      Solarmast vom Fuß (Ursprung) nach +y, 86 m (der untere Mast wird gespiegelt gesetzt)
 #   st-port      Rahmen eines Abgabeports im Port-Rahmen (x zeigt hinaus, ungestreckt; station.js skaliert wie den Port)
+#   st-pad       Landepad der Größe 40 (Mitte im Ursprung, Oberkante y = 0), station.js streckt in x und z (T4-6)
+#   st-luke      Lukenring des Lifts um die Hubplattform, gleichmäßig skaliert (T4-6)
+#   st-container Container 4,6 × 2,6 × 6,2, Boden y = 0, Türen nach +z; Farbe je Stück im Spiel (T4-6)
 # Maße und Lage nach dem bisherigen Code-Modell in js/station.js, damit Kollision und Bauplan gleich bleiben.
 import sys, os, math
 sys.dont_write_bytecode = True
@@ -319,9 +322,118 @@ def port(b):
             aa = a + PI / 8 * (k - 1) * 0.55
             b.zylinder('metall_blank', 0.09, 0.09, 0.1, (3.36, 7.0 * math.cos(aa), 7.0 * math.sin(aa)), AX_X, seg=8)
 
+# ---------- Teil T4-6: Pads, Lukenring, Container ----------
+# Pad-Plattform für ein Pad der Größe 40 (s = 20); station.js streckt in x und z auf die echte Größe (s / 20).
+# Oberkante y = 0 (dort liegt im Spiel die Markierung als Bild), Unterkante −1,6, Pfeiler bis −5,6.
+def eckig(hx, hz, r, n=4):
+    pts = []
+    for cx, cz, a0 in ((hx - r, hz - r, 0), (-hx + r, hz - r, PI / 2), (-hx + r, -hz + r, PI), (hx - r, -hz + r, 1.5 * PI)):
+        for i in range(n + 1):
+            a = a0 + PI / 2 * i / n; pts.append((cx + r * math.cos(a), cz + r * math.sin(a)))
+    return pts
+
+def pad(b):
+    S = 20.0
+    b.platte('metall_dunkel', eckig(S, S, 3), 0.9, (0, -0.47, 0), (PI / 2, 0, 0), fase=0.3)            # Deckplatte, Kante abgeschrägt
+    # Schürze: Paneele mit Fugen rundum
+    for seite in range(4):
+        rot = (0, PI / 2 * seite, 0); n = 8; L = 2 * (S - 3.2) / n
+        for i in range(n):
+            t = -S + 3.2 + L * (i + 0.5); x, z = (t, S - 0.75) if seite % 2 == 0 else (S - 0.75, t)
+            if seite >= 2: x, z = -x, -z
+            b.kasten('rumpf_grau', (L - 0.18, 0.62, 0.3) if seite % 2 == 0 else (0.3, 0.62, L - 0.18), (x, -1.25, z), fase=0.05)
+            if i % 2 == 0:
+                gx, gz = (x, S - 0.58) if seite % 2 == 0 else (S - 0.58, z)
+                if seite >= 2: gx, gz = (x, -S + 0.58) if seite % 2 == 0 else (-S + 0.58, z)
+                b.kasten('metall_dunkel', (1.2, 0.3, 0.06) if seite % 2 == 0 else (0.06, 0.3, 1.2), (gx, -1.25, gz), fase=0)   # Lüftungsgitter
+    b.kasten('rumpf_grau', (2 * S - 2.2, 0.62, 2 * S - 2.2), (0, -1.25, 0), fase=0.05)                  # Schürze innen (zu)
+    # Randrahmen um die Markierung (Fugen alle 4 m)
+    for i in range(10):
+        t = -S + 1.0 + (2 * S - 2.0) * (i + 0.5) / 10; L = (2 * S - 2.0) / 10 - 0.12
+        for x, z, gx, gz in ((t, S - 0.32, L, 0.62), (t, -S + 0.32, L, 0.62), (S - 0.32, t, 0.62, L), (-S + 0.32, t, 0.62, L)):
+            b.kasten('rumpf_grau', (gx, 0.05, gz), (x, 0.0, z), fase=0.02)
+    # Kantenleuchten in Gehäusen (bündig, damit nichts im Weg steht)
+    for t in range(-15, 16, 5):
+        for x, z in ((t, S - 0.5), (t, -S + 0.5), (S - 0.5, t), (-S + 0.5, t)):
+            b.kasten('metall_dunkel', (0.8, 0.05, 0.8), (x, 0.015, z), fase=0.02)
+            b.kasten('leucht_bernstein', (0.5, 0.1, 0.5), (x, 0.03, z), fase=0)
+    # Seitenleuchten an der Schürze
+    for x, z in ((S - 0.58, 0), (-S + 0.58, 0), (0, S - 0.58), (0, -S + 0.58)):
+        b.kasten('leucht_bernstein', (0.12 if abs(x) > 1 else 2.0, 0.12, 2.0 if abs(x) > 1 else 0.12), (x, -1.45, z), fase=0)
+    # vier flache Halteklammern auf den Diagonalen
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            x, z = sx * 10.2, sz * 10.2; a = math.atan2(sx, sz)
+            b.kasten('metall_dunkel', (2.4, 0.05, 3.6), (x, 0.02, z), (0, a, 0), fase=0.03)
+            b.kasten('lack_gelb', (1.8, 0.09, 2.6), (x, 0.07, z), (0, a, 0), fase=0.04)
+            for q in (-0.5, 0.5):
+                b.kasten('metall_dunkel', (0.35, 0.11, 0.9), (x + q * math.cos(a), 0.08, z - q * math.sin(a)), (0, a, 0), fase=0.03)   # Haltebacken
+            b.kasten('leucht_bernstein', (0.2, 0.1, 0.2), (x - sx * 1.2 * math.cos(PI / 4), 0.07, z - sz * 1.2 * math.cos(PI / 4)), fase=0)
+    # Träger unter der Platte (Gitter) und Pfeiler mit Streben und Leitungen
+    for t in (-12, -4, 4, 12):
+        b.kasten('metall_dunkel', (2 * S - 4, 0.5, 0.5), (0, -1.85, t), fase=0.05)
+        b.kasten('metall_dunkel', (0.5, 0.5, 2 * S - 4), (t, -1.85, 0), fase=0.05)
+    b.zylinder('rumpf_grau', 1.4, 1.4, 4.0, (0, -3.6, 0), AX_Y, seg=24, fase=0.05)
+    for y in (-2.3, -3.6, -4.9): b.ring('metall_dunkel', 1.42, 0.09, (0, y, 0), AX_Y, seg=24, segr=6)
+    b.zylinder('metall_dunkel', 1.4, 2.2, 1.2, (0, -4.6, 0), AX_Y, seg=24)
+    b.zylinder('metall_dunkel', 2.2, 2.2, 0.15, (0, -5.27, 0), AX_Y, seg=24)
+    for i in range(4):
+        a = PI / 4 + PI / 2 * i; c, s_ = math.cos(a), math.sin(a)
+        b.stab('metall_dunkel', (c * 1.3, -4.2, s_ * 1.3), (c * 9.0, -2.1, s_ * 9.0), 0.22, 8)
+        b.stab('metall_dunkel', (c * 1.3, -2.0, s_ * 1.3), (c * 4.0, -2.1, s_ * 4.0), 0.18, 8)
+    for i in range(3):
+        a = PI / 3 + 2 * PI / 3 * i
+        b.stab('lack_gelb', (math.cos(a) * 1.62, -1.6, math.sin(a) * 1.62), (math.cos(a) * 1.62, -4.4, math.sin(a) * 1.62), 0.11, 8)   # Leitungen
+    b.kugel('leucht_bernstein', 0.18, (1.45, -5.0, 0), seg=8)
+
+# Lukenring des Lifts: Rahmen um die Hubplattform (halbe Breite 6,21 wie bei Pads der Größe 40), station.js skaliert gleichmäßig
+def luke(b):
+    H = 6.208; w = 0.8; m = H + 0.55
+    for seite in range(4):
+        rot = (0, PI / 2 * seite, 0); c, s_ = math.cos(PI / 2 * seite), math.sin(PI / 2 * seite)
+        p = (s_ * m, 0.03, c * m)
+        b.kasten('metall_dunkel', (2 * m + w, 0.06, w), p, rot, fase=0.02)
+        p2 = (s_ * (H + 0.17), 0.045, c * (H + 0.17))
+        b.kasten('warn', (2 * H + 0.3, 0.05, 0.22), p2, rot, fase=0)
+        for t in (-0.62, 0.0, 0.62):                                                                 # Scharniere und Zylinder
+            q = (s_ * (m + 0.05) + c * t * H, 0.07, c * (m + 0.05) - s_ * t * H)
+            b.kasten('metall_dunkel', (1.2, 0.12, 0.5), q, rot, fase=0.03)
+    for sx in (-1, 1):
+        for sz in (-1, 1): b.kasten('warn', (1.0, 0.08, 1.0), (sx * m, 0.04, sz * m), fase=0.03)
+
+# Container 4,6 × 2,6 × 6,2 (x, y, z), Boden bei y = 0; die Farbe setzt station.js je Stück
+def container(b):
+    W, H, L = 4.6, 2.6, 6.2
+    b.kasten('container_weiss', (W - 0.16, H - 0.16, L - 0.16), (0, H / 2, 0), fase=0.02)
+    n = 12
+    for i in range(n):                                                                               # Sicken an den Längsseiten
+        z = -L / 2 + 0.45 + (L - 0.9) * (i + 0.5) / n
+        for sx in (-1, 1): b.kasten('container_weiss', (0.08, H - 0.42, 0.2), (sx * (W / 2 - 0.08), H / 2, z), fase=0)
+    for i in range(6): b.kasten('container_weiss', (W - 0.5, 0.05, 0.4), (0, H - 0.07, -L / 2 + 0.7 + i * (L - 1.4) / 5), fase=0)
+    # Rahmen und Eckbeschläge
+    for sx in (-1, 1):
+        for sy in (0, 1): b.kasten('metall_dunkel', (0.16, 0.16, L), (sx * (W / 2 - 0.08), 0.08 + sy * (H - 0.16), 0), fase=0)
+        for sz in (-1, 1): b.kasten('metall_dunkel', (0.16, H, 0.16), (sx * (W / 2 - 0.08), H / 2, sz * (L / 2 - 0.08)), fase=0)
+    for sz in (-1, 1):
+        for sy in (0, 1): b.kasten('metall_dunkel', (W, 0.16, 0.16), (0, 0.08 + sy * (H - 0.16), sz * (L / 2 - 0.08)), fase=0)
+    for sx in (-1, 1):
+        for sy in (0, 1):
+            for sz in (-1, 1): b.kasten('metall_dunkel', (0.24, 0.24, 0.24), (sx * (W / 2 - 0.1), 0.1 + sy * (H - 0.2), sz * (L / 2 - 0.1)), fase=0)
+    # Türen an der Stirnseite (+z): zwei Flügel, Verriegelungsstangen, Griffe
+    for sx in (-1, 1):
+        b.kasten('container_weiss', (W / 2 - 0.22, H - 0.4, 0.06), (sx * (W / 4 - 0.02), H / 2, L / 2 - 0.04), fase=0.02)
+        for k in (0.3, 0.75):
+            x = sx * W / 2 * k
+            b.zylinder('metall_dunkel', 0.035, 0.035, H - 0.5, (x, H / 2, L / 2 + 0.03), AX_Y, seg=5, deckel=False)
+            b.kasten('metall_dunkel', (0.2, 0.06, 0.08), (x + 0.1, H * 0.45, L / 2 + 0.06), fase=0)
+        for y in (0.6, H - 0.6): b.kasten('metall_dunkel', (0.3, 0.12, 0.06), (sx * 0.12, y, L / 2 + 0.03), fase=0)   # Scharniere
+    b.kasten('metall_dunkel', (0.05, H - 0.4, 0.04), (0, H / 2, L / 2), fase=0)                                               # Mittelfuge
+    b.kasten('metall_dunkel', (W - 0.3, 0.06, 0.9), (0, H - 0.02, -L / 2 + 0.6), fase=0.02)                                    # Ladeluke oben
+
 TEILE = [('KRAN', 'st-kran', kran, 0.6), ('ANTENNE', 'st-antenne', antenne, 0.8), ('TRIEBWERK', 'st-triebwerk', triebwerk, 3.0),
          ('KNOTEN', 'st-knoten', knoten, 2.5), ('MODUL', 'st-modul', modul, 2.0),
-         ('RING', 'st-ring', ringstueck, 2.0), ('SPEICHE', 'st-speiche', speiche, 1.2), ('MAST', 'st-mast', mast, 1.2), ('PORT', 'st-port', port, 1.5)]
+         ('RING', 'st-ring', ringstueck, 2.0), ('SPEICHE', 'st-speiche', speiche, 1.2), ('MAST', 'st-mast', mast, 1.2), ('PORT', 'st-port', port, 1.5),
+         ('PAD', 'st-pad', pad, 2.0), ('LUKE', 'st-luke', luke, 0.6), ('CONTAINER', 'st-container', container, 0.8)]
 nur = os.environ.get('NUR')
 B.leeren()
 for name, datei, fn, abstand in TEILE:
