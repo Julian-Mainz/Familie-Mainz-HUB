@@ -1,7 +1,7 @@
 // Teil 4: Schiffe aus der Modell-Werkstatt (T4-1 K1, T4-2 B1, T4-3 MF-40). Lädt die .glb, prüft Detailstufen, Maße, Materialien, Größe und den Tausch im Spiel.
 const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
 const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8,28],tri:[20000,60000],mb:3.5},mf40:{mass:[16.4,11.2,56],tri:[25000,70000],mb:5.5}};
-(async()=>{const {p,check,ende}=await start(Q);
+(async()=>{const {p,check,ende,rein}=await start(Q);
  for(const id of Object.keys(SOLL)){const S0=SOLL[id];
  const r=await p.evaluate(async(id)=>{const T=await import('./three.module.min.js'),S=await import('./js/ships.js');
   const t0=performance.now();let w=S.buildShip(id);while(w.userData.quelle!=='glb'&&performance.now()-t0<60000){await new Promise(r=>setTimeout(r,200));w=S.buildShip(id);}
@@ -36,4 +36,20 @@ const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8
  check(st.arten.join()==='antenne,container,knoten,kran,luke,mast,modul,pad,port,ring,speiche,triebwerk','Station: 12 Bauteile (Kräne, Antenne, Triebwerk, Ringknoten, Andockmodule, Ring, Speichen, Solarmasten, Ports, Pads, Lukenringe, Container) aus der Werkstatt '+st.arten.join(','));
  check(Object.values(st.out).every(o=>o.ersatzAus&&o.farben&&!o.leer&&o.tri[1]<o.tri[0]&&o.tri[2]<o.tri[1]&&o.abst[1]>100),'Station: drei Detailstufen, Code-Modell ausgeblendet, Eckfarben (normiert, kein Leuchtfleck) '+JSON.stringify(Object.fromEntries(Object.entries(st.out).map(([k,o])=>[k,o.tri]))));
  check(st.rumpfD&&st.fensterZ,'Station: Materialien rumpfD und fensterZ vorhanden (bis 1.40 fehlten sie)');
+ // T4-7: Geräte und Möbel innen aus der Werkstatt (modelle/m-*.glb): getauscht, drei Detailstufen, wenige Materialien, Eckfarben, Bildschirme bleiben
+ await rein();
+ const mo=await p.evaluate(async()=>{const I=ASTRO.interior;for(let i=0;i<120&&!I.moebelFertig;i++)await new Promise(r=>setTimeout(r,250));
+  const je={};let ohneLod=0,codeReste=0,farben=true,mats=0,schirme=0;I.scene.traverse(o=>{if(!o.userData.modell)return;const t=o.userData.einrichtung.teil;je[t]=(je[t]||0)+1;
+   const L=o.children.find(c=>c.isLOD);if(!L||L.levels.length!==3){ohneLod++;return;}mats=Math.max(mats,L.levels[0].object.children.length);
+   L.levels.forEach(lv=>lv.object.children.forEach(m=>{const A=m.geometry.attributes.color;if(!m.material.emissive||m.material.emissive.getHex()===0){if(!A||!(A.normalized||A.array instanceof Float32Array))farben=false;}}));
+   o.traverse(c=>{if(!c.isMesh)return;let q=c;while(q&&q!==o&&!q.isLOD)q=q.parent;if(q&&q.isLOD)return;if(c.material.emissiveMap)schirme++;else codeReste++;});});
+  const bytes={};for(const id of ['m-terminal','m-konsole','m-theke','m-werkbank','m-reaktor','m-akku','m-tank','m-ofen']){const r=await fetch('modelle/'+id+'.glb');bytes[id]=(await r.arrayBuffer()).byteLength;}
+  return {stat:I.moebelStat,je,ohneLod,codeReste,farben,mats,schirme,bytes};});
+ const summe=Object.values(mo.bytes).reduce((a,b)=>a+b,0);
+ check(mo.stat&&mo.stat.getauscht>=40&&Object.keys(mo.je).sort().join()==='batterieschrank,konsole,reaktor,schmelzofen,terminal,theke,wassertank,werkbank','Innen: Terminals (mit ASOP), Konsolen, Theken, Werkbank, Reaktor, Akkuschränke, Wassertanks und Schmelzofen aus der Werkstatt '+JSON.stringify(mo.je));
+ check(mo.ohneLod===0&&mo.codeReste===0,'Innen: drei Detailstufen je Möbel, Code-Körper ausgeblendet (Reste '+mo.codeReste+')');
+ check(mo.schirme>=40,'Innen: Bildschirme mit Text bleiben aus dem Code ('+mo.schirme+')');
+ check(mo.farben,'Innen: gebackene Schatten (Eckfarben, normiert) an allen festen Materialien');
+ check(mo.mats<=6,'Innen: höchstens 6 Materialien je Möbel = wenige Zeichenaufrufe ('+mo.mats+')');
+ check(summe<3.5e6,'Innen: Dateien zusammen klein genug ('+(summe/1e6).toFixed(2)+' MB)');
  await ende();})();

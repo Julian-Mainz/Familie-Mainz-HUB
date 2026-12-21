@@ -1,3 +1,12 @@
+**Geräte und Möbel innen (1.44)**
+
+- Alle **Terminals** und die acht **ASOP-Terminals** sind neu gebaut: Klappen, Lüftung, Tastenfeld mit Rollkugel, Bildschirmrahmen und Leuchte
+- Die **Konsolen** in der Leitstelle und in der Annahme haben Türen, Seitenwangen, Leuchttasten und echte Bildschirmrahmen
+- Die **Ladentheken** bestehen aus Paneelen mit Lisenen, Lüftungsschlitzen, Lichtleiste und Metallplatte
+- In der Werkstatt steht jetzt eine echte **Werkbank** mit Schubladen, Holzplatte, Schraubstock und Werkzeugkasten
+- Im Maschinenraum: **Reaktor** mit Plattenfugen, Bolzenringen, Kühlleitungen und Wartungsleiter, **Akkuschränke** mit Türen und Lüftung, **Wassertanks** mit Schweißnähten, Mannloch und Handrad
+- Der **Schmelzofen** hat eine Feuertür mit Gitter, Nieten, Trichter, Kamin und Rutsche
+
 **Pads und Frachtdeck (1.43)**
 
 - Die acht Landepads sind neu gebaut: abgeschrägte Kante, Randrahmen, Paneele mit Lüftungsgittern, Leuchten in Gehäusen und ein Pfeiler mit Streben darunter
