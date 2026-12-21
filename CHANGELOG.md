@@ -2,6 +2,15 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 21.12.2026 (3)
+
+### Astro räumt auf 1.42: Station außen, zweiter Teil (Teil 4, Schritt T4-5)
+- Neue Bauteile aus der Modell-Werkstatt (Astro/werkstatt/station.py → Astro/modelle/st-ring.glb, st-speiche.glb, st-mast.glb, st-port.glb, zusammen 2,3 MB, je drei Detailstufen): der große Ring als Achtelbogen mit Kastenprofil (achtmal gedreht gesetzt), die vier Speichen vom Zylinder zum Ring (auf die echte Länge gestreckt), die zwei Solarmasten (unterer gespiegelt) und die Rahmen der vier Abgabeports.
+- Einbau (Astro/js/station.js, Astro/js/kern/asset.js): wie im ersten Teil steht bis zum Laden das Code-Modell, danach je Art ein zusammengefasster Körper. Lage, Kollision, Bauplan und Positionslichter bleiben gleich. Die Platten des Hauptzylinders bleiben bewusst aus dem Code.
+- Test Astro/tests/tmodelle.cjs prüft jetzt alle 9 Stationsteile.
+- Geänderte Dateien: Astro/werkstatt/station.py, Astro/werkstatt/README.md, Astro/modelle/st-ring.glb, st-speiche.glb, st-mast.glb, st-port.glb, Astro/js/station.js, Astro/js/kern/asset.js, Astro/index.html, Astro/neu.md, Astro/exe/package.json, Astro/tests/tmodelle.cjs, Astro/tests/README.md
+- Firestore-Regeln: keine Änderung
+
 ## 21.12.2026 (2)
 
 ### Astro räumt auf 1.41.1: Fehler behoben, weißer Leuchtfleck an der Station

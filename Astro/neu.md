@@ -1,3 +1,10 @@
+**Station außen, zweiter Teil (1.42)**
+
+- Der große Ring hat jetzt Schienen, Lichtband, Kabelkanal, Warnband und Geländer
+- Neue Speichen zwischen Zylinder und Ring mit Gitterwerk und Leitungen
+- Solarmasten als feines Fachwerk mit Leitung, Kabelkanal und Drehgelenken für die Flügel
+- Die Abgabeports haben einen neuen Rahmen mit Warnfeldern, Klammern und Bolzen
+
 **Fehler behoben (1.41.1)**
 
 - Riesiger weißer Leuchtfleck über der Station ist weg (kam vom Triebwerksblock)
