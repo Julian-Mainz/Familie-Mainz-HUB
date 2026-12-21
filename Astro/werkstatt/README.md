@@ -34,4 +34,4 @@ Das Skript meldet Maße, Dreiecke je Stufe und Anzahl der Materialien. `AO_PROBE
 | `k1.py` | Kehrfix K1 (12,9 × 8,2 × 4,1 m) nach konzept/06 und 07 |
 | `b1.py` | Bergungsschlepper B1 (28 × 18,5 × 7,8 m) nach konzept/06, 07 und 17 |
 | `mf40.py` | Müllfrachter MF-40 (56 × 16,4 × 11,2 m) nach konzept/06, 07 und 18 |
-| `station.py` | Bauteile der Station außen: Kran, Antenne, Triebwerksblock, Ringknoten, Andockmodul (`st-*.glb`, Aufruf mit Zielordner `Astro/modelle`, `NUR=st-kran` baut nur ein Teil) |
+| `station.py` | Bauteile der Station außen: Kran, Antenne, Triebwerksblock, Ringknoten, Andockmodul, Ring, Speiche, Solarmast, Abgabeport (`st-*.glb`, Aufruf mit Zielordner `Astro/modelle`, `NUR=st-kran` baut nur ein Teil) |

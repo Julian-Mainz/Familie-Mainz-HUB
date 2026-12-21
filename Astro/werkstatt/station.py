@@ -7,11 +7,16 @@
 #   st-triebwerk Mitte des Triebwerksblocks in x und z, y wie die Station (Block y 10 … 37), Düsen nach −x
 #   st-knoten    Mitte des Ringknotens: x nach außen, y oben, z entlang des Rings
 #   st-modul     Andockmodul im Rahmen des Knotens (Röhre von x = 6 bis 21,75)
+#   st-ring      Achtelbogen des großen Rings (0° bis 45°, Mitte des Rings im Ursprung), achtmal gedreht gesetzt
+#   st-speiche   Speiche vom Zylinder (Ursprung) nach +z bis zum Ring, 82,46 m lang (station.js streckt auf die echte Länge)
+#   st-mast      Solarmast vom Fuß (Ursprung) nach +y, 86 m (der untere Mast wird gespiegelt gesetzt)
+#   st-port      Rahmen eines Abgabeports im Port-Rahmen (x zeigt hinaus, ungestreckt; station.js skaliert wie den Port)
 # Maße und Lage nach dem bisherigen Code-Modell in js/station.js, damit Kollision und Bauplan gleich bleiben.
 import sys, os, math
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bausteine as B
+import bmesh
 from mathutils import Vector
 
 ordner = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '.'
@@ -211,8 +216,112 @@ def modul(b):
     b.kasten('rumpf_grau', (1.8, 0.8, 1.2), (14, -3.75, 0), fase=0.08)
     b.antenne((15.5, 3.6, 1.2), 1.4)
 
+
+# ---------- Teil 2: Ring, Speichen, Solarmasten, Ports ----------
+RING_R, RB, RD = 118.0, 8.0, 6.0
+
+# Querschnitt (dr, y) entlang eines Kreisbogens um die y-Achse fegen; Winkel t von t0 bis t1 (x = r·cos t, z = r·sin t)
+def bogen(b, mat, profil, R, t0, t1, n, fuge=0.0, tiefe=0.0, zu=True):
+    if b.stufe: fuge = 0
+    n = max(2, int(n if b.stufe == 0 else n * (0.5 if b.stufe == 1 else 0.25)))
+    bm = bmesh.new(); ringe = []
+    for i in range(n + 1):
+        t = t0 + (t1 - t0) * i / n; c, s_ = math.cos(t), math.sin(t)
+        ringe.append([bm.verts.new(((R + dr) * c, y, (R + dr) * s_)) for dr, y in profil])
+    m = len(profil); last = m if zu else m - 1
+    for a, c in zip(ringe, ringe[1:]):
+        for k in range(last):
+            l = (k + 1) % m; bm.faces.new((a[k], a[l], c[l], c[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if fuge:
+        gross = [f for f in bm.faces if f.calc_area() > 2.0]
+        bmesh.ops.inset_individual(bm, faces=gross, thickness=fuge, depth=-tiefe, use_even_offset=True)
+    b._rein(mat, bm)
+
+def ringstueck(b):
+    T = PI / 4; R = RING_R
+    pro = [(4, -2.6), (4, 2.6), (3.6, 3), (-3.6, 3), (-4, 2.6), (-4, -2.6), (-3.6, -3), (3.6, -3)]
+    bogen(b, 'rumpf_weiss', pro, R, 0, T, 30, fuge=0.08, tiefe=0.05)
+    bogen(b, 'rumpf_grau', [(3.7, -3.05), (3.7, -3.25), (-3.7, -3.25), (-3.7, -3.05)], R, 0, T, 30)          # Unterseite
+    for sy in (-1, 1):                                                                                           # Schienen außen
+        bogen(b, 'metall_dunkel', [(4.05, sy * 2.75 - 0.25), (4.4, sy * 2.75 - 0.25), (4.4, sy * 2.75 + 0.25), (4.05, sy * 2.75 + 0.25)], R, 0, T, 30)
+    bogen(b, 'leucht_kern', [(-4.02, 0.45), (-4.2, 0.45), (-4.2, 0.75), (-4.02, 0.75)], R, 0, T, 30)             # Lichtband innen
+    bogen(b, 'metall_dunkel', [(-4.02, -1.2), (-4.6, -1.2), (-4.6, -1.9), (-4.02, -1.9)], R, 0, T, 30)          # Kabelkanal innen
+    bogen(b, 'warn', [(4.02, 1.4), (4.12, 1.4), (4.12, 1.9), (4.02, 1.9)], R, 0, T, 30)                         # Warnband außen
+    for sx in (-1, 1):                                                                                           # Geländer oben
+        for h in (1.0, 0.5): bogen(b, 'lack_gelb', [(sx * 3.3 - 0.04, 3 + h - 0.04), (sx * 3.3 + 0.04, 3 + h - 0.04), (sx * 3.3 + 0.04, 3 + h + 0.04), (sx * 3.3 - 0.04, 3 + h + 0.04)], R, 0.06, T - 0.06, 24)
+    for i in range(1, 6):                                                                                        # gelbe Klötze unten, alle 7,5°
+        t = T * i / 6; c, s_ = math.cos(t), math.sin(t)
+        b.kasten('lack_gelb', (RB + 0.5, 0.5, 1.2), (R * c, -RD / 2 - 0.25, R * s_), (0, -t, 0), fase=0.06)
+    for i in range(1, 12):
+        t = T * i / 12; c, s_ = math.cos(t), math.sin(t)
+        for sx in (-1, 1): b.stab('lack_gelb', ((R + sx * 3.3) * c, 3.0, (R + sx * 3.3) * s_), ((R + sx * 3.3) * c, 4.05, (R + sx * 3.3) * s_), 0.05, 6)
+        if i % 3 == 0:
+            b.luke((R * c, 3.02, R * s_), 1.6, 1.6, (0, 1, 0))
+            b.kugel('leucht_bernstein', 0.14, ((R + 3.8) * c, 3.1, (R + 3.8) * s_), seg=8)
+            b.gitter(((R + 4.02) * c, -0.6, (R + 4.02) * s_), 2.2, 1.2, (c, 0, s_), 6)
+
+L_SPEICHE = 82.46
+def speiche(b):
+    L = L_SPEICHE
+    fachwerk(b, (0, 0, 0), (0, 0, L), 3.4, 'lack_gelb', 0.2, 0.09, 3.4)
+    b.zylinder('rumpf_weiss', 1.1, 1.1, L, (0, 0, L / 2), seg=24)
+    for z in range(8, int(L) - 4, 10):
+        b.zylinder('rumpf_grau', 1.35, 1.35, 0.8, (0, 0, z), seg=24, fase=0.05)
+        b.kasten('leucht_licht', (0.4, 0.12, 0.5), (0, 1.36, z + 1.2), fase=0)
+    for sx in (-1, 1): b.stab('metall_blank', (sx * 1.05, -0.75, 3), (sx * 1.05, -0.75, L - 3), 0.22, 10)   # Leitungen
+    for z in (0, L):
+        b.kasten('rumpf_grau', (5, 5, 5), (0, 0, z), fase=0.6)
+        for sx in (-1, 1): b.gitter((sx * 2.52, 0, z), 2.6, 1.8, (sx, 0, 0), 6)
+        b.kasten('warn', (5.04, 0.5, 5.04), (0, 2.1, z), fase=0)
+    for z in (4.5, L - 4.5): b.zylinder('warn', 1.16, 1.16, 1.0, (0, 0, z), seg=24)
+
+def mast(b):
+    L = 86.0
+    b.kasten('rumpf_grau', (6, 3, 6), (0, 1.5, 0), fase=0.3)
+    for sx in (-1, 1): b.gitter((sx * 3.02, 1.5, 0), 3.0, 1.6, (sx, 0, 0), 7)
+    b.luke((0, 1.5, 3.02), 1.4, 1.8, (0, 0, 1))
+    b.kasten('warn', (6.04, 0.4, 6.04), (0, 2.8, 0), fase=0)
+    fachwerk(b, (0, 3, 0), (0, L, 0), 4.6, 'metall_dunkel', 0.22, 0.1, 4.6)
+    for y in (30, 52, 74):                                                    # Drehgelenke der Flügel
+        b.kasten('rumpf_grau', (5.4, 1.4, 5.4), (0, y - 1.6, 0), fase=0.15)
+        b.zylinder('metall_blank', 0.9, 0.9, 1.0, (0, y - 1.6, 2.9), seg=20, fase=0.05)
+        b.zylinder('metall_blank', 0.9, 0.9, 1.0, (0, y - 1.6, -2.9), seg=20, fase=0.05)
+        b.kugel('leucht_bernstein', 0.16, (2.75, y - 0.8, 2.75), seg=8)
+    b.stab('metall_blank', (1.6, 3, -1.6), (1.6, L, -1.6), 0.25, 10)              # Leitung im Mast
+    b.kasten('metall_dunkel', (0.6, L - 4, 0.4), (-1.5, L / 2 + 1.5, 1.8), fase=0.03)   # Kabelkanal
+    for y in range(6, int(L), 12): b.kasten('leucht_licht', (0.3, 0.3, 0.12), (0, y, 2.36), fase=0)
+    b.kasten('rumpf_grau', (3.2, 1.6, 3.2), (0, L + 0.8, 0), fase=0.2)
+
+# Abgabeport: achteckiger Kragen, Stirnring mit Warnfeldern, Klammern, Bolzen
+def achteck(b, mat, profil, x0=0.0, versatz=PI / 8):
+    seg = 8; bm = bmesh.new(); ringe = []
+    for r, x in profil:
+        ringe.append([bm.verts.new((x + x0, r * math.cos(2 * PI * i / seg + versatz), r * math.sin(2 * PI * i / seg + versatz))) for i in range(seg)])
+    for a, c in zip(ringe, ringe[1:]):
+        for i in range(seg):
+            j = (i + 1) % seg; bm.faces.new((a[i], a[j], c[j], c[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    b._rein(mat, bm)
+
+def port(b):
+    achteck(b, 'rumpf_grau', [(7.6, -1.1), (7.6, 2.9), (7.35, 3.3), (5.75, 3.3), (5.7, 3.0)])
+    achteck(b, 'metall_dunkel', [(7.25, 3.3), (7.45, 3.85), (6.95, 4.15), (6.35, 3.85), (6.55, 3.3)])   # Stirnwulst
+    for i in range(16 if b.stufe < 2 else 0):                                               # Warnfelder
+        a = 2 * PI * i / 16 + PI / 16
+        b.kasten('warn' if i % 2 == 0 else 'metall_dunkel', (0.12, 1.2, 1.6), (3.33, 6.65 * math.cos(a), 6.65 * math.sin(a)), (a, 0, 0), fase=0)
+    for i in range(8):                                                                      # Klammern an den Ecken
+        a = 2 * PI * i / 8 + PI / 8; cy, cz = math.cos(a), math.sin(a)
+        b.kasten('lack_gelb', (2.2, 1.0, 1.1), (2.4, 7.85 * cy, 7.85 * cz), (a, 0, 0), fase=0.12)
+        b.kasten('metall_dunkel', (0.8, 0.6, 1.2), (3.5, 7.95 * cy, 7.95 * cz), (a, 0, 0), fase=0.06)
+        b.kugel('leucht_gruen', 0.16, (4.0, 7.3 * cy, 7.3 * cz), seg=8)
+        for k in range(3):
+            aa = a + PI / 8 * (k - 1) * 0.55
+            b.zylinder('metall_blank', 0.09, 0.09, 0.1, (3.36, 7.0 * math.cos(aa), 7.0 * math.sin(aa)), AX_X, seg=8)
+
 TEILE = [('KRAN', 'st-kran', kran, 0.6), ('ANTENNE', 'st-antenne', antenne, 0.8), ('TRIEBWERK', 'st-triebwerk', triebwerk, 3.0),
-         ('KNOTEN', 'st-knoten', knoten, 2.5), ('MODUL', 'st-modul', modul, 2.0)]
+         ('KNOTEN', 'st-knoten', knoten, 2.5), ('MODUL', 'st-modul', modul, 2.0),
+         ('RING', 'st-ring', ringstueck, 2.0), ('SPEICHE', 'st-speiche', speiche, 1.2), ('MAST', 'st-mast', mast, 1.2), ('PORT', 'st-port', port, 1.5)]
 nur = os.environ.get('NUR')
 B.leeren()
 for name, datei, fn, abstand in TEILE:

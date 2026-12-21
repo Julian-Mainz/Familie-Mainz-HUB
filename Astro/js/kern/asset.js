@@ -15,6 +15,7 @@ export const MODELLE = {
     // T4-5: Bauteile der Station (roh: schon im richtigen Rahmen gebaut, nicht verschieben oder skalieren)
     'st-kran': { datei: 'modelle/st-kran.glb', roh: true }, 'st-antenne': { datei: 'modelle/st-antenne.glb', roh: true }, 'st-triebwerk': { datei: 'modelle/st-triebwerk.glb', roh: true },
     'st-knoten': { datei: 'modelle/st-knoten.glb', roh: true }, 'st-modul': { datei: 'modelle/st-modul.glb', roh: true },
+    'st-ring': { datei: 'modelle/st-ring.glb', roh: true }, 'st-speiche': { datei: 'modelle/st-speiche.glb', roh: true }, 'st-mast': { datei: 'modelle/st-mast.glb', roh: true }, 'st-port': { datei: 'modelle/st-port.glb', roh: true },
 };
 
 const ACHSEN = { '+z': 0, '-x': Math.PI / 2, '-z': Math.PI, '+x': -Math.PI / 2 };       // Drehung um Y, damit die Achse nach +Z zeigt

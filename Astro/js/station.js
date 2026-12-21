@@ -276,11 +276,12 @@ export class Station {
         const funMat = new THREE.MeshStandardMaterial({ map: tex('metall.jpg', true, 3), normalMap: tex('metall-n.jpg', false, 3), roughnessMap: tex('metall-orm.jpg', false, 3), metalnessMap: tex('metall-orm.jpg', false, 3), color: 0x8a9098, side: THREE.DoubleSide, envMapIntensity: 1 });
         HALLE.ports.forEach((px, k) => { teil('abgabeport', 'port-' + (k + 1));
             const PM = new THREE.Matrix4().compose(V3(px, PY, HZ), new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), Math.PI / 2), V3(PS, PS, PS)), T = geo => geo.applyMatrix4(PM);   // Portraum: +x zeigt hinaus
-            const oct = new THREE.CylinderGeometry(7.6, 7.6, 4.4, 8, 1, true); oct.rotateZ(Math.PI / 2); oct.rotateX(Math.PI / 8); oct.translate(1.1, 0, 0); put('rumpfD', uvs(T(oct), 6, 1)); const deckel = new THREE.RingGeometry(5.7, 7.6, 8, 1); deckel.rotateZ(Math.PI / 8); deckel.rotateY(Math.PI / 2); deckel.translate(3.3, 0, 0); put('rumpfD', T(deckel));
+            ersatzArt = 'port'; platz('port', PM.clone());
+            const oct = new THREE.CylinderGeometry(7.6, 7.6, 4.4, 8, 1, true); oct.rotateZ(Math.PI / 2); oct.rotateX(Math.PI / 8); oct.translate(1.1, 0, 0); put('rumpfD', uvs(T(oct), 6, 1)); const deckel = new THREE.RingGeometry(5.7, 7.6, 8, 1); deckel.rotateZ(Math.PI / 8); deckel.rotateY(Math.PI / 2); deckel.translate(3.3, 0, 0); put('rumpfD', T(deckel)); ersatzArt = null;
             const fun = new THREE.LatheGeometry([V3(2.6, -3.2, 0), V3(3.4, -2.4, 0), V3(4.6, -1.4, 0), V3(5.6, -0.4, 0), V3(5.8, 0, 0)], 40); fun.rotateZ(-Math.PI / 2); fun.translate(3.35, 0, 0); own(T(fun), funMat);
             const schl = new THREE.Mesh(T(new THREE.CircleGeometry(2.7, 32).rotateY(Math.PI / 2).translate(0.2, 0, 0)), M.schlund); g.add(schl);
             this.portRings.push(own(T(new THREE.TorusGeometry(6.1, 0.38, 10, 64).rotateY(Math.PI / 2).translate(3.45, 0, 0)), M.gruen.clone(), false));
-            const rim = new THREE.TorusGeometry(6.9, 0.55, 10, 8); rim.rotateY(Math.PI / 2); rim.rotateX(Math.PI / 8); rim.translate(3.3, 0, 0); put('anthrazit', T(rim));
+            const rim = new THREE.TorusGeometry(6.9, 0.55, 10, 8); rim.rotateY(Math.PI / 2); rim.rotateX(Math.PI / 8); rim.translate(3.3, 0, 0); ersatzArt = 'port'; put('anthrazit', T(rim)); ersatzArt = null;
             // Schild unter dem Port, an die Hülle geschmiegt
             const ly = PY - 8.2, lz = zylZ(ly), nrm = V3(0, (ly - ZY.y) / ZR, (lz - ZY.z) / ZR);
             const lbl = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.7), new THREE.MeshStandardMaterial({ map: stencil([['PORT ' + (k + 1), 120, 0.42], ['ABGABE', 54, 0.82]], 512, 200, '#111827', 'rgba(234,168,27,1)'), roughness: 0.7 }));
@@ -367,10 +368,12 @@ export class Station {
         // ---- Großer Ring unter der Achse: Kastenprofil, gelbe Knotenblöcke, Andockmodule, Speichen zum Zylinder ----
         this.ringe = [];
         { const R = STATION.ring, c = V3(...R.mitte), [rb, rd] = R.quer; teil('ring');
+            ersatzArt = 'ring'; for (let k = 0; k < 8; k++) platz('ring', new THREE.Matrix4().makeRotationY(-k * Math.PI / 4).setPosition(c));
             put('rumpf', uvs(new THREE.LatheGeometry([V3(R.r - rb / 2, -rd / 2, 0), V3(R.r + rb / 2, -rd / 2, 0), V3(R.r + rb / 2, rd / 2, 0), V3(R.r - rb / 2, rd / 2, 0), V3(R.r - rb / 2, -rd / 2, 0)], 240).translate(c.x, c.y, c.z), 150, 1));
             for (const sd of [-1, 1]) put('anthrazit', new THREE.TorusGeometry(R.r + rb / 2 + 0.05, 0.28, 4, 240).rotateX(Math.PI / 2).translate(c.x, c.y + sd * (rd / 2 - 0.25), c.z));
             put('lager', new THREE.TorusGeometry(R.r - rb / 2 - 0.08, 0.18, 4, 240).rotateX(Math.PI / 2).translate(c.x, c.y + 0.6, c.z));
                         for (let i = 0; i < 48; i++) { if (i % 6 === 0) continue; const a = i / 48 * Math.PI * 2, r0 = V3(Math.cos(a), 0, Math.sin(a)), pp = c.clone().addScaledVector(r0, R.r); const b = new THREE.BoxGeometry(rb + 0.5, 0.5, 1.2); b.applyMatrix4(new THREE.Matrix4().makeBasis(r0, V3(0, 1, 0), V3().crossVectors(r0, V3(0, 1, 0))).setPosition(pp.x, c.y - rd / 2 - 0.25, pp.z)); put('gelb', b); }
+            ersatzArt = null;
             for (let k = 0; k < R.knoten; k++) { teil('ringknoten', 'knoten-' + k); const a = k / R.knoten * Math.PI * 2, rad = V3(Math.cos(a), 0, Math.sin(a)), tan = V3().crossVectors(rad, V3(0, 1, 0)), B = new THREE.Matrix4().makeBasis(rad, V3(0, 1, 0), tan), p = c.clone().addScaledVector(rad, R.r);
                 ersatzArt = 'knoten'; platz('knoten', B.clone().setPosition(p));
                 put('gelb', new RoundedBoxGeometry(rb + 4, rd + 4, 11, 2, 0.8).applyMatrix4(B.clone().setPosition(p))); put('anthrazit', new THREE.BoxGeometry(rb + 4.3, 0.6, 11.3).applyMatrix4(B.clone().setPosition(p.clone().add(V3(0, 0.9, 0)))));
@@ -385,7 +388,8 @@ export class Station {
                 for (const lid of ['loungeB', 'loungeC', 'loungeD']) { const lb = KASTEN[lid]; if (p.x > lb[0] && p.x < lb[3] && p.z > lb[2] && p.z < lb[5]) { truss(p.clone().add(V3(0, rd / 2 + 2, 0)), V3(p.x, lb[1], p.z), 2.6, 'gelb', 0.16); this.caps.push([p.clone(), V3(p.x, lb[1], p.z), 2]); } } }
             this.ringe.push({ c, n: V3(0, 1, 0), R: R.r, r: Math.max(rb, rd) / 2 + 0.9 });
             for (const [x, sd] of STATION.speichen) { teil('speiche', `speiche-${x}-${sd}`); const a = V3(x, c.y, zylZ(c.y, sd) - sd * 0.5), b = V3(x, c.y, c.z + sd * Math.sqrt((R.r - rb / 2) ** 2 - x * x));
-                truss(a, b, 3.4, 'gelb', 0.2); put('rumpf', cyl(1.1, a, b, 12)); for (const q of [a, b]) put('rumpfD', new RoundedBoxGeometry(5, 5, 5, 2, 0.6).translate(q.x, q.y, q.z)); this.caps.push([a, b, 2.4]); } }
+                ersatzArt = 'speiche'; platz('speiche', new THREE.Matrix4().makeTranslation(a.x, a.y, a.z).multiply(new THREE.Matrix4().makeRotationY(sd > 0 ? 0 : Math.PI)).multiply(new THREE.Matrix4().makeScale(1, 1, a.distanceTo(b) / 82.46)));
+                truss(a, b, 3.4, 'gelb', 0.2); put('rumpf', cyl(1.1, a, b, 12)); for (const q of [a, b]) put('rumpfD', new RoundedBoxGeometry(5, 5, 5, 2, 0.6).translate(q.x, q.y, q.z)); ersatzArt = null; this.caps.push([a, b, 2.4]); } }
 
         // ---- Triebwerksblock am Westende über der Lounge C: Gehäuse, Bänder, vier Düsen nach −x ----
         { teil('triebwerk'); const T = STATION.triebwerk, b = T.box, xe = b[0]; ersatzArt = 'triebwerk'; platz('triebwerk', new THREE.Matrix4().makeTranslation((b[0] + b[3]) / 2, 0, (b[2] + b[5]) / 2));
@@ -415,7 +419,8 @@ export class Station {
             for (const sx of [-1, 1]) out.push(['metall', cyl(0.16, c, c.clone().addScaledVector(q, sx * 18.5), 5)]); out.push(['anthrazit', new THREE.BoxGeometry(1.2, 20, 1.2).translate(c.x, c.y, c.z)]);
             return { teile: out, punkt: { p: c.clone().addScaledVector(q, 11).add(V3(-0.2, 0, 0)), n: V3(-1, 0, 0) } }; };
         for (const [mi, m] of STATION.solarmasten.entries()) { teil('solarmast', 'mast-' + mi); const d = V3(...m.dir), a = V3(...m.p), b = a.clone().addScaledVector(d, m.laenge);
-            truss(a, b, 4.6, 'anthrazit', 0.22); bx('rumpfD', 6, 3, 6, a.x, a.y + d.y * 1.5, a.z);
+            ersatzArt = 'mast'; platz('mast', new THREE.Matrix4().makeTranslation(a.x, a.y, a.z).multiply(new THREE.Matrix4().makeRotationX(d.y < 0 ? Math.PI : 0)));
+            truss(a, b, 4.6, 'anthrazit', 0.22); bx('rumpfD', 6, 3, 6, a.x, a.y + d.y * 1.5, a.z); ersatzArt = null;
             for (let k = 0; k < STATION.fluegelJeMast; k++) { const f = this.solarFluegel(m, k); f.teile.forEach(([mk, geo]) => put(mk, geo)); teil('solarfluegel', `solar-${mi}-${k}`); this.solarBasis.push(f.punkt); }
             this.caps.push([a, b, 4.8]); navs.push([b.clone().addScaledVector(d, 1), 0xef4444]); }
 
