@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 22.12.2026 (4)
+
+### Astro räumt auf 1.48: Neue Lounges (Teil 5, Schritt T5-5)
+- Lounges A bis D im Look von Depot-01 (loungeBauen in Astro/js/depot.js): Kassettendecke, Fensterfront mit Sitzbank, zwei achteckige Sitzinseln mit Tisch und Lichtring, Leitlinien zu den Pad-Türen in der Kennfarbe der Strebe. Alles mit Kollision. Die alten Sitzecken entfallen dort.
+- Fenster der Lounges 22 m breit (vorher 18 bis 20 m), von 0,5 bis 4,4 m Höhe. Die Außenhülle übernimmt das aus den Raumdaten.
+- Bodenschriften in Lounge A und B sind jetzt beim Hereinkommen lesbar, vorher standen sie auf dem Kopf.
+- Aussichtsdeck mit neuer Wandverkleidung und neutralerem Licht.
+- Leistung: Atrium 319, Quartier 429 von 450 Zeichenaufrufen.
+- Geänderte Dateien: Astro/js/depot.js, Astro/js/deko.js, Astro/js/interior.js, Astro/js/daten/raeume.js, Astro/exe/package.json, Astro/index.html, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 22.12.2026 (3)
 
 ### Astro räumt auf 1.47: Neues Atrium (Teil 5, Schritt T5-4)
