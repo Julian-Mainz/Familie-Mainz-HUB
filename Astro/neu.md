@@ -1,3 +1,11 @@
+**Neue Wohnräume (1.50)**
+
+- **Quartier, Kabinengang, Krankenstation, Leitstelle, Schauraum, Garten** und die **Hauptschleuse** haben den neuen Look
+- Neue **Kassettendecken** mit Lichtfugen statt greller Leuchtstreifen
+- **Leitlinien** führen dich durch den Kabinengang
+- Die **Lüftungskanäle** in Lager und Maschinenraum hängen jetzt dort, wo sie hingehören
+- Die Station zeichnet weniger auf einmal und läuft dadurch **flüssiger**
+
 **Neue Betriebsräume (1.49)**
 
 - **Werkstatt, Frachtlager, Lager, Maschinenraum, Drohnenbucht und Annahme** haben neue Wände: Stahlträger mit Licht, offene Leitungen, Lüftungsgitter und Schaltkästen

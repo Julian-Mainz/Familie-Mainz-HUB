@@ -58,6 +58,7 @@ const BAUPLAN = {
     // Teil 5: glatte Oberflächen für den Look von Depot-01 (js/depot.js)
     depotRahmen: () => new THREE.MeshStandardMaterial({ color: 0x3b444f, roughness: 0.36, metalness: 0.7, envMapIntensity: 0.9 }),
     depotStufe: () => new THREE.MeshStandardMaterial({ color: 0x2b323b, roughness: 0.5, metalness: 0.5, envMapIntensity: 0.8 }),
+    depotWand: () => new THREE.MeshStandardMaterial({ color: 0x9aa2ab, roughness: 0.42, metalness: 0.15, envMapIntensity: 0.6 }),   // Wand hinter der Verkleidung, Brüstungen, Podeste
     depotBoden: () => new THREE.MeshStandardMaterial({ color: 0x59636f, roughness: 0.55, metalness: 0.2, envMapIntensity: 0.7 }),
     depotKante: leucht(0x2ee6c5, 1.4),
     // Leuchtteile (eigene Materialien, keine Lichtquelle)

@@ -5,7 +5,7 @@
 import * as THREE from '../three.module.min.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { pbr } from './gfx.js';
-import { RAEUME, TUEREN, weltBox, lage as raumLage } from './daten/raeume.js';
+import { RAEUME, TUEREN, weltBox } from './daten/raeume.js';
 
 export const DEPOT = id => !!RAEUME[id] && RAEUME[id].stil.look === 'depot';
 export const istGang = id => /^gang[A-D]$/.test(id);
@@ -140,17 +140,17 @@ export function gangBauen(I, id) {
 }
 
 // Flache Verkleidung für Räume mit normaler Wand: Sockel, zwei Plattenreihen, schmale Rahmen mit Licht. g = Wandstück aus interior.js, sd = Raumseite
-export function wandFlach(K, g, h, sd) {
+export function wandFlach(K, g, h, sd, frei = () => true) {
     const L = g.b - g.a, unten = g.y0, oben = Math.min(g.H, h), face = g.at + sd * 0.15, y0 = Math.max(unten, 0.34); if (L < 0.05 || oben - y0 < 0.1) return;
     const lage = (u, y) => { const vorn = g.ax === 'x' ? V(sd, 0, 0) : V(0, 0, sd), hoch = V(0, 1, 0), quer = V(0, 0, 0).crossVectors(hoch, vorn); return new THREE.Matrix4().makeBasis(quer, hoch, vorn).setPosition(g.ax === 'x' ? face : u, y, g.ax === 'x' ? u : face); };
     const m = (g.a + g.b) / 2, n = Math.max(1, Math.round(L / 1.6)), w = L / n; K.add('dunkel', platte(L, oben - unten, 0.012, 0.002), lage(m, (unten + oben) / 2));
     if (!unten) { K.add('rahmen', platte(L, 0.28, 0.07, 0.02), lage(m, 0.14)); K.add('akzent', platte(L, 0.025, 0.03, 0.004), lage(m, 0.31)); }
     const naht = [y0, ...[1.2, 2.9, 4.4, 6.2].filter(y => y > y0 + 0.4 && y < oben - 0.5), oben];
     for (let i = 0; i < n; i++) { const c = g.a + (i + 0.5) * w; for (let k = 0; k < naht.length - 1; k++) K.add(k === 0 && !unten ? 'mittel' : (i * 7 + k * 3) % 5 === 0 ? 'hell2' : 'hell', platte(w - 0.03, naht[k + 1] - naht[k] - 0.03, 0.055, 0.02), lage(c, (naht[k] + naht[k + 1]) / 2)); }
-    if (!unten && L > 2.4) for (let i = 0, z = Math.max(1, Math.round(L / 4.8)); i < z; i++) { const u = g.a + Math.round((i + 0.5) / z * n) * w; if (u - g.a < 0.3 || g.b - u < 0.3) continue; K.add('rahmen', platte(0.3, oben - 0.3, 0.075, 0.025), lage(u, 0.3 + (oben - 0.3) / 2)); K.add('weiss', platte(0.04, Math.min(2, oben - 1.6), 0.084, 0.003), lage(u, 1.2 + Math.min(2, oben - 1.6) / 2)); }
+    if (!unten && L > 2.4) for (let i = 0, z = Math.max(1, Math.round(L / 4.8)); i < z; i++) { const u = g.a + Math.round((i + 0.5) / z * n) * w; if (u - g.a < 0.3 || g.b - u < 0.3 || !frei(u, 0.2)) continue; K.add('rahmen', platte(0.3, oben - 0.3, 0.075, 0.025), lage(u, 0.3 + (oben - 0.3) / 2)); K.add('weiss', platte(0.04, Math.min(2, oben - 1.6), 0.084, 0.003), lage(u, 1.2 + Math.min(2, oben - 1.6) / 2)); }
 }
 // Atrium (13 m hoch): unten helle Platten, darüber Graphit (dort leuchten die Schilder), oben wieder heller; Pfeiler mit Licht, Tore zu den Streben in deren Kennfarbe
-const ZONEN = [[0.34, 1.2, 'mittel'], [1.2, 2.88, 'hell'], [2.88, 4.55, 'hell'], [4.72, 6.6, 'mittel'], [6.6, 8.5, 'mittel'], [8.72, 10.6, 'hell2'], [10.6, 12.7, 'mittel']];
+const ZONEN = [[0.34, 1.2, 'mittel'], [1.2, 2.88, 'hell'], [2.88, 4.55, 'hell'], [4.72, 6.6, 'mittel'], [6.6, 8.5, 'mittel'], [8.72, 10.6, 'hell2'], [10.6, 12.7, 'mittel'], [12.85, 15.2, 'hell2'], [15.2, 17.7, 'mittel']];
 export function wandHoch(K, g, h, sd, frei) {
     const L = g.b - g.a, m = (g.a + g.b) / 2, face = g.at + sd * 0.15, vorn = g.ax === 'x' ? V(sd, 0, 0) : V(0, 0, sd), hoch = V(0, 1, 0), quer = V(0, 0, 0).crossVectors(hoch, vorn); if (L < 0.05) return;
     const lage = (u, y) => new THREE.Matrix4().makeBasis(quer, hoch, vorn).setPosition(g.ax === 'x' ? face : u, y, g.ax === 'x' ? u : face), n = Math.max(1, Math.round(L / 2.3)), w = L / n, oben = Math.min(g.H, h);
@@ -159,7 +159,7 @@ export function wandHoch(K, g, h, sd, frei) {
         for (let i = 0; i < n; i++) K.add(art === 'hell' && (i * 5 + k * 3) % 4 === 0 ? 'hell2' : art, platte(w - 0.04, y1 - y0 - 0.04, 0.06, 0.025), lage(g.a + (i + 0.5) * w, (y0 + y1) / 2)); });
     for (const y of [4.635, 8.61]) if (y > g.y0 && y < oben) K.add('akzent', platte(L - 0.04, 0.035, 0.04, 0.005), lage(m, y));
     if (g.y0 < 0.01) { K.add('rahmen', platte(L, 0.28, 0.07, 0.02), lage(m, 0.14)); K.add('akzent', platte(L, 0.025, 0.03, 0.004), lage(m, 0.31)); }
-    for (const [r, y, art] of [[0.1, 12.35, 'rohr'], [0.06, 12.1, 'orange'], [0.05, 11.95, 'mittel']]) if (oben > 12.5) K.add(art, new THREE.CylinderGeometry(r, r, L, 10, 1, true).rotateZ(Math.PI / 2), lage(m, y).multiply(new THREE.Matrix4().setPosition(0, 0, 0.2)));
+    for (const [r, y, art] of [[0.1, h - 0.65, 'rohr'], [0.06, h - 0.9, 'orange'], [0.05, h - 1.05, 'mittel']]) if (oben > h - 0.5 && y > g.y0 + 0.2) K.add(art, new THREE.CylinderGeometry(r, r, L, 10, 1, true).rotateZ(Math.PI / 2), lage(m, y).multiply(new THREE.Matrix4().setPosition(0, 0, 0.2)));
     if (g.y0 < 0.01 && L > 2) for (let i = 0, z = Math.max(1, Math.round(L / 5.5)); i <= z; i++) { const u = Math.min(g.b - 0.4, Math.max(g.a + 0.4, g.a + L * i / z)); if (!frei(u)) continue;
         K.add('dunkel', platte(0.8, 8.5, 0.09, 0.03), lage(u, 4.25)); K.add('rahmen', platte(0.52, 8.5, 0.24, 0.08), lage(u, 4.25)); K.add('rahmen', platte(0.7, 0.9, 0.29, 0.06), lage(u, 0.45)); K.add('kenn', platte(0.54, 0.1, 0.25, 0.01), lage(u, 1.03));
         for (const [y, l] of [[2.6, 2.2], [6.6, 2.6]]) K.add('weiss', platte(0.05, l, 0.25, 0.004), lage(u, y)); }
@@ -237,20 +237,28 @@ export function wandBetrieb(K, g, h, sd, frei) {
         K.add('dunkel', platte(0.56, oben, 0.1, 0.02), lage(u, oben / 2)); for (const e of [-1, 1]) K.add('rahmen', platte(0.13, oben, 0.24, 0.02), lage(u + e * 0.215, oben / 2)); K.add('kenn', platte(0.58, 0.14, 0.245, 0.01), lage(u, 1.1)); K.add('weiss', platte(0.07, Math.min(2.6, oben - 2.4), 0.12, 0.004), lage(u, 1.5 + Math.min(2.6, oben - 2.4) / 2)); }
 }
 // Decke der Betriebsräume: Lüftungskanäle an den Längsseiten und Kabeltrassen, dazu die Fahrlinie am Boden
-export function betriebDecke(I, id) {
-    const [x0, z0, x1, z1] = weltBox(id), r = RAEUME[id], h = r.hoehe, y0 = raumLage(id).y0, K = new Sammler(r.stil.akzent), inX = x1 - x0 > z1 - z0, B = inX ? z1 - z0 : x1 - x0, T = inX ? x1 - x0 : z1 - z0, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+export function betriebDecke(S, id) {
+    const [x0, z0, x1, z1] = weltBox(id), r = RAEUME[id], h = r.hoehe, y0 = 0, K = { add: (art, g) => S.add(art, g, M) }, inX = x1 - x0 > z1 - z0, B = inX ? z1 - z0 : x1 - x0, T = inX ? x1 - x0 : z1 - z0, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
     const M = inX ? new THREE.Matrix4().setPosition(mx, y0, mz) : new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(mx, y0, mz), kran = r.einrichtung && r.einrichtung.some(e => e.teil === 'laufkran');   // Bauachsen: u längs, q quer
     if (h > 7 && !kran) for (const e of [-1, 1]) { const q = e * (B / 2 - 2.2), y = h - 1.15; K.add('hell2', kasten(T - 0.8, 0.55, 0.85, 0, y, q)); for (let u = -T / 2 + 1.2; u < T / 2 - 0.6; u += 2.4) { K.add('rahmen', kasten(0.09, 0.65, 0.95, u, y, q)); K.add('dunkel', kasten(0.05, 0.5, 0.05, u, y + 0.55, q)); }
         for (let u = -T / 2 + 2.4; u < T / 2 - 1; u += 4.8) K.add('gitter', kasten(1.1, 0.02, 0.6, u, y - 0.285, q)); K.add('kenn', kasten(T - 0.8, 0.07, 0.012, 0, y, q - e * 0.431)); }
     if (h > 7 && !kran) { K.add('gitter', kasten(T - 0.6, 0.03, 0.5, 0, h - 0.95, 0)); for (const e of [-1, 1]) K.add('rahmen', kasten(T - 0.6, 0.12, 0.03, 0, h - 0.92, e * 0.25)); [['orange', -0.12], ['mittel', 0], ['rohr', 0.12]].forEach(([a, q]) => K.add(a, rohr(0.04, T - 0.6, 0, h - 0.89, q))); }
     // Stellflächen am Boden (nur Frachtlager): orange Winkel und Trennlinien
     if (r.stil.stellplaetze) for (const [u, q, a, b] of r.stil.stellplaetze) for (const e of [-1, 1]) for (const f of [-1, 1]) { K.add('orange', kasten(1.1, 0.03, 0.12, u + e * (a / 2 - 0.55), 0.012, q + f * b / 2)); K.add('orange', kasten(0.12, 0.03, 1.1, u + e * (a / 2 - 0.06), 0.012, q + f * (b / 2 - 0.49))); }
-    const G = K.koerper(M); if (!G.children.length) return; G.name = 'depot:decke-' + id; G.userData.raumBau = id; I.scene.add(G);
+}
+// Wohn- und Nebenräume (stil.eigeneDecke = 'platten'): Kassetten zwischen flachen Trägern, zwei Lichtfugen; stil.leitlinien = Abstand der Bodenlinien von der Mitte
+export function wohnDecke(S, id) {
+    const [x0, z0, x1, z1] = weltBox(id), r = RAEUME[id], h = r.hoehe, inX = x1 - x0 > z1 - z0, T = (inX ? x1 - x0 : z1 - z0) - 0.3, B = (inX ? z1 - z0 : x1 - x0) - 0.3, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    const M = inX ? new THREE.Matrix4().setPosition(mx, 0, mz) : new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(mx, 0, mz), K = (art, g) => S.add(art, g, M), n = Math.max(2, Math.round(T / 2.6)), w = T / n, m = Math.max(1, Math.round((B - 1.2) / 2.4)), b = (B - 1.2) / m;
+    K('dunkel', kasten(T, 0.03, B, 0, h - 0.02, 0)); for (let i = 0; i <= n; i++) K('rahmen', kasten(0.2, 0.15, B, Math.max(-T / 2 + 0.1, Math.min(T / 2 - 0.1, -T / 2 + i * w)), h - 0.1, 0));
+    for (let i = 0; i < n; i++) { const u = -T / 2 + (i + 0.5) * w; for (let k = 0; k < m; k++) K((i * 2 + k) % 5 === 1 ? 'gitter' : 'hell2', platte(w - 0.3, b - 0.1, 0.05, 0.02).rotateX(Math.PI / 2).translate(u, h - 0.03, -(B - 1.2) / 2 + (k + 0.5) * b));
+        for (const e of [-1, 1]) K('weiss', kasten(w - 0.3, 0.02, 0.09, u, h - 0.05, e * (B / 2 - 0.4))); }
+    if (r.stil.leitlinien) for (const e of [-1, 1]) K('akzent', kasten(T - 0.4, 0.03, 0.06, 0, 0.015, e * r.stil.leitlinien));
 }
 // Pad-Schleusen: Sitzbank und Helmhaken an den Seiten ohne Tür, Leitungen unter der Decke, Warnstreifen vor den Türen
 export const istSchleuse = id => /^pad[A-D]\d$/.test(id);
-export function schleuseBauen(I, id) {
-    const [x0, z0, x1, z1] = weltBox(id), r = RAEUME[id], h = r.hoehe, K = new Sammler(r.stil.akzent), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+export function schleuseBauen(I, K, id) {
+    const [x0, z0, x1, z1] = weltBox(id), r = RAEUME[id], h = r.hoehe, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
     for (const [ax, at, dir, dreh] of [['z', z0, 1, 0], ['x', x0, 1, Math.PI / 2], ['z', z1, -1, Math.PI], ['x', x1, -1, -Math.PI / 2]]) {
         const M = new THREE.Matrix4().makeRotationY(dreh).setPosition(ax === 'x' ? at : mx, 0, ax === 'x' ? mz : at), B = (ax === 'x' ? z1 - z0 : x1 - x0) - 0.5, tuer = TUEREN.some(t => t.zwischen.includes(id) && t.achse === ax && Math.abs(t.bei - at) < 0.01), k = (art, g) => K.add(art, g, M);   // z der Bauachse zeigt in den Raum
         if (tuer) { for (let i = -4; i < 4; i++) k(i % 2 ? 'orange' : 'dunkel', kasten(0.375, 0.03, 0.3, (i + 0.5) * 0.375, 0.014, 0.42)); continue; }
@@ -258,6 +266,5 @@ export function schleuseBauen(I, id) {
         k('rahmen', kasten(L, 0.12, 0.08, 0, 1.85, 0.26)); for (let i = 0; i < 4; i++) { const u = (i - 1.5) * L / 4; k('kenn', kasten(0.1, 0.1, 0.14, u, 1.85, 0.35)); k('dunkel', kasten(0.05, 0.16, 0.05, u, 1.78, 0.42)); }
         for (const [rr, y, z, a] of [[0.07, h - 0.4, 0.34, 'rohr'], [0.045, h - 0.6, 0.31, 'orange']]) k(a, rohr(rr, B, 0, y, z));
         if (ax === 'x') I.koll.box(at, mz - L / 2, at + dir * 0.7, mz + L / 2, 'depot', [-0.2, 2]); else I.koll.box(mx - L / 2, at, mx + L / 2, at + dir * 0.7, 'depot', [-0.2, 2]); }
-    const G = K.koerper(); G.name = 'depot:' + id; G.userData.raumBau = id; I.scene.add(G);
 }
 export const sammler = (akzent, warm = false) => new Sammler(akzent, warm);
