@@ -10,7 +10,7 @@ import { SECTORS } from './data.js';
 import { RAEUME, raumBei, vorlageBei, lage } from './daten/raeume.js';
 import { material } from './kern/material.js';
 import { uvEntzerren } from './kern/flaechen.js';
-import { DEPOT, istGang, gangBauen, wandFlach, wandHoch, atriumTore, sammler } from './depot.js';
+import { DEPOT, istGang, gangBauen, wandFlach, wandHoch, atriumTore, istLounge, loungeBauen, sammler } from './depot.js';
 
 // Raumstil aus den Raumdaten: Wandfarbe, Leitfarbe (Streifen, Lichter), Boden, Deckenfarbe
 export const STYLE = Object.fromEntries(Object.entries(RAEUME).map(([id, r]) => [id, { wall: r.stil.wand, acc: r.stil.akzent, floor: r.stil.boden, ftile: r.stil.kachel, fcol: r.stil.bodenFarbe, ceil: r.stil.decke, wtex: r.stil.wandTextur, wton: r.stil.wandTon ?? 0xffffff, ctex: r.stil.deckeTextur }]));
@@ -74,7 +74,7 @@ export function dress(I, ROOMS) {
         B.welt = g.basis || 0;
         for (const [e, sd] of [[g.plus, 1], [g.minus, -1]]) {
             if (!e) continue; const k = e.k, h = ROOMS[k][4], face = g.at + sd * 0.15, len = g.b - g.a, mid = (g.a + g.b) / 2;
-            if (DEPOT(k)) { if (!istGang(k)) { const K = depot[k] || (depot[k] = sammler(STYLE[k].acc)); if (h > 8) wandHoch(K, g, h, sd, u => !keeps.some(([ax, at, a0, a1]) => ax === g.ax && Math.abs(at - g.at) < 0.6 && u + 0.45 > a0 && u - 0.45 < a1)); else wandFlach(K, g, h, sd); } continue; }   // Teil 5: neuer Look (depot.js)
+            if (DEPOT(k)) { if (!istGang(k)) { const K = depot[k] || (depot[k] = sammler(STYLE[k].acc, RAEUME[k].stil.licht === 'warm')); if (h > 8) wandHoch(K, g, h, sd, u => !keeps.some(([ax, at, a0, a1]) => ax === g.ax && Math.abs(at - g.at) < 0.6 && u + 0.45 > a0 && u - 0.45 < a1)); else wandFlach(K, g, h, sd); } continue; }   // Teil 5: neuer Look (depot.js)
             const put = (m, along, off, y, w, hh, d, tile = 4) => { const c = face + sd * (off + d / 2); if (g.ax === 'x') B.put(m, wboxGeo(d, hh, w, c, y, along, tile)); else B.put(m, wboxGeo(w, hh, d, along, y, c, tile)); };
             if (OLISAR(k)) { const ind = RAEUME[k].stil.wandTextur === 'w-olisar-d';   // Betriebsräume: dunkle Paneele, statt Voute Gesims und Rohre
                 olisarWand(B, g, k, h, sd, face, len, mid, put, { voute, rahmen, acc: accMat(k), licht: RAEUME[k].stil.licht === 'warm' ? lichtW : lichtK, ind, gesims: mat.gesims }, keeps);
@@ -104,6 +104,7 @@ export function dress(I, ROOMS) {
     B.welt = null;
     for (const [k, K] of Object.entries(depot)) { const o = K.koerper(); o.position.y = lage(k).y0; o.userData.welt = true; S.add(o); }
     if (DEPOT('atrium')) atriumTore(I);
+    Object.keys(ROOMS).filter(k => DEPOT(k) && istLounge(k)).forEach(k => loungeBauen(I, k));
     Object.keys(ROOMS).filter(k => DEPOT(k) && istGang(k)).forEach(k => gangBauen(I, k));
     if (I.einordnen) I.einordnen();
     // ---------- Deckenträger ----------

@@ -1,3 +1,11 @@
+**Neue Lounges (1.48)**
+
+- Alle vier **Lounges** an den Landepads sind neu gebaut, mit warmem Licht und Kassettendecke
+- Die **Fenster** sind breiter und höher, davor steht eine lange Sitzbank mit Blick auf die Pads
+- Zwei runde **Sitzinseln** mit Tisch und Lichtring laden zur Pause ein
+- **Leitlinien** in der Farbe der Strebe führen dich vom Gang direkt zu den Pad-Türen
+- Auch das **Aussichtsdeck** hat jetzt den neuen Look
+
 **Neues Atrium (1.47)**
 
 - Das **Atrium** und die Galerie darüber sind neu gebaut: Plattenwände, hohe Pfeiler mit Licht, dunkler Glanzboden

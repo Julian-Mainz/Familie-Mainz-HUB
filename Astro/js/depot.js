@@ -16,13 +16,14 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const farbe = (c, k = 1) => { const f = new THREE.Color(c); return [f.r * k, f.g * k, f.b * k]; };
 const F = { hell: ['platte', farbe(0xa3abb4)], hell2: ['platte', farbe(0x8b949e)], mittel: ['platte', farbe(0x46505b)], orange: ['platte', farbe(0xc8611a)],
     dunkel: ['metall', farbe(0x1d2229)], rahmen: ['metall', farbe(0x3b444f)], rohr: ['metall', farbe(0x8b95a0)], gummi: ['gummi', farbe(0x59616b)], gitter: ['gitter', farbe(0x6b747f)],
-    weiss: ['licht', farbe(0xdfeaff, 4.2)], lampe: ['licht', farbe(0xff8a2a, 3)] };
+    polster: ['stoff', farbe(0xc58a64)], polster2: ['stoff', farbe(0x9fb0c2)], teppich: ['stoff', farbe(0x6d7c8c)],
+    weiss: ['licht', farbe(0xdfeaff, 4.2)], warm: ['licht', farbe(0xffc890, 3.0)], lampe: ['licht', farbe(0xff8a2a, 3)] };
 let MAT = null;
 const materialien = () => MAT || (MAT = {
     platte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15, envMapIntensity: 0.6 }),
     metall: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.7, envMapIntensity: 0.9 }),
     gummi: Object.assign(pbr('gummi', { env: 0.5 }), { vertexColors: true }), gitter: Object.assign(pbr('gitter', { env: 0.8 }), { vertexColors: true }),
-    licht: new THREE.MeshBasicMaterial({ vertexColors: true }) });
+    stoff: Object.assign(pbr('stoff', { repeat: 3, env: 0.4 }), { vertexColors: true }), licht: new THREE.MeshBasicMaterial({ vertexColors: true }) });
 
 // Platte: Rückseite bei z = 0, Vorderseite bei z = d mit Fase b
 function platte(w, h, d, b) {
@@ -36,8 +37,9 @@ const rohr = (r, l, x, y, z) => new THREE.CylinderGeometry(r, r, l, 10, 1, true)
 
 // sammelt Teile je Material, Farbe in den Ecken, Texturkoordinaten in Metern (Würfelprojektion)
 class Sammler {
-    constructor(akzent) { this.m = {}; this.akz = ['licht', farbe(akzent, 2.6)]; this.lack = ['platte', farbe(akzent, 0.75)]; }
+    constructor(akzent, warm = false) { this.m = {}; this.warm = warm; this.akz = ['licht', farbe(akzent, 2.6)]; this.lack = ['platte', farbe(akzent, 0.75)]; }
     add(art, g, M = null) {
+        if (this.warm && art === 'weiss') art = 'warm';                        // Wohnbereiche: warmes Licht
         const [mat, c] = art === 'akzent' ? this.akz : art === 'kenn' ? this.lack : F[art], rund = !!g.index && g.type === 'CylinderGeometry';
         g = g.index ? g.toNonIndexed() : g; if (M) g.applyMatrix4(M); if (!rund) g.computeVertexNormals();
         const P = g.attributes.position, N = g.attributes.normal, n = P.count, uv = new Float32Array(n * 2), col = new Float32Array(n * 3);
@@ -143,7 +145,7 @@ export function wandFlach(K, g, h, sd) {
     const lage = (u, y) => { const vorn = g.ax === 'x' ? V(sd, 0, 0) : V(0, 0, sd), hoch = V(0, 1, 0), quer = V(0, 0, 0).crossVectors(hoch, vorn); return new THREE.Matrix4().makeBasis(quer, hoch, vorn).setPosition(g.ax === 'x' ? face : u, y, g.ax === 'x' ? u : face); };
     const m = (g.a + g.b) / 2, n = Math.max(1, Math.round(L / 1.6)), w = L / n; K.add('dunkel', platte(L, oben - unten, 0.012, 0.002), lage(m, (unten + oben) / 2));
     if (!unten) { K.add('rahmen', platte(L, 0.28, 0.07, 0.02), lage(m, 0.14)); K.add('akzent', platte(L, 0.025, 0.03, 0.004), lage(m, 0.31)); }
-    const naht = [y0, ...[1.2, 2.9, 4.4].filter(y => y > y0 + 0.4 && y < oben - 0.5), oben];
+    const naht = [y0, ...[1.2, 2.9, 4.4, 6.2].filter(y => y > y0 + 0.4 && y < oben - 0.5), oben];
     for (let i = 0; i < n; i++) { const c = g.a + (i + 0.5) * w; for (let k = 0; k < naht.length - 1; k++) K.add(k === 0 && !unten ? 'mittel' : (i * 7 + k * 3) % 5 === 0 ? 'hell2' : 'hell', platte(w - 0.03, naht[k + 1] - naht[k] - 0.03, 0.055, 0.02), lage(c, (naht[k] + naht[k + 1]) / 2)); }
     if (!unten && L > 2.4) for (let i = 0, z = Math.max(1, Math.round(L / 4.8)); i < z; i++) { const u = g.a + Math.round((i + 0.5) / z * n) * w; if (u - g.a < 0.3 || g.b - u < 0.3) continue; K.add('rahmen', platte(0.3, oben - 0.3, 0.075, 0.025), lage(u, 0.3 + (oben - 0.3) / 2)); K.add('weiss', platte(0.04, Math.min(2, oben - 1.6), 0.084, 0.003), lage(u, 1.2 + Math.min(2, oben - 1.6) / 2)); }
 }
@@ -177,4 +179,39 @@ export function atriumTore(I) {
     const je = {}; for (const o of alle) (je[o.name] = je[o.name] || []).push(o); for (const L of Object.values(je)) { const o = new THREE.Mesh(mergeGeometries(L.map(q => q.geometry), false), L[0].material); o.name = L[0].name; o.receiveShadow = L[0].receiveShadow; G.add(o); }
     G.name = 'depot:tore'; G.userData.welt = true; I.scene.add(G);
 }
-export const sammler = akzent => new Sammler(akzent);
+// Lounges an den Pads: Fensterfront mit Sitzbank, zwei runde Sitzinseln, Kassettendecke mit Lichtringen, Leitlinien zu den Pad-Türen.
+// Gebaut in Raumachsen: u entlang der Fensterwand (0 = Mitte), y oben, v vom Fenster in den Raum. Die Verkleidung der Wände kommt aus wandFlach.
+export const istLounge = id => /^lounge[A-D]$/.test(id);
+export function loungeBauen(I, id) {
+    const [x0, z0, x1, z1] = weltBox(id), r = RAEUME[id], f = r.fenster[0], s = f.seite, inZ = s[0] === 'z', dir = s[1] === '0' ? 1 : -1, at = { x0, x1, z0, z1 }[s], mitte = inZ ? (x0 + x1) / 2 : (z0 + z1) / 2;
+    const B = inZ ? x1 - x0 : z1 - z0, T = inZ ? z1 - z0 : x1 - x0, H = r.hoehe, K = new Sammler(r.stil.akzent, true), vorn = inZ ? V(0, 0, dir) : V(dir, 0, 0), hoch = V(0, 1, 0), quer = V(0, 0, 0).crossVectors(hoch, vorn);
+    const M = new THREE.Matrix4().makeBasis(quer, hoch, vorn).setPosition(inZ ? mitte : at, 0, inZ ? at : mitte), welt = (u, v) => { const p = V(u, 0, v).applyMatrix4(M); return [p.x, p.z]; };
+    const sperre = (a, b, v0, v1, h) => { const [p, q] = welt(a, v0), [m, n] = welt(b, v1); I.koll.box(p, q, m, n, 'depot', [-0.2, h]); };
+    const flach = (u, y, v, dreh = 0) => new THREE.Matrix4().makeRotationY(dreh).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)).setPosition(u, y, v), kopf = (u, y, v) => new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(u, y, v);
+    // Decke: Träger quer zur Fensterfront, dazwischen Kassetten, Lichtfuge an den Seiten
+    K.add('dunkel', kasten(B - 0.3, 0.04, T - 0.3, 0, H - 0.03, T / 2)); const n = 6, w = (B - 0.7) / n;
+    for (let i = 0; i <= n; i++) K.add('rahmen', kasten(0.36, 0.34, T - 0.34, -B / 2 + 0.35 + i * w, H - 0.2, T / 2));
+    for (let i = 0; i < n; i++) { const u = -B / 2 + 0.35 + (i + 0.5) * w; for (let k = 0; k < 4; k++) { const v = 0.2 + (k + 0.5) * (T - 0.4) / 4; K.add((i + k) % 3 ? 'hell2' : 'gitter', platte(w - 0.5, (T - 0.4) / 4 - 0.12, 0.09, 0.03), kopf(u, H - 0.05, v)); }
+        K.add('weiss', kasten(0.05, 0.02, T - 5, u, H - 0.16, T / 2 + 1.6)); }
+    // Fensterfront: tiefer Rahmen, Sitzbank mit Licht darunter
+    const h = (f.bis - f.von) / 2, un = f.bruestung, ob = f.oben; for (const e of [-1, 1]) { K.add('rahmen', kasten(0.5, ob + 0.2, 0.62, e * (h + 0.25), (ob + 0.2) / 2, 0.45)); K.add('akzent', kasten(0.03, ob - un - 0.3, 0.02, e * (h + 0.14), (ob + un) / 2, 0.77)); sperre(e * (h + 0.25) - 0.25, e * (h + 0.25) + 0.25, 0, 0.78, H); }
+    K.add('rahmen', kasten(2 * h, 0.3, 0.62, 0, ob + 0.13, 0.45)); K.add('weiss', kasten(2 * h - 0.4, 0.02, 0.05, 0, ob - 0.03, 0.6));
+    const z = 5, l = 2 * h / z; K.add('dunkel', kasten(2 * h, un - 0.14, 0.5, 0, (un - 0.14) / 2, 0.45)); K.add('weiss', kasten(2 * h - 0.3, 0.025, 0.02, 0, un - 0.2, 0.71)); K.add('rahmen', kasten(2 * h, 0.05, 0.64, 0, un - 0.12, 0.5));
+    for (let i = 0; i < z; i++) K.add('polster2', platte(l - 0.06, 0.56, 0.11, 0.035), flach(-h + (i + 0.5) * l, un - 0.1, 0.5)); sperre(-h, h, 0, 0.82, un + 0.1);
+    // Sitzinseln: achteckiger Teppich mit Lichtkante, Sofa an fünf Seiten (offen zum Fenster), Tisch in der Mitte, Lichtring darüber
+    const acht = (r1, hh, u, y, v) => new THREE.CylinderGeometry(r1, r1, hh, 8).toNonIndexed().rotateY(Math.PI / 8).translate(u, y, v), ring = (ra, ri, hh, u, y, v) => { const F8 = (R, p) => Array.from({ length: 8 }, (_, k) => new p(Math.cos(Math.PI / 8 + k * Math.PI / 4) * R, Math.sin(Math.PI / 8 + k * Math.PI / 4) * R)), sh = new THREE.Shape(F8(ra, THREE.Vector2)); sh.holes.push(new THREE.Path(F8(ri, THREE.Vector2))); return new THREE.ExtrudeGeometry(sh, { depth: hh, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(u, y, v); };
+    [-5.6, 5.6].forEach((u, i) => { const v = 4.3, stoff = i ? 'polster2' : 'polster';
+        K.add('teppich', acht(2.75, 0.02, u, 0.012, v)); K.add('akzent', ring(2.8, 2.75, 0.03, u, 0, v));
+        for (let k = 0; k < 5; k++) { const a = k * Math.PI / 4 - Math.PI / 2, D = new THREE.Matrix4().makeRotationY(a).setPosition(u, 0, v), L = 1.62, teil = (art, g) => K.add(art, g, D);    // Sitzfläche zeigt zur Mitte
+            teil('dunkel', kasten(L - 0.1, 0.2, 0.6, 0, 0.13, 2.02)); teil('weiss', kasten(L - 0.24, 0.02, 0.015, 0, 0.16, 1.715)); teil(stoff, kasten(L, 0.2, 0.72, 0, 0.35, 2.0)); teil(stoff, kasten(1.88, 0.52, 0.18, 0, 0.66, 2.3)); teil('hell', kasten(1.98, 0.72, 0.05, 0, 0.55, 2.415)); teil('kenn', kasten(1.98, 0.04, 0.052, 0, 0.86, 2.416));
+            const c = Math.cos(a), q = Math.sin(a), e = 0.6, [ax, az] = welt(u + q * 2.05 - c * e, v + c * 2.05 + q * e), [bx, bz] = welt(u + q * 2.05 + c * e, v + c * 2.05 - q * e); I.koll.kapsel(ax, az, bx, bz, 0.36, 'depot'); }
+        K.add('dunkel', acht(0.3, 0.38, u, 0.2, v)); K.add('rahmen', acht(0.72, 0.05, u, 0.42, v)); K.add('weiss', ring(0.6, 0.57, 0.006, u, 0.445, v)); { const [x, q] = welt(u, v); I.koll.kreis(x, q, 0.7, 'depot'); }
+        K.add('rahmen', ring(2.2, 1.85, 0.16, u, H - 0.66, v)); K.add('weiss', ring(2.12, 1.93, 0.02, u, H - 0.69, v)); for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; K.add('dunkel', kasten(0.03, 0.4, 0.03, u + Math.cos(a) * 1.95, H - 0.36, v + Math.sin(a) * 1.95)); } });
+    // Leitlinien: von der Strebe zur Kreuzung und weiter zu den beiden Pad-Türen
+    const pad = TUEREN.find(t => t.zwischen.includes(id) && t.art === 'schleuse'), vp = Math.abs((pad.von + pad.bis) / 2 - at), b = 1.3; for (const e of [-1, 1]) { K.add('akzent', kasten(0.06, 0.03, T - vp - b - 0.2, e * 1.87, 0.015, (T + vp + b) / 2)); K.add('akzent', kasten(B / 2 - 1.87 - 0.2, 0.03, 0.06, e * (B / 2 + 1.87) / 2, 0.015, vp + b)); }
+    K.add('akzent', kasten(B - 0.5, 0.03, 0.06, 0, 0.015, vp - b));
+    // Buchstabe der Strebe neben dem Durchgang
+    const A = aufdruck(id[6], RAEUME['gang' + id[6]].stil.bereich, r.stil.akzent), g = new THREE.PlaneGeometry(3.0, 1.5).rotateY(Math.PI).translate(-6.6, 2.05, T - 0.15 - 0.064).applyMatrix4(M), o = new THREE.Mesh(g, A); o.receiveShadow = true;
+    const G = K.koerper(M); G.add(o); G.userData.raumBau = id; G.name = 'depot:' + id; I.scene.add(G); return G;
+}
+export const sammler = (akzent, warm = false) => new Sammler(akzent, warm);
