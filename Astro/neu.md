@@ -1,3 +1,10 @@
+**Neue Außenhaut (1.51)**
+
+- Der **große Zylinder** der Station hat außen eine komplett neue Haut: Querspanten, versetzte Platten, Gräben mit Leitungen und Lichtlinien
+- An der Ostseite dreht sich langsam das **Sortierrad**, das neue Erkennungszeichen von Depot-01
+- Auf der **Nachtseite** leuchten Scheinwerferkegel und viele kleine Fenster
+- Der große **Schriftzug** steht jetzt auf einem ruhigen, hellen Feld
+
 **Neue Wohnräume (1.50)**
 
 - **Quartier, Kabinengang, Krankenstation, Leitstelle, Schauraum, Garten** und die **Hauptschleuse** haben den neuen Look

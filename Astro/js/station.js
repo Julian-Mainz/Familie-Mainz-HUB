@@ -12,6 +12,7 @@ import { tiefenRang, uvEntzerren } from './kern/flaechen.js';
 import { ladeModell } from './kern/asset.js';
 import { prep } from './models.js';
 import { STATION, DECK, HUELLE, LANDEPADS, HALLE, ZYLINDER, innenNachAussen, aussenNachInnen } from './daten/station.js';
+import { zylinderHaut, lichtkegel, sortierrad, SPANTEN, PLATTE, RAD } from './aussenhuelle.js';
 import { RAEUME, fensterWelt, weltBox, TUEREN, lage } from './daten/raeume.js';
 
 const ANG = 0.35;
@@ -124,7 +125,8 @@ export class Station {
             bernstein: new THREE.MeshStandardMaterial({ color: 0x1a1005, emissive: 0xf59e0b, emissiveIntensity: 2.6 }), padRing: new THREE.MeshStandardMaterial({ color: 0x021416, emissive: 0x2dd4bf, emissiveIntensity: 2.2 }),
             schlund: new THREE.MeshStandardMaterial({ color: 0x050302, emissive: 0xff7a1a, emissiveIntensity: 0.08, roughness: 0.9 }),
         };
-        M.rumpf = pbr('rumpf', { repeat: 1, ao: true, color: 0xd8dad3, env: 0.9 }); M.rumpfZ = pbr('paneel', { repeat: 1, ao: true, color: 0xd6d8d2, env: 0.85 }); M.zylInnen = new THREE.MeshBasicMaterial({ color: 0x0b0d10 });   // Innenseite des Zylinders dunkel: durch Spalten zwischen den Räumen sieht man nur Schwarz wie früher
+        M.rumpf = pbr('rumpf', { repeat: 1, ao: true, color: 0xd8dad3, env: 0.9 });         { const glatt = (color, roughness, metalness) => new THREE.MeshStandardMaterial({ color, roughness, metalness, envMapIntensity: 0.7 }); M.hautHell = glatt(0xa9b0b7, 0.5, 0.25); M.hautMittel = glatt(0x727b85, 0.45, 0.35); M.rumpfZ = glatt(0x272d34, 0.5, 0.5); M.spant = glatt(0x3a424c, 0.4, 0.6); M.signal = glatt(0xd9691e, 0.45, 0.15); }   // T5-1: Außenhaut des Hauptzylinders
+         M.zylInnen = new THREE.MeshBasicMaterial({ color: 0x0b0d10 });   // Innenseite des Zylinders dunkel: durch Spalten zwischen den Räumen sieht man nur Schwarz wie früher
         // T4-5: die beiden folgenden Materialien standen bis 1.40 versehentlich im Kommentar oben (Teile in rumpfD waren dadurch weiß und unbeleuchtet)
         M.fensterZ = new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0xffd9a0, emissiveIntensity: 1.3, roughness: 0.3, metalness: 0.4 }); M.rumpfD = pbr('rumpf', { repeat: 1, ao: true, color: 0x8a9097, env: 0.9 });
         M.gelb = pbr('lack', { repeat: 2, ao: true, color: 0xeaa81b, env: 0.8 }); M.anthrazit = pbr('metall', { repeat: 2, color: 0x2b3036, env: 0.9 });
@@ -299,8 +301,8 @@ export class Station {
             for (let i = 0; i < 8; i++) { const E = j => { const a = (j + 0.5) * Math.PI / 4; return V3(px + Math.cos(a) * 7 * PS, PY + Math.sin(a) * 7 * PS, HZ - 2.7 * PS); }; this.caps.push([E(i), E(i + 1), 1.1 * PS]); } floods.push([px, PY + 8.5, zylZ(PY + 8.5) - 1]); });
         teil('schriftzug');
         { const nameTex = stencil([['WERTSTOFFHOF  ORBIT 1', 150, 0.44], ['ORBITAL SALVAGE & RECYCLING · DEPOT-01', 54, 0.86]], 2048, 230, '#1f2937');
-            const xa = 54, xb = -22, p1 = Math.PI - 0.47, p0 = p1 - 0.29, NX = 40, NP = 8, pos = [], uv = [], idx = [];
-            for (let i = 0; i <= NX; i++) for (let j = 0; j <= NP; j++) { const x = xa + (xb - xa) * i / NX, ph = p0 + (p1 - p0) * j / NP, q = zylP(x, ph, ZR + 0.14); pos.push(q.x, q.y, q.z); uv.push(i / NX, 1 - j / NP); }
+            const xa = 59.4, xb = -16.6, p1 = Math.PI - 0.47, p0 = p1 - 0.29, NX = 40, NP = 8, pos = [], uv = [], idx = [];
+            for (let i = 0; i <= NX; i++) for (let j = 0; j <= NP; j++) { const x = xa + (xb - xa) * i / NX, ph = p0 + (p1 - p0) * j / NP, q = zylP(x, ph, ZR + PLATTE + 0.08); pos.push(q.x, q.y, q.z); uv.push(i / NX, 1 - j / NP); }
             for (let i = 0; i < NX; i++) for (let j = 0; j < NP; j++) { const a = i * (NP + 1) + j, b = a + NP + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
             const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
             g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: nameTex, transparent: true, roughness: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }))); }
@@ -332,13 +334,10 @@ export class Station {
                     for (const [P, N, U, Vv] of [[A, nA, u0, v0], [B, nA, u1, v0], [C, nD, u1, v1], [A, nA, u0, v0], [C, nD, u1, v1], [D, nD, u0, v1]]) { pos.push(P.x, P.y, P.z); nor.push(N.x, N.y, N.z); uv.push(U, Vv); } } }
             const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
             put('rumpfZ', geo); put('zylInnen', innenSeite(geo));
-            // Kragen (dunkle Bänder) – nur wo die Hülle zu ist
-            for (const xk of ZY.kragen) { const i = xs.findIndex((x, k) => xk >= x && xk < xs[k + 1]); if (i < 0) continue; const kp = [], kn = [], ku = [];
-                for (let j = 0; j < NA; j++) { if (!zu[i][j] || !(zu[i - 1] || zu[i])[j] || !(zu[i + 1] || zu[i])[j]) continue; const p0 = j * dPh, p1 = p0 + dPh;
-                    for (const [a, b, r0, r1] of [[xk - 1.3, xk + 1.3, ZR + 0.55, ZR + 0.55], [xk - 1.3, xk - 1.3, ZR, ZR + 0.55], [xk + 1.3, xk + 1.3, ZR + 0.55, ZR]]) {
-                        const A = zylP(a, p0, r0), B = zylP(b, p0, r1), C = zylP(b, p1, r1), D = zylP(a, p1, r0), n = a === b ? V3(a < xk ? -1 : 1, 0, 0) : null;
-                        for (const [P, ph] of [[A, p0], [B, p0], [C, p1], [A, p0], [C, p1], [D, p1]]) { kp.push(P.x, P.y, P.z); const N = n || zylN(ph); kn.push(N.x, N.y, N.z); ku.push(P.x / 4, ph * ZR / 4); } } }
-                if (kp.length) { const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3)); kg.setAttribute('normal', new THREE.Float32BufferAttribute(kn, 3)); kg.setAttribute('uv', new THREE.Float32BufferAttribute(ku, 2)); put('rumpfD', kg); } }
+            // Teil 5 (T5-1): Außenhaut nach eigenem Entwurf (aussenhuelle.js). lage: 0 = Schale dort zu, 1 = teilweise offen, 2 = ganz offen; Winkel a ab Scheitel, s = Seite
+            const lage = (x0, x1, a0, a1, s) => { let auf = 0, da = 0; const i0 = Math.max(0, Math.floor((x0 - ZY.x[0]) / ZY.segX + 1e-6)), i1 = Math.min(zu.length - 1, Math.floor((x1 - ZY.x[0]) / ZY.segX - 1e-6)), g = 180 / Math.PI, p0 = 90 - s * (s > 0 ? a1 : a0), p1 = 90 - s * (s > 0 ? a0 : a1), dg = dPh * g;
+                for (let i = i0; i <= i1; i++) for (let j = Math.floor(p0 / dg + 1e-6); j <= Math.floor(p1 / dg - 1e-6); j++) { if (zu[i][((j % NA) + NA) % NA]) da++; else auf++; } return auf ? (da ? 1 : 2) : 0; };
+            zylinderHaut(put, lage, zufall('haut')); this.haut = lichtkegel(lage);
             // Rahmen um die Luke über dem Glasdach
             for (const z of [L[1], L[3]]) { const y = zylP(0, Math.acos((z - ZY.z) / ZR)).y; bb('anthrazit', [L[0] - 0.6, y - 0.4, z - 0.6, L[2] + 0.6, y + 0.8, z + 0.6], 4); }
             for (const x of [L[0], L[2]]) { const n = 8; for (let k = 0; k < n; k++) { const za = L[1] + (L[3] - L[1]) * k / n, zb = L[1] + (L[3] - L[1]) * (k + 1) / n, ya = zylP(0, Math.acos((za - ZY.z) / ZR)).y, yb = zylP(0, Math.acos((zb - ZY.z) / ZR)).y; rod('anthrazit', V3(x, ya + 0.2, za), V3(x, yb + 0.2, zb), 0.45, 6); } }
@@ -347,19 +346,19 @@ export class Station {
                 const loch = new THREE.Path([new THREE.Vector2(gb[2] - 0.1, gb[1] - 0.1), new THREE.Vector2(gb[5] + 0.1, gb[1] - 0.1), new THREE.Vector2(gb[5] + 0.1, gb[4] + 0.1), new THREE.Vector2(gb[2] - 0.1, gb[4] + 0.1)]); sh.holes.push(loch);
                 const sg = new THREE.ShapeGeometry(sh, 4), P = sg.attributes.position, U = sg.attributes.uv; for (let k = 0; k < P.count; k++) { const a = P.getX(k), b = P.getY(k); P.setXYZ(k, xc, b, a); U.setXY(k, a / 6, b / 6); } sg.computeVertexNormals(); const nx = sg.attributes.normal.getX(0); put('rumpfZ', (nx > 0) === (xc > 0) ? sg : innenSeite(sg)); put('zylInnen', (nx > 0) === (xc > 0) ? innenSeite(sg) : sg);
                 put('anthrazit', new THREE.TorusGeometry(ZR + 0.1, 0.7, 6, 96).rotateY(Math.PI / 2).translate(xc, ZY.y, ZY.z)); }
-            this.walzen = [{ x0: ZY.x[0], x1: ZY.x[1], y: ZY.y, z: ZY.z, r: ZR + 0.3 }];
+            this.walzen = [{ x0: ZY.x[0], x1: ZY.x[1], y: ZY.y, z: ZY.z, r: ZR + 0.6 }, { x0: ZY.x[1], x1: RAD.x[1] + 0.3, y: ZY.y, z: ZY.z, r: RAD.r[1] + 0.3 }];
             // Positionslichter oben und unten, Schadenspunkte auf der Hülle
             for (const x of [-100, -50, 50, 100]) { navs.push([zylP(x, Math.PI / 2, ZR + 0.8), 0xffffff]); navs.push([zylP(x, -Math.PI / 2, ZR + 0.8), 0xef4444]); }
             // Fensterreihen an den Flanken (einige erleuchtet) und kleine Aufbauten (Lüfter, Kästen) – nur wo die Hülle zu ist, nicht auf Schrift und Deck
             const zuBei = (x, ph) => { const i = Math.floor((x - ZY.x[0]) / ZY.segX), j = Math.floor((((ph % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / dPh); return !!(zu[i] && zu[i][j] && zu[Math.min(zu.length - 1, i + 1)][j] && zu[Math.max(0, i - 1)][j]); };
-            const auf = (k, w, h, d, x, ph, r = ZR) => { const n = zylN(ph), t = V3(0, -Math.cos(ph), Math.sin(ph)), geo = new THREE.BoxGeometry(w, h, d); geo.applyMatrix4(new THREE.Matrix4().makeBasis(V3(1, 0, 0), n, t).setPosition(zylP(x, ph, r + h / 2 - 0.05))); put(k, geo); };
-            { const rnd = zufall('zylinder'); for (const [ph, xmax] of [[Math.PI - 0.2, 46], [0.2, 104]]) for (let x = -102; x <= xmax; x += 3.6) if (zuBei(x, ph) && zuBei(x + 1.8, ph) && zuBei(x - 1.8, ph)) { auf(rnd() < 0.45 ? 'fensterZ' : 'glas', 1.0, 0.1, 1.3, x, ph, ZR + 0.06); auf('rumpfD', 1.5, 0.12, 1.8, x, ph); }
+            const auf = (k, w, h, d, x, ph, r = ZR + PLATTE) => { const n = zylN(ph), t = V3(0, -Math.cos(ph), Math.sin(ph)), geo = new THREE.BoxGeometry(w, h, d); geo.applyMatrix4(new THREE.Matrix4().makeBasis(V3(1, 0, 0), n, t).setPosition(zylP(x, ph, r + h / 2 - 0.05))); put(k, geo); };
+            { const rnd = zufall('zylinder'), belegt = []; for (const [ph, xmax] of [[Math.PI - 0.2, 46], [0.2, 104]]) for (let x = -102; x <= xmax; x += 3.6) if (!SPANTEN.some(xk => Math.abs(x - xk) < 2.2) && zuBei(x, ph) && zuBei(x + 1.8, ph) && zuBei(x - 1.8, ph)) { auf(rnd() < 0.45 ? 'fensterZ' : 'glas', 1.0, 0.1, 1.3, x, ph, ZR + 0.06); auf('spant', 1.5, 0.12, 1.8, x, ph, ZR); }
                 for (let k = 0; k < 45; k++) { const x = -104 + rnd() * 208, seite = rnd() < 0.5 ? 1 : -1, ph = Math.PI / 2 + seite * (0.42 + rnd() * 0.75);
-                    if (!zuBei(x, ph) || (seite > 0 && ph > Math.PI - 0.8 && x > -24 && x < 56) || ZY.kragen.some(xk => Math.abs(x - xk) < 3)) continue;
-                    const w = 1.4 + rnd() * 3, d = 1.2 + rnd() * 2.4, h = 0.5 + rnd() * 1.1, art = rnd(); if (art < 0.25) { const n = zylN(ph), q0 = zylP(x, ph); put('metall', cyl(0.7, q0, q0.clone().addScaledVector(n, 1.3), 12)); put('anthrazit', cyl(0.95, q0.clone().addScaledVector(n, 1.3), q0.clone().addScaledVector(n, 1.5), 12)); }
-                    else auf(art < 0.7 ? 'rumpf' : 'lackG', w, h, d, x, ph);
-                    const q1 = zylP(x, ph), r1 = Math.min(w, d) / 2; this.caps.push([q1, q1.clone().addScaledVector(zylN(ph), Math.max(0.1, (art < 0.25 ? 1.4 : h) - r1)), r1]); } }
-            for (const [x, ph] of [[-90, 1.2], [-60, 2.2], [-30, 2.6], [20, 2.4], [55, 2.0], [95, 0.9], [-80, -2.4], [30, -2.0], [70, 0.6]]) { const q = zylP(x, ph); if (zu[Math.max(0, Math.min(zu.length - 1, Math.round((x - ZY.x[0]) / ZY.segX)))][Math.floor(((ph % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / dPh)]) this.rumpfPunkte.push({ p: q.addScaledVector(zylN(ph), 0.05), n: zylN(ph) }); } }
+                    if (!zuBei(x, ph) || (seite > 0 && ph > Math.PI - 0.8 && x > -24 && x < 66) || SPANTEN.some(xk => Math.abs(x - xk) < 3.6) || belegt.some(([bx, bp]) => Math.abs(x - bx) < 5 && Math.abs(ph - bp) * ZR < 4)) continue; belegt.push([x, ph]);
+                    const w = 1.4 + rnd() * 3, d = 1.2 + rnd() * 2.4, h = 0.45 + rnd() * 0.45, art = rnd(); if (art < 0.25) { const n = zylN(ph), q0 = zylP(x, ph, ZR + PLATTE - 0.05); put('hautMittel', cyl(0.95, q0, q0.clone().addScaledVector(n, 0.8), 20)); put('spant', cyl(0.7, q0.clone().addScaledVector(n, 0.8), q0.clone().addScaledVector(n, 1.05), 20)); }
+                    else { auf('hautMittel', w, h, d, x, ph); auf('spant', w * 0.72, 0.16, d * 0.66, x, ph, ZR + PLATTE + h - 0.05); auf('spant', w + 0.3, 0.16, d + 0.3, x, ph); if (art > 0.7) auf('padRing', w * 0.5, 0.05, 0.1, x, ph, ZR + PLATTE + h + 0.1); }
+                    const q1 = zylP(x, ph, ZR + PLATTE), r1 = Math.min(w, d) / 2; this.caps.push([q1, q1.clone().addScaledVector(zylN(ph), Math.max(0.1, (art < 0.25 ? 1 : h) - r1)), r1]); } }
+            for (const [x, ph] of [[-90, 1.2], [-60, 2.2], [-30, 2.6], [20, 2.4], [55, 2.0], [95, 0.9], [-80, -2.4], [30, -2.0], [70, 0.6]]) { const q = zylP(x, ph); if (zu[Math.max(0, Math.min(zu.length - 1, Math.round((x - ZY.x[0]) / ZY.segX)))][Math.floor(((ph % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / dPh)]) this.rumpfPunkte.push({ p: q.addScaledVector(zylN(ph), PLATTE + 0.05), n: zylN(ph) }); } }
 
         // ---- Dachdeck oben auf dem Zylinder: Containerreihen, Kräne, Antenne ----
         teil('dachdeck'); const DD = STATION.dachdeck, DY = DD.y, CC = ['cBlau', 'cOrange', 'cGrau', 'cWeiss'];
@@ -466,6 +465,7 @@ export class Station {
         for (const [art, mats] of Object.entries(ersatzMat)) { const grp = new THREE.Group(); grp.name = 'ersatz:' + art; g.add(grp); this.ersatz[art] = grp;
             Object.entries(mats).forEach(([k, list]) => own(uvEntzerren(ohneInnen(mergeGeometries(list, false)), M[k]), M[k], !['glas', 'weisslicht', 'lager', 'bernstein', 'padRing', 'zylInnen'].includes(k), grp)); }
         this.teileLaden(ersatzPlatz);
+        g.add(this.haut); this.rad = sortierrad(M); g.add(this.rad);                                     // T5-1: Scheinwerferkegel und Sortierrad
         // ---- Positionslichter und Arbeitsscheinwerfer ----
         this.blink = [];
         const lampe = (p, c, i, parent) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.copy(p); s.scale.set(4, 4, 1); parent.add(s);
@@ -608,7 +608,7 @@ export class Station {
         G0.updateMatrixWorld(true);
     }
     update(dt, state) {
-        this.t += dt; const pulse = 0.5 + 0.5 * Math.sin(this.t * 3);
+        this.t += dt; if (this.rad) this.rad.rotation.x = this.t * 0.035; const pulse = 0.5 + 0.5 * Math.sin(this.t * 3);
         this.portRings.forEach((r, k) => { r.material.emissiveIntensity = 0.9 + (0.5 + 0.5 * Math.sin(this.t * 3 + k)) * 0.9; });
         this.blink.forEach(([s, b, o]) => { const on = Math.sin(this.t * 2.2 + o) > 0.7; s.material.opacity = on ? 1 : 0.05; b.material.emissiveIntensity = on ? 5 : 0.2; });
         this.gate.visible = state.up.gate > 0; if (this.gate.visible) this.gateCore.material.uniforms.t.value = this.t;

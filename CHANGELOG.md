@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 22.12.2026 (7)
+
+### Astro räumt auf 1.51: Neue Außenhaut (Teil 5, Schritt T5-1)
+- Hauptzylinder außen nach eigenem Entwurf neu gebaut (neue Datei Astro/js/aussenhuelle.js): elf Querspanten mit Lampen, versetzte Platten mit Fase, Leitungsgräben mit Lichtlinien, kleine Fenster, ruhiges Feld für den Schriftzug, Sektorplatten auf den Stirnseiten.
+- Sortierrad an der Ostseite als Erkennungszeichen von Depot-01, dreht sich langsam, mit Kollision.
+- Lichtkegel auf der Haut für die Nachtseite (gemalt, keine zusätzlichen Lichtquellen).
+- Glatte Farben statt Textur: Hellgrau, Mittelgrau, Graphit, Signalorange. Aufbauten auf der Haut flacher und ohne Überschneidungen.
+- Leistung: Atrium 300 (vorher 293), Quartier 413 (vorher 406), Werkstatt 225 (vorher 218) Zeichenaufrufe (Grenzen 450, 450, 350).
+- Geänderte Dateien: Astro/js/aussenhuelle.js (neu), Astro/js/station.js, Astro/js/kern/flaechen.js, Astro/exe/package.json, Astro/index.html, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 22.12.2026 (6)
 
 ### Astro räumt auf 1.50: Neue Wohnräume (Teil 5, Schritt T5-7)
