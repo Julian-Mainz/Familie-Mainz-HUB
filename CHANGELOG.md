@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 22.12.2026 (5)
+
+### Astro räumt auf 1.49: Neue Betriebsräume (Teil 5, Schritt T5-6)
+- Werkstatt, Frachtlager, Lager, Maschinenraum, Drohnenbucht und Wertstoff-Annahme im Look von Depot-01 (wandBetrieb und betriebDecke in Astro/js/depot.js, in den Raumdaten über stil.wandArt = 'betrieb'): Stahlträger mit Lichtleiste, Felder mit offenen Leitungen, Lüftungsgittern und Schaltkästen, Rohre oben. Hinter Möbeln und Schildern bleibt die Wand glatt.
+- Lüftungskanäle und Kabeltrassen unter der Decke von Frachtlager, Lager, Maschinenraum und Drohnenbucht. Die Werkstatt hat wegen des Laufkrans keine.
+- Alle acht Pad-Schleusen: Sitzbänke mit Kollision, Haken, Leitungen, Warnstreifen, dunkle Türrahmen (schleuseBauen).
+- Frachtlager mit Stellflächen am Boden und zwei weiteren Hochregalen. Dunkle Böden, Bodenschriften in der Kennfarbe der Strebe, vier Schilder vor die neue Verkleidung gesetzt.
+- Leistung: Atrium 330, Quartier 439, Werkstatt 231 Zeichenaufrufe (Grenzen 450, 450, 350).
+- Geänderte Dateien: Astro/js/depot.js, Astro/js/deko.js, Astro/js/daten/raeume.js, Astro/exe/package.json, Astro/index.html, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 22.12.2026 (4)
 
 ### Astro räumt auf 1.48: Neue Lounges (Teil 5, Schritt T5-5)
