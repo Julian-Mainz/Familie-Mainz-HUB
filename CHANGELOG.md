@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 22.12.2026 (6)
+
+### Astro räumt auf 1.50: Neue Wohnräume (Teil 5, Schritt T5-7)
+- Quartier, Kabinengang, Krankenstation, Leitstelle, Schauraum, Hydrokultur-Garten, Schleuse 1 und ihr Gang im Look von Depot-01. Die Läden von Werner und Rumms behalten ihren eigenen Look.
+- Neue Kassettendecke mit Lichtfugen für niedrige Räume (wohnDecke in Astro/js/depot.js, in den Raumdaten über stil.eigeneDecke = 'platten'), Leitlinien im Kabinengang (stil.leitlinien).
+- Fehler aus 1.49 behoben: Lüftungskanäle und Kabeltrassen von Lager und Maschinenraum standen außerhalb der Station. Sie hängen jetzt unter der Decke.
+- Leistung: Wandverkleidung, Decke und Schleuseneinbau sind je Raum ein gemeinsamer Bau und werden mit fernen Räumen ausgeblendet. Atrium 293 (vorher 330), Quartier 406 (vorher 439), Werkstatt 218 (vorher 231) Zeichenaufrufe.
+- Fensterbrüstungen und Podeste ohne alte Wandtextur, zwei Schilder vor die neue Verkleidung gesetzt.
+- Geänderte Dateien: Astro/js/depot.js, Astro/js/deko.js, Astro/js/interior.js, Astro/js/daten/raeume.js, Astro/js/kern/material.js, Astro/exe/package.json, Astro/index.html, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 22.12.2026 (5)
 
 ### Astro räumt auf 1.49: Neue Betriebsräume (Teil 5, Schritt T5-6)

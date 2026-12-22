@@ -151,7 +151,7 @@ export class Interior {
         for (let d = 0; d < tiefe; d++) { const neu = []; rand.forEach(r => NACHBARN[r].forEach(q => { if (!S.has(q)) { S.add(q); neu.push(q); } })); rand = neu; } return S; }
     // Raum nah genug, dass er gezeichnet wird (für durchsichtige Außenfenster)
     raumNah(rid, sicht = 40, p = this.pos) { const b = weltBox(rid); return !!b && Math.hypot(Math.max(b[0] - p.x, 0, p.x - b[2]), Math.max(b[1] - p.z, 0, p.z - b[3])) < sicht; }
-    wallMat(k) { const st = STYLE[k]; return st.wtex ? wandMaterial(st.wton, st.wtex) : wandMaterial(st.wall); }   // jede Raumwand hat ihre eigene Textur (Farbe steckt in der Textur)
+    wallMat(k) { const st = STYLE[k]; if (RAEUME[k].stil.look === 'depot') return material('depotWand'); return st.wtex ? wandMaterial(st.wton, st.wtex) : wandMaterial(st.wall); }   // jede Raumwand hat ihre eigene Textur (Farbe steckt in der Textur)
     add(geo, m, p, r, parent = this.scene, cast = false) { const o = new THREE.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o; }
     box(w, h, d, m, x, y, z, ry = 0) { const g = new THREE.BoxGeometry(w, h, d); const u = g.attributes.uv, n = g.attributes.normal; for (let i = 0; i < u.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)); const sx = ax > 0.5 ? d : w, sy = ay > 0.5 ? d : h; u.setXY(i, u.getX(i) * sx / 4, u.getY(i) * sy / 4); } return this.add(g, m, [x, y, z], [0, ry, 0]); }
     // ---------- Räume: Böden, Decken, Lichtleisten; Wände je Linie nur einmal (gemeinsame Wände mittig, je Seite eigenes Material) ----------
@@ -254,7 +254,7 @@ export class Interior {
         const M = this.M, L = b - a, mid = (a + b) / 2, unten = f.bruestung || 0, h = oben - unten, T = 0.5, rot = ax === 'z' ? (f.dir > 0 ? 0 : Math.PI) : (f.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
         const at2 = (x, y, z) => ax === 'z' ? [x, y, z] : [z, y, x];                    // (entlang, y, quer) → Welt
         const kasten = (l, hh, d, e, y, q, m) => { const [x, yy, z] = at2(e, y, q); return ax === 'z' ? this.box(l, hh, d, m, x, yy, z) : this.box(d, hh, l, m, x, yy, z); };
-        if (unten > 0) { kasten(L, unten, T, mid, unten / 2, at, this.wallMat(f.raum)); kasten(L + 0.1, 0.08, T + 0.15, mid, unten, at, M.dunkel); }
+        if (unten > 0) { kasten(L, unten, T, mid, unten / 2, at, RAEUME[f.raum].stil.look === 'depot' ? material('depotBoden') : this.wallMat(f.raum)); kasten(L + 0.1, 0.08, T + 0.15, mid, unten, at, M.dunkel); }
         const pane = this.add(new THREE.PlaneGeometry(L, h), material('fensterglas')); pane.position.set(...at2(mid, unten + h / 2, at)); pane.rotation.y = rot;
         kasten(L, 0.18, 0.4, mid, oben - 0.09, at, M.dunkel); kasten(L, 0.12, 0.4, mid, unten + 0.06, at, M.dunkel);
         const n = Math.max(1, Math.round(L / (f.teilung || 2))); for (let i = 0; i <= n; i++) kasten(i === 0 || i === n ? 0.25 : 0.14, h, 0.4, a + Math.min(L - 0.12, Math.max(0.12, i * L / n)), unten + h / 2, at, M.dunkel);
@@ -443,7 +443,7 @@ export class Interior {
     // Begehbare Ebene (Galerie): fester Block bis zur Lauffläche, Kante mit Warnstreifen, Geländer laut Daten
     ebeneBauen(rid, e) {
         const [x0, z0, x1, z1] = e.grundriss, h = e.hoehe, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, M = this.M;
-        this.add(wboxGeo(w, h - 0.1, d, cx, (h - 0.1) / 2, cz), this.wallMat(rid));
+        this.add(wboxGeo(w, h - 0.1, d, cx, (h - 0.1) / 2, cz), RAEUME[rid].stil.look === 'depot' ? material('depotBoden') : this.wallMat(rid));
         setze(this.scene, null, 'boden', { breite: w, tiefe: d, kachel: 1, m: pbr('gitter', { ao: true, color: 0xc9ced6, env: 0.9 }) }, x0, h, z0);
         this.box(w, 0.1, d, M.dunkel, cx, h - 0.05, cz);
         for (const [kx, kz, kw, kd] of [[cx, z0, w, 0.04], [cx, z1, w, 0.04], [x0, cz, 0.04, d], [x1, cz, 0.04, d]]) this.box(kw + 0.02, 0.16, kd + 0.02, M.warn, kx, h - 0.1, kz);   // Warnkante

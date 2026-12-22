@@ -14,14 +14,14 @@ const PI = Math.PI;
 export const RAEUME = {
     schleuse: {
         name: 'Schleuse 1', grundriss: [-3, 0, 3, 6], hoehe: 4.5,
-        stil: { wandTextur: 'w-olisar-d', wand: 0xb4bac2, akzent: 0xf97316, boden: 'gitter', kachel: 1, bodenFarbe: 0xc9ced6, decke: 0x4a4a4a, wandTon: 0xffffff, deckeTextur: 'd-olisar', look: 'olisar' },
+        stil: { wandTextur: 'w-olisar-d', wand: 0xb4bac2, akzent: 0x2ee6c5, boden: 'gitter', kachel: 1, bodenFarbe: 0xc9ced6, decke: 0x4a4a4a, wandTon: 0xffffff, deckeTextur: 'd-olisar', look: 'depot', eigeneDecke: 'platten' },
         start: { pos: [0, 2.2], blick: PI },
         zonen: [{ pos: [0, 3], r: 2.6, text: 'Luftschleuse: nach draußen', aktion: 'schleuse-raus' }],
         lichter: [[0, 3.9, 3, 0x9fd8ff, 14, 10]],
     },
     gang: {
         name: 'Gang', grundriss: [-3, 6, 3, 16], hoehe: 4.5,
-        stil: { wandTextur: 'w-olisar-d', wandTon: 0xffffff, deckeTextur: 'd-olisar', wand: 0xbfc4cb, akzent: 0xf97316, boden: 'b-olisar', kachel: 4, bodenFarbe: 0xffffff, decke: 0x4a4a4a, look: 'olisar' },
+        stil: { wandTextur: 'w-olisar-d', wandTon: 0xffffff, deckeTextur: 'd-olisar', wand: 0xbfc4cb, akzent: 0x2ee6c5, boden: 'b-epoxy', kachel: 4, bodenFarbe: 0xffffff, decke: 0x4a4a4a, look: 'depot', eigeneDecke: 'platten' },
         lichter: [[0, 4.0, 9, 0xfff1da, 12, 9], [0, 4.0, 14, 0xffd8a8, 12, 9]],
     },
     atrium: {
@@ -96,7 +96,7 @@ export const RAEUME = {
     },
     schauraum: {
         name: 'Luxx Schiffe', grundriss: [24, 16, 100, 76], hoehe: 18,
-        stil: { wandTextur: 'w-schauraum', deckeTextur: 'd-olisar', wand: 0x9aa1aa, akzent: 0xa78bfa, boden: 'b-epoxy', kachel: 4, bodenFarbe: 0xffffff, decke: 0x505050, licht: 'warm', look: 'olisar' },
+        stil: { wandTextur: 'w-schauraum', deckeTextur: 'd-olisar', wand: 0x9aa1aa, akzent: 0xa78bfa, boden: 'b-epoxy', kachel: 4, bodenFarbe: 0xffffff, decke: 0x505050, licht: 'warm', look: 'depot' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         fenster: [{ seite: 'z1', bruestung: 1.2, teilung: 6 }, { seite: 'x1', bruestung: 1.2, teilung: 6 }],
         figuren: [{ id: 'luxx', pos: [25.2, 48], blick: PI / 2 }],
@@ -117,7 +117,7 @@ export const RAEUME = {
         ],
         schilder: [
             { text: 'LUXX SCHIFFE', farbe: '#f8fafc', pos: [26.5, 7.2, 31], blick: -PI / 2, w: 6.5, h: 1.4, sub: 'SCHIFFSVERKAUF · NEUBESTELLUNG · UPGRADES', haengen: 10 },
-            { text: 'LUXX BERATUNG', farbe: '#d4a84a', pos: [24.2, 3.5, 48], blick: PI / 2, w: 3.6, h: 0.6 },
+            { text: 'LUXX BERATUNG', farbe: '#d4a84a', pos: [24.32, 3.5, 48], blick: PI / 2, w: 3.6, h: 0.6 },
         ],
         // Ausstellungsplätze: rund (r) oder eckig (w × d)
         schiffe: [{ schiff: 'k1', pos: [40, 32], blick: 0.65, r: 8.5 }, { schiff: 'b1', pos: [70, 35], blick: -0.55, r: 18 }, { schiff: 'mf40', pos: [62, 63.5], blick: -PI / 2, w: 62, d: 18 }],
@@ -125,7 +125,7 @@ export const RAEUME = {
     },
     leitstelle: {                                          // nach Konzeptbild 11
         name: 'Leitstelle', grundriss: [-28, 44, -2, 66], hoehe: 10,
-        stil: { wandTextur: 'w-olisar', deckeTextur: 'd-olisar', wand: 0x7c8794, akzent: 0x38bdf8, boden: 'b-olisar', kachel: 4, bodenFarbe: 0xffffff, decke: 0x4c4c4c, wandTon: 0xe8ebee, look: 'olisar' },
+        stil: { wandTextur: 'w-olisar', deckeTextur: 'd-olisar', wand: 0x7c8794, akzent: 0x2ee6c5, boden: 'b-epoxy', kachel: 4, bodenFarbe: 0xffffff, decke: 0x4c4c4c, wandTon: 0xe8ebee, look: 'depot' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         fenster: [{ seite: 'z1', von: -26, bis: -4, bruestung: 6.4, oben: 9.2, teilung: 5.5 }],
         lagekarte: { pos: [-15, 3.6, 65.58], blick: PI, w: 6, h: 3.6 },
@@ -147,7 +147,7 @@ export const RAEUME = {
             { teil: 'kiste', pos: [-3.2, 64.8], y: 3.6, blick: PI, farbe: 0xb34d22, breite: 1, hoehe: 0.8, tiefe: 0.8 },
             { teil: 'bodentext', pos: [-12, 46.2], text: 'ZUTRITT NUR FÜR PERSONAL', breite: 6, hoehe: 0.55, farbe: 'rgba(249,115,22,.75)' },
         ],
-        schilder: [{ text: 'LEITSTELLE – ORBITAL DEPOT 01', farbe: '#eaa81b', pos: [-27.8, 6.2, 58], blick: PI / 2, w: 8, h: 1.1, sub: 'Auftragssteuerung · Kowalski' }],
+        schilder: [{ text: 'LEITSTELLE – ORBITAL DEPOT 01', farbe: '#eaa81b', pos: [-27.68, 6.2, 58], blick: PI / 2, w: 8, h: 1.1, sub: 'Auftragssteuerung · Kowalski' }],
         lichter: [[-15, 9.2, 50, 0xdce8ff, 30, 20], [-15, 9.2, 61, 0xdce8ff, 30, 20], [-24, 8, 56, 0xbfdcff, 18, 14], [-5, 8, 58, 0xffe4c4, 18, 12], [-15, 4.2, 57, 0x38bdf8, 30, 12]],
     },
     aussichtsdeck: {
@@ -168,7 +168,7 @@ export const RAEUME = {
     },
     quartier: {                                            // nach Konzeptbild 12: kompakte Kabine
         name: 'Quartier', grundriss: [-18, 8, -8, 16], hoehe: 3.8,
-        stil: { wandTextur: 'w-olisar', wandTon: 0xefe6da, deckeTextur: 'd-olisar', wand: 0xd2c9b8, akzent: 0xf97316, boden: 'b-laminat', kachel: 1.5, bodenFarbe: 0xb8aa98, decke: 0x5a5a5a, licht: 'warm', look: 'olisar' },
+        stil: { wandTextur: 'w-olisar', wandTon: 0xefe6da, deckeTextur: 'd-olisar', wand: 0xd2c9b8, akzent: 0x5b9dff, boden: 'b-laminat', kachel: 1.5, bodenFarbe: 0x9c8f80, decke: 0x5a5a5a, licht: 'warm', look: 'depot', eigeneDecke: 'platten' },
         ausstattung: { rohre: true },
         fenster: [{ seite: 'z0', von: -14.4, bis: -10.9, bruestung: 1.2, oben: 2.85, teilung: 4 }],
         einrichtung: [
@@ -219,7 +219,7 @@ export const RAEUME = {
     // ---------- Wohnflügel (Teil 4, eigener Entwurf im Stil der Konzeptbilder) ----------
     wohnring: {                                            // Gang im Wohn- und Schwerkraftring: Kabinen, Fenster, Bänke
         name: 'Kabinengang', grundriss: [-46, 4, -20, 16], hoehe: 4.6,
-        stil: { wandTextur: 'w-olisar', wandTon: 0xeceae6, deckeTextur: 'd-olisar', wand: 0xc9c3b8, akzent: 0x38bdf8, boden: 'b-vinyl', kachel: 2, bodenFarbe: 0xa4a8ae, decke: 0x5a5a5a, licht: 'warm', look: 'olisar' },
+        stil: { wandTextur: 'w-olisar', wandTon: 0xeceae6, deckeTextur: 'd-olisar', wand: 0xc9c3b8, akzent: 0x5b9dff, boden: 'b-epoxy', kachel: 4, bodenFarbe: 0xffffff, decke: 0x5a5a5a, licht: 'warm', look: 'depot', eigeneDecke: 'platten', leitlinien: 1.6 },
         ausstattung: { rohre: true },
         fenster: [{ seite: 'x0', von: 6, bis: 14, bruestung: 1.0, oben: 3.4, teilung: 2.7 }],
         einrichtung: [
@@ -231,7 +231,7 @@ export const RAEUME = {
             { teil: 'terminal', pos: [-34.2, 4.15], text: 'KABINEN A', zeilen: ['Strebe A · Wohnen', 'Kabinen 7 · frei 2', 'Ruhezeit 22–6 Uhr'] },
             { teil: 'bank', pos: [-45.85, 8], blick: PI / 2 }, { teil: 'bank', pos: [-45.85, 12], blick: PI / 2 },
             { teil: 'pflanzkuebel', pos: [-20.15, 5.4], blick: -PI / 2, breite: 1.4 }, { teil: 'pflanzkuebel', pos: [-20.15, 14.6], blick: -PI / 2, breite: 1.4 },
-            { teil: 'bodentext', pos: [-33, 9.6], text: 'KABINENGANG // STREBE A', breite: 5, hoehe: 0.55, farbe: 'rgba(56,189,248,.55)' },
+            { teil: 'bodentext', pos: [-33, 9.6], text: 'KABINENGANG // STREBE A', breite: 2.9, hoehe: 0.4, farbe: 'rgba(91,157,255,.75)' },
         ],
         schilder: [
             { text: 'KRANKENSTATION', farbe: '#f87171', pos: [-40.5, 3.65, 15.8], blick: PI, w: 3.2, h: 0.5 },
@@ -242,7 +242,7 @@ export const RAEUME = {
     },
     krankenstation: {                                      // Med-Bay: zwei Liegen mit Scanner, Medizinschrank, Doc Volt
         name: 'Krankenstation', grundriss: [-46, 16, -34, 30], hoehe: 4.4,
-        stil: { wandTextur: 'w-olisar', wandTon: 0xf6f8fa, deckeTextur: 'd-olisar', wand: 0xe6e9ec, akzent: 0x22d3ee, boden: 'b-medboden', kachel: 4, bodenFarbe: 0xa2aab2, decke: 0x666666, look: 'olisar' },
+        stil: { wandTextur: 'w-olisar', wandTon: 0xf6f8fa, deckeTextur: 'd-olisar', wand: 0xe6e9ec, akzent: 0x5b9dff, boden: 'b-medboden', kachel: 4, bodenFarbe: 0xa2aab2, decke: 0x666666, look: 'depot', eigeneDecke: 'platten' },
         ausstattung: { rohre: true },
         fenster: [{ seite: 'x0', von: 19.5, bis: 26.5, bruestung: 1.1, oben: 3.2, teilung: 3.5 }],
         einrichtung: [
@@ -301,7 +301,7 @@ export const RAEUME = {
     // ---------- Teil 2 (T2-3): Räume für die Stations-Module (eigener Entwurf) ----------
     garten: {                                              // Hydrokultur-Garten: Pflanzregale unter violettem Licht, wächst mit der Ausbaustufe
         name: 'Hydrokultur-Garten', grundriss: [-28, -30, -18, 4], hoehe: 6,
-        stil: { wandTextur: 'w-olisar', wandTon: 0xe6efe6, deckeTextur: 'd-olisar', wand: 0xd5ddd5, akzent: 0x86efac, boden: 'b-gummi', kachel: 2, bodenFarbe: 0x7f9a84, decke: 0x5a5a5a, licht: 'warm', look: 'olisar' },
+        stil: { wandTextur: 'w-olisar', wandTon: 0xe6efe6, deckeTextur: 'd-olisar', wand: 0xd5ddd5, akzent: 0x5fe08a, boden: 'b-gummi', kachel: 2, bodenFarbe: 0x7f9a84, decke: 0x5a5a5a, licht: 'warm', look: 'depot', eigeneDecke: 'platten' },
         ausstattung: { rohre: true },
         einrichtung: [
             { teil: 'hydroregal', pos: [-23, -9], blick: PI / 2, breite: 5, modul: 'hydro', ab: 1 }, { teil: 'hydroregal', pos: [-18.15, -9], blick: -PI / 2, breite: 5, tiefe: 1, wand: true, modul: 'hydro', ab: 1 },
