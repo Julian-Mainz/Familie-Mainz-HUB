@@ -22,12 +22,14 @@ export function tex(name, srgb = true, repeat = 1, versatz = 0) {
 // PBR-Material aus einer Textur-Familie (name.jpg, name-n.jpg, name-orm.jpg)
 // T4-4: o.klarlack = [Stärke, Rauheit] → Lack mit glänzender Klarlack-Schicht (ab Grafikstufe „Mittel“)
 export const KLARLACK = { an: true };
+const NS = { metall: 0.25 };                                              // Bürststriche im Metall: volle Stärke gab grobe schwarz-weiße Streifen auf Türrahmen, Pfeilern und Scheiben
 export function pbr(name, o = {}) {
     const rep = o.repeat || 1, off = o.offset || 0, orm = tex(name + '-orm.jpg', false, rep, off);
     const kl = o.klarlack && KLARLACK.an, Art = kl ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
     const m = new Art({ map: tex(name + '.jpg', true, rep, off), normalMap: tex(name + '-n.jpg', false, rep, off), roughnessMap: orm, metalnessMap: orm, aoMap: o.ao ? orm : null, aoMapIntensity: 0.8,
-        roughness: o.rough ?? 1, metalness: o.metal ?? 1, color: o.color ?? 0xffffff, envMapIntensity: o.env ?? 1, normalScale: new THREE.Vector2(o.ns ?? 1, o.ns ?? 1), side: o.side ?? THREE.FrontSide });
+        roughness: o.rough ?? 1, metalness: o.metal ?? 1, color: o.color ?? 0xffffff, envMapIntensity: o.env ?? 1, normalScale: new THREE.Vector2(o.ns ?? NS[name] ?? 1, o.ns ?? NS[name] ?? 1), side: o.side ?? THREE.FrontSide });
     if (o.emissive) { m.emissive = new THREE.Color(o.emissive); m.emissiveIntensity = o.ei ?? 1; }
+    m.userData.textur = name;
     if (kl) { m.clearcoat = o.klarlack[0]; m.clearcoatRoughness = o.klarlack[1]; }
     return m;
 }
@@ -213,6 +215,8 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
     setInside(scene) { this.inside = scene || null; if (this.nearPass) this.nearPass.scene = scene || this.scene; if (this.flarePass) this.flarePass.enabled = !scene; }
     // T3-3: Innenwelt mit der Außenwelt verbinden. matrix: Innenkoordinaten → Welt; sichtbar(weltKamera): ob die Räume von außen gezeichnet werden; wechsel(an): Fenster durchsichtig oder leuchtend
     verbinden(innen, matrix, { sichtbar, wechsel } = {}) { this.innenScene = innen; this.innenMatrix = matrix.clone(); this.innenInv = matrix.clone().invert(); this.sichtbar = sichtbar; this.wechsel = wechsel; this.cam2 = this.cam2 || new THREE.PerspectiveCamera(); this.durch = null; }
+    // Vordere Sichtgrenze: je weiter vorn sie liegt, desto gröber wird die Tiefe in der Ferne (Station flackert aus 200 m). Drinnen 0,1 m, im Anzug 0,2 m, im Schiff 1 m
+    nahGrenze(n) { if (this.camera.near !== n) { this.camera.near = n; this.camera.updateProjectionMatrix(); } }
     // zweite Kamera: dieselbe Ansicht in den Koordinaten der anderen Welt
     _zweit() {
         const cam = this.camera, c2 = this.cam2; cam.updateMatrixWorld(); const m = new THREE.Matrix4().multiplyMatrices(this.inside ? this.innenMatrix : this.innenInv, cam.matrixWorld);

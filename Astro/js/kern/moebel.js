@@ -100,7 +100,7 @@ const BAU = {
             if (i % 2) b.k(0.12, 0.12, 0.04, x, y0 + y + 0.27, 0.2, gold); else b.zyl(0.09, 0.05, 0.13, x, y0 + y + 0.27, 0.2, gold, 12); });
         const tafel = b.schirm(1.2, 0.36, -0.05, y0 + 0.33, 0.25, null); tafel.userData.fortschritt = true;
         b.k(W, hoehe, 0.01, 0, y0 + hoehe / 2, tiefe, 'glas');
-        return b.fertig();
+        b.box(-W / 2 - 0.06, 0, W / 2 + 0.06, tiefe); return b.fertig();
     },
     // Ausstellungssockel (Teil 2, Schauraum): runder Sockel mit violettem Lichtring, Infotafel vorne (+Z); das Fundstück setzt interior.ausstellungZeigen darauf
     ausstellung({ radius = 1.5 }) {
@@ -236,7 +236,7 @@ const BAU = {
     },
     feuerloescher({}) {
         const b = new Bau(); b.k(0.3, 0.06, 0.1, 0, 0.9, 0.05, 'dunkel'); b.zyl(0.09, 0.09, 0.55, 0, 0.72, 0.17, lackFarbe(0xc81e1e), 14); b.zyl(0.03, 0.04, 0.1, 0, 1.05, 0.17, 'dunkel', 8);
-        b.zyl(0.012, 0.012, 0.35, 0.08, 0.85, 0.24, 'dunkel', 4); return b.fertig();
+        b.zyl(0.012, 0.012, 0.35, 0.08, 0.85, 0.24, 'dunkel', 4); b.koll.push({ art: 'kreis', x: 0, z: 0.15, r: 0.12 }); return b.fertig();
     },
     // Gitterkorb mit Schrott
     korb({ radius = 0.45, hoehe = 0.9 }) {

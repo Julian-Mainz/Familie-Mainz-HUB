@@ -41,9 +41,9 @@ export const RAEUME = {
         ],
         // Ladenzeile (Bild 09): Körbe vor Werner, Warnlampen, Gasflaschen und Feuerlöscher bei Rumms
         einrichtung: [
-            { teil: 'korb', pos: [-23.1, 27.6] }, { teil: 'korb', pos: [-22.1, 27.8], radius: 0.4 }, { teil: 'gasflasche', pos: [-23.3, 28.8], farbe: 0xb34d22 },
-            { teil: 'warnlampe', pos: [-23.85, 33.0], y: 3.2, blick: PI / 2 }, { teil: 'warnlampe', pos: [-23.85, 40.0], y: 3.2, blick: PI / 2 },
-            { teil: 'feuerloescher', pos: [-23.85, 32.4], blick: PI / 2 },
+            { teil: 'korb', pos: [-23.3, 25.1] }, { teil: 'korb', pos: [-23.35, 26.1], radius: 0.4 }, { teil: 'gasflasche', pos: [-23.55, 34.7], farbe: 0xb34d22 },
+            { teil: 'warnlampe', pos: [-23.85, 33.8], y: 3.2, blick: PI / 2 }, { teil: 'warnlampe', pos: [-23.85, 40.0], y: 3.2, blick: PI / 2 },
+            { teil: 'feuerloescher', pos: [-23.85, 33.8], blick: PI / 2 },
             { teil: 'gasflasche', pos: [-23.4, 41.2] }, { teil: 'gasflasche', pos: [-22.95, 41.55], farbe: 0x2f5fa8 }, { teil: 'gasflasche', pos: [-23.4, 41.9], farbe: 0xeaa81b },
             { teil: 'kiste', pos: [-22.6, 43.35], blick: PI, farbe: 0x3a4a5e, breite: 1, hoehe: 0.6, tiefe: 0.6 }, { teil: 'kiste', pos: [-22.6, 43.35], y: 0.6, blick: PI, farbe: 0x3a4a5e, breite: 0.8, hoehe: 0.45, tiefe: 0.5 },
             // Orbit-Café an der Nordwand (Bild 24)
@@ -371,13 +371,13 @@ const padSchleuse = (pad, grundriss, tuerSeite) => ({ name: 'Schleuse Pad ' + pa
 Object.assign(RAEUME, {
     // Hub: Treppenhaus vom Atrium hinauf zur Galerie, von dort Leitstelle und Aussichtsdeck (Obergeschoss)
     treppenhaus: { name: 'Treppenhaus', neu: true, grundriss: [-24, 314, -12, 321], hoehe: 6, stil: GANG_STIL,
-        deckenloch: [-22.5, 318.2, -17.4, 320.2],
-        treppen: [{ pos: [-12.6, 318.2], breite: 2, stufen: 22, stufeH: 0.3, stufeT: 0.45, blick: -PI / 2 }],
+        deckenloch: [-23.34, 317.3, -18.2, 319.7],
+        treppen: [{ pos: [-14.1, 317.3], breite: 2.4, stufen: 22, stufeH: 0.3, stufeT: 0.42, blick: -PI / 2 }],
         schilder: [{ text: 'GALERIE · LEITSTELLE ▲', farbe: '#93c5fd', pos: [-18, 2.6, 314.2], blick: 0, w: 4.4, h: 0.5 }],
         lichter: [[-15, 5.4, 316.5, 0xfff1da, 14, 9], [-21, 5.4, 316.5, 0xfff1da, 14, 9]] },
     galerie: { name: 'Galerie', neu: true, grundriss: [-28, 314, 24, 320], hoehe: 4, y0: ETAGEN[1], stil: { ...LOUNGE_STIL, boden: 'b-olisar', kachel: 4, bodenFarbe: 0xffffff },
-        bodenloch: [-22.5, 318.2, -17.4, 320.2],
-        gelaender: [{ von: [-22.5, 318.05], bis: [-17.25, 318.05], abstand: 1.2 }, { von: [-17.25, 318.05], bis: [-17.25, 319.95], abstand: 1 }],
+        bodenloch: [-23.34, 317.3, -18.2, 319.7],
+        gelaender: [{ von: [-23.34, 317.15], bis: [-18.05, 317.15], abstand: 1.2 }, { von: [-18.05, 317.15], bis: [-18.05, 319.85], abstand: 1 }, { von: [-23.34, 319.85], bis: [-18.05, 319.85], abstand: 1.2 }],
         einrichtung: [{ teil: 'bank', pos: [-0.5, 314.4] }, { teil: 'pflanzkuebel', pos: [3, 314.2], breite: 1.4 }, { teil: 'pflanzkuebel', pos: [23.8, 317], blick: -PI / 2, breite: 1.4 },
             { teil: 'bodentext', pos: [-8, 317], text: 'GALERIE // OBERGESCHOSS', breite: 5, hoehe: 0.5, farbe: 'rgba(147,197,253,.55)' }],
         schilder: [{ text: 'LEITSTELLE ►', farbe: '#93c5fd', pos: [-22.2, 2.6, 319.8], blick: PI, w: 3.4, h: 0.5 }, { text: '◄ AUSSICHTSDECK', farbe: '#a5f3fc', pos: [1, 2.6, 319.8], blick: PI, w: 3.6, h: 0.5 }],

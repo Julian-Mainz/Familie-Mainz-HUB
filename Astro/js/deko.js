@@ -9,6 +9,7 @@ import { dotTexture } from './world.js';
 import { SECTORS } from './data.js';
 import { RAEUME, raumBei, vorlageBei, lage } from './daten/raeume.js';
 import { material } from './kern/material.js';
+import { uvEntzerren } from './kern/flaechen.js';
 
 // Raumstil aus den Raumdaten: Wandfarbe, Leitfarbe (Streifen, Lichter), Boden, Deckenfarbe
 export const STYLE = Object.fromEntries(Object.entries(RAEUME).map(([id, r]) => [id, { wall: r.stil.wand, acc: r.stil.akzent, floor: r.stil.boden, ftile: r.stil.kachel, fcol: r.stil.bodenFarbe, ceil: r.stil.decke, wtex: r.stil.wandTextur, wton: r.stil.wandTon ?? 0xffffff, ctex: r.stil.deckeTextur }]));
@@ -37,7 +38,7 @@ class Batch {
         geo = geo.index ? geo.toNonIndexed() : geo; Object.keys(geo.attributes).forEach(a => { if (!['position', 'normal', 'uv'].includes(a)) geo.deleteAttribute(a); });
         if (!this.m.has(mat)) this.m.set(mat, []); this.m.get(mat).push(geo);
     }
-    flush(scene) { for (const [mat, list] of this.m) { const g = mergeGeometries(list); g.computeBoundingSphere(); const o = new THREE.Mesh(g, mat); o.receiveShadow = true; o.userData.welt = true; scene.add(o); } this.m.clear(); }
+    flush(scene) { for (const [mat, list] of this.m) { const g = uvEntzerren(mergeGeometries(list), mat); g.computeBoundingSphere(); const o = new THREE.Mesh(g, mat); o.receiveShadow = true; o.userData.welt = true; scene.add(o); } this.m.clear(); }
 }
 function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.canvas = c; t.userData.draw = draw; return t; }
 const FONT = (w, s) => `${w} ${s}px "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif`;
@@ -209,12 +210,12 @@ function props(I, B, mat, block, keep) {
     // --- Infosäule bei der Promenade ---
     { const x = 16.5, z = 18.6; B.put(mat.dunkel, new THREE.CylinderGeometry(0.22, 0.32, 1.1, 20), x, 0.55, z); B.put(mat.dunkel, new THREE.BoxGeometry(1.0, 0.7, 0.08), x, 1.35, z, -0.45); block(x - 0.5, z - 0.4, x + 0.5, z + 0.4);
         const sc = screenMat(320, 220, () => {}); const m = mesh(new THREE.PlaneGeometry(0.92, 0.62), sc.m, x, 1.355, z + 0.045); m.rotation.x = -0.45; life.kiosk = sc.t; drawKiosk(sc.t, I.G); }
-    // --- Wertstofftonnen (Metall, Kabel, Rest) an der Westwand ---
-    [[mat.blau, 'METALL'], [mat.gelb, 'KABEL'], [mat.grau, 'REST']].forEach(([m, t], i) => { const x = -23.5, z = 29.4 + i * 0.62;
+    // --- Wertstofftonnen (Metall, Kabel, Rest) an der Südwand neben dem Automaten ---
+    [[mat.blau, 'METALL'], [mat.gelb, 'KABEL'], [mat.grau, 'REST']].forEach(([m, t], i) => { const x = -11.2 + i * 0.62, z = 16.5;
         B.put(mat.dunkel, new THREE.CylinderGeometry(0.27, 0.24, 0.95, 18), x, 0.48, z); B.put(m, new THREE.CylinderGeometry(0.29, 0.29, 0.07, 18), x, 0.99, z);
         const lt = canvasTex(128, 64, (c, W, H) => { c.fillStyle = '#111827'; c.fillRect(0, 0, W, H); c.fillStyle = '#e5e7eb'; c.font = FONT(700, 22); c.textAlign = 'center'; c.fillText(t, W / 2, 40); });
-        mesh(new THREE.PlaneGeometry(0.3, 0.15), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.6 }), x + 0.265, 0.7, z, Math.PI / 2); });
-    keep('x', -24, 29, 31); block(-23.85, 29, -23.15, 31.2);
+        mesh(new THREE.PlaneGeometry(0.3, 0.15), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.6 }), x, 0.7, z + 0.265); });
+    keep('z', 16, -11.6, -9.6); block(-11.55, 16.15, -9.6, 16.85);
     // --- Feuerlöscher-Kästen ---
     [['z', 16, 1, 3.5], ['x', 24, -1, 19.4], ['x', 6, 1, 4], ['z', 44, -1, 23.1], ['x', -24, 1, 43.2], ['z', 16, 1, 50]].forEach(([ax, at, sd, along]) => {
         const c = at + sd * (0.15 + 0.1); const g = new THREE.Group(); if (ax === 'x') { g.position.set(c, 1.55, along); g.rotation.y = sd > 0 ? Math.PI / 2 : -Math.PI / 2; } else { g.position.set(along, 1.55, c); g.rotation.y = sd > 0 ? 0 : Math.PI; } S.add(g);
@@ -227,7 +228,7 @@ function props(I, B, mat, block, keep) {
         else { const hw = s.w / 2 + 0.6, hd = s.d / 2 + 0.6; for (let x = -hw; x < hw; x += 4) posts.push([s.x + x, s.z - hd]); for (let z = -hd; z < hd; z += 4) posts.push([s.x + hw, s.z + z]); for (let x = hw; x > -hw; x -= 4) posts.push([s.x + x, s.z + hd]); for (let z = hd; z > -hd; z -= 4) posts.push([s.x - hw, s.z + z]); n = posts.length; }
         posts.forEach(([x, z], i) => { if (i === 3) return; B.put(mat.gold, new THREE.CylinderGeometry(0.035, 0.05, 0.95, 10), x, 0.475, z); B.put(mat.gold, new THREE.SphereGeometry(0.06, 10, 8), x, 0.97, z); B.put(mat.dunkel, new THREE.CylinderGeometry(0.16, 0.18, 0.04, 16), x, 0.02, z);
             const [x2, z2] = posts[(i + 1) % n]; if ((i + 1) % n === 3) return; const curve = new THREE.QuadraticBezierCurve3(V(x, 0.9, z), V((x + x2) / 2, 0.68, (z + z2) / 2), V(x2, 0.9, z2)); B.put(mat.samt, new THREE.TubeGeometry(curve, 8, 0.022, 6)); });
-        if (s.r) I.koll.box(s.x - R - 0.1, s.z - R - 0.1, s.x + R + 0.1, s.z + R + 0.1); else I.koll.box(s.x - s.w / 2 - 0.7, s.z - s.d / 2 - 0.7, s.x + s.w / 2 + 0.7, s.z + s.d / 2 + 0.7);
+        if (s.r) I.koll.kreis(s.x, s.z, R + 0.1); else I.koll.box(s.x - s.w / 2 - 0.7, s.z - s.d / 2 - 0.7, s.x + s.w / 2 + 0.7, s.z + s.d / 2 + 0.7);
     }
     // --- Hangar: Treibstofftanks, Werkzeugwagen, Schlauch ---
     [12, 15.6].forEach(x => { const z = -50; B.put(mat.weiss, new THREE.CapsuleGeometry(0.75, 2.2, 8, 20), x, 1.05, z, Math.PI / 2); B.put(mat.gelb, new THREE.CylinderGeometry(0.77, 0.77, 0.2, 20), x, 1.05, z, Math.PI / 2);

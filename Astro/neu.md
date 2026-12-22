@@ -1,3 +1,15 @@
+**Kollision und Texturen repariert (1.45)**
+
+- Die **Treppe** im Treppenhaus ist neu gebaut: mehr Platz davor, breitere Stufen, feste Handläufe und oben ein Geländer um das ganze Loch. Du bleibst nirgends mehr hängen, und der Blick gleitet statt zu ruckeln
+- Streifst du einen Türrahmen oder ein Geländer, **gleitest** du daran vorbei
+- Im Obergeschoss läufst du nicht mehr durch die Wände über den Türen
+- Draußen sind jetzt auch **Solarflügel, Kräne, Antenne, Träger, Rohre** und Dachaufbauten fest, und dein eigenes Schiff auch
+- Der Durchgang vom Atrium zur **Strebe C** ist frei: Tonnen und Körbe standen dort mitten im Weg
+- Unsichtbare Sperren um Podeste, Absperrpfosten und Solarmasten sind weg
+- In Böden und an Türen **flackert und schimmert** nichts mehr durch
+- Verzerrte Texturen an Türrahmen, Pfeilern und Sockelleisten sind geradegezogen, Metall sieht ruhiger aus
+- Aufbauten auf der Außenhülle werden wieder richtig beleuchtet
+
 **Geräte und Möbel innen (1.44)**
 
 - Alle **Terminals** und die acht **ASOP-Terminals** sind neu gebaut: Klappen, Lüftung, Tastenfeld mit Rollkugel, Bildschirmrahmen und Leuchte

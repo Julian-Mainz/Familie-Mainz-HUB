@@ -388,6 +388,7 @@ function frame(now) {
     if (!G.state) return;
     tick(dt);
     if (G.bauOffen) { G.werkstatt.render(dt); return; }   // Werkstatt: eigene Ansicht statt der Station
+    G.gfx.nahGrenze(!G.playing || G.flying ? 1 : G.inside ? 0.1 : 0.2);
     G.gfx.update(dt, U_TIME.value); if (G.playing) G.tools.render(G.renderer, G.camera.aspect, G.camera.fov);
     const cock = G.flying && G.flight.view === 'cockpit', vm = cock ? 'cockpit' : 'tools';
     if (G._vm !== vm) { G._vm = vm; if (cock) G.gfx.setViewModel(G.flight.cs, G.flight.cc); else G.gfx.setViewModel(G.tools.vs, G.tools.vc); }
@@ -451,7 +452,7 @@ function tick(dt) {
     } else if (run) {
         st.stat.playMs += dt * 1000;
         if (G.entering) { G.player.keys.clear(); G.player.vel.multiplyScalar(0.9); }
-        G.player.update(dt, st); G.station.collide(G.player.pos, G.player.vel); G.wrecks.update(dt, G.mouse.l, G.tools.cur); G.camera.position.copy(G.player.pos);
+        G.player.update(dt, st); G.station.collide(G.player.pos, G.player.vel, 0.45); G.flight.anstossen(G.player.pos, G.player.vel, 0.45); G.wrecks.update(dt, G.mouse.l, G.tools.cur); G.camera.position.copy(G.player.pos);
         if (!G.entering) { const pl = G.station.padLandung(G.player.pos, G.player.vel); if (pl) { G.aufPad(pl.id, pl.lokal); return; } }
         if (G.player.moving && !G.entering) G.strom((G.player.boosting ? 2.4 : 0.8) * dt);
         if (G.station.imLadefeld(G.player.pos)) G.laden(15 * dt);
