@@ -1,3 +1,11 @@
+**Neue Anbauten (1.52)**
+
+- **Schauraum, Lounges, Streben und Schleusen** haben außen die gleiche moderne Haut wie der große Zylinder: Platten, dunkle Kanten, Lichtlinien und kräftige Fensterrahmen
+- Auf dem Dach des Schauraums steht jetzt groß die Kennung **01**
+- Neue **Pad-Türen** mit Leuchtschild und schlankem Geländer
+- Behoben: die **schwarze Fläche** im Gang vor Lounge C und D
+- Behoben: das **Geländer quer vor der Tür** zu Pad C2, das Flimmern an der Wand und die viel zu grelle Türlampe
+
 **Neue Außenhaut (1.51)**
 
 - Der **große Zylinder** der Station hat außen eine komplett neue Haut: Querspanten, versetzte Platten, Gräben mit Leitungen und Lichtlinien

@@ -13,6 +13,8 @@ import { ladeModell } from './kern/asset.js';
 import { prep } from './models.js';
 import { STATION, DECK, HUELLE, LANDEPADS, HALLE, ZYLINDER, innenNachAussen, aussenNachInnen } from './daten/station.js';
 import { zylinderHaut, lichtkegel, sortierrad, SPANTEN, PLATTE, RAD } from './aussenhuelle.js';
+import { ohneKaesten } from './kern/schneiden.js';
+import { anbauHaut, TAFEL, KENNUNG } from './anbauten.js';
 import { RAEUME, fensterWelt, weltBox, TUEREN, lage } from './daten/raeume.js';
 
 const ANG = 0.35;
@@ -125,10 +127,10 @@ export class Station {
             bernstein: new THREE.MeshStandardMaterial({ color: 0x1a1005, emissive: 0xf59e0b, emissiveIntensity: 2.6 }), padRing: new THREE.MeshStandardMaterial({ color: 0x021416, emissive: 0x2dd4bf, emissiveIntensity: 2.2 }),
             schlund: new THREE.MeshStandardMaterial({ color: 0x050302, emissive: 0xff7a1a, emissiveIntensity: 0.08, roughness: 0.9 }),
         };
-        M.rumpf = pbr('rumpf', { repeat: 1, ao: true, color: 0xd8dad3, env: 0.9 });         { const glatt = (color, roughness, metalness) => new THREE.MeshStandardMaterial({ color, roughness, metalness, envMapIntensity: 0.7 }); M.hautHell = glatt(0xa9b0b7, 0.5, 0.25); M.hautMittel = glatt(0x727b85, 0.45, 0.35); M.rumpfZ = glatt(0x272d34, 0.5, 0.5); M.spant = glatt(0x3a424c, 0.4, 0.6); M.signal = glatt(0xd9691e, 0.45, 0.15); }   // T5-1: Außenhaut des Hauptzylinders
+        { const glatt = (color, roughness, metalness) => new THREE.MeshStandardMaterial({ color, roughness, metalness, envMapIntensity: 0.7 }); M.hautHell = glatt(0xa9b0b7, 0.5, 0.25); M.hautMittel = glatt(0x727b85, 0.45, 0.35); M.rumpfZ = glatt(0x272d34, 0.5, 0.5); M.spant = glatt(0x3a424c, 0.4, 0.6); M.signal = glatt(0xd9691e, 0.45, 0.15); M.rumpf = glatt(0xa4abb2, 0.5, 0.25); M.rumpfD = glatt(0x5f6872, 0.45, 0.4); }   // T5-1/T5-2: glatte Außenhaut statt Fliesentextur
          M.zylInnen = new THREE.MeshBasicMaterial({ color: 0x0b0d10 });   // Innenseite des Zylinders dunkel: durch Spalten zwischen den Räumen sieht man nur Schwarz wie früher
         // T4-5: die beiden folgenden Materialien standen bis 1.40 versehentlich im Kommentar oben (Teile in rumpfD waren dadurch weiß und unbeleuchtet)
-        M.fensterZ = new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0xffd9a0, emissiveIntensity: 1.3, roughness: 0.3, metalness: 0.4 }); M.rumpfD = pbr('rumpf', { repeat: 1, ao: true, color: 0x8a9097, env: 0.9 });
+        M.fensterZ = new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0xffd9a0, emissiveIntensity: 1.3, roughness: 0.3, metalness: 0.4 });
         M.gelb = pbr('lack', { repeat: 2, ao: true, color: 0xeaa81b, env: 0.8 }); M.anthrazit = pbr('metall', { repeat: 2, color: 0x2b3036, env: 0.9 });
         M.cBlau = pbr('container', { ao: true, color: 0x2a5578, env: 0.7 }); M.cOrange = pbr('container', { ao: true, color: 0xc0582a, env: 0.7 }); M.cGrau = pbr('container', { ao: true, color: 0x9aa0a6, env: 0.7 }); M.cWeiss = pbr('container', { ao: true, color: 0xd8dad3, env: 0.7 });
         M.gruen.emissive.setHex(0x00ff66);
@@ -158,7 +160,7 @@ export class Station {
         const W = DECK.wand, EPS = 0.05;
         const frei5 = q => [q[0] - EPS, q[1] - EPS, q[2] - EPS, q[3] + EPS, q[4] + EPS, q[5] + EPS];   // Nachbarräume mit 5 cm Luft aussparen: sonst liegt die Hülle genau in deren Boden und Wand und schimmert durch
         for (const h of HUELLE) {
-            const [X0, Y0, Z0, X1, Y1, Z1] = h.box, [ix0, iy0, iz0, ix1, iy1, iz1] = h.innen, mat = h.dunkel ? 'rumpfD' : 'rumpf', art = h.art === 'raum' ? 'hub' : h.art, vst = imZylinder(h.box);   // T3-9: vst = im Hauptzylinder versteckt (ohne Außenschmuck)
+            const [X0, Y0, Z0, X1, Y1, Z1] = h.box, [ix0, iy0, iz0, ix1, iy1, iz1] = h.innen, mat = 'rumpfZ', art = h.art === 'raum' ? 'hub' : h.art, vst = imZylinder(h.box);   // T3-9: vst = im Hauptzylinder versteckt (ohne Außenschmuck)
             if (art !== 'hub' || !this.teile.some(t => t.art === 'hub')) teil(art, art === 'hub' ? 'hub' : h.id);
             this.kaesten.push(h.box.slice());
             // Boden- und Dachplatte: nur über dem eigenen Raum (darüber/darunter liegende Räume ausgespart), Atrium mit Glasdach
@@ -191,16 +193,14 @@ export class Station {
                 for (const f of fenster) { const mid = (f.von + f.bis) / 2, L = f.bis - f.von, hh = f.oben - f.unten, c = (plat[0] + plat[1]) / 2;
                     if (imInnern(ax === 'x' ? c : mid, (f.unten + f.oben) / 2, ax === 'x' ? mid : c, h.id)) continue;
                     const pane = new THREE.PlaneGeometry(L, hh); pane.applyMatrix4(new THREE.Matrix4().compose(ax === 'x' ? V3(c, f.unten + hh / 2, mid) : V3(mid, f.unten + hh / 2, c), new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), ax === 'x' ? V3(n, 0, 0) : V3(0, 0, n)), V3(1, 1, 1))); glas(h.id, pane);
-                    const T0 = n < 0 ? plat[0] - 0.12 : c, T1 = n < 0 ? c : plat[1] + 0.12, Q = (p0, p1, y0, y1) => ax === 'x' ? [T0, y0, p0, T1, y1, p1] : [p0, y0, T0, p1, y1, T1];
-                    bb('anthrazit', Q(f.von - 0.2, f.bis + 0.2, f.unten - 0.35, f.unten + 0.04), 4); bb('anthrazit', Q(f.von - 0.2, f.bis + 0.2, f.oben - 0.04, f.oben + 0.3), 4);
-                    const k = Math.max(1, Math.round(L / f.teilung)); for (let i = 0; i <= k; i++) { const t = f.von + i * L / k; bb('anthrazit', Q(t - 0.16, t + 0.16, f.unten, f.oben), 4); }
-                    if (f.voll && hh > 9) bb('anthrazit', Q(f.von, f.bis, f.unten + hh * 0.52 - 0.12, f.unten + hh * 0.52 + 0.12), 4); }
-                // Rippen an hohen Wänden, Leuchtbänder an den Streben
+                    const Q = (p0, p1, y0, y1, raus = 0.34, T0 = n < 0 ? plat[0] - raus : c, T1 = n < 0 ? c : plat[1] + raus) => ax === 'x' ? [T0, y0, p0, T1, y1, p1] : [p0, y0, T0, p1, y1, T1];
+                    bb('spant', Q(f.von - 0.4, f.bis + 0.4, f.unten - 0.5, f.unten + 0.04), 4); bb('spant', Q(f.von - 0.4, f.bis + 0.4, f.oben - 0.04, f.oben + 0.5), 4); for (const t of [f.von - 0.2, f.bis + 0.2]) bb('spant', Q(t - 0.2, t + 0.2, f.unten, f.oben), 4);   // T5-2: kräftiger Rahmen, schlanke Pfosten
+                    const k = Math.max(1, Math.round(L / f.teilung)); for (let i = 0; i <= k; i++) { const t = f.von + i * L / k; bb('spant', Q(t - 0.11, t + 0.11, f.unten, f.oben, 0.2), 4); }
+                    if (f.voll && hh > 9) bb('spant', Q(f.von, f.bis, f.unten + hh * 0.52 - 0.12, f.unten + hh * 0.52 + 0.12, 0.2), 4); }
+                // Leuchtbänder an den Streben (Rippen: anbauten.js)
                 const ganz = st => st.y0 <= Y0 + 0.01 && st.y1 >= Y1 - 0.01;
-                if (!vst && h.art === 'raum' && h.hoehe >= 8) for (const st of this.wandStuecke[h.id].filter(s => s.seite === seite && ganz(s) && s.a1 - s.a0 > 6)) for (let t = st.a0 + 3.5; t < st.a1 - 2.5; t += 8) {
-                    const R = n < 0 ? [aussen - 0.42, aussen] : [aussen, aussen + 0.42]; bb('anthrazit', ax === 'x' ? [R[0], Y0 + 0.4, t - 0.35, R[1], Y1 - 0.5, t + 0.35] : [t - 0.35, Y0 + 0.4, R[0], t + 0.35, Y1 - 0.5, R[1]], 4); }
                 if (!vst && h.art === 'strebe' && (ax === 'x') === (ix1 - ix0 < iz1 - iz0)) for (const st of this.wandStuecke[h.id].filter(s => s.seite === seite && ganz(s) && s.a1 - s.a0 > 3)) {
-                    const R = n < 0 ? [aussen - 0.1, aussen] : [aussen, aussen + 0.1], y = iy0 + 3.1; put('lager', kastenGeo(ax === 'x' ? [R[0], y, st.a0 + 0.6, R[1], y + 0.14, st.a1 - 0.6] : [st.a0 + 0.6, y, R[0], st.a1 - 0.6, y + 0.14, R[1]], 4)); }
+                    const R = n < 0 ? [aussen - 0.22, aussen] : [aussen, aussen + 0.22], y = iy0 + 3.1; put('lager', kastenGeo(ax === 'x' ? [R[0], y, st.a0 + 0.6, R[1], y + 0.14, st.a1 - 0.6] : [st.a0 + 0.6, y, R[0], st.a1 - 0.6, y + 0.14, R[1]], 4)); }
             }
             // Sockelband und Dachkante (Profile außen herum, nur wo Wand ist)
             if (!vst) for (const st of this.wandStuecke[h.id]) { const R = st.n < 0 ? [st.aussen - 0.18, st.aussen] : [st.aussen, st.aussen + 0.18], Q = (y0, y1) => st.ax === 'x' ? [R[0], y0, st.a0, R[1], y1, st.a1] : [st.a0, y0, R[0], st.a1, y1, R[1]];
@@ -213,26 +213,30 @@ export class Station {
             if (h.art === 'strebe' && !vst) { const lang = ix1 - ix0 > iz1 - iz0, [l0, l1] = lang ? [ix0, ix1] : [iz0, iz1];
                 for (let t = l0 + 3; t < l1 - 2; t += 6) { const fp = lang ? [t - 0.6, Y0 - 0.4, Z0 - 0.4, t + 0.6, Y1 + 0.4, Z1 + 0.4] : [X0 - 0.4, Y0 - 0.4, t - 0.6, X1 + 0.4, Y1 + 0.4, t + 0.6];
                     if (HUELLE.some(o => o !== h && schnitt(fp, o.box)) || zylKern(fp)) continue;
-                    const q = 0.4; if (lang) { bb('anthrazit', [t - 0.35, Y1, Z0 - q, t + 0.35, Y1 + q, Z1 + q], 4); bb('anthrazit', [t - 0.35, Y0 - q, Z0 - q, t + 0.35, Y0, Z1 + q], 4); bb('anthrazit', [t - 0.35, Y0, Z0 - q, t + 0.35, Y1, Z0], 4); bb('anthrazit', [t - 0.35, Y0, Z1, t + 0.35, Y1, Z1 + q], 4); }
-                    else { bb('anthrazit', [X0 - q, Y1, t - 0.35, X1 + q, Y1 + q, t + 0.35], 4); bb('anthrazit', [X0 - q, Y0 - q, t - 0.35, X1 + q, Y0, t + 0.35], 4); bb('anthrazit', [X0 - q, Y0, t - 0.35, X0, Y1, t + 0.35], 4); bb('anthrazit', [X1, Y0, t - 0.35, X1 + q, Y1, t + 0.35], 4); } }
+                    const q = 0.4; if (lang) { bb('spant', [t - 0.35, Y1, Z0 - q, t + 0.35, Y1 + q, Z1 + q], 4); bb('spant', [t - 0.35, Y0 - q, Z0 - q, t + 0.35, Y0, Z1 + q], 4); bb('spant', [t - 0.35, Y0, Z0 - q, t + 0.35, Y1, Z0], 4); bb('spant', [t - 0.35, Y0, Z1, t + 0.35, Y1, Z1 + q], 4); }
+                    else { bb('spant', [X0 - q, Y1, t - 0.35, X1 + q, Y1 + q, t + 0.35], 4); bb('spant', [X0 - q, Y0 - q, t - 0.35, X1 + q, Y0, t + 0.35], 4); bb('spant', [X0 - q, Y0, t - 0.35, X0, Y1, t + 0.35], 4); bb('spant', [X1, Y0, t - 0.35, X1 + q, Y1, t + 0.35], 4); } }
                 const m0 = lang ? (Z0 + Z1) / 2 : (X0 + X1) / 2, P = (t, y, s) => lang ? V3(t, y, m0 + s) : V3(m0 + s, y, t);
                 for (const s of [-1.3, 1.3]) { const a = P(l0 + 0.5, Y1 + 0.75, s), b = P(l1 - 0.5, Y1 + 0.75, s); rod('metall', a, b, 0.32, 10); this.caps.push([a, b, 0.4]); }
-                for (let t = l0 + 6; t < l1 - 3; t += 12) bx('lackG', lang ? 1.2 : 3.6, 0.5, lang ? 3.6 : 1.2, lang ? t : m0, Y1 + 0.35, lang ? m0 : t);
+                for (let t = l0 + 6; t < l1 - 3; t += 12) bx('hautMittel', lang ? 1.2 : 3.6, 0.5, lang ? 3.6 : 1.2, lang ? t : m0, Y1 + 0.35, lang ? m0 : t);
                 truss(P(l0 + 1, Y0 - 1.8, 0), P(l1 - 1, Y0 - 1.8, 0), 1.6, 'anthrazit', 0.13); { const a = P(l0 + 1, Y0 - 2.7, -0.9), b = P(l1 - 1, Y0 - 0.9, 0.9); this.kaesten.push([a.x, a.y, a.z, b.x, b.y, b.z]); } }
             // Lounges: Dachkanzel mit Positionslichtern
-            if (h.art === 'lounge') { put('anthrazit', rumpfGeo(rechteck(X0 + 1.5, Z0 + 1.5, X1 - 1.5, Z1 - 1.5, 2), Y1, Y1 + 1.1, 0.4)); put('rumpf', rumpfGeo(rechteck(X0 + 3.5, Z0 + 3.5, X1 - 3.5, Z1 - 3.5, 2), Y1 + 1.1, Y1 + 2.2, 0.4)); this.kaesten.push([X0 + 1.5, Y1 - 0.5, Z0 + 1.5, X1 - 1.5, Y1 + 1.1, Z1 - 1.5], [X0 + 3.5, Y1, Z0 + 3.5, X1 - 3.5, Y1 + 2.2, Z1 - 3.5]);
+            if (h.art === 'lounge') { put('spant', rumpfGeo(rechteck(X0 + 1.5, Z0 + 1.5, X1 - 1.5, Z1 - 1.5, 2), Y1, Y1 + 1.1, 0.4)); put('padRing', rumpfGeo(rechteck(X0 + 3.35, Z0 + 3.35, X1 - 3.35, Z1 - 3.35, 2), Y1 + 1.1, Y1 + 1.24, 0)); put('hautMittel', rumpfGeo(rechteck(X0 + 3.5, Z0 + 3.5, X1 - 3.5, Z1 - 3.5, 2), Y1 + 1.1, Y1 + 2.2, 0.4)); this.kaesten.push([X0 + 1.5, Y1 - 0.5, Z0 + 1.5, X1 - 1.5, Y1 + 1.1, Z1 - 1.5], [X0 + 3.5, Y1, Z0 + 3.5, X1 - 3.5, Y1 + 2.2, Z1 - 3.5]);
                 [[X0, Z0], [X1, Z0], [X0, Z1], [X1, Z1]].forEach(([x, z], i) => navs.push([V3(x, Y1 + 0.5, z), i % 2 ? 0x22c55e : 0xef4444])); }
             // Pad-Schleusen: Außentür (öffnet sich, wenn Astro davorsteht), Rahmen, Lampe, Schild
             if (h.art === 'padschleuse') { const s = h.tuer, ax = s[0], n = s[1] === '0' ? -1 : 1, mx = (ix0 + ix1) / 2, mz = (iz0 + iz1) / 2, at = ax === 'x' ? (n < 0 ? X0 : X1) + n * 0.12 : (n < 0 ? Z0 : Z1) + n * 0.12;
                 const B = (u0, u1, y0, y1, d = 0.3) => ax === 'x' ? [Math.min(at, at + n * d), y0, mz + u0, Math.max(at, at + n * d), y1, mz + u1] : [mx + u0, y0, Math.min(at, at + n * d), mx + u1, y1, Math.max(at, at + n * d)];
-                bb('gelb', B(-1.95, -1.5, 0, 3.5), 4); bb('gelb', B(1.5, 1.95, 0, 3.5), 4); bb('gelb', B(-1.95, 1.95, 3.1, 3.5), 4); bb('warn', B(-1.5, 1.5, -0.02, 0.06, 0.6), 2);
+                bb('signal', B(-1.95, -1.5, 0, 3.5), 4); bb('signal', B(1.5, 1.95, 0, 3.5), 4); bb('signal', B(-1.95, 1.95, 3.1, 3.5), 4); bb('warn', B(-1.5, 1.5, -0.02, 0.06, 0.6), 2);
                 // Türflügel (bewegen sich: padTuer) – außen vor der Öffnung
-                const fl = sd => { const m = own(new THREE.BoxGeometry(ax === 'x' ? 0.16 : 1.52, 3.1, ax === 'x' ? 1.52 : 0.16), M.lackG); m.position.set(ax === 'x' ? at + n * 0.08 : mx, 1.55, ax === 'x' ? mz : at + n * 0.08); m.userData.sd = sd; return m; };
+                const fl = sd => { const T = (b, h, d, u, y) => new THREE.BoxGeometry(ax === 'x' ? d : b, h, ax === 'x' ? b : d).translate(ax === 'x' ? 0 : u, y, ax === 'x' ? u : 0), m = own(mergeGeometries([T(1.52, 3.1, 0.1, 0, 0), T(1.3, 1.2, 0.16, 0, 0.8), T(1.3, 0.5, 0.16, 0, -0.2), T(1.3, 0.75, 0.16, 0, -1)], false), M.hautMittel); m.position.set(ax === 'x' ? at + n * 0.08 : mx, 1.55, ax === 'x' ? mz : at + n * 0.08); m.userData.sd = sd; return m; };
                 this.padTueren[h.pad] = { L: fl(-1), R: fl(1), ax, mitte: ax === 'x' ? mz : mx, auf: 0 }; this.padTuer(h.pad, 0);
-                const lp = ax === 'x' ? V3(at + n * 0.35, 3.85, mz) : V3(mx, 3.85, at + n * 0.35); navs.push([lp, 0xf59e0b]);
-                const sch = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.9), new THREE.MeshStandardMaterial({ map: stencil([['PAD ' + h.pad, 140, 0.55]], 512, 144, '#111827', 'rgba(234,168,27,1)'), roughness: 0.7 }));
-                sch.position.copy(lp).add(V3(0, 1.05, 0)); sch.lookAt(sch.position.clone().add(ax === 'x' ? V3(n, 0, 0) : V3(0, 0, n))); g.add(sch); }
+                const AN = (u, y, d) => ax === 'x' ? V3(at + n * d, y, mz + u) : V3(mx + u, y, at + n * d); bb('spant', B(-1.8, 1.8, 3.72, 4.68, 0.2), 4); bb('weisslicht', B(-1.3, 1.3, 3.5, 3.58, 0.34), 4); for (const u of [-1.72, 1.72]) bb('padRing', B(u - 0.04, u + 0.04, 0.4, 3.0, 0.33), 4); navs.push([AN(1.62, 4.2, 0.28), 0xf59e0b, 0.25]);   // Schildkasten, Leuchte über der Tür, kleines Blinklicht daneben
+                const sch = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.8), (t => new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.8, roughness: 0.6 }))(stencil([['PAD ' + h.pad, 120, 0.55]], 512, 144, '#ffb45e', 'rgba(20,25,31,1)')));
+                sch.position.copy(AN(-0.1, 4.2, 0.22)); sch.lookAt(sch.position.clone().add(ax === 'x' ? V3(n, 0, 0) : V3(0, 0, n))); g.add(sch); }
         }
+        // T5-2: Platten, Kanten, Dächer und Lichtlinien auf allen Räumen, die aus dem Hauptzylinder ragen; Dachränder sind fest
+        const wandLicht = []; for (const h of HUELLE) { if (imZylinder(h.box)) continue; const lang = b => b[3] - b[0] > b[5] - b[2];
+            for (const b of anbauHaut(put, h, { waende: this.wandStuecke[h.id], fenster: FENSTER.filter(f => f.raum === h.id), kaesten: HUELLE.filter(o => o !== h).map(o => o.box).concat(SCHAECHTE), rnd: zufall('anbau-' + h.id), ohneLoecher, schnitt, imZylinder, licht: wandLicht })) {
+                const y = (b[1] + b[4]) / 2, mx = (b[0] + b[3]) / 2, mz = (b[2] + b[5]) / 2; this.caps.push(lang(b) ? [V3(b[0] + 0.5, y, mz), V3(b[3] - 0.5, y, mz), 0.6] : [V3(mx, y, b[2] + 0.5), V3(mx, y, b[5] - 0.5), 0.6]); } }
         // Fenster je Raum zu einem Teil zusammenfassen (Material wechselt: leuchtend oder durchsichtig)
         for (const [rid, list] of Object.entries(glasStuecke)) { const m = own(mergeGeometries(list, false), this.glasLeucht, false); m.userData.fenster = rid; this.fensterMesh[rid] = m; }
 
@@ -242,17 +246,17 @@ export class Station {
         for (const B of [[AXM - 4.2, -1.5, AZ, AXM - 3.0, 5.9, AZ0], [AXM + 3.0, -1.5, AZ, AXM + 4.2, 5.9, AZ0], [AXM - 4.2, 4.6, AZ, AXM + 4.2, 5.9, AZ0], [AXM - 4.2, -1.5, AZ, AXM + 4.2, -0.04, AZ0]]) VOLL('rumpfD', B);
         bb('innen', [AXM - 3.0, -0.04, AZ + 0.4, AXM - 2.95, 4.6, AZ0 - 0.1]); bb('innen', [AXM + 2.95, -0.04, AZ + 0.4, AXM + 3.0, 4.6, AZ0 - 0.1]);
         for (let z = AZ + 1.2; z < AZ0 - 0.5; z += 1.6) put('lager', new THREE.BoxGeometry(5.8, 0.08, 0.18).translate(AXM, 4.55, z));
-        bb('gelb', [AXM - 2.9, -0.1, AZ - 0.5, AXM - 2.3, 3.9, AZ]); bb('gelb', [AXM + 2.3, -0.1, AZ - 0.5, AXM + 2.9, 3.9, AZ]); bb('gelb', [AXM - 2.9, 3.6, AZ - 0.5, AXM + 2.9, 4.2, AZ]);
-        this.doorL = own(new THREE.BoxGeometry(2.3, 3.5, 0.3), M.lackG); this.doorL.position.set(AXM - 1.15, 1.75, AZ - 0.15);
-        this.doorR = own(new THREE.BoxGeometry(2.3, 3.5, 0.3), M.lackG); this.doorR.position.set(AXM + 1.15, 1.75, AZ - 0.15);
+        bb('signal', [AXM - 2.9, -0.1, AZ - 0.5, AXM - 2.3, 3.9, AZ]); bb('signal', [AXM + 2.3, -0.1, AZ - 0.5, AXM + 2.9, 3.9, AZ]); bb('signal', [AXM - 2.9, 3.6, AZ - 0.5, AXM + 2.9, 4.2, AZ]);
+        this.doorL = own(new THREE.BoxGeometry(2.3, 3.5, 0.3), M.hautMittel); this.doorL.position.set(AXM - 1.15, 1.75, AZ - 0.15);
+        this.doorR = own(new THREE.BoxGeometry(2.3, 3.5, 0.3), M.hautMittel); this.doorR.position.set(AXM + 1.15, 1.75, AZ - 0.15);
         put('warn', uvs(new THREE.BoxGeometry(5, 0.3, 0.32), 6, 1).translate(AXM, 0.05, AZ - 0.2));
         this.alLight = own(new THREE.BoxGeometry(4.6, 0.25, 0.2), M.gruen.clone(), false); this.alLight.position.set(AXM, 4.38, AZ - 0.3);
-        const alt = stencil([['LUFTSCHLEUSE', 110, 0.5]], 768, 180, '#111827', 'rgba(234,168,27,1)');
-        const alSign = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.9), new THREE.MeshStandardMaterial({ map: alt, emissive: 0xffffff, emissiveMap: alt, emissiveIntensity: 0.35, roughness: 0.6 }));
+        const alt = stencil([['LUFTSCHLEUSE', 84, 0.5]], 768, 180, '#ffb45e', 'rgba(20,25,31,1)');
+        const alSign = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.9), new THREE.MeshStandardMaterial({ map: alt, emissive: 0xffffff, emissiveMap: alt, emissiveIntensity: 0.8, roughness: 0.6 }));
         alSign.position.set(AXM, 4.95, AZ - 0.08); alSign.rotation.y = Math.PI; g.add(alSign);
         const PL = [AXM - 4.5, -1.5, AZ - 5.5, AXM + 4.5, -0.02, AZ]; VOLL('anthrazit', PL); put('gitter', new THREE.BoxGeometry(8.6, 0.06, 5.2).translate(AXM, 0, AZ - 2.75));
-        put('gelb', new THREE.BoxGeometry(9, 0.12, 0.3).translate(AXM, 0.02, AZ - 5.4));
-        for (const x of [PL[0] + 0.2, PL[3] - 0.2]) { for (const z of [AZ - 0.6, AZ - 3, AZ - 5.3]) rod('gelb', V3(x, 0, z), V3(x, 1.1, z), 0.06, 6); rod('gelb', V3(x, 1.1, AZ - 0.6), V3(x, 1.1, AZ - 5.3), 0.05, 6); }
+        put('signal', new THREE.BoxGeometry(9, 0.12, 0.3).translate(AXM, 0.02, AZ - 5.4));
+        for (const x of [PL[0] + 0.2, PL[3] - 0.2]) { for (const z of [AZ - 0.6, AZ - 3, AZ - 5.3]) rod('signal', V3(x, 0, z), V3(x, 1.1, z), 0.06, 6); rod('signal', V3(x, 1.1, AZ - 0.6), V3(x, 1.1, AZ - 5.3), 0.05, 6); }
         floods.push([AXM - 5, 6.2, AZ - 0.6], [AXM + 5, 6.2, AZ - 0.6]);
 
         // ---- Landepads mit Stegen: Platte mit Markierung, Leuchtring, Kantenlichter, Flutlichtmasten, Träger zur Schleuse ----
@@ -274,8 +278,12 @@ export class Station {
             for (const S of P.stege) { const { x0, x1, z0, z1 } = S;
                 VOLL('anthrazit', [x0, -0.45, z0, x1, -0.02, z1]); put('gitter', new THREE.BoxGeometry(x1 - x0 - 0.2, 0.04, z1 - z0 - 0.2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2));
                 const lang = S.lang, L = lang ? x1 - x0 : z1 - z0;
-                for (const sd of [-1.25, 1.25]) { const A = lang ? V3(x0 + 0.1, 1.1, (z0 + z1) / 2 + sd) : V3((x0 + x1) / 2 + sd, 1.1, z0 + 0.1), B = lang ? V3(x1 - 0.1, 1.1, (z0 + z1) / 2 + sd) : V3((x0 + x1) / 2 + sd, 1.1, z1 - 0.1); rod('gelb', A, B, 0.05, 6);
-                    for (let t = 0.1; t <= L - 0.1 + 1e-6; t += Math.max(1, (L - 0.2) / Math.max(1, Math.round((L - 0.2) / 2)))) { const p = A.clone().lerp(B, Math.min(1, t / L)); rod('gelb', V3(p.x, 0, p.z), p, 0.05, 6); put('lager', new THREE.BoxGeometry(0.22, 0.08, 0.22).translate(p.x, 0.05, p.z)); } }
+                for (const sd of [-1.25, 1.25]) { const A = lang ? V3(x0 + 0.1, 1.1, (z0 + z1) / 2 + sd) : V3((x0 + x1) / 2 + sd, 1.1, z0 + 0.1), B = lang ? V3(x1 - 0.1, 1.1, (z0 + z1) / 2 + sd) : V3((x0 + x1) / 2 + sd, 1.1, z1 - 0.1); 
+                    // Geländer nur an freien Kanten: wo ein anderer Steg anschließt (Ecke vor der Tür zu Pad C2), bleibt der Weg offen
+                    const N = Math.max(2, Math.round((L - 0.2) / 0.1)), q = A.clone(), belegt = i => { q.lerpVectors(A, B, i / N); return P.stege.some(o => o !== S && q.x > o.x0 + 0.3 && q.x < o.x1 - 0.3 && q.z > o.z0 + 0.3 && q.z < o.z1 - 0.3); };
+                    for (let i = 0, an = -1; i <= N + 1; i++) { const frei = i <= N && !belegt(i); if (frei && an < 0) an = i; if (frei || an < 0) continue; const a = A.clone().lerp(B, an / N), b = A.clone().lerp(B, (i - 1) / N), l = a.distanceTo(b); an = -1; if (l < 0.3) continue;
+                        rod('signal', a, b, 0.045, 8); rod('spant', a.clone().setY(0.6), b.clone().setY(0.6), 0.025, 6); { const m = a.clone().add(b).multiplyScalar(0.5); put('padRing', new THREE.BoxGeometry(lang ? l : 0.05, 0.04, lang ? 0.05 : l).translate(m.x - (lang ? 0 : Math.sign(sd) * 0.09), 0.035, m.z - (lang ? Math.sign(sd) * 0.09 : 0))); }   // Handlauf, Knieleiste, Lichtlinie am Boden
+                        const n = Math.max(1, Math.round(l / 2)); for (let k = 0; k <= n; k++) { const p = a.clone().lerp(b, k / n); rod('spant', V3(p.x, 0, p.z), p, 0.045, 8); put('spant', new THREE.BoxGeometry(0.2, 0.05, 0.2).translate(p.x, 0.045, p.z)); } } }
                 if (L > 4) truss(lang ? V3(x0 + 0.5, -1.4, (z0 + z1) / 2) : V3((x0 + x1) / 2, -1.4, z0 + 0.5), lang ? V3(x1 - 0.5, -1.4, (z0 + z1) / 2) : V3((x0 + x1) / 2, -1.4, z1 - 0.5), 1.2, 'anthrazit', 0.1); if (L > 4) { const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; this.kaesten.push(lang ? [x0 + 0.5, -2.1, mz - 0.7, x1 - 0.5, -0.4, mz + 0.7] : [mx - 0.7, -2.1, z0 + 0.5, mx + 0.7, -0.4, z1 - 0.5]); } }
             ersatzArt = 'pad'; put('rumpfD', cyl(1.4, V3(cx, T, cz), V3(cx, T - 4, cz), 16)); put('anthrazit', new THREE.CylinderGeometry(2.2, 1.4, 1.2, 16).translate(cx, T - 4.6, cz)); ersatzArt = null; this.caps.push([V3(cx, T, cz), V3(cx, T - 5.2, cz), 2.2]);
             this.rumpfPunkte.push({ p: V3(cx + s * 0.4, 0.05, cz - s * 0.4), n: V3(0, 1, 0) });
@@ -308,13 +316,13 @@ export class Station {
             g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: nameTex, transparent: true, roughness: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }))); }
 
         // ---- Technik auf den Dächern (Lüfter, Klimakästen) – frei bleiben Modulplätze, Glasdach, Masten ----
-        const frei = ['garten', 'maschinen', 'lager', 'gangA', 'werkstatt', 'leitstelle'].map(id => KASTEN[id]).concat([[-26, 0, -16, 26, 40, 16]]);
+        const frei = ['garten', 'maschinen', 'lager', 'gangA', 'werkstatt', 'leitstelle'].map(id => KASTEN[id]).concat([[-26, 0, -16, 26, 40, 16], KENNUNG]);   // KENNUNG: Feld mit der „01“ auf dem Schauraum
         const inZyl = (x, y, z) => x > ZY.x[0] - 1 && x < ZY.x[1] + 1 && Math.hypot(y - ZY.y, z - ZY.z) < ZR + 2.5;
         for (const h of HUELLE) { if (h.art !== 'raum' || h.hoehe < 4 || imZylinder(h.box)) continue; const [x0, , z0, x1, top, z1] = h.box, rnd = zufall(h.id), W0 = x1 - x0, D0 = z1 - z0, n = Math.min(8, Math.floor(W0 * D0 / 200));
-            for (let i = 0; i < 2; i++) { const px = x0 + W0 * (0.25 + rnd() * 0.5), pz = z0 + D0 * (0.25 + rnd() * 0.5), py = this.dachHoehe(x0 + W0 / 2, z0 + D0 / 2) + 0.05; if (!inZyl(px, py, pz)) this.rumpfPunkte.push({ p: V3(px, py, pz), n: V3(0, 1, 0) }); }
+            for (let i = 0; i < 2; i++) { const px = x0 + W0 * (0.25 + rnd() * 0.5), pz = z0 + D0 * (0.25 + rnd() * 0.5), py = this.dachHoehe(x0 + W0 / 2, z0 + D0 / 2) + TAFEL + 0.05; if (!inZyl(px, py, pz)) this.rumpfPunkte.push({ p: V3(px, py, pz), n: V3(0, 1, 0) }); }
             for (let i = 0; i < n; i++) { const x = x0 + 3 + rnd() * (W0 - 6), z = z0 + 3 + rnd() * (D0 - 6); if (frei.some(f => x > f[0] - 2 && x < f[3] + 2 && z > f[2] - 2 && z < f[5] + 2) || this.dachHoehe(x, z) > top + 0.1 || inZyl(x, top + 1, z)) continue;
-                if (rnd() < 0.5) { bx('lackG', 2.8, 1.4, 2, x, top + 0.7, z); this.caps.push([V3(x - 0.6, top + 0.5, z), V3(x + 0.6, top + 0.5, z), 1]); put('gitter', new THREE.BoxGeometry(2.2, 0.08, 1.5).translate(x, top + 1.42, z)); }
-                else { put('metall', cyl(0.8, V3(x, top, z), V3(x, top + 1.6, z), 14)); this.caps.push([V3(x, top, z), V3(x, top + 1, z), 0.9]); put('anthrazit', new THREE.CylinderGeometry(1.15, 1.15, 0.25, 14).translate(x, top + 1.7, z)); } } }
+                if (rnd() < 0.5) { bx('hautMittel', 2.8, 1.4, 2, x, top + 0.7, z); bx('spant', 3.1, 0.3, 2.3, x, top + 0.2, z); this.caps.push([V3(x - 0.6, top + 0.5, z), V3(x + 0.6, top + 0.5, z), 1]); put('gitter', new THREE.BoxGeometry(2.2, 0.08, 1.5).translate(x, top + 1.42, z)); }
+                else { put('hautMittel', cyl(0.8, V3(x, top, z), V3(x, top + 1.6, z), 20)); this.caps.push([V3(x, top, z), V3(x, top + 1, z), 0.9]); put('spant', new THREE.CylinderGeometry(1.15, 1.15, 0.25, 20).translate(x, top + 1.7, z)); } } }
 
         // ==== T3-9: Außen nach Vorlage – Hauptzylinder, Ring mit Knoten und Speichen, Triebwerksblock, Dachdeck mit Containern und Kränen, Solarmasten ====
         // ---- Hauptzylinder: Hülle aus Platten; offen, wo Räume herausragen, über dem Glasdach, an Ports und Schleusentunnel ----
@@ -337,7 +345,7 @@ export class Station {
             // Teil 5 (T5-1): Außenhaut nach eigenem Entwurf (aussenhuelle.js). lage: 0 = Schale dort zu, 1 = teilweise offen, 2 = ganz offen; Winkel a ab Scheitel, s = Seite
             const lage = (x0, x1, a0, a1, s) => { let auf = 0, da = 0; const i0 = Math.max(0, Math.floor((x0 - ZY.x[0]) / ZY.segX + 1e-6)), i1 = Math.min(zu.length - 1, Math.floor((x1 - ZY.x[0]) / ZY.segX - 1e-6)), g = 180 / Math.PI, p0 = 90 - s * (s > 0 ? a1 : a0), p1 = 90 - s * (s > 0 ? a0 : a1), dg = dPh * g;
                 for (let i = i0; i <= i1; i++) for (let j = Math.floor(p0 / dg + 1e-6); j <= Math.floor(p1 / dg - 1e-6); j++) { if (zu[i][((j % NA) + NA) % NA]) da++; else auf++; } return auf ? (da ? 1 : 2) : 0; };
-            zylinderHaut(put, lage, zufall('haut')); this.haut = lichtkegel(lage);
+            zylinderHaut(put, lage, zufall('haut')); this.haut = lichtkegel(lage, wandLicht);
             // Rahmen um die Luke über dem Glasdach
             for (const z of [L[1], L[3]]) { const y = zylP(0, Math.acos((z - ZY.z) / ZR)).y; bb('anthrazit', [L[0] - 0.6, y - 0.4, z - 0.6, L[2] + 0.6, y + 0.8, z + 0.6], 4); }
             for (const x of [L[0], L[2]]) { const n = 8; for (let k = 0; k < n; k++) { const za = L[1] + (L[3] - L[1]) * k / n, zb = L[1] + (L[3] - L[1]) * (k + 1) / n, ya = zylP(0, Math.acos((za - ZY.z) / ZR)).y, yb = zylP(0, Math.acos((zb - ZY.z) / ZR)).y; rod('anthrazit', V3(x, ya + 0.2, za), V3(x, yb + 0.2, zb), 0.45, 6); } }
@@ -455,22 +463,20 @@ export class Station {
 
         // ---- Zusammenfügen (wenige Zeichenaufrufe) ----
         // Sicherheitsnetz: kein Dreieck der Außenhülle im Inneren eines Raums oder Treppenschachts (sonst sieht man es von drinnen)
-        const drinnen = HUELLE.map(h => h.innen).concat(SCHAECHTE), ohneInnen = this.ohneInnen = geo => { const P = geo.attributes.position, keep = [];
-            for (let i = 0; i < P.count; i += 3) { const x = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, y = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, z = (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3;
-                if (!drinnen.some(q => x > q[0] + 0.06 && x < q[3] - 0.06 && y > q[1] + 0.06 && y < q[4] - 0.06 && z > q[2] + 0.06 && z < q[5] - 0.06)) keep.push(i); }
-            if (keep.length * 3 === P.count) return geo; const out = new THREE.BufferGeometry(); for (const [n, A] of Object.entries(geo.attributes)) { const k = A.itemSize, arr = new A.array.constructor(keep.length * 3 * k); keep.forEach((i, j) => arr.set(A.array.subarray(i * k, (i + 3) * k), j * 3 * k)); out.setAttribute(n, new THREE.BufferAttribute(arr, k, A.normalized)); } return out; };   // normalized mitnehmen: sonst werden Eckfarben (Uint16) zu Werten bis 65535 und leuchten als riesiger weißer Fleck
+        // Dreiecke, die nur teilweise hineinragen, werden an der Raumgrenze abgeschnitten: große Flächen wie die Stirnscheiben des Zylinders standen sonst als schwarze Keile in Gang C und D
+        const drinnen = HUELLE.map(h => h.innen).concat(SCHAECHTE).map(q => q.map((v, i) => i < 3 ? v + 0.06 : v - 0.06)), ohneInnen = this.ohneInnen = geo => ohneKaesten(geo, drinnen);
         Object.entries(byMat).forEach(([k, list]) => own(uvEntzerren(ohneInnen(mergeGeometries(list, false)), M[k]), M[k], !['glas', 'weisslicht', 'lager', 'bernstein', 'padRing', 'zylInnen'].includes(k)));
         // T4-5: Kräne, Antenne, Triebwerk, Ringknoten und Andockmodule: erst das Code-Modell, nach dem Laden das Modell aus der Werkstatt
         this.ersatz = {};
         for (const [art, mats] of Object.entries(ersatzMat)) { const grp = new THREE.Group(); grp.name = 'ersatz:' + art; g.add(grp); this.ersatz[art] = grp;
             Object.entries(mats).forEach(([k, list]) => own(uvEntzerren(ohneInnen(mergeGeometries(list, false)), M[k]), M[k], !['glas', 'weisslicht', 'lager', 'bernstein', 'padRing', 'zylInnen'].includes(k), grp)); }
         this.teileLaden(ersatzPlatz);
-        g.add(this.haut); this.rad = sortierrad(M); g.add(this.rad);                                     // T5-1: Scheinwerferkegel und Sortierrad
+        this.haut.geometry = ohneInnen(this.haut.geometry); g.add(this.haut); this.rad = sortierrad(M); g.add(this.rad);                                     // T5-1: Scheinwerferkegel und Sortierrad
         // ---- Positionslichter und Arbeitsscheinwerfer ----
         this.blink = [];
-        const lampe = (p, c, i, parent) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.copy(p); s.scale.set(4, 4, 1); parent.add(s);
-            const b = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: c, emissiveIntensity: 4 })); b.position.copy(p); parent.add(b); this.blink.push([s, b, i * 0.6]); };
-        navs.forEach(([p, c], i) => lampe(p, c, i, g));
+        const lampe = (p, c, i, parent, k = 1) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.copy(p); s.scale.set(4 * k, 4 * k, 1); parent.add(s);
+            const b = new THREE.Mesh(new THREE.SphereGeometry(0.35 * k, 8, 6), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: c, emissiveIntensity: 4 })); b.position.copy(p); parent.add(b); this.blink.push([s, b, i * 0.6]); };
+        navs.forEach(([p, c, k], i) => lampe(p, c, i, g, k));
         for (const [x, y, z] of floods) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color: 0xffd27a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 })); s.position.set(x, y, z); s.scale.set(3, 3, 1); g.add(s); }
         // grober Kasten um alles (Abstand der Kamera zur Station)
         this.aussenKasten = this.kaesten.concat((this.walzen || []).map(W => [W.x0, W.y - W.r, W.z - W.r, W.x1, W.y + W.r, W.z + W.r])).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3]), Math.max(a[4], b[4]), Math.max(a[5], b[5])], [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]);
