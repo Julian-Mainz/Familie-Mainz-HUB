@@ -26,18 +26,18 @@ export const RAEUME = {
     },
     atrium: {
         name: 'Atrium', grundriss: [-24, 16, 24, 44], hoehe: 13,
-        stil: { wandTextur: 'w-olisar', wandTon: 0xf4f2ee, deckeTextur: 'd-olisar', wand: 0xdcd8d0, akzent: 0x2dd4bf, boden: 'b-olisar', kachel: 4, bodenFarbe: 0xffffff, decke: 0x606060, licht: 'warm', look: 'olisar' },
+        stil: { wandTextur: 'w-olisar', wandTon: 0xf4f2ee, deckeTextur: 'd-olisar', wand: 0xdcd8d0, akzent: 0x2ee6c5, boden: 'b-epoxy', kachel: 4, bodenFarbe: 0xffffff, decke: 0x4a4a4a, look: 'depot' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'quer' },
         oberlicht: [-12, 22, 12, 38],
         grube: { mitte: [0, 30], stufen: [[7.4, -0.3], [6.6, -0.6], [5.8, -0.9], [5.0, -1.2]] },   // vertiefte Mitte (Bild 24), von außen nach innen
         schilder: [
-            { text: 'WERNERS WERKZEUG', farbe: '#eaa81b', pos: [-23.8, 5.1, 23.5], blick: PI / 2, w: 6.8, h: 1.5, sub: 'AUSRÜSTUNG & RECYCLING-TOOLS' },
-            { text: 'RUMMS SCHROTTBRECHER', farbe: '#f87171', pos: [-23.8, 5.1, 36.5], blick: PI / 2, w: 6.8, h: 1.5, sub: 'SCHNEIDLASER · SPRENGLADUNGEN' },
-            { text: 'STREBE D · WERTSTOFFHOF', farbe: '#86efac', pos: [23.8, 5.6, 30], blick: -PI / 2, w: 7, h: 0.9, sub: 'Annahme · Schleuse 1 · Pads D1 D2' },
-            { text: 'STREBE C · WERFT', farbe: '#22d3ee', pos: [-23.8, 5.6, 30], blick: PI / 2, w: 5.6, h: 0.9, sub: 'Werkstatt · Hank · Pads C1 C2' },
-            { text: 'TREPPE · LEITSTELLE', farbe: '#93c5fd', pos: [-13.8, 4.6, 43.8], blick: PI, w: 5.4, h: 0.85, sub: 'Aussichtsdeck · Galerie' },
-            { text: 'STREBE A · WOHNEN', farbe: '#e2e8f0', pos: [21, 5.6, 43.8], blick: PI, w: 5.6, h: 0.9, sub: 'Quartier · Kabinen · Luxx Schiffe' },
-            { text: 'STREBE B · VERSORGUNG', farbe: '#eaa81b', pos: [0, 5.6, 16.2], blick: 0, w: 6.4, h: 0.9, sub: 'Lager · Garten · Frachtlager' },
+            { text: 'WERNERS WERKZEUG', farbe: '#eaa81b', pos: [-23.7, 5.2, 21.3], blick: PI / 2, w: 6.8, h: 1.5, sub: 'AUSRÜSTUNG & RECYCLING-TOOLS' },
+            { text: 'RUMMS SCHROTTBRECHER', farbe: '#f87171', pos: [-23.7, 5.2, 38.6], blick: PI / 2, w: 6.8, h: 1.5, sub: 'SCHNEIDLASER · SPRENGLADUNGEN' },
+            { text: 'STREBE D · WERTSTOFFHOF', farbe: '#86efac', pos: [23.7, 5.6, 30], blick: -PI / 2, w: 7, h: 0.9, sub: 'Annahme · Schleuse 1 · Pads D1 D2' },
+            { text: 'STREBE C · WERFT', farbe: '#22d3ee', pos: [-23.7, 5.6, 30], blick: PI / 2, w: 5.6, h: 0.9, sub: 'Werkstatt · Hank · Pads C1 C2' },
+            { text: 'TREPPE · LEITSTELLE', farbe: '#93c5fd', pos: [-13.8, 4.6, 43.72], blick: PI, w: 5.4, h: 0.85, sub: 'Aussichtsdeck · Galerie' },
+            { text: 'STREBE A · WOHNEN', farbe: '#e2e8f0', pos: [21, 5.6, 43.72], blick: PI, w: 5.6, h: 0.9, sub: 'Quartier · Kabinen · Luxx Schiffe' },
+            { text: 'STREBE B · VERSORGUNG', farbe: '#eaa81b', pos: [0, 5.6, 16.28], blick: 0, w: 6.4, h: 0.9, sub: 'Lager · Garten · Frachtlager' },
         ],
         // Ladenzeile (Bild 09): Körbe vor Werner, Warnlampen, Gasflaschen und Feuerlöscher bei Rumms
         einrichtung: [
@@ -60,7 +60,7 @@ export const RAEUME = {
             { id: 'barista', weg: [[0, 40.2]], blick: PI },
         ],
         zonen: [{ pos: [0, 39], r: 2.2, text: 'Mit Barista Bolt sprechen', aktion: 'info', info: 'Bolt: „Ein Orbit-Latte? Geht aufs Haus – Kowalski zahlt.“' }],
-        lichter: [[-12, 11.5, 24, 0xfff1da, 55, 30], [12, 11.5, 24, 0xfff1da, 55, 30], [-12, 11.5, 38, 0xfff1da, 55, 30], [12, 11.5, 38, 0xfff1da, 55, 30], [0, 7.5, 30, 0x60a5fa, 22, 16], [-18, 8, 30, 0xffe4c4, 20, 14], [18, 8, 30, 0xffe4c4, 20, 14]],
+        lichter: [[-12, 11.5, 24, 0xe9f0ff, 34, 30], [12, 11.5, 24, 0xe9f0ff, 34, 30], [-12, 11.5, 38, 0xe9f0ff, 34, 30], [12, 11.5, 38, 0xe9f0ff, 34, 30], [0, 7.5, 30, 0x60a5fa, 22, 16], [-18, 7, 30, 0xffe4c4, 16, 14], [18, 7, 30, 0xffe4c4, 16, 14]],
     },
     werner: {                                              // nach Konzeptbild 09: offene Ladenfront mit Theke
         name: 'Werners Werkzeug', grundriss: [-34, 18, -24, 29], hoehe: 6, nurPersonal: true,
@@ -377,13 +377,13 @@ Object.assign(RAEUME, {
         treppen: [{ pos: [-14.1, 317.3], breite: 2.4, stufen: 22, stufeH: 0.3, stufeT: 0.42, blick: -PI / 2, m: 'depotStufe', kanteM: 'depotKante' }],
         schilder: [{ text: 'GALERIE · LEITSTELLE ▲', farbe: '#93c5fd', pos: [-18, 2.6, 314.28], blick: 0, w: 4.4, h: 0.5 }],
         lichter: [[-15, 5.4, 316.5, 0xe9f0ff, 6, 9], [-21, 5.4, 316.5, 0xe9f0ff, 6, 9]] },
-    galerie: { name: 'Galerie', neu: true, grundriss: [-28, 314, 24, 320], hoehe: 4, y0: ETAGEN[1], stil: { ...LOUNGE_STIL, boden: 'b-olisar', kachel: 4, bodenFarbe: 0xffffff },
+    galerie: { name: 'Galerie', neu: true, grundriss: [-28, 314, 24, 320], hoehe: 4, y0: ETAGEN[1], stil: { ...GANG_STIL, look: 'depot', akzent: 0x2ee6c5, boden: 'b-epoxy' },
         bodenloch: [-23.34, 317.3, -18.2, 319.7],
         gelaender: [{ von: [-23.34, 317.15], bis: [-18.05, 317.15], abstand: 1.2 }, { von: [-18.05, 317.15], bis: [-18.05, 319.85], abstand: 1 }, { von: [-23.34, 319.85], bis: [-18.05, 319.85], abstand: 1.2 }],
         einrichtung: [{ teil: 'bank', pos: [-0.5, 314.4] }, { teil: 'pflanzkuebel', pos: [3, 314.2], breite: 1.4 }, { teil: 'pflanzkuebel', pos: [23.8, 317], blick: -PI / 2, breite: 1.4 },
             { teil: 'bodentext', pos: [-8, 317], text: 'GALERIE // OBERGESCHOSS', breite: 5, hoehe: 0.5, farbe: 'rgba(147,197,253,.55)' }],
-        schilder: [{ text: 'LEITSTELLE ►', farbe: '#93c5fd', pos: [-22.2, 2.6, 319.8], blick: PI, w: 3.4, h: 0.5 }, { text: '◄ AUSSICHTSDECK', farbe: '#a5f3fc', pos: [1, 2.6, 319.8], blick: PI, w: 3.6, h: 0.5 }],
-        lichter: [[-20, 3.5, 317, 0xffe4c4, 14, 10], [-6, 3.5, 317, 0xffe4c4, 14, 10], [10, 3.5, 317, 0xffe4c4, 14, 10]] },
+        schilder: [{ text: 'LEITSTELLE ►', farbe: '#93c5fd', pos: [-22.2, 2.6, 319.7], blick: PI, w: 3.4, h: 0.5 }, { text: '◄ AUSSICHTSDECK', farbe: '#a5f3fc', pos: [1, 2.6, 319.7], blick: PI, w: 3.6, h: 0.5 }],
+        lichter: [[-20, 3.5, 317, 0xffeedd, 8, 10], [-6, 3.5, 317, 0xffeedd, 8, 10], [10, 3.5, 317, 0xffeedd, 8, 10]] },
     // Strebe A (Norden): Wohnen, Eingang zu Luxx
     gangA: { name: 'Strebe A', neu: true, grundriss: [18, 314, 24, 380], hoehe: 4.5, stil: DEPOT_STIL(0x5b9dff, 'WOHNEN'), lichter: gangLichter(18, 314, 24, 380),
         schilder: [{ text: 'LUXX SCHIFFE ►', farbe: '#c4b5fd', pos: [23.32, 3.25, 331], blick: -PI / 2, w: 3.6, h: 0.5 }, { text: '◄ KABINEN · QUARTIER', farbe: '#e2e8f0', pos: [18.68, 3.25, 336], blick: PI / 2, w: 3.8, h: 0.5 },

@@ -1,3 +1,11 @@
+**Neues Atrium (1.47)**
+
+- Das **Atrium** und die Galerie darüber sind neu gebaut: Plattenwände, hohe Pfeiler mit Licht, dunkler Glanzboden
+- Vier große **Tore** führen in die Streben, jedes leuchtet in der Kennfarbe seiner Strebe
+- **Leitlinien** am Boden zeigen dir den Weg von der Mitte in die Streben
+- Die **vertiefte Mitte** unter der Holo-Erde ist endlich zu sehen: Die Stufen waren vorher schwarz zugedeckt
+- Pflanzkübel, Ladenschilder und Werbetafeln passen jetzt zum neuen Look
+
 **Neue Gänge und Treppenhaus (1.46)**
 
 - Die vier **Gänge** sind komplett neu gebaut: geknickte Wände, kräftige Rahmen mit Lichtleisten, offene Leitungen, Handlauf und Bodenlicht
