@@ -6,7 +6,7 @@ import * as THREE from '../../three.module.min.js';
 
 const STUFE = 4, RANG = {
     // hinten: große Flächen …
-    rumpf: 0, rumpfZ: 0, zylInnen: 0, haut: 0, paneel: 0, wand: 0, wandD: 0, boden: 0, bodenG: 0, decke: 0,
+    rumpf: 0, rumpfZ: 0, hautHell: 1, hautMittel: 1, spant: 2, signal: 2, zylInnen: 0, haut: 0, paneel: 0, wand: 0, wandD: 0, boden: 0, bodenG: 0, decke: 0,
     rumpfD: 1, anthrazit: 2, dunkel: 2, sockel: 2, traeger: 2, metall: 3, gesims: 3, pfeiler: 4, lack: 4, lackG: 4, rahmen: 5, panzer: 5, gitter: 5,
     // … vorne: Farbe, Warnstreifen, Leuchten
     gelb: 6, lackO: 6, lackB: 6, warn: 7, strip: 8, stripW: 8, lager: 8, bernstein: 8, weisslicht: 8, padRing: 8, rot: 8, gruen: 8, glas: 8, fensterZ: 8,
