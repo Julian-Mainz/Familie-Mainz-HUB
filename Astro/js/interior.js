@@ -15,12 +15,13 @@ import { dress, Life, STYLE, wboxGeo } from './deko.js';
 import { RAEUME, TUEREN, grenzen, raumBei, lage, weltBox, WELT_IDS, ETAGEN, etageVon, vorlageBei, PADS, LAGE } from './daten/raeume.js';
 import { stationsMaterial, wandMaterial, material } from './kern/material.js';
 import { Kollision } from './kern/kollision.js';
+import { tiefenRang, uvEntzerren } from './kern/flaechen.js';
 import { setze, teil, TEIL_INFO } from './kern/baukasten.js';
 import { moebel } from './kern/moebel.js';
 import { ausstellungsModell } from './wrecks.js';
 import { SCHAUFUNDE, GEBIET } from './daten/gebiete.js';
 import { platzhalter } from './kern/asset.js';
-import { FLAECHEN, LANDEPADS, DECK } from './daten/station.js';
+import { FLAECHEN, LANDEPADS, DECK, innenNachAussen } from './daten/station.js';
 
 // Räume aus den Daten: id → [x0, z0, x1, z1, Höhe]
 const ROOMS = Object.fromEntries(Object.entries(RAEUME).map(([id, r]) => [id, [...r.grundriss, r.hoehe]]));
@@ -64,7 +65,7 @@ function buendel(root, zelle = () => '') {
     });
     if (toepfe.size >= weg.length) return [0, 0];                                  // lohnt nicht
     for (const o of weg) { const p = o.parent; p.remove(o); for (let q = p; q && q !== root && !q.children.length; ) { const r = q.parent; r.remove(q); q = r; } }
-    for (const t of toepfe.values()) { const g = t.liste.length === 1 ? t.liste[0] : mergeGeometries(t.liste, false); if (!g) continue; g.computeBoundingSphere(); g.computeBoundingBox();
+    for (const t of toepfe.values()) { const g = t.liste.length === 1 ? t.liste[0] : mergeGeometries(t.liste, false); if (!g) continue; uvEntzerren(g, t.m); g.computeBoundingSphere(); g.computeBoundingBox();
         const o = new THREE.Mesh(g, t.m); o.castShadow = t.cast; o.receiveShadow = true; root.add(o); nachher++; }
     return [vorher, nachher];
 }
@@ -85,7 +86,8 @@ export class Interior {
         this.pos = new THREE.Vector3(0, 0, 3); this.vel = new THREE.Vector3(); this.onGround = true; this.bob = 0; this.vy = 0;
         this.robots = {}; this.inter = []; this.slots = []; this.modelle = {}; this.belebt = []; this.tafeln = []; this.hoehen = []; this.ebenen = []; this.bewohner = []; this.starSlots = []; this.lifeObj = { screens: [], ads: [] }; this.greeted = {}; this.screens = []; this.shipObjs = [];
         this.M = stationsMaterial(); this.koll = new Kollision(); this.padAuf = {}; this.padZischt = {}; this.rasterGrenzen = { bx: BX, bz: BZ }; this.koll.abbild = f => this.kollAbbild(f); this.modulTeile = []; this.modKey = null; this.etage = 0; this.aktRaum = null;
-        this.buildRooms(); this.buildProps(); this.buildFromData(); dress(this, ROOMS); this.buildLights(); this.einordnen(); this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.buildGrid(); this.life = new Life(this); this.life.dust && (this.life.dust.userData.raum = 'atrium'); this.einordnen(); this.buendeln();   // Teil 3: auch das Leben im Atrium an seinen Platz
+        this.buildRooms(); this.buildProps(); this.buildFromData(); dress(this, ROOMS); this.buildLights(); this.einordnen(); this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.buildGrid(); this.life = new Life(this); this.life.dust && (this.life.dust.userData.raum = 'atrium'); this.einordnen(); this.buendeln();
+        this.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) tiefenRang(m, m.name || (/^(b|d|w)-|paneel|rippen/.test(m.userData.textur || '') ? 'wand' : '')); });   // Teil 3: auch das Leben im Atrium an seinen Platz
         this.airlock = { state: 'idle', t: 0, inner: 0, innerWant: 0 };
     }
     // ---------- Teil 3: Vorlagen an ihren Platz in der Station ----------
@@ -189,7 +191,7 @@ export class Interior {
             if (R0.deckenloch && !e) { const [a0, b0, a1, b1] = R0.deckenloch, y0 = h - 0.05, y1 = ETAGEN[1] - 0.03, hy = (y0 + y1) / 2, d = y1 - y0, t = 0.12; const sm = this.wallMat(k);
                 this.box(a1 - a0 + 2 * t, d, t, sm, (a0 + a1) / 2, hy, b0 - t / 2); this.box(a1 - a0 + 2 * t, d, t, sm, (a0 + a1) / 2, hy, b1 + t / 2);
                 this.box(t, d, b1 - b0, sm, a0 - t / 2, hy, (b0 + b1) / 2); this.box(t, d, b1 - b0, sm, a1 + t / 2, hy, (b0 + b1) / 2); }
-            const strips = Math.max(1, Math.round(w / 5)); for (let i = 0; i < strips; i++) { const sx = x0 + (i + 0.5) * w / strips; const S = OL; if (S && sx > S[0] - 0.5 && sx < S[2] + 0.5) { for (const [za, zb] of [[z0 + 0.6, S[1]], [S[3], z1 - 0.6]]) this.box(0.35, 0.06, zb - za, M.stripW, sx, h - 0.04, (za + zb) / 2); continue; } this.box(0.35, 0.06, d - 1.2, R0.stil.licht === 'warm' ? M.stripW : M.strip, sx, h - 0.04, cz); }
+            const strips = Math.max(1, Math.round(w / 5)); for (let i = 0; i < strips; i++) { const sx = x0 + (i + 0.5) * w / strips; const S = OL || R0.deckenloch; if (S && sx > S[0] - 0.5 && sx < S[2] + 0.5) { for (const [za, zb] of [[z0 + 0.6, S[1] - 0.1], [S[3] + 0.1, z1 - 0.6]]) if (zb - za > 0.5) this.box(0.35, 0.06, zb - za, M.stripW, sx, h - 0.04, (za + zb) / 2); continue; } this.box(0.35, 0.06, d - 1.2, R0.stil.licht === 'warm' ? M.stripW : M.strip, sx, h - 0.04, cz); }
             // dir: auf welcher Seite der Linie der Raum liegt
             edges.push({ ax: 'z', at: z0, a: x0, b: x1, k, h, dir: 1 }, { ax: 'z', at: z1, a: x0, b: x1, k, h, dir: -1 }, { ax: 'x', at: x0, a: z0, b: z1, k, h, dir: 1 }, { ax: 'x', at: x1, a: z0, b: z1, k, h, dir: -1 });
         });
@@ -235,12 +237,13 @@ export class Interior {
                 const drueber = sd => { if (e) return null; const r = WELT_IDS.find(id => { if (etageVon(id) !== 1) return false; const [x0, z0, x1, z1] = WROOMS[id], lo = ax === 'z' ? x0 : z0, hi = ax === 'z' ? x1 : z1, kante = ax === 'z' ? (sd > 0 ? z0 : z1) : (sd > 0 ? x0 : x1);
                     return Math.abs(kante - at) < 1e-6 && lo < mid && hi > mid; }); if (!r) return null; const [x0, z0, x1, z1, h] = WROOMS[r], Y1 = ETAGEN[1];
                     if (g.H < Y1 + 0.5) return null; this.segs.push({ ax, at, a: Math.max(g.a, ax === 'z' ? x0 : z0), b: Math.min(g.b, ax === 'z' ? x1 : z1), y0: 0, H: h, plus: sd > 0 ? { k: r } : null, minus: sd < 0 ? { k: r } : null, basis: Y1 }); return r; };
-                const mp = mat(g.plus ? g.plus.k : drueber(1)), mm = mat(g.minus ? g.minus.k : drueber(-1));
+                const dp = drueber(1), dm = drueber(-1), mp = mat(g.plus ? g.plus.k : dp), mm = mat(g.minus ? g.minus.k : dm);   // immer beide Seiten: auch über einem niedrigen Raum bekommt die Wand oben ihren Sockel
                 // Materialreihenfolge der Box: +x, -x, +y, -y, +z, -z
                 const geo = ax === 'x' ? wboxGeo(T, hh, len, at, yc, mid) : wboxGeo(len, hh, T, mid, yc, at);
                 this.add(geo, ax === 'x' ? [mp, mm, d, d, d, d] : [d, d, d, d, mp, mm]);
                 this.segs.push({ ax, at, a: g.a, b: g.b, y0: g.y0, H: g.H, plus: g.plus, minus: g.minus, basis: Y });
                 if (g.y0 === 0) this.walls.push([ax, at, g.a, g.b, g.H]);
+                else if (!e && g.H > ETAGEN[1] + 0.5) { const hh = [ETAGEN[1] - 0.2, g.H]; if (ax === 'z') this.koll.box(g.a, at, g.b, at, 'wand', hh); else this.koll.box(at, g.a, at, g.b, 'wand', hh); }   // hohe Wand über einer Tür: oben ist sie zu (Galerie, Aussichtsdeck)
             });
             ops.forEach(o => o[5] ? this.fensterBauen(ax, at, o[2], o[3], o[4], o[5]) : this.doorFrame(ax, at, o[2], o[3], o[4], o[6] && o[6].rahmen));
         }
@@ -330,7 +333,7 @@ export class Interior {
         this.shipSpots = []; const ringMat = new THREE.MeshStandardMaterial({ color: 0, emissive: 0xe9e2ff, emissiveIntensity: 2.2 });
         RAEUME.schauraum.schiffe.forEach(({ schiff: id, pos: [x, z], blick: ry, r, w, d }) => { const k = SHIPS.findIndex(s => s.id === id);
             const platM = new THREE.MeshStandardMaterial({ color: 0x262a31, roughness: 0.55, metalness: 0.4 });
-            if (r) { this.shipSpots.push({ x, z, r }); add(new THREE.CylinderGeometry(r, r + 0.3, 0.4, 96), platM, [x, 0.2, z]); add(new THREE.TorusGeometry(r - 0.3, 0.07, 8, 160), ringMat, [x, 0.41, z], [Math.PI / 2, 0, 0]); block(x - r, z - r, x + r, z + r); }
+            if (r) { this.shipSpots.push({ x, z, r }); add(new THREE.CylinderGeometry(r, r + 0.3, 0.4, 96), platM, [x, 0.2, z]); add(new THREE.TorusGeometry(r - 0.3, 0.07, 8, 160), ringMat, [x, 0.41, z], [Math.PI / 2, 0, 0]); this.koll.kreis(x, z, r + 0.3); }
             else { this.shipSpots.push({ x, z, w, d }); box(w, 0.4, d, platM, x, 0.2, z); box(w - 1, 0.06, 0.12, ringMat, x, 0.42, z - d / 2 + 0.6); box(w - 1, 0.06, 0.12, ringMat, x, 0.42, z + d / 2 - 0.6); block(x - w / 2, z - d / 2, x + w / 2, z + d / 2); }
             const ship = buildShip(id); ship.position.set(x, 0.42, z); ship.rotation.y = ry; this.scene.add(ship); this.shipObjs.push(ship);
             const S = SHIPS[k], sy = 12.5; this.plate(`${S.name.toUpperCase()} – ${S.sub.toUpperCase()}`, '#facc15', r ? x : x, sy, r ? z - r * 0.3 : z - 2, -Math.PI / 2 + (r ? 0.5 : 0) * 0, 9, 1.4, { sub: 'Luxx Schiffe · ' + S.price.toLocaleString('de-DE') + ' ★', hang: 18 - sy - 0.7 });
@@ -377,6 +380,8 @@ export class Interior {
             (r.treppen || []).forEach(t => { const o = setze(this.scene, null, 'treppe', { breite: t.breite, stufen: t.stufen, stufeH: t.stufeH || 0.3, stufeT: t.stufeT || 0.45 }, t.pos[0], 0, t.pos[1], t.blick || 0); buendel(o);
                 o.updateMatrixWorld(true); const inv = o.matrixWorld.clone().invert(), v = new THREE.Vector3(), f = o.userData.hoehe;
                 this.hoeheFuer(rid, (x, z) => { v.set(x, 0, z).applyMatrix4(inv); return f(v.x, v.z); }, !!(r.deckenloch || r.bodenloch));
+                // Handläufe halten seitlich (sonst bleibt man an der Wand hängen oder läuft neben die Treppe); unten bleibt der Antritt frei
+                { const L = t.stufen * (t.stufeT || 0.45); for (const sx of [-0.06, t.breite + 0.06]) { const a = v.set(sx, 0, 0.2).applyMatrix4(o.matrixWorld).clone(), b = v.set(sx, 0, L).applyMatrix4(o.matrixWorld).clone(); this.koll.kapsel(a.x, a.z, b.x, b.z, 0.06, 'treppe'); } }
                 // Seitenwangen der Treppe
                 for (const sx of [-0.06, t.breite + 0.06]) { const L = t.stufen * (t.stufeT || 0.45), H = t.stufen * (t.stufeH || 0.3), w = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.25, Math.hypot(L, H) + 0.2), this.M.dunkel);
                     w.position.set(sx, H / 2 + 0.5, L / 2); w.rotation.x = -Math.atan2(H, L); o.add(w); } });
@@ -604,19 +609,27 @@ export class Interior {
         const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
         let wx = fx * f + rx * r, wz = fz * f + rz * r; const wl = Math.hypot(wx, wz); if (wl > 1) { wx /= wl; wz /= wl; }
         const a = 1 - Math.exp(-dt * 10); this.vel.x += (wx * sp - this.vel.x) * a; this.vel.z += (wz * sp - this.vel.z) * a;
-        const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt;
+        const nx = this.pos.x + this.vel.x * dt, z0 = this.pos.z, nz = z0 + this.vel.z * dt;
         // über den Rand eines Pads: ins All schweben (Teil 3, T3-5)
         if (this.draussen && this.draussen.art === 'pad' && !flaecheBei(nx, nz) && !raumBei(nx, nz, 0)) { const R = this.draussen.r; if (nx <= R[0] || nx >= R[2] || nz <= R[1] || nz >= R[3]) { G.schweben && G.schweben(); return; } }
         // Körper (Radius 0,4) gegen Höhen prüfen: keine Stufe über 0,45 m, auch nicht am Rand des Körpers (Galerie, Treppenwangen)
-        const can = (x, z) => this.free(x, z) && this.bewohner.every(b => b.etage !== this.etage || Math.hypot(x - b.x, z - b.z) > 0.85) && Math.max(this.ground(x, z), this.ground(x + 0.4, z), this.ground(x - 0.4, z), this.ground(x, z + 0.4), this.ground(x, z - 0.4)) - this.pos.y <= 0.45;
-        if (can(nx, this.pos.z)) this.pos.x = nx; else this.vel.x = 0;
-        if (can(this.pos.x, nz)) this.pos.z = nz; else this.vel.z = 0;
-        const gy = this.ground(this.pos.x, this.pos.z); if (this.pos.y < gy) { this.pos.y = gy; this.vy = Math.max(0, this.vy); }
+        // (der Rand zählt ab der eigenen Stufe – sonst stockt man auf Treppen bei jeder Stufe)
+        const stufe = (x, z) => { const g0 = this.ground(x, z); return g0 - this.pos.y <= 0.45 && Math.max(this.ground(x + 0.4, z), this.ground(x - 0.4, z), this.ground(x, z + 0.4), this.ground(x, z - 0.4)) - Math.max(g0, Math.min(this.pos.y, g0 + 0.45)) <= 0.45; };
+        const can = (x, z) => this.free(x, z) && this.bewohner.every(b => b.etage !== this.etage || Math.hypot(x - b.x, z - b.z) > 0.85) && stufe(x, z);
+        // Kante gestreift (Türrahmen, Handlauf): bis 0,5 m seitlich vorbeigleiten statt hängen bleiben
+        const gleiten = (a, quer) => { if (Math.abs(a === 'x' ? wx : wz) < 0.5 || Math.abs(quer) > 0.5) return; for (let o = 0.1; o <= 0.51; o += 0.1) for (const s of [-1, 1]) { const x = this.pos.x + (a === 'x' ? 0 : s * o), z = this.pos.z + (a === 'x' ? s * o : 0);
+            if (!can(x, z) || !can(a === 'x' ? nx : x, a === 'x' ? z : nz)) continue; const d = s * Math.min(o, 2.2 * dt); if (a === 'x') { if (can(this.pos.x, this.pos.z + d)) this.pos.z += d; } else if (can(this.pos.x + d, this.pos.z)) this.pos.x += d; return; } };
+        if (can(nx, this.pos.z)) this.pos.x = nx; else { this.vel.x = 0; gleiten('x', wz); }
+        const wegZ = nz - z0 + this.pos.z;   // seitliches Gleiten aus der Zeile davor behalten
+        if (can(this.pos.x, wegZ)) this.pos.z = wegZ; else { this.vel.z = 0; gleiten('z', wx); }
+        const gy = this.ground(this.pos.x, this.pos.z), vorher = this.pos.y; if (this.pos.y < gy) { this.pos.y = gy; this.vy = Math.max(0, this.vy); }
+        else if (this.onGround && this.vy <= 0 && this.pos.y - gy <= 0.45) this.pos.y = gy;             // Stufe hinunter: aufsetzen statt fallen
+        this.stufe = Math.max(-0.6, Math.min(0.6, (this.stufe || 0) + vorher - this.pos.y)) * Math.exp(-dt * 11);   // Blick gleitet über die Stufe (kein Ruckeln auf der Treppe)
         if (k.has('Space') && this.onGround) { this.vy = 4.2; this.onGround = false; }
         this.vy -= 9.81 * dt; this.pos.y += this.vy * dt; if (this.pos.y <= gy) { this.pos.y = gy; this.vy = 0; if (!this.onGround) G.sound.noise(0.08, 400, 0.12); this.onGround = true; }
         const moving = Math.hypot(this.vel.x, this.vel.z) > 0.5 && this.onGround; this.bob += dt * (moving ? (sprint ? 11 : 8) : 0);
         if (moving && Math.floor(this.bob / Math.PI) !== this.step) { this.step = Math.floor(this.bob / Math.PI); G.sound.noise(0.05, 900 + Math.random() * 300, 0.05); }
-        cam.position.set(this.pos.x, this.pos.y + 1.65 + (G.settings.bob ? Math.sin(this.bob) * 0.035 : 0), this.pos.z);
+        cam.position.set(this.pos.x, this.pos.y + 1.65 + this.stufe + (G.settings.bob ? Math.sin(this.bob) * 0.035 : 0), this.pos.z);
         this.bewohnerBewegen(dt, cam.position);
         // Roboter, Holo-Erde, Schiffe
         for (const [id, rb] of Object.entries(this.robots)) { rb.update(dt, cam.position); const d = rb.group.position.distanceTo(this.pos); if (d < 4.8 && !this.greeted[id]) { this.greeted[id] = true; rb.talk(2.6); G.vendorHello(id); } }
@@ -680,13 +693,18 @@ export class Interior {
     // Pads mit eigener Regel für lange Schiffe (länger als 40 m): längs zum Steg und verschoben (P.lang)
     langParken(pad, id) { const P = PADS[pad]; return !!(P && P.lang && id && this.schiffMass(id) > 40); }
     parkPunkt(pad, id) { const P = PADS[pad], v = this.langParken(pad, id) ? P.lang.versatz : [0, 0]; return [P.pos[0] + v[0], P.pos[1] + v[1]]; }
+    // geparktes Schiff draußen fest machen (Kapseln längs im Rumpf, Stationskoordinaten außen)
+    schiffAussen(bb, m) {
+        if (!this.G.station) return; const s = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), laengsX = Math.abs(Math.sin(m.rotation.y)) > 0.7, L = laengsX ? s.x : s.z, B = laengsX ? s.z : s.x, r = Math.max(0.8, s.y * 0.42), h = Math.max(0.1, L * 0.46 - r), q = Math.max(0, B * 0.4 - r);
+        this.G.station.dynCaps = (q > 0.5 ? [-q, q] : [0]).map(o => { const P = k => new THREE.Vector3(...innenNachAussen(c.x + (laengsX ? k * h : o), c.y, c.z + (laengsX ? o : k * h))); return [P(-1), P(1), r]; });
+    }
     // Schiff auf ein Pad stellen (pad: Kennung; unten: noch im Lift, ohne Kollision)
     setHangarShip(id, pad = this.G.state.shipPad || 'C2', unten = false) {
-        this.hangarShip.clear(); this.koll.entfernen('schiff'); this.schiffMitte = null; this.hangarShip.position.y = unten ? -9 : 0;
+        this.hangarShip.clear(); this.koll.entfernen('schiff'); if (this.G.station) this.G.station.dynCaps = []; this.schiffMitte = null; this.hangarShip.position.y = unten ? -9 : 0;
         if (id && pad) { const P = PADS[pad], m = buildShip(id), [px, pz] = this.parkPunkt(pad, id);
             m.position.set(px, 0.13, pz); m.rotation.y = this.padGier(pad, id); this.hangarShip.add(m); m.updateMatrixWorld(true); this.shipPad = { x: px, z: pz, r: P.groesse / 2, id: pad, gier: m.rotation.y };
             const bb = new THREE.Box3().setFromObject(m); this.schiffMitte = bb.getCenter(new THREE.Vector3()); this.schiffR = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2;
-            if (!unten) this.koll.box(bb.min.x - 0.5, bb.min.z - 0.5, bb.max.x + 0.5, bb.max.z + 0.5, 'schiff'); this.padR = this.schiffR + 4; }
+            if (!unten) this.koll.box(bb.min.x - 0.5, bb.min.z - 0.5, bb.max.x + 0.5, bb.max.z + 0.5, 'schiff'); if (!unten) this.schiffAussen(bb, m); this.padR = this.schiffR + 4; }
         else this.padR = 12;
         if (!unten) this.buildGrid();
     }

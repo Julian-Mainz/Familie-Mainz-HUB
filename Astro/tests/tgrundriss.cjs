@@ -13,7 +13,7 @@ const {start}=require('./kopf.cjs');
  // 2 Treppe hoch, Galerie, Leitstelle, Aussichtsdeck, Treppe runter
  await walk(-12.9,319.2,Math.PI/2,['KeyW'],7);const hoch=await raum();
  check(hoch[1]===1&&Math.abs(hoch[2]-6.6)<0.05,'Treppe hoch auf die Galerie '+JSON.stringify(hoch));
- const gel=await walk(-20,317.2,Math.PI,['KeyW'],3,1);check(gel[2]<318.2&&gel[1]>6.5,'Geländer hält am Treppenloch '+JSON.stringify(gel));
+ const gel=await walk(-20,316.2,Math.PI,['KeyW'],3,1);check(gel[2]<317.2&&gel[1]>6.5,'Geländer hält am Treppenloch '+JSON.stringify(gel));
  await walk(-12,317,Math.PI,['KeyW'],4,1);const ls=await raum();check(ls[0]==='leitstelle'&&ls[1]===1,'Leitstelle oben über die Galerie erreichbar '+JSON.stringify(ls));
  await walk(14,317,Math.PI,['KeyW'],6,1);const ad=await raum();check(ad[0]==='aussichtsdeck'&&ad[1]===1,'Aussichtsdeck oben über die Galerie erreichbar '+JSON.stringify(ad));
  await walk(-23.6,319.2,-Math.PI/2,['KeyW'],6,1);const runter=await raum();check(runter[1]===0&&runter[2]<0.35,'Treppe wieder runter (unten an der Wand: unterste Stufe) '+JSON.stringify(runter));

@@ -2,6 +2,20 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 22.12.2026
+
+### Astro räumt auf 1.45: Kollisions- und Texturfehler behoben
+- Treppe im Treppenhaus neu ausgelegt (Astro/js/daten/raeume.js): 2,4 statt 2 m breit, 1,5 m mehr Platz vor der ersten Stufe, Loch in Decke und Boden passend dazu, Geländer an drei Seiten. Handläufe sind eigene Kollisionskörper, die Lichtleiste läuft nicht mehr durch das Loch.
+- Laufen innen (Astro/js/interior.js): Stufen zählen ab der eigenen Stufe (vorher stockte man bei jeder), Kanten bis 0,5 m werden seitlich umgangen, Stufen hinunter wird aufgesetzt statt gefallen, die Kamerahöhe ist geglättet.
+- Wände im Obergeschoss über Erdgeschosstüren (Galerie, Aussichtsdeck) haben jetzt Kollision. Trophäenvitrine und Feuerlöscher auch. Podeste im Schauraum und Absperrpfosten sind rund statt eckig gesperrt.
+- Durchgang vom Atrium zur Strebe C freigeräumt (Astro/js/deko.js, Astro/js/daten/raeume.js): Wertstofftonnen, Körbe, Gasflasche und Feuerlöscher standen noch wie im alten Grundriss mitten im 6 m breiten Durchgang. Die Tonnen stehen jetzt an der Südwand neben dem Automaten.
+- Kollision außen (Astro/js/station.js): Solarflügel (auch ausgebaute), vier Kräne, Antenne, Träger und Rohre der Streben, Lounge-Dächer, Ringknoten, Triebwerk-Unterbau, Kühlflächen, Portrahmen, Dach- und Hüllenaufbauten. Die Solarmasten hatten 1,4 m zu viel Sperre. Astro stößt an geparkte Schiffe und an das eigene Schiff im All (Astro/js/shipfly.js, Astro/js/main.js).
+- Texturen (neu Astro/js/kern/flaechen.js): fester Tiefenrang je Material gegen Flackern, gestauchte Texturen werden je Dreieck entzerrt. Die nahe Sichtgrenze passt sich an (Astro/js/gfx.js), Metall hat weniger starke Riffel. Die Außenhülle spart Nachbarräume mit 5 cm Luft aus und schimmert nicht mehr durch die Böden.
+- Aufbauten auf der gewölbten Außenhülle hatten verkehrte Normalen und waren falsch beleuchtet.
+- Tests: neu Astro/tests/tkollision.cjs. Astro/tests/tgrundriss.cjs (Geländer an neuer Stelle) und Astro/tests/tschiffe.cjs (Mastradius 3,4 statt 4,8 m) angepasst.
+- Geänderte Dateien: Astro/js/kern/flaechen.js, Astro/js/kern/moebel.js, Astro/js/station.js, Astro/js/interior.js, Astro/js/deko.js, Astro/js/gfx.js, Astro/js/main.js, Astro/js/shipfly.js, Astro/js/daten/raeume.js, Astro/index.html, Astro/neu.md, Astro/exe/package.json, Astro/tests/tkollision.cjs, Astro/tests/tgrundriss.cjs, Astro/tests/tschiffe.cjs, Astro/tests/README.md, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 21.12.2026 (5)
 
 ### Astro räumt auf 1.44: Geräte und Möbel innen (Teil 4, Schritt T4-7)

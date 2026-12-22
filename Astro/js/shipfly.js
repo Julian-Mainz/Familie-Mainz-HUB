@@ -44,7 +44,7 @@ export class Flight {
         const q = this.holder.quaternion.clone(), p = this.holder.position.clone(); this.holder.quaternion.identity(); this.holder.position.set(0, 0, 0); this.holder.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(m), size = box.getSize(V()), c = box.getCenter(V());
         m.position.y -= c.y; box.translate(V(0, -c.y, 0));
-        this.L = size.z; this.H = size.y; this.radius = Math.max(size.x, size.z, size.y) * 0.42;
+        this.L = size.z; this.H = size.y; this.halb = size.clone().multiply(V().set(0.4, 0.42, 0.48)); this.radius = Math.max(size.x, size.z, size.y) * 0.42;
         const P3 = (x, y, z) => new THREE.Vector3(x, y, z);                                 // (V() nimmt keine Zahlen – Düse und Sitz lagen bisher in der Schiffsmitte)
         this.nozzle = P3(0, 0, box.min.z - 0.3); this.seat = id === 'mf40' ? P3(0, box.max.y + 4, box.max.z - 5) : P3(0, box.max.y - size.y * 0.3, box.min.z + size.z * 0.22);   // MF-40: erhöhte Brücke mit Blick über das Frachtdeck
         // Triebwerksglühen: alle leuchtenden Düsenflächen
@@ -170,6 +170,12 @@ export class Flight {
         this.right.set(1, 0, 0).applyQuaternion(this.holder.quaternion); G.player.pos.copy(this.holder.position).addScaledVector(this.right, -(this.radius + 2.5)); G.player.vel.set(0, 0, 0);
         G.player.yaw = this.yaw; G.player.pitch = 0; st.shipPos = [...this.holder.position.toArray().map(v => Math.round(v * 100) / 100), this.yaw, this.pitch]; G.tools.select(st.tool); G.ui.hotbar(); G.ui.flash('Ausgestiegen – E zum Einsteigen');
         G.sound.tone(400, 0.12, 'sine', 0.1, 0.7, 0.2); G.save();
+    }
+    // Astro draußen gegen das eigene Schiff: Kasten um den Rumpf (Flügelspitzen dürfen überstehen)
+    anstossen(p, vel, pad = 0) {
+        if (!this.id || !this.holder.visible || !this.halb) return; const q = this.holder.quaternion.clone(), l = p.clone().sub(this.holder.position).applyQuaternion(q.clone().invert()), H = this.halb;
+        const t = [H.x + pad - Math.abs(l.x), H.y + pad - Math.abs(l.y), H.z + pad - Math.abs(l.z)], m = Math.min(...t); if (m <= 0) return;
+        const i = t.indexOf(m), n = V().setComponent(i, l.getComponent(i) < 0 ? -1 : 1).applyQuaternion(q), vn = vel.dot(n); p.addScaledVector(n, m); if (vn < 0) vel.addScaledVector(n, -vn * 1.3);
     }
     parkFromSave() { const st = this.G.state; if (st.shipAt !== 'space' || !st.shipSel || !st.shipPos) return; this.setShip(st.shipSel); const [x, y, z, yaw, pitch] = st.shipPos; this.place(new THREE.Vector3(x, y, z), yaw || 0, pitch || 0); this.holder.visible = true; this.G.player.pos.copy(this.G.state.player ? new THREE.Vector3().fromArray(this.G.state.player.p) : this.G.player.pos); }
     // Teil 3 (T3-6): nächstes freies, passendes Pad in Reichweite (Kennung) – oder null
