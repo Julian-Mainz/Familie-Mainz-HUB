@@ -352,10 +352,12 @@ export const LAGE = {
 };
 // Teil 3 (T3-7): Innen-Look wie Port Olisar – helle Paneele, Graphitboden, Deckenkassetten, Voute mit Lichtband, Lichtlisenen (look: 'olisar')
 const GANG_STIL = { wandTextur: 'w-olisar', wandTon: 0xf2f1ee, deckeTextur: 'd-olisar', wand: 0xd8dad3, akzent: 0x38bdf8, boden: 'b-olisar', kachel: 4, bodenFarbe: 0xffffff, decke: 0x5e5e5e, look: 'olisar' };
+// Teil 5: neuer Look der Gänge (js/depot.js), je Strebe eine Kennfarbe und ein Bereichsname für den Aufdruck an der Wand
+const DEPOT_STIL = (akzent, bereich) => ({ ...GANG_STIL, look: 'depot', akzent, bereich });
 const LOUNGE_STIL = { wandTextur: 'w-olisar', wandTon: 0xefede8, deckeTextur: 'd-olisar', wand: 0xd8dad3, akzent: 0x38bdf8, boden: 'b-teppich', kachel: 2, bodenFarbe: 0x9aa3b0, decke: 0x585858, licht: 'warm', look: 'olisar' };
 const SCHLEUSE_STIL = { wandTextur: 'w-olisar-d', wandTon: 0xffffff, deckeTextur: 'd-olisar', wand: 0xb4bac2, akzent: 0xf97316, boden: 'gitter', kachel: 1, bodenFarbe: 0xc9ced6, decke: 0x4a4a4a, look: 'olisar' };
 const gangLichter = (x0, z0, x1, z1) => { const L = [], lang = x1 - x0 > z1 - z0, n = Math.max(2, Math.round((lang ? x1 - x0 : z1 - z0) / 9));
-    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; L.push([lang ? x0 + (x1 - x0) * t : (x0 + x1) / 2, 4.0, lang ? (z0 + z1) / 2 : z0 + (z1 - z0) * t, i % 2 ? 0xffd8a8 : 0xfff1da, 12, 9]); } return L; };
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; L.push([lang ? x0 + (x1 - x0) * t : (x0 + x1) / 2, 4.0, lang ? (z0 + z1) / 2 : z0 + (z1 - z0) * t, i % 2 ? 0xffe6c8 : 0xe9f0ff, 8, 9]); } return L; };
 // Landepads außen (Mitte in Stationskoordinaten); das eigene Schiff steht auf C2 und ist durch das Fenster der Lounge C zu sehen
 export const PADS = {
     A1: { pos: [-14, 388], groesse: 24 }, A2: { pos: [62, 402], groesse: 40 },   // A2 liegt nördlich vom Schauraum
@@ -370,11 +372,11 @@ const padSchleuse = (pad, grundriss, tuerSeite) => ({ name: 'Schleuse Pad ' + pa
     lichter: [[(grundriss[0] + grundriss[2]) / 2, 3.5, (grundriss[1] + grundriss[3]) / 2, 0x9fd8ff, 10, 8]] });
 Object.assign(RAEUME, {
     // Hub: Treppenhaus vom Atrium hinauf zur Galerie, von dort Leitstelle und Aussichtsdeck (Obergeschoss)
-    treppenhaus: { name: 'Treppenhaus', neu: true, grundriss: [-24, 314, -12, 321], hoehe: 6, stil: GANG_STIL,
+    treppenhaus: { name: 'Treppenhaus', neu: true, grundriss: [-24, 314, -12, 321], hoehe: 6, stil: DEPOT_STIL(0x2ee6c5),
         deckenloch: [-23.34, 317.3, -18.2, 319.7],
-        treppen: [{ pos: [-14.1, 317.3], breite: 2.4, stufen: 22, stufeH: 0.3, stufeT: 0.42, blick: -PI / 2 }],
-        schilder: [{ text: 'GALERIE · LEITSTELLE ▲', farbe: '#93c5fd', pos: [-18, 2.6, 314.2], blick: 0, w: 4.4, h: 0.5 }],
-        lichter: [[-15, 5.4, 316.5, 0xfff1da, 14, 9], [-21, 5.4, 316.5, 0xfff1da, 14, 9]] },
+        treppen: [{ pos: [-14.1, 317.3], breite: 2.4, stufen: 22, stufeH: 0.3, stufeT: 0.42, blick: -PI / 2, m: 'depotStufe', kanteM: 'depotKante' }],
+        schilder: [{ text: 'GALERIE · LEITSTELLE ▲', farbe: '#93c5fd', pos: [-18, 2.6, 314.28], blick: 0, w: 4.4, h: 0.5 }],
+        lichter: [[-15, 5.4, 316.5, 0xe9f0ff, 6, 9], [-21, 5.4, 316.5, 0xe9f0ff, 6, 9]] },
     galerie: { name: 'Galerie', neu: true, grundriss: [-28, 314, 24, 320], hoehe: 4, y0: ETAGEN[1], stil: { ...LOUNGE_STIL, boden: 'b-olisar', kachel: 4, bodenFarbe: 0xffffff },
         bodenloch: [-23.34, 317.3, -18.2, 319.7],
         gelaender: [{ von: [-23.34, 317.15], bis: [-18.05, 317.15], abstand: 1.2 }, { von: [-18.05, 317.15], bis: [-18.05, 319.85], abstand: 1 }, { von: [-23.34, 319.85], bis: [-18.05, 319.85], abstand: 1.2 }],
@@ -383,9 +385,9 @@ Object.assign(RAEUME, {
         schilder: [{ text: 'LEITSTELLE ►', farbe: '#93c5fd', pos: [-22.2, 2.6, 319.8], blick: PI, w: 3.4, h: 0.5 }, { text: '◄ AUSSICHTSDECK', farbe: '#a5f3fc', pos: [1, 2.6, 319.8], blick: PI, w: 3.6, h: 0.5 }],
         lichter: [[-20, 3.5, 317, 0xffe4c4, 14, 10], [-6, 3.5, 317, 0xffe4c4, 14, 10], [10, 3.5, 317, 0xffe4c4, 14, 10]] },
     // Strebe A (Norden): Wohnen, Eingang zu Luxx
-    gangA: { name: 'Strebe A', neu: true, grundriss: [18, 314, 24, 380], hoehe: 4.5, stil: GANG_STIL, lichter: gangLichter(18, 314, 24, 380),
-        schilder: [{ text: 'LUXX SCHIFFE ►', farbe: '#c4b5fd', pos: [23.8, 3.2, 345], blick: -PI / 2, w: 3.6, h: 0.5 }, { text: '◄ KABINEN · QUARTIER', farbe: '#e2e8f0', pos: [18.2, 3.2, 331], blick: PI / 2, w: 4.2, h: 0.5 },
-            { text: 'LOUNGE A · PADS A1 A2', farbe: '#38bdf8', pos: [21, 3.2, 379.8], blick: PI, w: 4.6, h: 0.5 }] },
+    gangA: { name: 'Strebe A', neu: true, grundriss: [18, 314, 24, 380], hoehe: 4.5, stil: DEPOT_STIL(0x5b9dff, 'WOHNEN'), lichter: gangLichter(18, 314, 24, 380),
+        schilder: [{ text: 'LUXX SCHIFFE ►', farbe: '#c4b5fd', pos: [23.32, 3.25, 331], blick: -PI / 2, w: 3.6, h: 0.5 }, { text: '◄ KABINEN · QUARTIER', farbe: '#e2e8f0', pos: [18.68, 3.25, 336], blick: PI / 2, w: 3.8, h: 0.5 },
+            { text: 'LOUNGE A · PADS A1 A2', farbe: '#38bdf8', pos: [21, 3.6, 379.25], blick: PI, w: 4.6, h: 0.5 }] },
     loungeA: { name: 'Lounge A', neu: true, grundriss: [8, 380, 34, 396], hoehe: 5, stil: LOUNGE_STIL,
         fenster: [{ seite: 'z1', von: 12, bis: 30, bruestung: 0.9, oben: 4.2, teilung: 3 }],
         einrichtung: [asop('A1', [10.5, 380.15], 0), asop('A2', [31.5, 380.15], 0), { teil: 'sitzecke', pos: [17, 392] }, { teil: 'sitzecke', pos: [25, 392], farbe: 0x4a5560 },
@@ -394,9 +396,9 @@ Object.assign(RAEUME, {
         lichter: [[15, 4.4, 388, 0xffe8cc, 20, 12], [27, 4.4, 388, 0xffe8cc, 20, 12]] },
     padA1: padSchleuse('A1', [2, 385, 8, 391], 'x0'), padA2: padSchleuse('A2', [34, 385, 40, 391], 'x1'),
     // Strebe B (Süden): Versorgung
-    gangB: { name: 'Strebe B', neu: true, grundriss: [-3, 200, 3, 286], hoehe: 4.5, stil: GANG_STIL, lichter: gangLichter(-3, 200, 3, 286),
-        schilder: [{ text: '◄ HYDROKULTUR · LAGER', farbe: '#86efac', pos: [-2.8, 3.2, 241], blick: PI / 2, w: 4.4, h: 0.5 }, { text: 'FRACHTLAGER ►', farbe: '#22d3ee', pos: [2.8, 3.2, 241], blick: -PI / 2, w: 3.4, h: 0.5 },
-            { text: 'LOUNGE B · PADS B1 B2', farbe: '#38bdf8', pos: [0, 3.2, 200.2], blick: 0, w: 4.6, h: 0.5 }] },
+    gangB: { name: 'Strebe B', neu: true, grundriss: [-3, 200, 3, 286], hoehe: 4.5, stil: DEPOT_STIL(0x5fe08a, 'VERSORGUNG'), lichter: gangLichter(-3, 200, 3, 286),
+        schilder: [{ text: '◄ HYDROKULTUR · LAGER', farbe: '#86efac', pos: [-2.32, 3.25, 236.75], blick: PI / 2, w: 3.4, h: 0.5 }, { text: 'FRACHTLAGER ►', farbe: '#22d3ee', pos: [2.32, 3.25, 235], blick: -PI / 2, w: 3.4, h: 0.5 },
+            { text: 'LOUNGE B · PADS B1 B2', farbe: '#38bdf8', pos: [0, 3.6, 200.75], blick: 0, w: 4.6, h: 0.5 }] },
     frachtlager: { name: 'Frachtlager', neu: true, grundriss: [3, 220, 27, 250], hoehe: 8, stil: { wandTextur: 'w-olisar-d', wandTon: 0xffffff, wand: 0x8f969c, akzent: 0x22d3ee, boden: 'b-beton', kachel: 6, bodenFarbe: 0xa09c96, decke: 0x484848, deckeTextur: 'd-olisar', look: 'olisar' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         einrichtung: [{ teil: 'container', pos: [26.85, 226], blick: -PI / 2, aufschrift: 'ORBIT-1' }, { teil: 'container', pos: [26.85, 226], y: 2.6, blick: -PI / 2, farbe: 0xb34d22 },
@@ -413,9 +415,9 @@ Object.assign(RAEUME, {
         lichter: [[-6, 4.4, 192, 0xffe8cc, 20, 12], [6, 4.4, 192, 0xffe8cc, 20, 12]] },
     padB1: padSchleuse('B1', [-19, 189, -13, 195], 'x0'), padB2: padSchleuse('B2', [13, 189, 19, 195], 'x1'),
     // Strebe C (Westen): Werft – Werkstatt, Hank, Blick auf das eigene Schiff
-    gangC: { name: 'Strebe C', neu: true, grundriss: [-110, 297, -24, 303], hoehe: 4.5, stil: GANG_STIL, lichter: gangLichter(-110, 297, -24, 303),
-        schilder: [{ text: 'WERKSTATT', farbe: '#22d3ee', pos: [-51, 3.2, 302.8], blick: PI, w: 3, h: 0.5 }, { text: 'DROHNENBUCHT · HANK', farbe: '#eaa81b', pos: [-49, 3.2, 297.2], blick: 0, w: 4.4, h: 0.5 },
-            { text: 'LOUNGE C · PADS C1 C2', farbe: '#38bdf8', pos: [-109.8, 3.2, 300], blick: PI / 2, w: 4.6, h: 0.5 }] },
+    gangC: { name: 'Strebe C', neu: true, grundriss: [-110, 297, -24, 303], hoehe: 4.5, stil: DEPOT_STIL(0xffa22e, 'WERFT'), lichter: gangLichter(-110, 297, -24, 303),
+        schilder: [{ text: 'WERKSTATT', farbe: '#22d3ee', pos: [-51, 3.25, 302.32], blick: PI, w: 3, h: 0.5 }, { text: 'DROHNENBUCHT · HANK', farbe: '#eaa81b', pos: [-49, 3.25, 297.68], blick: 0, w: 4.4, h: 0.5 },
+            { text: 'LOUNGE C · PADS C1 C2', farbe: '#38bdf8', pos: [-109.25, 3.6, 300], blick: PI / 2, w: 4.6, h: 0.5 }] },
     drohnenbucht: { name: 'Drohnenbucht', neu: true, grundriss: [-60, 280, -36, 297], hoehe: 8, stil: { wandTextur: 'w-olisar-d', wandTon: 0xffffff, wand: 0x7d8783, akzent: 0x4ade80, boden: 'hangarboden', kachel: 4, bodenFarbe: 0xd8dcd8, decke: 0x4a4a4a, deckeTextur: 'd-olisar', look: 'olisar' },
         ausstattung: { pfeiler: true, rohre: true, traeger: 'gitter' },
         drohnenplaetze: { x0: -57, z0: 294, dx: 3.6, dz: -4.6, spalten: 6 },
@@ -433,9 +435,9 @@ Object.assign(RAEUME, {
         lichter: [[-118, 4.4, 294, 0xffe8cc, 20, 12], [-118, 4.4, 306, 0xffe8cc, 20, 12]] },
     padC1: padSchleuse('C1', [-121, 313, -115, 319], 'z1'), padC2: padSchleuse('C2', [-121, 281, -115, 287], 'z0'),
     // Strebe D (Osten): Wertstoffhof – Annahme, Schleuse 1 für Ausflüge im Anzug
-    gangD: { name: 'Strebe D', neu: true, grundriss: [24, 297, 110, 303], hoehe: 4.5, stil: GANG_STIL, lichter: gangLichter(24, 297, 110, 303),
-        schilder: [{ text: 'SCHLEUSE 1 · ANZUG', farbe: '#f97316', pos: [43, 3.2, 297.2], blick: 0, w: 4, h: 0.5 }, { text: 'WERTSTOFF-ANNAHME', farbe: '#86efac', pos: [69, 3.2, 302.8], blick: PI, w: 4.4, h: 0.5 },
-            { text: 'LOUNGE D · PADS D1 D2', farbe: '#38bdf8', pos: [109.8, 3.2, 300], blick: -PI / 2, w: 4.6, h: 0.5 }] },
+    gangD: { name: 'Strebe D', neu: true, grundriss: [24, 297, 110, 303], hoehe: 4.5, stil: DEPOT_STIL(0x2ee6c5, 'WERTSTOFFHOF'), lichter: gangLichter(24, 297, 110, 303),
+        schilder: [{ text: 'SCHLEUSE 1 · ANZUG', farbe: '#f97316', pos: [43, 3.25, 297.68], blick: 0, w: 4, h: 0.5 }, { text: 'WERTSTOFF-ANNAHME', farbe: '#86efac', pos: [69, 3.25, 302.32], blick: PI, w: 3.8, h: 0.5 },
+            { text: 'LOUNGE D · PADS D1 D2', farbe: '#38bdf8', pos: [109.25, 3.6, 300], blick: -PI / 2, w: 4.6, h: 0.5 }] },
     annahme: { name: 'Wertstoff-Annahme', neu: true, grundriss: [56, 303, 84, 315], hoehe: 5, stil: { wandTextur: 'w-olisar-d', wandTon: 0xffffff, wand: 0x6f7a86, akzent: 0x86efac, boden: 'b-stahl', kachel: 4, bodenFarbe: 0x9aa0a6, decke: 0x444444, deckeTextur: 'd-olisar', look: 'olisar' },
         ausstattung: { rohre: true },
         einrichtung: [{ teil: 'konsole', pos: [62, 314.6], blick: PI, breite: 2.4, schirme: 2 }, { teil: 'konsole', pos: [70, 314.6], blick: PI, breite: 2.4, schirme: 2, arten: ['radar', 'welle'] }, { teil: 'konsole', pos: [78, 314.6], blick: PI, breite: 2.4, schirme: 2 },
@@ -497,6 +499,8 @@ export const TUEREN = [
     { id: 'loungeD-padD1', zwischen: ['loungeD', 'padD1'], achse: 'z', bei: 313, von: 116.5, bis: 119.5, hoehe: 3, art: 'schleuse' },
     { id: 'loungeD-padD2', zwischen: ['loungeD', 'padD2'], achse: 'z', bei: 287, von: 116.5, bis: 119.5, hoehe: 3, art: 'schleuse' },
 ];
+// Teil 5: Türrahmen an Räumen im neuen Look sind glatt und dunkel
+for (const t of TUEREN) if (!t.rahmen && t.zwischen.some(r => RAEUME[r].stil.look === 'depot')) t.rahmen = 'depotRahmen';
 // Teil 3 (T3-5): Außentüren der Pad-Schleusen hinaus auf die Stege (öffnen sich, wenn man davorsteht)
 for (const [id, r] of Object.entries(RAEUME)) if (r.pad && r.tuerSeite) { const [x0, z0, x1, z1] = r.grundriss, s = r.tuerSeite, ax = s[0] === 'x' ? 'x' : 'z', mitte = ax === 'x' ? (z0 + z1) / 2 : (x0 + x1) / 2;
     TUEREN.push({ id: id + '-aussen', zwischen: [id], achse: ax, bei: { x0, x1, z0, z1 }[s], von: mitte - 1.5, bis: mitte + 1.5, hoehe: 3.1, art: 'schleuse', aussen: true, pad: r.pad }); }

@@ -377,7 +377,7 @@ export class Interior {
             (r.bewohner || []).forEach(b0 => { const weg = b0.weg.map(([x, z]) => this.inWelt(rid, x, z).slice(0, 2)), b = { ...b0, weg }, rb = new Robot(b.id), [x, z] = weg[0], y0 = lage(rid).y0; rb.group.position.set(x, y0, z); rb.group.rotation.y = b.blick || 0; rb.group.userData.welt = true; this.scene.add(rb.group);
                 this.bewohner.push({ ...b, rb, x, z, i: 0, dir: 1, warte: 0, yaw: b.blick || 0, raum: rid, etage: etageVon(rid), strecke: 0 }); });
             (r.ebenen || []).forEach(e => this.ebeneBauen(rid, e));
-            (r.treppen || []).forEach(t => { const o = setze(this.scene, null, 'treppe', { breite: t.breite, stufen: t.stufen, stufeH: t.stufeH || 0.3, stufeT: t.stufeT || 0.45 }, t.pos[0], 0, t.pos[1], t.blick || 0); buendel(o);
+            (r.treppen || []).forEach(t => { const o = setze(this.scene, null, 'treppe', { breite: t.breite, stufen: t.stufen, stufeH: t.stufeH || 0.3, stufeT: t.stufeT || 0.45, ...(t.m ? { m: t.m, kanteM: t.kanteM || 'warn' } : {}) }, t.pos[0], 0, t.pos[1], t.blick || 0); buendel(o);
                 o.updateMatrixWorld(true); const inv = o.matrixWorld.clone().invert(), v = new THREE.Vector3(), f = o.userData.hoehe;
                 this.hoeheFuer(rid, (x, z) => { v.set(x, 0, z).applyMatrix4(inv); return f(v.x, v.z); }, !!(r.deckenloch || r.bodenloch));
                 // Handläufe halten seitlich (sonst bleibt man an der Wand hängen oder läuft neben die Treppe); unten bleibt der Antritt frei

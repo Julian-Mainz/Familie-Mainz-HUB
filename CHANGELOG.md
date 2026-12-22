@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 22.12.2026 (2)
+
+### Astro räumt auf 1.46: Neue Gänge und Treppenhaus (Teil 5, Schritt T5-3)
+- Neuer, eigener Look für Depot-01 (neu Astro/js/depot.js): Räume mit stil.look „depot“ bekommen ihre Verkleidung von dort. Gänge A bis D mit geknickten Wänden, Rahmen etwa alle 4 m, Leitungen, Lichtleisten, Handlauf, Boden und Decke.
+- Kennfarbe und Bereichsname je Strebe (Astro/js/daten/raeume.js): A blau, B grün, C orange, D türkis, dazu ein Aufdruck an der Wand.
+- Portale um alle Seitentüren der Gänge, Schilder sitzen auf dem Sturz. Türrahmen an den neuen Räumen sind glatt und dunkel.
+- Treppenhaus mit flacher Verkleidung, glatten Stufen und leuchtenden Kanten. Lampen in Gängen und Treppenhaus schwächer, die Wände überstrahlen nicht mehr.
+- Die Gangwände sind 0,62 m dicker, die Kollision passt dazu. Durchgänge und Türbreiten sind unverändert.
+- Leistung: je Gang höchstens sechs Körper. Quartier 419 von 450 Zeichenaufrufen (vorher 415).
+- Geänderte Dateien: Astro/js/depot.js, Astro/js/deko.js, Astro/js/interior.js, Astro/js/daten/raeume.js, Astro/js/kern/material.js, Astro/exe/package.json, Astro/index.html, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 22.12.2026
 
 ### Astro räumt auf 1.45: Kollisions- und Texturfehler behoben
