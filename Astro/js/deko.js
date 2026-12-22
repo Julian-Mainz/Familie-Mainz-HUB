@@ -10,7 +10,7 @@ import { SECTORS } from './data.js';
 import { RAEUME, raumBei, vorlageBei, lage } from './daten/raeume.js';
 import { material } from './kern/material.js';
 import { uvEntzerren } from './kern/flaechen.js';
-import { DEPOT, istGang, gangBauen, wandFlach, sammler } from './depot.js';
+import { DEPOT, istGang, gangBauen, wandFlach, wandHoch, atriumTore, sammler } from './depot.js';
 
 // Raumstil aus den Raumdaten: Wandfarbe, Leitfarbe (Streifen, Lichter), Boden, Deckenfarbe
 export const STYLE = Object.fromEntries(Object.entries(RAEUME).map(([id, r]) => [id, { wall: r.stil.wand, acc: r.stil.akzent, floor: r.stil.boden, ftile: r.stil.kachel, fcol: r.stil.bodenFarbe, ceil: r.stil.decke, wtex: r.stil.wandTextur, wton: r.stil.wandTon ?? 0xffffff, ctex: r.stil.deckeTextur }]));
@@ -74,7 +74,7 @@ export function dress(I, ROOMS) {
         B.welt = g.basis || 0;
         for (const [e, sd] of [[g.plus, 1], [g.minus, -1]]) {
             if (!e) continue; const k = e.k, h = ROOMS[k][4], face = g.at + sd * 0.15, len = g.b - g.a, mid = (g.a + g.b) / 2;
-            if (DEPOT(k)) { if (!istGang(k)) wandFlach(depot[k] || (depot[k] = sammler(STYLE[k].acc)), g, h, sd); continue; }   // Teil 5: neuer Look (depot.js)
+            if (DEPOT(k)) { if (!istGang(k)) { const K = depot[k] || (depot[k] = sammler(STYLE[k].acc)); if (h > 8) wandHoch(K, g, h, sd, u => !keeps.some(([ax, at, a0, a1]) => ax === g.ax && Math.abs(at - g.at) < 0.6 && u + 0.45 > a0 && u - 0.45 < a1)); else wandFlach(K, g, h, sd); } continue; }   // Teil 5: neuer Look (depot.js)
             const put = (m, along, off, y, w, hh, d, tile = 4) => { const c = face + sd * (off + d / 2); if (g.ax === 'x') B.put(m, wboxGeo(d, hh, w, c, y, along, tile)); else B.put(m, wboxGeo(w, hh, d, along, y, c, tile)); };
             if (OLISAR(k)) { const ind = RAEUME[k].stil.wandTextur === 'w-olisar-d';   // Betriebsräume: dunkle Paneele, statt Voute Gesims und Rohre
                 olisarWand(B, g, k, h, sd, face, len, mid, put, { voute, rahmen, acc: accMat(k), licht: RAEUME[k].stil.licht === 'warm' ? lichtW : lichtK, ind, gesims: mat.gesims }, keeps);
@@ -102,7 +102,8 @@ export function dress(I, ROOMS) {
         }
     }
     B.welt = null;
-    for (const [k, K] of Object.entries(depot)) { const o = K.koerper(); o.userData.raumBau = k; S.add(o); }
+    for (const [k, K] of Object.entries(depot)) { const o = K.koerper(); o.position.y = lage(k).y0; o.userData.welt = true; S.add(o); }
+    if (DEPOT('atrium')) atriumTore(I);
     Object.keys(ROOMS).filter(k => DEPOT(k) && istGang(k)).forEach(k => gangBauen(I, k));
     if (I.einordnen) I.einordnen();
     // ---------- Deckenträger ----------
@@ -147,7 +148,7 @@ function stencil(I, ax, at, sd, along, y, text) {
         c.clearRect(0, 0, W, H); c.font = FONT(700, H * 0.78); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(30,34,40,.82)'; c.fillText(text, W / 2, H * 0.54);
         c.fillStyle = 'rgba(234,179,8,.85)'; c.fillRect(0, 0, H * 0.18, H); });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }));
-    const c = at + sd * 0.152; if (ax === 'x') { m.position.set(c, y, along); m.rotation.y = sd > 0 ? Math.PI / 2 : -Math.PI / 2; } else { m.position.set(along, y, c); m.rotation.y = sd > 0 ? 0 : Math.PI; }
+    const rid = ax === 'x' ? vorlageBei(at + sd * 0.5, along, 0) : vorlageBei(along, at + sd * 0.5, 0), c = at + sd * (rid && DEPOT(rid) ? 0.216 : 0.152); if (ax === 'x') { m.position.set(c, y, along); m.rotation.y = sd > 0 ? Math.PI / 2 : -Math.PI / 2; } else { m.position.set(along, y, c); m.rotation.y = sd > 0 ? 0 : Math.PI; }
     I.scene.add(m);
 }
 
@@ -173,8 +174,8 @@ function floorMarks(I, ROOMS) {
         const a = P(x0 + 1.3, z0 + 1.3), b = P(x1 - 1.3, z1 - 1.3); c.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); c.setLineDash([]);
         c.strokeStyle = teal; c.lineWidth = 0.12 * s; const h = P(0, 30); c.beginPath(); c.arc(h[0], h[1], 7.8 * s, 0, Math.PI * 2); c.stroke(); c.lineWidth = 0.05 * s; c.beginPath(); c.arc(h[0], h[1], 8.2 * s, 0, Math.PI * 2); c.stroke();
         c.strokeStyle = teal; c.lineWidth = 0.1 * s; c.beginPath(); let q = P(0, 16.4); c.moveTo(q[0], q[1]); q = P(0, 21.8); c.lineTo(q[0], q[1]); c.stroke();
-        [[[-15, 26], [-1, 0], '◄ WERFT · WERKZEUG · SCHROTT-WAFFEN'], [[15, 30], [1, 0], 'WERTSTOFFHOF ►'], [[-13.8, 40.6], [0, 1], 'TREPPE'], [[21, 40.6], [0, 1], 'WOHNEN'], [[6, 19.6], [0, -1], 'VERSORGUNG']].forEach(([p, d, t]) => {
-            const sp = P(p[0] + d[0] * -1.8, p[1] + d[1] * -1.8); if (t.length < 14) arrow(c, s, sp, d, 1.6, teal); label(c, s, P(...p), t, d, t.length > 14 ? 0.5 : 0.62, wht); });
+        [[[-15, 22.4], [-1, 0], '◄ WERFT · WERKZEUG · SCHROTT-WAFFEN'], [[15, 30], [1, 0], 'WERTSTOFFHOF ►'], [[-13.8, 40.6], [0, 1], 'TREPPE'], [[21, 40.6], [0, 1], 'WOHNEN'], [[6, 19.6], [0, -1], 'VERSORGUNG']].forEach(([p, d, t]) => {
+            const sp = P(p[0] + d[0] * -1.8, p[1] + d[1] * -1.8); if (t.length < 14) arrow(c, s, sp, d, 1.6, teal); label(c, s, P(...p), t, d, t.length > 14 ? 0.5 : t.length > 12 ? 0.4 : 0.62, wht); });
         label(c, s, P(0, 18.2), 'WERTSTOFFHOF ORBIT 1', [0, 1], 0.7, 'rgba(226,232,240,.5)');
     });
     // Hangar: Landefelder, gelbe Fahrlinien, Gefahrenstreifen am Kraftfeld
@@ -251,7 +252,7 @@ function props(I, B, mat, block, keep) {
             c.fillStyle = '#111'; c.font = FONT(700, 26); c.fillText('SPRENGSTOFF', W / 2, 155); c.font = FONT(500, 18); c.fillText('Abstand halten · Rauchen verboten', W / 2, 182); });
         mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshStandardMaterial({ map: wt, roughness: 0.6 }), -33.83, 2.4, 40.9, Math.PI / 2); }
     // --- Werbetafeln (wechseln alle paar Sekunden) ---
-    [[0, 6.2, 44 - 0.2, Math.PI, 'z', 44], [6.3, 6.4, 16 + 0.2, 0, 'z', 16], [-19.5, 6.2, 16 + 0.2, 0, 'z', 16]].forEach(([x, y, z, ry, ax, at], i) => {
+    [[0, 6.2, 44 - 0.29, Math.PI, 'z', 44], [6.3, 6.4, 16 + 0.29, 0, 'z', 16], [-19.5, 6.2, 16 + 0.29, 0, 'z', 16]].forEach(([x, y, z, ry, ax, at], i) => {
         B.put(mat.dunkel, new THREE.BoxGeometry(5.2, 3, 0.06), x - Math.sin(ry) * 0.035, y, z - Math.cos(ry) * 0.035, 0, ry); keep(ax, at, x - 2.7, x + 2.7);
         const sc = screenMat(800, 448, () => {}); mesh(new THREE.PlaneGeometry(5, 2.8), sc.m, x, y, z, ry); life.ads.push({ t: sc.t, k: i, n: i }); drawAd(sc.t, i); });
 }

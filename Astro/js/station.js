@@ -12,7 +12,7 @@ import { tiefenRang, uvEntzerren } from './kern/flaechen.js';
 import { ladeModell } from './kern/asset.js';
 import { prep } from './models.js';
 import { STATION, DECK, HUELLE, LANDEPADS, HALLE, ZYLINDER, innenNachAussen, aussenNachInnen } from './daten/station.js';
-import { RAEUME, fensterWelt, weltBox, TUEREN } from './daten/raeume.js';
+import { RAEUME, fensterWelt, weltBox, TUEREN, lage } from './daten/raeume.js';
 
 const ANG = 0.35;
 const ROT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -ANG);     // lokal +X → Richtung Sektor 1
@@ -164,6 +164,9 @@ export class Station {
             for (const [y0, y1, dach] of [[Y0, iy0 - EPS, false], [iy1 + EPS, Y1, true]]) {
                 const loecher = HUELLE.filter(o => o !== h).map(o => frei5(o.innen)).concat(SCHAECHTE).map(b => schnitt([ix0, y0, iz0, ix1, y1, iz1], b)).filter(Boolean).map(s => [s[0], s[3], s[2], s[5]]);
                 if (dach && OL) loecher.push(OL);
+                // Vertiefte Mitte (Atrium): die Bodenplatte bleibt darunter, sonst deckt sie die Stufen der Grube schwarz zu
+                const gr = !dach && RAEUME[h.id].grube; if (gr) { const [bx, , bz] = innenNachAussen(gr.mitte[0] + lage(h.id).dx, 0, gr.mitte[1] + lage(h.id).dz), r = gr.stufen[0][0], tief = gr.stufen[gr.stufen.length - 1][1];
+                    loecher.push([bx - r, bx + r, bz - r, bz + r]); bb(mat, [bx - r, y0, bz - r, bx + r, iy0 + tief - EPS, bz + r], 6); }
                 for (const [a0, a1, b0, b1] of ohneLoecher(ix0, ix1, iz0, iz1, loecher)) bb(mat, [a0, y0, b0, a1, y1, b1], 6);
             }
             if (OL) { teil('oberlicht'); const [a0, a1, b0, b1] = OL, y = iy1 + 0.6; glas('atrium', new THREE.PlaneGeometry(a1 - a0, b1 - b0).rotateX(-Math.PI / 2).translate((a0 + a1) / 2, y, (b0 + b1) / 2));

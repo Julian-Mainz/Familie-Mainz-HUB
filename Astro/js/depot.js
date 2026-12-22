@@ -147,4 +147,34 @@ export function wandFlach(K, g, h, sd) {
     for (let i = 0; i < n; i++) { const c = g.a + (i + 0.5) * w; for (let k = 0; k < naht.length - 1; k++) K.add(k === 0 && !unten ? 'mittel' : (i * 7 + k * 3) % 5 === 0 ? 'hell2' : 'hell', platte(w - 0.03, naht[k + 1] - naht[k] - 0.03, 0.055, 0.02), lage(c, (naht[k] + naht[k + 1]) / 2)); }
     if (!unten && L > 2.4) for (let i = 0, z = Math.max(1, Math.round(L / 4.8)); i < z; i++) { const u = g.a + Math.round((i + 0.5) / z * n) * w; if (u - g.a < 0.3 || g.b - u < 0.3) continue; K.add('rahmen', platte(0.3, oben - 0.3, 0.075, 0.025), lage(u, 0.3 + (oben - 0.3) / 2)); K.add('weiss', platte(0.04, Math.min(2, oben - 1.6), 0.084, 0.003), lage(u, 1.2 + Math.min(2, oben - 1.6) / 2)); }
 }
+// Atrium (13 m hoch): unten helle Platten, darüber Graphit (dort leuchten die Schilder), oben wieder heller; Pfeiler mit Licht, Tore zu den Streben in deren Kennfarbe
+const ZONEN = [[0.34, 1.2, 'mittel'], [1.2, 2.88, 'hell'], [2.88, 4.55, 'hell'], [4.72, 6.6, 'mittel'], [6.6, 8.5, 'mittel'], [8.72, 10.6, 'hell2'], [10.6, 12.7, 'mittel']];
+export function wandHoch(K, g, h, sd, frei) {
+    const L = g.b - g.a, m = (g.a + g.b) / 2, face = g.at + sd * 0.15, vorn = g.ax === 'x' ? V(sd, 0, 0) : V(0, 0, sd), hoch = V(0, 1, 0), quer = V(0, 0, 0).crossVectors(hoch, vorn); if (L < 0.05) return;
+    const lage = (u, y) => new THREE.Matrix4().makeBasis(quer, hoch, vorn).setPosition(g.ax === 'x' ? face : u, y, g.ax === 'x' ? u : face), n = Math.max(1, Math.round(L / 2.3)), w = L / n, oben = Math.min(g.H, h);
+    K.add('dunkel', platte(L, oben - g.y0, 0.012, 0.002), lage(m, (g.y0 + oben) / 2));
+    ZONEN.forEach(([a, b, art], k) => { const y0 = Math.max(a, g.y0), y1 = Math.min(b, oben); if (y1 - y0 < 0.25) return;
+        for (let i = 0; i < n; i++) K.add(art === 'hell' && (i * 5 + k * 3) % 4 === 0 ? 'hell2' : art, platte(w - 0.04, y1 - y0 - 0.04, 0.06, 0.025), lage(g.a + (i + 0.5) * w, (y0 + y1) / 2)); });
+    for (const y of [4.635, 8.61]) if (y > g.y0 && y < oben) K.add('akzent', platte(L - 0.04, 0.035, 0.04, 0.005), lage(m, y));
+    if (g.y0 < 0.01) { K.add('rahmen', platte(L, 0.28, 0.07, 0.02), lage(m, 0.14)); K.add('akzent', platte(L, 0.025, 0.03, 0.004), lage(m, 0.31)); }
+    for (const [r, y, art] of [[0.1, 12.35, 'rohr'], [0.06, 12.1, 'orange'], [0.05, 11.95, 'mittel']]) if (oben > 12.5) K.add(art, new THREE.CylinderGeometry(r, r, L, 10, 1, true).rotateZ(Math.PI / 2), lage(m, y).multiply(new THREE.Matrix4().setPosition(0, 0, 0.2)));
+    if (g.y0 < 0.01 && L > 2) for (let i = 0, z = Math.max(1, Math.round(L / 5.5)); i <= z; i++) { const u = Math.min(g.b - 0.4, Math.max(g.a + 0.4, g.a + L * i / z)); if (!frei(u)) continue;
+        K.add('dunkel', platte(0.8, 8.5, 0.09, 0.03), lage(u, 4.25)); K.add('rahmen', platte(0.52, 8.5, 0.24, 0.08), lage(u, 4.25)); K.add('rahmen', platte(0.7, 0.9, 0.29, 0.06), lage(u, 0.45)); K.add('kenn', platte(0.54, 0.1, 0.25, 0.01), lage(u, 1.03));
+        for (const [y, l] of [[2.6, 2.2], [6.6, 2.6]]) K.add('weiss', platte(0.05, l, 0.25, 0.004), lage(u, y)); }
+}
+// Tore vom Atrium in die vier Streben, dazu Leitlinien am Boden vom Tor zur Mitte. M = Kennfarbe steckt im Sammler der Strebe.
+export function atriumTore(I) {
+    const [x0, z0, x1, z1] = weltBox('atrium'), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, G = new THREE.Group(), alle = [];
+    for (const t of TUEREN) { if (!t.zwischen.includes('atrium') || !t.zwischen.some(istGang)) continue; const id = t.zwischen.find(istGang), K = new Sammler(RAEUME[id].stil.akzent), inX = t.achse === 'x', d = Math.sign((inX ? mx : mz) - t.bei), D = 0.5, B = 0.7, lo = (inX ? z0 : x0) + 0.15, hi = (inX ? z1 : x1) - 0.15;
+        const k = (art, a, b, y0, y1, v0, v1) => { a = Math.max(a, lo); b = Math.min(b, hi); if (b - a < 0.05) return; const v = t.bei + d * (v0 + v1) / 2, u = (a + b) / 2; K.add(art, inX ? kasten(v1 - v0, y1 - y0, b - a, v, (y0 + y1) / 2, u) : kasten(b - a, y1 - y0, v1 - v0, u, (y0 + y1) / 2, v)); };
+        for (const [a, b, innen] of [[t.von - B, t.von, t.von], [t.bis, t.bis + B, t.bis]]) { k('rahmen', a, b, 0, 4.98, 0.15, D); k('dunkel', a - 0.06, b + 0.06, 0, 0.5, 0.15, D + 0.05); const s = innen === a ? 1 : -1; k('akzent', innen + s * 0.1 - 0.03, innen + s * 0.1 + 0.03, 0.55, 4.6, D, D + 0.015); k('kenn', a, b, 1.0, 1.12, D, D + 0.02); k('weiss', (a + b) / 2 + s * 0.12 - 0.025, (a + b) / 2 + s * 0.12 + 0.025, 1.6, 3.6, D, D + 0.012);
+            const p = Math.max(a, lo), q = Math.min(b, hi); if (q - p > 0.05) { if (inX) I.koll.box(t.bei, p, t.bei + d * (D + 0.05), q, 'depot', [-0.2, 5]); else I.koll.box(p, t.bei, q, t.bei + d * (D + 0.05), 'depot', [-0.2, 5]); } }
+        k('rahmen', t.von, t.bis, 4.5, 4.98, 0.15, D); k('akzent', t.von + 0.07, t.bis - 0.07, 4.55, 4.61, D, D + 0.015);
+        // Leitlinien am Boden wie im Gang; Strebe A biegt in die Linie von Strebe D ein
+        const m = (t.von + t.bis) / 2, seitlich = Math.abs(m - (inX ? mz : mx)) > 3; for (const s of [-1, 1]) { const u = m + s * 1.87, bis = seitlich ? (inX ? mx : mz) + 1.87 - t.bei : 0, l = seitlich ? Math.abs(bis) : Math.abs((inX ? mx : mz) - t.bei) - Math.sqrt(8.3 * 8.3 - 1.87 * 1.87); k('akzent', u - 0.03, u + 0.03, 0, 0.03, 0, l); }
+        const g = K.koerper(); alle.push(...g.children); }
+    // gleiche Materialien aller Tore zusammenlegen
+    const je = {}; for (const o of alle) (je[o.name] = je[o.name] || []).push(o); for (const L of Object.values(je)) { const o = new THREE.Mesh(mergeGeometries(L.map(q => q.geometry), false), L[0].material); o.name = L[0].name; o.receiveShadow = L[0].receiveShadow; G.add(o); }
+    G.name = 'depot:tore'; G.userData.welt = true; I.scene.add(G);
+}
 export const sammler = akzent => new Sammler(akzent);

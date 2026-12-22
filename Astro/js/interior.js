@@ -306,14 +306,14 @@ export class Interior {
         // Vertiefte Mitte nach Bild 24: Stufen hinunter zur Holo-Erde, gelbe Geländer am Rand (Öffnungen an vier Seiten)
         const GR = RAEUME.atrium.grube, [gx, gz] = GR.mitte, tief = GR.stufen[GR.stufen.length - 1][1];
         const holo = this.holo = new THREE.Group(); holo.position.set(gx, tief, gz); this.scene.add(holo);
-        { const pm = pbr('boden', { ao: true, color: 0x8a919a, env: 0.9 }), em = new THREE.MeshStandardMaterial({ color: 0, emissive: 0x2dd4bf, emissiveIntensity: 1.4 });
+        { const pm = material('depotBoden'), em = new THREE.MeshStandardMaterial({ color: 0, emissive: 0x2ee6c5, emissiveIntensity: 1.8 });
             // je Stufe: Ring als Trittfläche, Stufenkante (Setzstufe) nach innen, unten der Boden der Grube
-            const wand = M.dunkel.clone(); wand.side = THREE.DoubleSide; const uvXY = g => { const u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / 3, p.getY(i) / 3); return g; };
+            const wand = material('depotStufe').clone(); wand.side = THREE.DoubleSide; const uvXY = g => { const u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / 3, p.getY(i) / 3); return g; };
             const S = GR.stufen; let oben = 0;
             S.forEach(([r, h], i) => { const innen = i < S.length - 1 ? S[i + 1][0] : 0;
                 this.add(new THREE.CylinderGeometry(r, r, oben - h, 8, 1, true), wand, [gx, (oben + h) / 2, gz], [0, Math.PI / 8, 0]);                    // Kante von der Stufe darüber
                 this.add(uvXY(innen ? new THREE.RingGeometry(innen, r, 8, 1, Math.PI / 8) : new THREE.CircleGeometry(r, 8, Math.PI / 8)), pm, [gx, h, gz], [-Math.PI / 2, 0, 0]);
-                add(new THREE.TorusGeometry(r * 0.924, 0.03, 4, 8), em, [gx, h + 0.01, gz], [Math.PI / 2, 0, Math.PI / 8]); oben = h; });
+                add(new THREE.TorusGeometry(r * 0.998, 0.025, 4, 8), em, [gx, oben - 0.02, gz], [Math.PI / 2, 0, Math.PI / 8]); oben = h; });
             const R = GR.stufen[0][0] - 0.12;
             for (let i = 0; i < 8; i += 2) { const a0 = i / 8 * Math.PI * 2 + Math.PI / 8, a1 = a0 + Math.PI / 4, x0 = gx + Math.cos(a0) * R, z0 = gz + Math.sin(a0) * R, x1 = gx + Math.cos(a1) * R, z1 = gz + Math.sin(a1) * R;
                 buendel(setze(this.scene, this.koll, 'gelaender', { laenge: Math.hypot(x1 - x0, z1 - z0), abstand: 1.4 }, x0, 0, z0, -Math.atan2(z1 - z0, x1 - x0), 'grube')); } }
@@ -324,7 +324,7 @@ export class Interior {
         block(gx - 3.4, gz - 3.4, gx + 3.4, gz + 3.4);
         // Bänke und Pflanzkübel
         [[-9, 24], [9, 24], [-9, 36], [9, 36]].forEach(([x, z]) => { box(3, 0.45, 0.9, M.polster, x, 0.5, z); box(3, 0.08, 0.95, M.metall, x, 0.25, z); block(x - 1.6, z - 0.6, x + 1.6, z + 0.6); });
-        [[-18, 20], [18, 20], [-18, 40], [18, 40]].forEach(([x, z]) => { add(new THREE.CylinderGeometry(1, 0.8, 1, 24), M.lack, [x, 0.5, z]); const pl = new THREE.Group(); pl.position.set(x, 1, z); this.scene.add(pl);
+        [[-18, 20], [18, 20], [-18, 40], [18, 40]].forEach(([x, z]) => { add(new THREE.CylinderGeometry(1, 0.8, 1, 8), material('depotBoden'), [x, 0.5, z]); add(new THREE.CylinderGeometry(1.012, 1.0, 0.05, 8, 1, true), material('depotKante'), [x, 0.93, z]); const pl = new THREE.Group(); pl.position.set(x, 1, z); this.scene.add(pl);
             for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; add(new THREE.ConeGeometry(0.16, 1.6 + (i % 3) * 0.4, 6), new THREE.MeshStandardMaterial({ color: 0x2f7d3a + (i % 3) * 0x050a05, roughness: 0.7 }), [Math.cos(a) * 0.45, 0.8, Math.sin(a) * 0.45], [Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3], pl); }
             block(x - 1.1, z - 1.1, x + 1.1, z + 1.1); });
         // Werbebildschirme

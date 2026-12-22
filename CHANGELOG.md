@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 22.12.2026 (3)
+
+### Astro räumt auf 1.47: Neues Atrium (Teil 5, Schritt T5-4)
+- Atrium und Galerie im Look von Depot-01 (Astro/js/depot.js): hohe Plattenwände mit Pfeilern und Lichtleisten, vier Tore in der Kennfarbe der Streben, Leitlinien am Boden. Die Torpfosten haben Kollision.
+- Fehler behoben: Die Bodenplatte der Außenhülle lag über der vertieften Mitte und deckte die Stufen schwarz zu (Astro/js/station.js). Sie liegt jetzt darunter. Die Stufenkanten leuchten.
+- Schilder, Werbetafeln und Wandbeschriftungen sitzen vor der neuen Verkleidung. Die Ladenschilder stehen mittig neben dem Tor zur Strebe C.
+- Neue Pflanzkübel, dunkler Boden, Lampen im Atrium und in der Galerie schwächer.
+- Leistung: Atrium 317, Quartier 427 von 450 Zeichenaufrufen.
+- Geänderte Dateien: Astro/js/depot.js, Astro/js/deko.js, Astro/js/interior.js, Astro/js/station.js, Astro/js/daten/raeume.js, Astro/js/kern/material.js, Astro/exe/package.json, Astro/index.html, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 22.12.2026 (2)
 
 ### Astro räumt auf 1.46: Neue Gänge und Treppenhaus (Teil 5, Schritt T5-3)
