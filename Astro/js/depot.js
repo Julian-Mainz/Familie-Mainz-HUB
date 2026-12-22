@@ -5,7 +5,7 @@
 import * as THREE from '../three.module.min.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { pbr } from './gfx.js';
-import { RAEUME, TUEREN, weltBox } from './daten/raeume.js';
+import { RAEUME, TUEREN, weltBox, lage as raumLage } from './daten/raeume.js';
 
 export const DEPOT = id => !!RAEUME[id] && RAEUME[id].stil.look === 'depot';
 export const istGang = id => /^gang[A-D]$/.test(id);
@@ -213,5 +213,51 @@ export function loungeBauen(I, id) {
     // Buchstabe der Strebe neben dem Durchgang
     const A = aufdruck(id[6], RAEUME['gang' + id[6]].stil.bereich, r.stil.akzent), g = new THREE.PlaneGeometry(3.0, 1.5).rotateY(Math.PI).translate(-6.6, 2.05, T - 0.15 - 0.064).applyMatrix4(M), o = new THREE.Mesh(g, A); o.receiveShadow = true;
     const G = K.koerper(M); G.add(o); G.userData.raumBau = id; G.name = 'depot:' + id; I.scene.add(G); return G;
+}
+// Betriebsräume (stil.wandArt = 'betrieb'): Technikfelder mit offenen Leitungen, Lüftungsgitter und Schaltkästen zwischen Stahlträgern, oben Rohre.
+// frei(u, halb) sagt, ob dort kein Möbel und kein Schild an der Wand steht; davor bleibt die Wand glatt.
+export function wandBetrieb(K, g, h, sd, frei) {
+    const L = g.b - g.a, m = (g.a + g.b) / 2, face = g.at + sd * 0.15, oben = Math.min(g.H, h), vorn = g.ax === 'x' ? V(sd, 0, 0) : V(0, 0, sd), hoch = V(0, 1, 0), quer = V(0, 0, 0).crossVectors(hoch, vorn); if (L < 0.05 || oben - g.y0 < 0.1) return;
+    const lage = (u, y) => new THREE.Matrix4().makeBasis(quer, hoch, vorn).setPosition(g.ax === 'x' ? face : u, y, g.ax === 'x' ? u : face), unten = g.y0 < 0.01, steh = (r, l) => new THREE.CylinderGeometry(r, r, l, 8, 1, true), n = Math.max(1, Math.round(L / 2.2)), w = L / n;
+    const vor = z => new THREE.Matrix4().setPosition(0, 0, z), rnd = folge(Math.abs(Math.round(g.at * 31 + g.a * 17)) % 9973 + 7);
+    K.add('dunkel', platte(L, oben - g.y0, 0.012, 0.002), lage(m, (g.y0 + oben) / 2)); if (unten) { K.add('rahmen', platte(L, 0.28, 0.07, 0.02), lage(m, 0.14)); K.add('akzent', platte(L, 0.025, 0.03, 0.004), lage(m, 0.31)); }
+    const feld = (art, u, b, y0, y1, d = 0.055) => { y0 = Math.max(y0, g.y0); y1 = Math.min(y1, oben); if (y1 - y0 > 0.2) K.add(art, platte(b - 0.04, y1 - y0 - 0.04, d, 0.02), lage(u, (y0 + y1) / 2)); }, mitte = Math.min(3.5, h - 1.5);
+    for (let i = 0; i < n; i++) { const u = g.a + (i + 0.5) * w, z = rnd(), art = !unten || w < 1.5 || !frei(u, w / 2) ? 'glatt' : z < 0.34 ? 'rohre' : z < 0.58 ? 'gitter' : z < 0.74 ? 'kasten' : 'glatt';
+        feld('mittel', u, w, 0.34, 1.2);
+        if (art === 'rohre') { for (const e of [-1, 1]) K.add('hell2', platte(0.24, mitte - 1.24, 0.075, 0.02), lage(u + e * (w / 2 - 0.14), (mitte + 1.2) / 2));       // offener Schacht mit senkrechten Leitungen
+            [['rohr', 0.075], ['orange', 0.05], ['rohr', 0.05], ['kenn', 0.035], ['mittel', 0.06]].forEach(([a, r], k) => { if (w < 2 && k > 3) return; K.add(a, steh(r, mitte - 1.2), lage(u - w / 2 + 0.42 + k * (w - 0.84) / 4, (mitte + 1.2) / 2).multiply(vor(r + 0.03))); });
+            for (const y of [1.65, mitte - 0.45]) K.add('rahmen', platte(w - 0.5, 0.07, 0.16, 0.01), lage(u, y)); }
+        else if (art === 'gitter') { feld('hell2', u, w, 1.2, 1.75); feld('hell2', u, w, mitte - 0.5, mitte); K.add('gitter', platte(w - 0.1, mitte - 2.29, 0.03, 0.005), lage(u, (mitte + 1.25) / 2)); for (let k = 0, z2 = Math.floor((mitte - 2.4) / 0.16); k < z2; k++) K.add('rahmen', platte(w - 0.3, 0.05, 0.075, 0.01), lage(u, 1.86 + k * 0.16)); }
+        else { feld('hell', u, w, 1.2, (1.2 + mitte) / 2 + 0.2); feld('hell2', u, w, (1.2 + mitte) / 2 + 0.2, mitte);
+            if (art === 'kasten') { K.add('mittel', platte(0.85, 1.15, 0.2, 0.03), lage(u, 1.95)); K.add('dunkel', platte(0.6, 0.34, 0.21, 0.01), lage(u, 2.24)); for (let k = 0; k < 4; k++) K.add(k === 2 ? 'lampe' : 'akzent', platte(0.07, 0.05, 0.217, 0.003), lage(u - 0.21 + k * 0.14, 2.3)); K.add('orange', platte(0.85, 0.06, 0.206, 0.004), lage(u, 1.52)); K.add('mittel', steh(0.04, mitte - 2.5), lage(u + 0.25, (mitte + 2.5) / 2).multiply(vor(0.1))); } }
+        for (let y = mitte, k = 0; y < oben - 0.25; y += 2.3, k++) feld(k % 2 ? 'hell2' : 'mittel', u, w, y, y + 2.3 > oben - 0.5 ? oben : y + 2.3); if (mitte > g.y0 && mitte < oben) K.add('orange', platte(w, 0.09, 0.07, 0.008), lage(u, mitte)); }
+    if (oben > h - 0.3) for (const [r, y, a] of [[0.11, h - 0.95, 'rohr'], [0.07, h - 1.22, 'orange']]) { if (y < g.y0 + 0.1) continue; K.add(a, new THREE.CylinderGeometry(r, r, L, 10, 1, true).rotateZ(Math.PI / 2), lage(m, y).multiply(vor(0.24))); for (let u = g.a + 0.7; u < g.b; u += 2.2) K.add('dunkel', kasten(0.07, r * 2 + 0.1, 0.36, 0, 0, 0.18), lage(u, y)); }
+    // Stahlträger mit Lichtleiste
+    if (unten && L > 2) for (let i = 0, z = Math.max(1, Math.round(L / 6.6)); i <= z; i++) { const u = Math.min(g.b - 0.3, Math.max(g.a + 0.3, g.a + Math.round(i / z * n) * w)); if (!frei(u, 0.35)) continue;
+        K.add('dunkel', platte(0.56, oben, 0.1, 0.02), lage(u, oben / 2)); for (const e of [-1, 1]) K.add('rahmen', platte(0.13, oben, 0.24, 0.02), lage(u + e * 0.215, oben / 2)); K.add('kenn', platte(0.58, 0.14, 0.245, 0.01), lage(u, 1.1)); K.add('weiss', platte(0.07, Math.min(2.6, oben - 2.4), 0.12, 0.004), lage(u, 1.5 + Math.min(2.6, oben - 2.4) / 2)); }
+}
+// Decke der Betriebsräume: Lüftungskanäle an den Längsseiten und Kabeltrassen, dazu die Fahrlinie am Boden
+export function betriebDecke(I, id) {
+    const [x0, z0, x1, z1] = weltBox(id), r = RAEUME[id], h = r.hoehe, y0 = raumLage(id).y0, K = new Sammler(r.stil.akzent), inX = x1 - x0 > z1 - z0, B = inX ? z1 - z0 : x1 - x0, T = inX ? x1 - x0 : z1 - z0, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    const M = inX ? new THREE.Matrix4().setPosition(mx, y0, mz) : new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(mx, y0, mz), kran = r.einrichtung && r.einrichtung.some(e => e.teil === 'laufkran');   // Bauachsen: u längs, q quer
+    if (h > 7 && !kran) for (const e of [-1, 1]) { const q = e * (B / 2 - 2.2), y = h - 1.15; K.add('hell2', kasten(T - 0.8, 0.55, 0.85, 0, y, q)); for (let u = -T / 2 + 1.2; u < T / 2 - 0.6; u += 2.4) { K.add('rahmen', kasten(0.09, 0.65, 0.95, u, y, q)); K.add('dunkel', kasten(0.05, 0.5, 0.05, u, y + 0.55, q)); }
+        for (let u = -T / 2 + 2.4; u < T / 2 - 1; u += 4.8) K.add('gitter', kasten(1.1, 0.02, 0.6, u, y - 0.285, q)); K.add('kenn', kasten(T - 0.8, 0.07, 0.012, 0, y, q - e * 0.431)); }
+    if (h > 7 && !kran) { K.add('gitter', kasten(T - 0.6, 0.03, 0.5, 0, h - 0.95, 0)); for (const e of [-1, 1]) K.add('rahmen', kasten(T - 0.6, 0.12, 0.03, 0, h - 0.92, e * 0.25)); [['orange', -0.12], ['mittel', 0], ['rohr', 0.12]].forEach(([a, q]) => K.add(a, rohr(0.04, T - 0.6, 0, h - 0.89, q))); }
+    // Stellflächen am Boden (nur Frachtlager): orange Winkel und Trennlinien
+    if (r.stil.stellplaetze) for (const [u, q, a, b] of r.stil.stellplaetze) for (const e of [-1, 1]) for (const f of [-1, 1]) { K.add('orange', kasten(1.1, 0.03, 0.12, u + e * (a / 2 - 0.55), 0.012, q + f * b / 2)); K.add('orange', kasten(0.12, 0.03, 1.1, u + e * (a / 2 - 0.06), 0.012, q + f * (b / 2 - 0.49))); }
+    const G = K.koerper(M); if (!G.children.length) return; G.name = 'depot:decke-' + id; G.userData.raumBau = id; I.scene.add(G);
+}
+// Pad-Schleusen: Sitzbank und Helmhaken an den Seiten ohne Tür, Leitungen unter der Decke, Warnstreifen vor den Türen
+export const istSchleuse = id => /^pad[A-D]\d$/.test(id);
+export function schleuseBauen(I, id) {
+    const [x0, z0, x1, z1] = weltBox(id), r = RAEUME[id], h = r.hoehe, K = new Sammler(r.stil.akzent), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    for (const [ax, at, dir, dreh] of [['z', z0, 1, 0], ['x', x0, 1, Math.PI / 2], ['z', z1, -1, Math.PI], ['x', x1, -1, -Math.PI / 2]]) {
+        const M = new THREE.Matrix4().makeRotationY(dreh).setPosition(ax === 'x' ? at : mx, 0, ax === 'x' ? mz : at), B = (ax === 'x' ? z1 - z0 : x1 - x0) - 0.5, tuer = TUEREN.some(t => t.zwischen.includes(id) && t.achse === ax && Math.abs(t.bei - at) < 0.01), k = (art, g) => K.add(art, g, M);   // z der Bauachse zeigt in den Raum
+        if (tuer) { for (let i = -4; i < 4; i++) k(i % 2 ? 'orange' : 'dunkel', kasten(0.375, 0.03, 0.3, (i + 0.5) * 0.375, 0.014, 0.42)); continue; }
+        const L = B - 1.6; k('rahmen', kasten(L, 0.07, 0.46, 0, 0.47, 0.46)); k('polster2', kasten(L - 0.1, 0.05, 0.42, 0, 0.53, 0.46)); for (const e of [-1, 0, 1]) k('dunkel', kasten(0.08, 0.44, 0.36, e * (L / 2 - 0.2), 0.22, 0.42)); k('weiss', kasten(L - 0.3, 0.02, 0.03, 0, 0.42, 0.3));
+        k('rahmen', kasten(L, 0.12, 0.08, 0, 1.85, 0.26)); for (let i = 0; i < 4; i++) { const u = (i - 1.5) * L / 4; k('kenn', kasten(0.1, 0.1, 0.14, u, 1.85, 0.35)); k('dunkel', kasten(0.05, 0.16, 0.05, u, 1.78, 0.42)); }
+        for (const [rr, y, z, a] of [[0.07, h - 0.4, 0.34, 'rohr'], [0.045, h - 0.6, 0.31, 'orange']]) k(a, rohr(rr, B, 0, y, z));
+        if (ax === 'x') I.koll.box(at, mz - L / 2, at + dir * 0.7, mz + L / 2, 'depot', [-0.2, 2]); else I.koll.box(mx - L / 2, at, mx + L / 2, at + dir * 0.7, 'depot', [-0.2, 2]); }
+    const G = K.koerper(); G.name = 'depot:' + id; G.userData.raumBau = id; I.scene.add(G);
 }
 export const sammler = (akzent, warm = false) => new Sammler(akzent, warm);

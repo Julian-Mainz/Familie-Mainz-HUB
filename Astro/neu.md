@@ -1,3 +1,11 @@
+**Neue Betriebsräume (1.49)**
+
+- **Werkstatt, Frachtlager, Lager, Maschinenraum, Drohnenbucht und Annahme** haben neue Wände: Stahlträger mit Licht, offene Leitungen, Lüftungsgitter und Schaltkästen
+- Unter der Decke laufen jetzt **Lüftungskanäle und Kabeltrassen**
+- Im **Frachtlager** gibt es markierte Stellflächen und zwei Regale mehr
+- Die **Schleusen zu den Pads** haben Sitzbänke, Haken und Warnstreifen vor den Türen
+- Jeder Raum leuchtet in der Farbe seiner Strebe
+
 **Neue Lounges (1.48)**
 
 - Alle vier **Lounges** an den Landepads sind neu gebaut, mit warmem Licht und Kassettendecke
