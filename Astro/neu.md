@@ -1,3 +1,10 @@
+**Neue Gänge und Treppenhaus (1.46)**
+
+- Die vier **Gänge** sind komplett neu gebaut: geknickte Wände, kräftige Rahmen mit Lichtleisten, offene Leitungen, Handlauf und Bodenlicht
+- Jede Strebe hat jetzt eine **Kennfarbe**: A Wohnen blau, B Versorgung grün, C Werft orange, D Wertstoffhof türkis
+- Türen haben beleuchtete **Portale**, die Schilder hängen direkt darüber
+- Das **Treppenhaus** ist neu verkleidet, die Stufen haben leuchtende Kanten
+
 **Kollision und Texturen repariert (1.45)**
 
 - Die **Treppe** im Treppenhaus ist neu gebaut: mehr Platz davor, breitere Stufen, feste Handläufe und oben ein Geländer um das ganze Loch. Du bleibst nirgends mehr hängen, und der Blick gleitet statt zu ruckeln
