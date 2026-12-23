@@ -17,10 +17,12 @@ const {start}=require('./kopf.cjs');
  const eng=await p.evaluate(async()=>{const I=ASTRO.interior,R=await import('./js/daten/raeume.js'),o=[];for(const t of R.TUEREN){if(/werner|rumms/.test(t.id))continue;const e=R.etageVon(t.zwischen[0]);for(const d of [-1.5,-1,1,1.5]){let frei=0,n=0;for(let q=t.von+0.5;q<=t.bis-0.49;q+=0.1){n++;if(t.achse==='x'?I.free(t.bei+d,q,e):I.free(q,t.bei+d,e))frei++;}if(frei/n<0.65)o.push([t.id,d,+(frei/n).toFixed(2)]);}}return o;});
  check(!eng.length,'Alle Durchgänge sind frei '+JSON.stringify(eng));
  // 3 Station außen: jeder Punkt liegt in einem Bauteil und wird hinausgeschoben
- const aussen=await p.evaluate(async()=>{const G=ASTRO,T=await import('./three.module.min.js'),S=G.station,{STATION}=await import('./js/daten/station.js'),o={};
+ const aussen=await p.evaluate(async()=>{const G=ASTRO,T=await import('./three.module.min.js'),S=G.station,o={};
   const probe=(n,l)=>{const a=S.group.localToWorld(l.clone()),q=a.clone();S.collide(q,new T.Vector3(),0.45);o[n]=+q.distanceTo(a).toFixed(2);};
-  STATION.solarmasten.forEach((m,i)=>{const f=S.solarFluegel(m,0);f.koll.forEach((k,j)=>probe('fluegel'+i+j,new T.Vector3((k[0]+k[3])/2,(k[1]+k[4])/2,(k[2]+k[5])/2)));probe('mast'+i,new T.Vector3(...m.p).addScaledVector(new T.Vector3(...m.dir),m.laenge*0.4).add(new T.Vector3(1,0,0)));});return o;});
- check(Object.values(aussen).every(d=>d>0.3),'Solarflügel und Masten halten Astro auf '+JSON.stringify(aussen));
+  S.kloetze.forEach((k,i)=>probe('klotz'+i,k.p.clone().addScaledVector(k.a[1],0.05)));for(const w of [45,135,225,315])for(const r of [30,60,90])probe('ausleger'+w+'-'+r,new T.Vector3(r*Math.cos(w*Math.PI/180),-53+(r-19)*6/81,r*Math.sin(w*Math.PI/180)).add(new T.Vector3(0,0.3,0)));
+  // Turm: rundum in jeder Höhe hinaus, nie hinein
+  let schlecht=0;for(let w=0;w<360;w+=20)for(let y=-60;y<=14;y+=2){const l=new T.Vector3(16*Math.cos(w*Math.PI/180),y,16*Math.sin(w*Math.PI/180)),a=S.group.localToWorld(l.clone()),q=a.clone();for(let i=0;i<6;i++)S.collide(q,new T.Vector3(),0.45);if(S._turm(S.group.worldToLocal(q.clone()))<0.4)schlecht++;}o.turmHinaus=schlecht?0:1;return o;});
+ check(Object.values(aussen).every(d=>d>0.3),'Turm, Solarflügel und Ausleger halten Astro auf ('+Object.keys(aussen).length+' Stellen) '+JSON.stringify(Object.entries(aussen).filter(([,d])=>d<=0.3)));
  // 4 Eigenes Schiff im All ist fest
  const schiff=await p.evaluate(async()=>{const G=ASTRO,T=await import('./three.module.min.js'),F=G.flight;F.setShip('k1');F.place(new T.Vector3(0,400,0),0,0);F.holder.visible=true;const v=new T.Vector3(0,0,-2),q=F.holder.position.clone().add(new T.Vector3(0.1,0.1,0.1)),a=q.clone();F.anstossen(q,v,0.45);const weit=F.holder.position.clone().add(new T.Vector3(60,0,0)),w=weit.clone();F.anstossen(weit,v,0.45);return {innen:+q.distanceTo(a).toFixed(2),weit:+weit.distanceTo(w).toFixed(2)};});
  check(schiff.innen>0.5&&schiff.weit===0,'Eigenes Schiff ist von außen fest '+JSON.stringify(schiff));

@@ -73,7 +73,8 @@ function buendel(root, zelle = () => '') {
     return [vorher, nachher];
 }
 const G0 = grenzen(3), CELL = 0.2;
-const etageBei = y => ETAGEN.reduce((b, Y, i) => Y <= y + 0.8 && (b < 0 || Y > ETAGEN[b]) ? i : b, -1);   // Teil 7: Deck nach Höhe der Füße
+const GRUNDRISS = 7;                                        // steht im Spielstand: Koordinaten aus einem anderen Grundriss gelten nicht mehr (7 = Turm, Teil 7)
+const etageBei = y => ETAGEN.reduce((b, Y, i) => Y <= y + (i ? 0.8 : 1.5) && (b < 0 || Y > ETAGEN[b]) ? i : b, -1);   // Teil 7: Deck nach Höhe der Füße (Hauptdeck mit der vertieften Mitte des Atriums, −1,2 m)
 // Teil 3 (T3-5): begehbare Flächen draußen (Pads und Stege) gehören mit ins Laufraster des Erdgeschosses
 const BX = [Math.min(G0.bx[0], ...FLAECHEN.map(f => f.r[0] - 3)), Math.max(G0.bx[1], ...FLAECHEN.map(f => f.r[2] + 3))], BZ = [Math.min(G0.bz[0], ...FLAECHEN.map(f => f.r[1] - 3)), Math.max(G0.bz[1], ...FLAECHEN.map(f => f.r[3] + 3))];
 const flaecheBei = (x, z) => FLAECHEN.find(f => x > f.r[0] && x < f.r[2] && z > f.r[1] && z < f.r[3]) || null;
@@ -348,11 +349,11 @@ export class Interior {
         // --- Aussichtsdeck: Geländer, Bänke ---
         [[9, 47.5], [19, 47.5]].forEach(([x, z]) => { box(3, 0.45, 0.9, M.polster, x, 0.5, z); block(x - 1.6, z - 0.6, x + 1.6, z + 0.6); });
         // --- Hangar: Landefelder, Drohnen, Kisten, Kran, Hank ---
-        // --- Drohnenbucht (Strebe C): 12 Startplätze für Hanks Drohnen ---
+        // --- Drohnenbucht (südlich vom Atrium): 12 Startplätze für Hanks Drohnen ---
         this.dronePads = []; const DP = RAEUME.drohnenbucht.drohnenplaetze;
         for (let i = 0; i < 12; i++) { const x = DP.x0 + (i % DP.spalten) * DP.dx, z = DP.z0 + Math.floor(i / DP.spalten) * DP.dz; add(new THREE.CylinderGeometry(1.4, 1.4, 0.06, 32), M.dunkel, [x, 0.03, z]); add(new THREE.TorusGeometry(1.35, 0.04, 6, 40), M.strip, [x, 0.07, z], [Math.PI / 2, 0, 0]); this.dronePads.push([x, z]); }
-        for (let i = 0; i < 6; i++) box(1.6, 1.4, 1.6, i % 3 ? M.lack : M.lackO, -58.2 + (i % 2) * 1.7, 0.7 + Math.floor(i / 4) * 1.4, 285 + (i % 3) * 1.8);
-        block(-59.4, 284, -55.6, 290);
+        for (let i = 0; i < 6; i++) box(1.6, 1.4, 1.6, i % 3 ? M.lack : M.lackO, -25.9 + (i % 2) * 1.7, 0.7 + Math.floor(i / 4) * 1.4, 272 + (i % 3) * 1.8);
+        block(-26.8, 271.1, -23.3, 276.5);
         this.droneGroup = new THREE.Group(); this.droneGroup.userData.welt = true; this.scene.add(this.droneGroup);
         // Landepad C2 vor der Lounge C: dort steht das eigene Schiff (durchs Fenster zu sehen); das Pad selbst gehört zur Außenhülle (station.js)
         const PC = PADS.C2, PAD = this.shipPad = { x: PC.pos[0], z: PC.pos[1], r: PC.groesse / 2 };
@@ -393,8 +394,8 @@ export class Interior {
                     w.position.set(sx, H / 2 + 0.5, L / 2); w.rotation.x = -Math.atan2(H, L); o.add(w); } });
             if (r.werkzeuge) this.werkzeugeZeigen(r.werkzeuge);
             if (r.lagekarte) { const k = r.lagekarte; this.mapScreen = this.screen(k.w, k.h, k.pos, [0, k.blick || 0, 0], () => {}); this.drawMap(); }
-            (r.modelle || []).forEach(m => { const slot = platzhalter(m.modell, null, (sl, quelle) => { this.modelle[m.modell] = quelle; this.koll.entfernen('modell:' + m.modell); this.koll.uebernehmen(sl.userData.kollision, m.pos[0], m.pos[1], m.blick || 0, 'modell:' + m.modell); this.buildGrid(); });
-                slot.position.set(m.pos[0], 0, m.pos[1]); slot.rotation.y = m.blick || 0; slot.userData.raum = rid; this.scene.add(slot); this.slots.push(slot);
+            (r.modelle || []).forEach(m => { const slot = platzhalter(m.modell, null, (sl, quelle) => { this.modelle[m.modell] = quelle; this.koll.entfernen('modell:' + m.modell); const alt = this.aktRaum; this.aktRaum = rid; this.koll.uebernehmen(sl.userData.kollision, m.pos[0], m.pos[1], m.blick || 0, 'modell:' + m.modell); this.aktRaum = alt; this.buildGrid(); });
+                slot.position.set(m.pos[0], lage(rid).y0, m.pos[1]); slot.rotation.y = m.blick || 0; slot.userData.raum = rid; this.scene.add(slot); this.slots.push(slot);
                 this.koll.uebernehmen(slot.userData.kollision, m.pos[0], m.pos[1], m.blick || 0, 'modell:' + m.modell); });
             for (const o of this.scene.children) if (!vorher.has(o) && !o.userData.welt && !o.userData.raumBau) o.userData.raumBau = rid;
             this.aktRaum = null;
@@ -568,7 +569,7 @@ export class Interior {
     // ---------- Betreten / Verlassen ----------
     enter(saved) {
         this.inside = true; this.greeted = {}; const G = this.G;
-        if (saved && !raumBei(saved.x, saved.z, saved.y || 0) && !flaecheBei(saved.x, saved.z)) saved = { ...this.startPunkt('quartier'), yaw: 0 };   // alter Spielstand (vor dem Umbau): im Quartier aufwachen
+        if (saved && (saved.plan !== GRUNDRISS || (!raumBei(saved.x, saved.z, saved.y || 0) && !flaecheBei(saved.x, saved.z)))) saved = { ...this.startPunkt('quartier'), yaw: Math.PI };   // alter Spielstand (vor dem letzten Umbau): im Quartier aufwachen, Blick zur Tür
         if (saved) { const y = saved.y || 0; this.etage = etageBei(y); this.pos.set(saved.x, this.ground(saved.x, saved.z), saved.z); G.player.yaw = saved.yaw; G.player.pitch = 0; this.airlock.inner = this.airlock.innerWant = 1; this.airlock.state = 'idle'; }
         else { const S = RAEUME.schleuse.start, [sx, sz] = this.inWelt('schleuse', S.pos[0], S.pos[1]); this.etage = 0; this.pos.set(sx, 0, sz); G.player.yaw = S.blick; G.player.pitch = 0; this.airlock.inner = 0; this.airlock.innerWant = 0; this.airlock.state = 'cycleIn'; this.airlock.t = 2.6; G.sound.hiss && G.sound.hiss(2.4); }
         this.vel.set(0, 0, 0); this.vy = 0; this.syncDrones(); this.drawMap(); this.updateStars();
@@ -720,5 +721,5 @@ export class Interior {
     }
     lamp(c) { const m = c === 'rot' ? 0xef4444 : 0x4ade80; this.alLamp.material.emissive.setHex(m); this.alLamp2.material.emissive.setHex(m); }
     interact() { if (this.near) this.near.act(); }
-    save() { return { x: Math.round(this.pos.x * 100) / 100, z: Math.round(this.pos.z * 100) / 100, y: Math.round(this.pos.y * 100) / 100, yaw: this.G.player.yaw, raum: raumBei(this.pos.x, this.pos.z, this.pos.y) }; }
+    save() { return { x: Math.round(this.pos.x * 100) / 100, z: Math.round(this.pos.z * 100) / 100, y: Math.round(this.pos.y * 100) / 100, yaw: this.G.player.yaw, raum: raumBei(this.pos.x, this.pos.z, this.pos.y), plan: GRUNDRISS }; }
 }

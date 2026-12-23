@@ -36,8 +36,8 @@ export const RAEUME = {
             { text: 'STREBE D · WERTSTOFFHOF', farbe: '#86efac', pos: [23.7, 5.6, 30], blick: -PI / 2, w: 7, h: 0.9, sub: 'Schleuse 1 · Lounge D · Pads D1 D2' },
             { text: 'STREBE C · WERFT', farbe: '#22d3ee', pos: [-23.7, 5.6, 30], blick: PI / 2, w: 5.6, h: 0.9, sub: 'Lounge C · dein Schiff · Pads C1 C2' },
             { text: 'TREPPE · LEITSTELLE', farbe: '#93c5fd', pos: [-14, 4.6, 43.72], blick: PI, w: 4, h: 0.75, sub: 'Aussichtsdeck · Galerie' },
-            { text: 'HANK & DROHNEN', farbe: '#eaa81b', pos: [-16, 5.4, 16.28], blick: 0, w: 5, h: 0.8, sub: 'Drohnen · Reparatur · Bergung' }, { text: 'ANNAHME', farbe: '#86efac', pos: [13, 4.6, 16.28], blick: 0, w: 3.4, h: 0.6 },
-            { text: 'STREBE A · AUSSICHT', farbe: '#93c5fd', pos: [0, 5.6, 43.72], blick: PI, w: 5.6, h: 0.9, sub: 'Lounge A · Pads A1 A2' },
+            { text: 'HANK & DROHNEN', farbe: '#eaa81b', pos: [-16, 5.4, 16.36], blick: 0, w: 5, h: 0.8, sub: 'Drohnen · Reparatur · Bergung' }, { text: 'ANNAHME', farbe: '#86efac', pos: [13, 4.6, 16.28], blick: 0, w: 3.4, h: 0.6 },
+            { text: 'STREBE A · AUSSICHT', farbe: '#93c5fd', pos: [0, 5.6, 43.64], blick: PI, w: 5.6, h: 0.9, sub: 'Lounge A · Pads A1 A2' },
             { text: 'STREBE B · FRACHT', farbe: '#eaa81b', pos: [0, 5.6, 16.28], blick: 0, w: 6.4, h: 0.9, sub: 'Lounge B · Versorger · Pads B1 B2' },
         ],
         // Ladenzeile (Bild 09): Körbe vor Werner, Warnlampen, Gasflaschen und Feuerlöscher bei Rumms
@@ -57,7 +57,7 @@ export const RAEUME = {
             { teil: 'laufkran', pos: [0, 30], spannweite: 47, hoehe: 11.2, bahn: 10, seil: 1, hub: 0.5 },
         ],
         bewohner: [
-            { id: 'crew2', weg: [[9, 17.5], [9, 34], [3, 38], [0, 43], [0, 56]], art: 'pendel', tempo: 1.2, pause: 4 },
+            { id: 'crew2', weg: [[12.5, 17.5], [12.5, 37.5], [0, 37.5], [0, 56]], art: 'pendel', tempo: 1.2, pause: 4 },
             { id: 'barista', weg: [[13.5, 40.2]], blick: PI },
         ],
         zonen: [{ pos: [13.5, 39], r: 2.2, text: 'Mit Barista Bolt sprechen', aktion: 'info', info: 'Bolt: „Ein Orbit-Latte? Geht aufs Haus – Kowalski zahlt.“' }],
@@ -519,7 +519,7 @@ export function weltBox(id) { const r = RAEUME[id], L = lage(id); if (!L) return
 export const WELT_IDS = Object.keys(RAEUME).filter(id => lage(id));
 export const raumBox = id => { const b = weltBox(id); return b && [...b, RAEUME[id].hoehe]; };
 // Raum an einer Stelle der Station; y wählt bei übereinanderliegenden Räumen die Etage (ohne y: Erdgeschoss)
-export function raumBei(x, z, y = 0) { let best = null, by = -1e9; for (const id of WELT_IDS) { const [x0, z0, x1, z1] = weltBox(id), y0 = lage(id).y0; if (x > x0 && x < x1 && z > z0 && z < z1 && y0 <= y + 1 && y0 > by && y < y0 + RAEUME[id].hoehe + 3) { best = id; by = y0; } } return best; }
+export function raumBei(x, z, y = 0) { let best = null, by = -1e9; for (const id of WELT_IDS) { const [x0, z0, x1, z1] = weltBox(id), y0 = lage(id).y0; if (x > x0 && x < x1 && z > z0 && z < z1 && y0 <= y + (y0 ? 1 : 1.5) && y0 > by && y < y0 + RAEUME[id].hoehe + 3) { best = id; by = y0; } } return best; }
 // Vorlage, in der ein Punkt (alte Koordinaten) liegt – zum Einsortieren beim Aufbau
 export function vorlageBei(x, z, rand = 0.8) { for (const [id, r] of Object.entries(RAEUME)) { if (r.neu) continue; const [x0, z0, x1, z1] = r.grundriss; if (x > x0 - rand && x < x1 + rand && z > z0 - rand && z < z1 + rand) return id; } return null; }
 // Fenster in Stationskoordinaten (für die Außenhülle): Wand (achse 'z' = Wand bei z = at, läuft in x), Bereich von–bis, Höhe unten–oben absolut, aussen = Richtung nach draußen (±1)
