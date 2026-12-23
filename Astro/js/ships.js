@@ -4,7 +4,7 @@
 import * as THREE from '../three.module.min.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
-import { pbr } from './gfx.js';
+import { pbr, KLARLACK } from './gfx.js';
 import { SCHIFF_PREIS, TANK_PREIS } from './wirtschaft.js';
 import { ZELLE, schiffWerte, sauber } from './daten/bauteile.js';
 import { ladeModell } from './kern/asset.js';
@@ -211,7 +211,10 @@ export const DATEI_SCHIFFE = ['k1', 'b1', 'mf40'];
 const GLB = {}, WARTEND = [];
 export const LOD_ABSTAND = [0, 45, 140];                              // ab diesen Metern die nächste Detailstufe (für 12,9 m Länge, wächst mit der Schiffslänge)
 const MASSE_Z = { k1: 12.9, b1: 28, mf40: 56 };
-const LEUCHT = { duese: 3, kern: 2.2, licht: 5, rot: 5, gruen: 5, anzeige: 1.6, bernstein: 2.5 };
+const LEUCHT = { duese: 3, kern: 2.2, licht: 5, rot: 5, gruen: 5, anzeige: 1.6, bernstein: 2.5, tuerkis: 2.2 };
+// Teil 6: glatter Lack ohne Textur wie die Außenhaut der Station: Farbe, Rauheit, Metall, Klarlack
+const GLATT = { haut_hell: [0x9ba3ab, 0.5, 0.2, 0.25], haut_mittel: [0x59636e, 0.48, 0.3, 0.2], haut_dunkel: [0x23292f, 0.45, 0.55, 0], haut_signal: [0xcf5f18, 0.45, 0.12, 0.3] };
+export function glattLack(n) { const [color, roughness, metalness, kl] = GLATT[n], an = kl && KLARLACK.an, m = new (an ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ name: n, color, roughness, metalness, envMapIntensity: 0.9, vertexColors: true }); if (an) { m.clearcoat = kl; m.clearcoatRoughness = 0.38; } return m; }
 const HAUT_MAT = { rumpf_weiss: 'weiss', rumpf_grau: 'grau', lack_gelb: 'gelb', lack_orange: 'orange', metall_dunkel: 'dunkel', metall_blank: 'metall', container_orange: 'cOrange', container_blau: 'cBlau', container_grau: 'cGrau', container_weiss: 'cWeiss', warn: 'warn' };
 function vorlage(id) {
     if (GLB[id] === undefined && !GLB['laedt:' + id]) { GLB['laedt:' + id] = true;
@@ -219,24 +222,30 @@ function vorlage(id) {
             for (const w of WARTEND.splice(0)) { const sid = w.userData.schiff; if (!GLB[sid]) continue; w.clear(); w.add(GLB[sid].clone()); w.userData.quelle = 'glb'; } }); }
     return GLB[id] || null;
 }
-// Detailstufen zu einem THREE.LOD zusammenstecken, Materialien auf die Spiel-Texturen umstellen
-function glbSchiff(id, g) {
-    let l0 = null; g.traverse(o => { if (!l0 && /_LOD0$/.test(o.name)) l0 = o; });
-    if (l0) { const par = l0.parent, lod = new THREE.LOD();
-        const k = (MASSE_Z[id] || 12.9) / 12.9;          // größere Schiffe wechseln später
-        [0, 1, 2].forEach(i => { const o = par.getObjectByName(l0.name.replace(/LOD0$/, 'LOD' + i)); if (o) { par.remove(o); lod.addLevel(o, LOD_ABSTAND[i] * k); } }); par.add(lod); }
+// Materialnamen aus der Werkstatt → Materialien des Spiels (auch für die Cockpits, js/cockpit.js)
+export function spielMaterialien(g, id) {
     const M = mats(id), cache = {};
     g.traverse(o => { if (!o.isMesh) return;
         o.material = [].concat(o.material).map(mt => { const n = mt.name || ''; if (cache[n]) return cache[n]; let neu = mt;
             if (HAUT_MAT[n]) { neu = M[HAUT_MAT[n]].clone(); neu.vertexColors = true; }
+            else if (GLATT[n]) neu = glattLack(n);
             else if (n.startsWith('leucht_')) { neu = mt.clone(); neu.vertexColors = false; neu.toneMapped = true; neu.emissiveIntensity = LEUCHT[n.slice(7)] ?? 2.5; neu.color.setHex(0x050505); }
             else if (n.startsWith('glas')) { neu = new THREE.MeshStandardMaterial({ name: n, color: 0x0b1626, metalness: 0.6, roughness: 0.05, envMapIntensity: 2.2, transparent: true, opacity: 0.42, depthWrite: false, emissive: 0x1a3550, emissiveIntensity: 0.25 }); }
             else { neu = mt.clone(); neu.vertexColors = true; }
             return (cache[n] = neu); });
         if (o.material.length === 1) o.material = o.material[0];
         const glas = [].concat(o.material).some(mt => mt.transparent); o.castShadow = !glas; o.receiveShadow = true; });
-    g.userData.quelle = 'glb'; return g;
 }
+// Detailstufen zu einem THREE.LOD zusammenstecken, Materialien auf die Spiel-Texturen umstellen
+function glbSchiff(id, g) {
+    let l0 = null; g.traverse(o => { if (!l0 && /_LOD0$/.test(o.name)) l0 = o; });
+    if (l0) { const par = l0.parent, lod = new THREE.LOD();
+        const k = (MASSE_Z[id] || 12.9) / 12.9;          // größere Schiffe wechseln später
+        [0, 1, 2].forEach(i => { const o = par.getObjectByName(l0.name.replace(/LOD0$/, 'LOD' + i)); if (o) { par.remove(o); lod.addLevel(o, LOD_ABSTAND[i] * k); } }); par.add(lod); }
+    spielMaterialien(g, id); g.userData.quelle = 'glb'; return g;
+}
+// Austrittspunkte der Triebwerke im Modell [x, y, z, Radius]: hier zeichnet js/shipfly.js den Strahl
+export const DUESEN = { k1: [[-3.16, 2.1, -6.3, 0.42], [3.16, 2.1, -6.3, 0.42], [0, 2.22, -5.35, 0.36]] };
 DATEI_SCHIFFE.forEach(vorlage);
 
 // ---------- Versorgungsfrachter VF-2 „Pelikan“ (Teil 2, T2-2): 25 × 9 × 7 m, Bug nach +Z ----------

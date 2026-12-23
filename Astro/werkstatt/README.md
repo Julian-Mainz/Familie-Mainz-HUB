@@ -19,6 +19,7 @@ Das Skript meldet Maße, Dreiecke je Stufe und Anzahl der Materialien. `AO_PROBE
 - Drei Detailstufen mit den Namen `<NAME>_LOD0`, `_LOD1` (30 %), `_LOD2` (8 %). Das Spiel steckt sie zu einem `THREE.LOD` zusammen (`LOD_ABSTAND` in js/ships.js).
 - Materialnamen bestimmen das Aussehen im Spiel:
   - `rumpf_weiss`, `rumpf_grau`, `lack_gelb`, `lack_orange`, `metall_dunkel`, `metall_blank`, `container_orange`, `warn` → Texturen aus `Astro/tex` (wie die Code-Modelle), dazu die gebackenen Eckfarben
+  - `haut_hell`, `haut_mittel`, `haut_dunkel`, `haut_signal` → glatter Lack ohne Textur wie die Außenhaut der Station (`GLATT` in js/ships.js)
   - `leucht_…` → Leuchtteile (Stärke je Art in js/ships.js, `LEUCHT`)
   - `glas_…` → durchsichtiges Glas
   - alles andere bleibt wie in der Datei
@@ -31,7 +32,9 @@ Das Skript meldet Maße, Dreiecke je Stufe und Anzahl der Materialien. `AO_PROBE
 | Datei | Inhalt |
 |---|---|
 | `bausteine.py` | Bausteine: Kasten mit Fase, Zylinder, Drehkörper, Ring, Stab, Platte, Rumpf aus Querschnitten mit Paneelfugen und Farbflächen, Lüftungsgitter, Luke, Steuerdüsen, Antenne, Schriftzug; Texturkoordinaten, Schatten backen, Detailstufen, Export |
-| `k1.py` | Kehrfix K1 (12,9 × 8,2 × 4,1 m) nach konzept/06 und 07 |
+| `schiffbau.py` | Teil 6: moderne Rümpfe. `Form` (weicher Körper aus Querschnitten), `kern`, `platte` (Panzerplatte mit Fuge, Fase, Nähten), `linie`, `aufbau`, `lueftung`, `fluegel`, `maul`, `band` |
+| `k1.py` | Kehrfix K1 (12,9 × 8,2 × 4,1 m), Teil 6: eigener Entwurf „Hirschkäfer“. `bug()` steht auch im Cockpit |
+| `cockpit.py` | Cockpits von innen (`cp-*.glb`, Aufruf mit Zielordner `Astro/modelle`). Auge im Ursprung, Blick nach −z. Bildschirme zeichnet `js/cockpit.js`, die Zahlen dort und hier müssen gleich sein |
 | `b1.py` | Bergungsschlepper B1 (28 × 18,5 × 7,8 m) nach konzept/06, 07 und 17 |
 | `mf40.py` | Müllfrachter MF-40 (56 × 16,4 × 11,2 m) nach konzept/06, 07 und 18 |
 | `station.py` | Bauteile der Station außen: Kran, Antenne, Triebwerksblock, Ringknoten, Andockmodul, Ring, Speiche, Solarmast, Abgabeport, Landepad, Lukenring des Lifts, Container (`st-*.glb`, Aufruf mit Zielordner `Astro/modelle`, `NUR=st-kran` baut nur ein Teil) |
