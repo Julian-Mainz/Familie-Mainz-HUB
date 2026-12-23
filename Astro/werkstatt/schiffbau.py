@@ -111,7 +111,7 @@ def naehte(b, mat, F, k0, k1, z0, z1, dick, schraeg):
         def strich(u, v, quer, laengs): aufbau(b, tief, F, kq(u), zq(u, v), (quer, laengs, .004), dick - .001, fase=0)
         u = rnd.uniform(.3, .7); v = rnd.uniform(.3, .7); w = rnd.random()
         if w < .7: strich(u, v / 2 + .03, .009, lg * (v - .1)); strich((u + .92) / 2, v, br * (.92 - u), .009)
-        if .35 < w: q, l = min(.2, br * .3), min(.26, lg * .25); aufbau(b, 'haut_mittel' if mat == 'haut_hell' else tief, F, kq(rnd.uniform(.28, .72)), zq(.5, rnd.uniform(.72, .8)), (q, l, .012), dick - .002, fase=.005)
+        if .35 < w: q, l = min(.2, br * .3), min(.26, lg * .25); aufbau(b, 'haut_mittel' if mat == 'haut_hell' else tief, F, kq(rnd.uniform(.28, .72)), zq(.5, rnd.uniform(.72, .8)), (q, l, .012), dick - .002, fase=0)
         for uu in (.09, .91):
             for vv in (.09, .91): aufbau(b, tief, F, kq(uu), zq(uu, vv), (.022, .022, .005), dick - .001, fase=0)
 
@@ -120,6 +120,7 @@ def aufbau(b, mat, F, k, z, groesse, hoch=0.0, dreh=0.0, fase=0.015):
     if b._weg(mat, max(groesse)): return
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=Vector(groesse), verts=bm.verts)
     if not b.stufe: b.kanten_fasen(bm, min(fase, min(groesse) * 0.4))
+    if groesse[2] < .006: bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < .5], context='FACES')          # Nieten und Nähte: nur die Oberseite
     b._rein(mat, bm, F.lage(k, z, hoch) @ Matrix.Rotation(dreh, 4, 'Z') @ Matrix.Translation((0, 0, groesse[2] / 2)))
 
 # Lichtlinie längs (fester Ringpunkt) auf der Fläche
@@ -143,7 +144,7 @@ def lueftung(b, F, k, z, quer, laengs, zahl=6, mat='haut_mittel', hoch=0.05):
         bmesh.ops.scale(bm, vec=(quer * 0.88, laengs / zahl * 0.62, 0.014), verts=bm.verts); b._rein(mat, bm, M @ Matrix.Translation((0, y, 0)) @ Matrix.Rotation(0.5, 4, 'X'))
 
 def schrift(b, mat, text, groesse, F, k, z, hoch=0.05, richtung=1):
-    M = F.lage(k, z, hoch); b.schrift(mat, text, groesse, tuple(M.translation), tuple(M.col[2].xyz), tuple(M.col[1].xyz * richtung), dicke=0.008)
+    M = F.lage(k, z, hoch); b.schrift(mat, text, groesse, tuple(M.translation), tuple(M.col[2].xyz), tuple(M.col[1].xyz * richtung), dicke=0.008, fett=True)
 
 # Ringprofil (Rahmen) aus zwei Formen: außen und innen, vorn verbunden (Saugmaul, Einlass, Düse)
 def maul(b, mat, aussen, innen, teile=1):
@@ -174,4 +175,24 @@ def fluegel(b, mat, wurzel, spitze, d0, d1, hoch, spanne=(0, 1), tiefe=(0, 1), a
         ringe.append([q(c) + n * max(0.004, dick(c)) for c in cs] + [q(c) - n * max(0.004, dick(c)) for c in reversed(cs)])
     bm = bmesh.new(); vs = _netz(bm, ringe, zu=True); bm.faces.new(vs[0]); bm.faces.new(vs[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     if not b.stufe and auf: b.kanten_fasen(bm, 0.008, 50)
+    b._rein(mat, bm)
+
+# Träger zwischen zwei Punkten, zu den Enden hin veränderlich: g0/g1 = (breit, hoch), quer = Richtung der Breite
+def traeger(b, mat, p, q, g0, g1=None, quer=(1, 0, 0), fase=0.05):
+    p, q = Vector(p), Vector(q); g1 = g1 or g0; d = (q - p).normalized(); u = Vector(quer); u = (u - d * u.dot(d)).normalized(); v = d.cross(u)
+    if b._weg(mat, (q - p).length): return
+    bm = bmesh.new(); vs = _netz(bm, [[c + u * x * g[0] / 2 + v * y * g[1] / 2 for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for c, g in ((p, g0), (q, g1))], zu=True)
+    bm.faces.new(vs[0]); bm.faces.new(vs[1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if not b.stufe: b.kanten_fasen(bm, min(fase, min(*g0, *g1) * .3))
+    b._rein(mat, bm)
+
+# Ebene Tafel aus Eckpunkten, liegt um hoch vor der Fläche; nach = Außenrichtung, ein = Rand nach innen
+def tafel(b, mat, pts, nach, dick=0.05, ein=0.03, hoch=0.0, fase=0.018):
+    P = [Vector(p) for p in pts]; n = (P[1] - P[0]).cross(P[2] - P[0]).normalized(); m = sum(P, Vector()) / len(P)
+    if n.dot(Vector(nach)) < 0: n = -n; P.reverse()
+    Q = []
+    for i, p in enumerate(P):                                   # jede Kante um ein nach innen schieben
+        a, c = (p - P[i - 1]).normalized(), (P[(i + 1) % len(P)] - p).normalized(); r = n.cross(a) + n.cross(c); Q.append(p + r * ein / max(.3, r.length_squared / 2) + n * hoch)
+    bm = bmesh.new(); vs = _netz(bm, [Q, [p + n * dick for p in Q]], zu=True); bm.faces.new(vs[0]); bm.faces.new(vs[1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if not b.stufe and fase: b.kanten_fasen(bm, min(fase, dick * .4))
     b._rein(mat, bm)

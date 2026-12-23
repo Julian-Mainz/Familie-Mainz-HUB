@@ -2,7 +2,7 @@
 # Alle Maße in Metern und in Spiel-Achsen: +x links in Flugrichtung (Backbord, rotes Positionslicht), +y oben, +z Bug.
 # Erst ganz am Ende wird in Blender-Achsen gedreht; der glTF-Export dreht wieder zurück.
 # Jedes Teil gehört zu einem Material. Gleiche Materialien werden zu einem Körper zusammengefasst.
-import bpy, bmesh, math
+import bpy, bmesh, math, os
 from mathutils import Matrix, Vector, Euler
 
 SPIEL_ZU_BLENDER = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
@@ -40,6 +40,7 @@ MATERIALIEN = {
     'leucht_bernstein': ((0.0, 0.0, 0.0), 1.0, 0.0, (1.0, 0.62, 0.15), 2.5),
 }
 
+FETT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 def leeren():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -228,10 +229,12 @@ class Bau:
         if halb: bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -1e-4], context='VERTS')
         self._rein(mat, bm, self.matrix(pos, (-math.pi / 2, 0, 0) if halb else (0, 0, 0), scale))
 
-    # Schriftzug als flache Körper (Aufkleber), liegt auf einer Fläche (Normale) und läuft entlang 'richtung'
-    def schrift(self, mat, text, groesse, pos, normale=(1, 0, 0), richtung=(0, 0, 1), dicke=0.006):
+    # Schriftzug als flacher Aufkleber (nur die Vorderseite, spart Flächen), liegt auf einer Fläche (Normale) und läuft entlang 'richtung'
+    def schrift(self, mat, text, groesse, pos, normale=(1, 0, 0), richtung=(0, 0, 1), dicke=0.006, fett=False):
         if self.stufe: return
-        cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.size = groesse; cu.extrude = dicke / 2; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
+        cu = bpy.data.curves.new('t', 'FONT')
+        if fett and os.path.exists(FETT): cu.font = bpy.data.fonts.load(FETT, check_existing=True)          # in Blenders eigener Schrift sieht die 1 wie ein I aus
+        cu.body = text; cu.size = groesse; cu.extrude = 0; cu.resolution_u = 4; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
         ob = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(ob)
         dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
         bpy.data.objects.remove(ob); bpy.data.curves.remove(cu)

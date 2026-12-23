@@ -135,13 +135,14 @@ export class Flight {
         const bar = (c, x, y, w, h, v, farbe) => { c.fillStyle = '#1e293b'; c.fillRect(x, y, w, h); c.fillStyle = farbe; c.fillRect(x, y, w * Math.max(0, Math.min(1, v)), h); };
         const draw = (name, fn) => { const t = S[name]; if (!t) return; const c = t.image.getContext('2d'); fn(c, t.image.width, t.image.height); t.needsUpdate = true; };
         const tankFarbe = fu < 0.2 ? '#ef4444' : fu < 0.4 ? '#facc15' : '#22c55e';
+        const tankZeile = (c, W, y, x) => { const t = `TANK ${Math.round(fu * 100)} %`, x1 = x + c.measureText(t).width + W * 0.04; c.fillText(t, x, y); bar(c, x1, y - W * 0.035, W * 0.95 - x1, W * 0.035, fu, tankFarbe); };   // Balken beginnt hinter dem Text
         draw('holo', (c, W, H) => { c.clearRect(0, 0, W, H); const g = '#5eead4', mitte = W / 2, gier = ((-this.yaw * 180 / Math.PI) % 360 + 360) % 360; c.fillStyle = g; c.strokeStyle = g; c.textAlign = 'center';
             c.lineWidth = 3; c.beginPath(); for (let a = Math.ceil((gier - 40) / 10) * 10; a <= gier + 40; a += 10) { const x = mitte + (a - gier) / 40 * W * 0.27; c.moveTo(x, H * 0.62); c.lineTo(x, H * (a % 30 ? 0.52 : 0.44)); if (a % 30 === 0) { c.font = FONT(600, H * 0.17); c.fillText(String((a + 360) % 360).padStart(3, '0'), x, H * 0.36); } } c.stroke();
             c.beginPath(); c.moveTo(mitte, H * 0.68); c.lineTo(mitte - 9, H * 0.82); c.lineTo(mitte + 9, H * 0.82); c.fill();
             c.font = FONT(700, H * 0.36); c.textAlign = 'right'; c.fillText(sp, W * 0.17, H * 0.68); c.textAlign = 'left'; c.fillText(Math.round(fu * 100), W * 0.83, H * 0.68); c.font = FONT(600, H * 0.15); c.fillText('m/s', W * 0.02, H * 0.92); c.fillText('TANK %', W * 0.83, H * 0.92); });
         draw('lader', (c, W, H) => { bg(c, W, H, 'LADERAUM / CARGO', '#facc15'); bar(c, W * 0.05, H * 0.3, W * 0.9, H * 0.16, f, f >= 1 ? '#ef4444' : '#22c55e');
             c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.15); c.fillText(`${Math.floor(cg.n).toLocaleString('de-DE')} / ${this.cap.toLocaleString('de-DE')} TEILE`, W * 0.05, H * 0.66);
-            c.font = FONT(500, H * 0.1); c.fillStyle = tankFarbe; c.fillText(`TANK ${Math.round(fu * 100)} %`, W * 0.05, H * 0.86); bar(c, W * 0.4, H * 0.8, W * 0.55, H * 0.06, fu, tankFarbe); });
+            c.font = FONT(500, H * 0.1); c.fillStyle = tankFarbe; tankZeile(c, W, H * 0.86, W * 0.05); });
         draw('saug', (c, W, H) => { bg(c, W, H, 'SAUGDÜSE / INTAKE', '#4ade80'); const an = G.mouse && G.mouse.l, cx = W * 0.3, cy = H * 0.58, r = H * 0.28;
             c.strokeStyle = '#14532d'; c.lineWidth = 8; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); c.strokeStyle = an ? '#4ade80' : '#22c55e'; c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (an ? 0.9 : 0.25)); c.stroke();
             c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.13); c.fillText(an ? 'AKTIV' : 'BEREIT', W * 0.58, H * 0.5); c.font = FONT(500, H * 0.1); c.fillStyle = '#94a3b8'; c.fillText(`${Math.round(this.rate)} Teile/s`, W * 0.58, H * 0.68); c.fillText(`${sp} m/s`, W * 0.58, H * 0.84); });
@@ -158,10 +159,10 @@ export class Flight {
             for (const t of oben.values()) { c.fillStyle = farbe[t[0]] || '#64748b'; c.fillRect(ox + t[1] * z + 1, oy + t[3] * z + 1, z - 2, z - 2); if (t[0] === 'triebwerk') { c.fillStyle = `rgba(124,196,255,${0.25 + (this.boost ? 0.6 : 0.3) * (G.player.vel.length() > 1 ? 1 : 0.3)})`; c.fillRect(ox + t[1] * z + z * 0.25, oy + (t[3] + 1) * z, z * 0.5, z * 0.6); } }
             c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.09); c.fillText(`${T.length} TEILE · TANK ${Math.round(fu * 100)} %`, W * 0.05, H * 0.95); });
         draw('winde', (c, W, H) => { bg(c, W, H, 'WINDE / TETHER', '#eaa81b'); c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.13); c.fillText('SEILZUG 340 kN', W * 0.06, H * 0.42); c.font = FONT(500, H * 0.11); c.fillStyle = '#94a3b8'; c.fillText('STATUS: STRAFF', W * 0.06, H * 0.62);
-            c.fillStyle = tankFarbe; c.fillText(`TANK ${Math.round(fu * 100)} %`, W * 0.06, H * 0.84); bar(c, W * 0.5, H * 0.77, W * 0.44, H * 0.08, fu, tankFarbe); });
+            c.fillStyle = tankFarbe; tankZeile(c, W, H * 0.84, W * 0.06); });
         draw('ziel', (c, W, H) => { bg(c, W, H, 'WRACK-ZIEL', '#f97316'); const w = G.wrecks && G.wrecks.nearest ? G.wrecks.nearest(G.player.pos) : null, cx = W * 0.5, cy = H * 0.56;
-            c.strokeStyle = '#f97316'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, H * 0.22, 0, 7); c.moveTo(cx - H * 0.32, cy); c.lineTo(cx + H * 0.32, cy); c.moveTo(cx, cy - H * 0.32); c.lineTo(cx, cy + H * 0.32); c.stroke();
-            c.fillStyle = '#e2e8f0'; c.font = FONT(600, H * 0.1); c.fillText(w ? `ABSTAND ${Math.round(w.d)} m` : 'KEIN WRACK IN REICHWEITE', W * 0.05, H * 0.92); if (w) c.fillText(`HÜLLE ${Math.round(w.hp / w.max * 100)} %`, W * 0.62, H * 0.92); });
+            c.strokeStyle = '#f97316'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, H * 0.2, 0, 7); c.moveTo(cx - H * 0.28, cy); c.lineTo(cx + H * 0.28, cy); c.moveTo(cx, cy - H * 0.28); c.lineTo(cx, cy + H * 0.28); c.stroke();
+            c.fillStyle = '#e2e8f0'; c.font = FONT(600, H * 0.085); c.fillText(w ? `ABSTAND ${Math.round(w.d)} m` : 'KEIN WRACK IN REICHWEITE', W * 0.05, H * 0.92); if (w) c.fillText(`HÜLLE ${Math.round(w.hp / w.max * 100)} %`, W * 0.62, H * 0.92); });
         draw('licht', (c, W, H) => { bg(c, W, H, 'SCHEINWERFER 1–4', '#fde68a'); for (let i = 0; i < 4; i++) { c.fillStyle = '#22c55e'; c.fillRect(W * (0.06 + i * 0.23), H * 0.35, W * 0.18, H * 0.25); c.fillStyle = '#04101c'; c.font = FONT(700, H * 0.12); c.fillText('AN', W * (0.09 + i * 0.23), H * 0.53); }
             c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.1); c.fillText(`${sp} m/s · ${this.boost ? 'BOOST' : 'REISE'}`, W * 0.06, H * 0.85); });
         draw('container', (c, W, H) => { bg(c, W, H, 'CONTAINERBELEGUNG', '#38bdf8'); const voll = Math.round(f * 24);

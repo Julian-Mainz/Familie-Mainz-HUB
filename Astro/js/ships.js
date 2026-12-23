@@ -245,7 +245,7 @@ function glbSchiff(id, g) {
     spielMaterialien(g, id); g.userData.quelle = 'glb'; return g;
 }
 // Austrittspunkte der Triebwerke im Modell [x, y, z, Radius]: hier zeichnet js/shipfly.js den Strahl
-export const DUESEN = { k1: [[-3.16, 2.1, -6.3, 0.42], [3.16, 2.1, -6.3, 0.42], [0, 2.22, -5.35, 0.36]] };
+export const DUESEN = { k1: [[-3.16, 2.1, -6.3, 0.42], [3.16, 2.1, -6.3, 0.42], [0, 2.22, -5.35, 0.36]], b1: [[-6.65, 2.72, -13.4, 0.72], [-6.65, 4.48, -13.4, 0.72], [6.65, 2.72, -13.4, 0.72], [6.65, 4.48, -13.4, 0.72]] };
 DATEI_SCHIFFE.forEach(vorlage);
 
 // ---------- Versorgungsfrachter VF-2 „Pelikan“ (Teil 2, T2-2): 25 × 9 × 7 m, Bug nach +Z ----------

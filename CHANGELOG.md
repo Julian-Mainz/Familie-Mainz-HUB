@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (2)
+
+### Astro räumt auf 1.54: Neuer Bergungsschlepper B1 (Teil 6, Schritt T6-2)
+- Bergungsschlepper B1 außen komplett neu nach eigenem Entwurf: breiter Panzer aus dunklem Kern und hellen Platten, Arbeitsbrücke mit großer schräger Scheibe, zwei Greifarme mit Scheren und Magnetplatten, Saugmaul und Schneidlaser unter der Brücke, Doppeltriebwerke mit vier Düsen, offenes Schleppdeck mit Winde und Heckgalgen. Maße, Werte, Preis und Kollision bleiben gleich.
+- Arbeitsbrücke des B1 innen neu aus der Modell-Werkstatt (neue Datei Astro/modelle/cp-b1.glb): Fensterrahmen, Pult mit fünf Bildschirmen, zwei Steuerknüppel, Dachkonsole, Handwinde, Schwebeanzeige, Blick auf die echten Greifarme.
+- Triebwerksstrahl beim B1. Fehler behoben: Rotes und grünes Positionslicht am B1 waren vertauscht (links ist rot).
+- Tankbalken auf den Bildschirmen beginnt hinter dem Text und überdeckt ihn nicht mehr.
+- Aufschriften an K1 und B1 in fetter Schrift, die 1 sah vorher wie ein I aus.
+- Modell-Werkstatt: Schrift und Nieten brauchen weniger Flächen. tmodelle erlaubt für b1.glb jetzt 4,5 statt 3,5 MB (die Datei hat 4,4 MB).
+- Geänderte Dateien: Astro/js/cockpit.js, Astro/js/ships.js, Astro/js/shipfly.js, Astro/js/kern/asset.js, Astro/modelle/b1.glb, Astro/modelle/k1.glb, Astro/modelle/cp-b1.glb (neu), Astro/werkstatt/b1.py, Astro/werkstatt/cockpit.py, Astro/werkstatt/schiffbau.py, Astro/werkstatt/bausteine.py, Astro/werkstatt/README.md, Astro/tests/tmodelle.cjs, Astro/exe/package.json, Astro/index.html, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (1)
 
 ### Astro räumt auf 1.53: Neuer Kehrfix K1 (Teil 6, Schritt T6-1)

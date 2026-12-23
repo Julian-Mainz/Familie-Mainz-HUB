@@ -1,3 +1,10 @@
+**Neuer Bergungsschlepper B1 (1.54)**
+
+- Der **Bergungsschlepper B1** ist außen komplett neu: breiter **Panzer wie eine Krabbe**, zwei kräftige **Greifarme mit Scheren und Magnetplatten**, Doppeltriebwerke und hinten ein offenes Schleppdeck mit **Winde und Galgen**
+- Ganz neue **Arbeitsbrücke** mit großer Scheibe: Du siehst beide Greifarme vor dir, dazu fünf Bildschirme mit dem **Wrack-Ziel in der Mitte**
+- **Schwebeanzeige** und **Triebwerksstrahl** hat jetzt auch der B1
+- Behoben: das **rote und grüne Positionslicht** am B1 waren vertauscht
+
 **Neuer Kehrfix K1 (1.53)**
 
 - Der **Kehrfix K1** sieht außen komplett neu aus: flacher Keil, breites **Saugmaul zwischen zwei Magnetzangen**, gepfeilte Flügel und kantige Triebwerke
