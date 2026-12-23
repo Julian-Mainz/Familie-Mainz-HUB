@@ -49,7 +49,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  check(land.can&&nach.i&&nach.n===0&&nach.cr>land.cr-5000&&nach.tank===1&&nach.at==='hangar','Gelandet, Laderaum abgegeben, getankt '+JSON.stringify(nach));
  // speichern und neu laden: Eigenbau ist wieder da und fliegt
  const gesp=await p.evaluate(async()=>{const G=ASTRO,S=await import('./js/save.js');G.save();const s=S.load();return {v:s.v,bau:s.bau&&s.bau.teile.length,name:s.bau&&s.bau.name,sel:s.shipSel};});
- check(gesp.v===8&&gesp.bau===14&&gesp.name==='Kehrblitz'&&gesp.sel==='eigen','Spielstand mit Eigenbau '+JSON.stringify(gesp));
+ check(gesp.v===9&&gesp.bau===14&&gesp.name==='Kehrblitz'&&gesp.sel==='eigen','Spielstand mit Eigenbau '+JSON.stringify(gesp));
  await p.reload();await p.waitForFunction(()=>window.__astroReady,null,{timeout:300000});await p.evaluate(()=>{window.requestAnimationFrame=()=>0;});
  await p.click('#b-play');await W(300);
  const neu=await p.evaluate(()=>{const G=ASTRO;return {bau:G.state.bau&&G.state.bau.teile.length,hs:G.interior.hangarShip.children.length,eigen:!!(G.interior.hangarShip.children[0]&&G.interior.hangarShip.children[0].userData.eigen),montage:G.interior.montage.g.children[0].userData.eigen===true,def:G.shipDef('eigen')&&G.shipDef('eigen').name};});

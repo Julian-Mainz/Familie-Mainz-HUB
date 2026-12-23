@@ -46,8 +46,8 @@ export class Bohrer {
 export class Schuerfdrohnen {
     constructor(G) { this.G = G; this.drohnen = []; this.t = 0; }
     ziele(d) {
-        const G = this.G, st = G.state, belegt = new Set(this.drohnen.filter(x => x !== d && x.ziel).map(x => x.ziel.s)); let best = null, bd = Infinity;
-        for (const w of G.wrecks.list) { if (!w.type.gestein || w.dead || w.sec >= (st.unlocked || 1)) continue;
+        const G = this.G, belegt = new Set(this.drohnen.filter(x => x !== d && x.ziel).map(x => x.ziel.s)); let best = null, bd = Infinity;
+        for (const w of G.wrecks.list) { if (!w.type.gestein || w.dead) continue;
             const rest = w.stuecke.filter((s, k) => !w.weg.has(k) && !belegt.has(s)), wahl = rest.filter(s => !s.userData.kern).length ? rest.filter(s => !s.userData.kern) : (w.stuecke.length - w.weg.size === 1 ? rest : []);
             for (const s of wahl) { const c = new THREE.Box3().setFromObject(s).getCenter(V()), dd = c.distanceTo(d.m.position); if (dd < bd) { bd = dd; best = { w, s, p: c.clone().add(c.clone().sub(w.c).normalize().multiplyScalar(2.2)) }; } } }
         return best;

@@ -1,7 +1,7 @@
 // Astro räumt auf – Nordstern-Werft als Daten (Teil 12). Maße passen zu Astro/werkstatt/werft.py.
 // Eigener Rahmen: Mitte der Kuppelhalle auf dem Deck = 0/0/0, nicht gedreht. Arm i ist um 72° · i um die Hochachse gedreht und zeigt im Armrahmen nach +z.
 const PI = Math.PI, GRAD = PI / 180;
-export const ORT = [-516, 300, 737];                                   // Welt: in allen Gebieten frei, von Depot-01 aus in der Sonne
+export const ORT = [-516, 300, 737];                                   // Welt: frei neben dem Schrottfeld, von Depot-01 aus in der Sonne
 export const ARM = [[7.5, 20], [17, 47], [17.5, 74], [9, 101], [2.2, 112]];   // halbe Breite, Abstand von der Mitte
 export const armWinkel = i => 72 * i * GRAD;
 export const HALLE = { innen: 20.3, aussen: 21.8, deck: 25, tresen: 3.75 };

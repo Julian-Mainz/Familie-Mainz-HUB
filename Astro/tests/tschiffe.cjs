@@ -9,7 +9,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  check(tf.fuel===0&&tf.v<tf.max*0.2&&/Tank 0/.test(tf.anzeige||''),'Tank leer: nur Restschub, Anzeige '+JSON.stringify(tf));
  await p.keyboard.press('KeyN');await W(1500);
  const ab=await p.evaluate(()=>{const G=ASTRO;return {inside:G.inside,flying:G.flying,at:G.state.shipAt,fuel:G.flight.fuel,cr:G.state.credits,tank:G.state.stat.treibstoff||0,tankPreis:G.flight.def.id};});
- check(ab.inside&&!ab.flying&&ab.at==='hangar'&&ab.fuel===1&&tf.cr-ab.cr-ab.tank===tf.fee&&ab.tank>0,'Taste N: abgeschleppt, Gebühr bezahlt, vollgetankt (gegen Bezahlung) '+JSON.stringify(ab));
+ check(ab.inside&&!ab.flying&&ab.at==='hangar'&&ab.fuel===1&&Math.abs(tf.cr-ab.cr-ab.tank-tf.fee)<=100/* Miete der Bewohner läuft weiter */&&ab.tank>0,'Taste N: abgeschleppt, Gebühr bezahlt, vollgetankt (gegen Bezahlung) '+JSON.stringify(ab));
  for(const id of ['k1','b1','mf40','l3','s8','w56']){
   const r=await p.evaluate(async id=>{const G=ASTRO,F=G.flight,T=await import('./three.module.min.js');G.inside=false;document.body.classList.remove('inside');G.gfx.setInside(null);G.state.shipSel=id;F.setShip(id);F.view='cockpit';
    const g=G.station.group,sp=g.localToWorld(new T.Vector3(0,-33,0)),aus=g.localToWorld(new T.Vector3(1,0,0)).sub(g.localToWorld(new T.Vector3(0,0,0))).normalize();

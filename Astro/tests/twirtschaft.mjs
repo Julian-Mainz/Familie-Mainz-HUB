@@ -1,59 +1,46 @@
-// Wirtschaft (Fahrplan Schritt 6): passen Einnahmen und Preise zu allen 8 Sektoren?
+// Wirtschaft (Fahrplan Schritt 6, seit T13-1 mit dem Schrottfeld am Mond): passen Einnahmen und Preise zusammen?
 // Läuft ohne Browser: node Astro/tests/twirtschaft.mjs        (md = Tabelle für konzept/WIRTSCHAFT.md ausgeben)
-import { durchrechnenTeil2, TEIL2_PLAN, teilwertIn } from '../js/wirtschaft.js';
-import { GEBIETE } from '../js/daten/gebiete.js';
-import { durchrechnen, SCHIFF_PREIS, TANK_PREIS, PREIS, notrufGebuehr, schleppGebuehr, tankKosten, stromKosten, TEILWERT } from '../js/wirtschaft.js';
-import { SECTORS, UP } from '../js/data.js';
+import { durchrechnen, SPIELPLAN, SCHIFF_PREIS, TANK_PREIS, PREIS, notrufGebuehr, schleppGebuehr, tankKosten, stromKosten, teilwertIn } from '../js/wirtschaft.js';
+import { SECTORS, UP, MISSIONS } from '../js/data.js';
+import { NACHSCHUB, drohnenRate } from '../js/daten/schrott.js';
 import { schiffWerte, pruefeBau, umbauKosten, VORLAGEN } from '../js/daten/bauteile.js';
 
 const fehler = [], check = (ok, text) => { if (!ok) fehler.push(text); else console.log('OK:', text); };
-const f = n => Math.round(n).toLocaleString('de-DE'), r = durchrechnen(), Z = r.zeilen;
+const f = n => Math.round(n).toLocaleString('de-DE'), r = durchrechnen(), Z = r.stunden, h = m => (m / 60).toFixed(1).replace('.', ',') + ' h';
 
-// 1 Jeder Sektor lässt sich rechtzeitig freischalten (spätestens, wenn der vorige zu 60 % sauber ist)
-Z.slice(0, 7).forEach((z, i) => check(!z.gesperrt && z.freiBei !== null && z.freiBei <= 0.6, `Sektor ${i + 2} bezahlbar, wenn Sektor ${i + 1} zu ${Math.round((z.freiBei ?? 1) * 100)} % sauber ist`));
-// 2 Freischaltung kostet spürbar, aber nicht zu viel: 5–40 % dessen, was der vorige Sektor einbringt
-Z.slice(0, 7).forEach((z, i) => { const anteil = SECTORS[i + 1].cost / (z.teile + z.wracks); check(anteil >= 0.05 && anteil <= 0.4, `Freischaltung Sektor ${i + 2}: ${Math.round(anteil * 100)} % der Einnahmen aus Sektor ${i + 1}`); });
-// 3 Strom und Treibstoff spürbar, aber klein: 0,2–8 % der Einnahmen je Sektor
-Z.forEach(z => { const a = z.laufend / (z.teile + z.wracks); check(a >= 0.002 && a <= 0.08, `Sektor ${z.sektor}: Strom und Treibstoff ${(a * 100).toFixed(1)} % der Einnahmen`); });
-// 4 Schiffe kommen zur richtigen Zeit: K1 spätestens in Sektor 5, B1 in 6, MF-40 in 7
-const wann = id => Z.findIndex(z => z.kaeufe.includes('schiff ' + id)) + 1;
-check(wann('k1') >= 4 && wann('k1') <= 5, `Kehrfix K1 gekauft in Sektor ${wann('k1')}`);
-check(wann('b1') >= 5 && wann('b1') <= 6, `Bergungsschlepper B1 gekauft in Sektor ${wann('b1')}`);
-check(wann('mf40') >= 6 && wann('mf40') <= 7, `Müllfrachter MF-40 gekauft in Sektor ${wann('mf40')}`);
-// 5 Alles ist bezahlbar: was am Ende noch offen ist, deckt der Schlusslohn „Der ganze Orbit“ (1.000.000 ★)
-check(r.rest <= r.st.credits + 1000000, `Alles kaufbar: offen ${f(r.rest)} ★, Konto ${f(r.st.credits)} ★ + 1.000.000 ★ Schlusslohn`);
-// 6 Spielzeit je Sektor vernünftig (Schätzung): 3–60 Minuten, gesamt 2–8 Stunden
-Z.forEach(z => check(z.zeit >= 3 && z.zeit <= 60, `Sektor ${z.sektor}: etwa ${Math.round(z.zeit)} Minuten`));
-check(r.gesamtZeit >= 120 && r.gesamtZeit <= 480, `Ganzes Spiel etwa ${(r.gesamtZeit / 60).toFixed(1)} Stunden`);
-// 7 Gebühren wie beschrieben
+// 1 Nach innen wird es wertvoller, aber keine Zone ist sinnlos
+const wert = SECTORS.map(s => s.parts * teilwertIn(s)); check(wert[1] > wert[0] * 1.3 && wert[2] > wert[1] * 1.5, `Volle Zonen sind wert: ${wert.map(f).join(' / ')} ★ (ohne Recycler)`);
+// 2 Zu Fuß geht es am Rand los, der Kern kommt später dazu
+const erste = Z[0].zonen; check(erste[0] >= 10 && Z.slice(0, 2).some(z => z.zonen[2] > 0), `erste Stunde: ${erste.join(' / ')} Minuten in Rand / Mitte / Kern`);
+// 3 Es gibt früh und regelmäßig etwas zu kaufen
+check(r.wann('up bag 1') <= 5 && r.wann('up vac 1') <= 8 && r.wann('up drones 1') <= 20, `Rucksack nach ${r.wann('up bag 1')}, Saugi nach ${r.wann('up vac 1')}, erste Drohne nach ${r.wann('up drones 1')} Minuten`);
+{ let laengste = 0, vor = 0; for (const [, m] of r.kaeufe.filter(k => k[1] <= 180)) { laengste = Math.max(laengste, m - vor); vor = m; } check(laengste <= 30, `in den ersten drei Stunden nie länger als ${laengste} Minuten ohne Kauf`); }
+// 4 Schiffe kommen in der richtigen Reihenfolge und nicht zu schnell
+const s = ['k1', 'b1', 'mf40', 'l3', 's8'].map(id => r.wann('schiff ' + id)); check(s.every(Boolean) && s.every((m, i) => i === 0 || m > s[i - 1]) && s[0] >= 60 && s[0] <= 180 && s[4] >= 240 && s[4] <= 600, `Schiffe: ${['K1', 'B1', 'MF-40', 'Libelle', 'Skorpion'].map((n, i) => n + ' nach ' + h(s[i])).join(', ')}`);
+// 5 Alles ist bezahlbar, aber nicht an einem Nachmittag
+check(!r.offen.length && r.fertig >= 420 && r.fertig <= 1200, `Einkaufsliste (${SPIELPLAN.length} Punkte) fertig nach ${h(r.fertig)}`);
+check(r.missionen.length === MISSIONS.length, `alle ${MISSIONS.length} Aufträge geschafft, die letzte Million Teile nach ${h((r.missionen.find(m => m[0] === 't1m') || [])[1])}`);
+// 6 Strom und Treibstoff spürbar, aber klein; Drohnen helfen mit, ersetzen den Spieler aber nicht
+{ const a = r.sum.laufend / (r.sum.teile + r.sum.wracks), d = r.sum.drohnen / (r.sum.teile + r.sum.wracks + r.sum.drohnen); check(a >= 0.002 && a <= 0.08, `Strom und Treibstoff ${(a * 100).toFixed(1)} % der Einnahmen`); check(d >= 0.02 && d <= 0.3, `Drohnen bringen ${(d * 100).toFixed(0)} % der Einnahmen`); }
+// 7 Nachschub trägt: auch nach Stunden bleibt etwas zu holen; volle Drohnen nehmen höchstens ein Viertel des Nachschubs
+{ const letzte = Z[Z.length - 1], vorletzte = Z[Z.length - 3], ein = z => z.teile + z.wracks; check(ein(letzte) > ein(vorletzte) * 0.7, `Einnahmen bleiben stabil: ${f(ein(vorletzte))} → ${f(ein(letzte))} ★ je Stunde`); }
+{ const st = { up: { drones: 30, dcap: 5, dspd: 5 }, droneTarget: 0 }; check(SECTORS.every((z, i) => { st.droneTarget = i; const v = drohnenRate(st, i) / (z.parts / NACHSCHUB.dauer); return v > 0.1 && v <= 0.25; }), 'Drohnen nehmen höchstens ein Viertel des Nachschubs einer Zone'); }
+// 8 Gebühren wie beschrieben
 check(notrufGebuehr(0) === 0 && notrufGebuehr(100) === 25 && notrufGebuehr(100000) === 3000 && notrufGebuehr(1e9) === 8000, 'Notruf: 3 %, mindestens 25, höchstens 8.000 ★, nie mehr als das Guthaben');
 check(schleppGebuehr('k1') === SCHIFF_PREIS.k1 / 100 && tankKosten('mf40', 1, 1.5) === TANK_PREIS.mf40 * 1.5 && stromKosten(100) === 15, 'Abschleppen 1 %, Tank je Ausbau, Strom 0,15 ★ je Energie');
 check(UP.drones.vals.length === 31 && UP.drones.costs.length === 30, 'Höchstens 30 Drohnen');
-// 8 Selberbauen (Schritt 7): Vorlage flugfähig und früh bezahlbar, ein K1-Gegenstück kostet ungefähr so viel wie der K1
+// 9 Selberbauen (Schritt 7): Vorlage flugfähig und früh bezahlbar, ein K1-Gegenstück kostet ungefähr so viel wie der K1
 const V = VORLAGEN.sammler.teile, vw = schiffWerte(V);
 check(!pruefeBau(V).length && vw.speed >= 50 && vw.cargo >= 1000 && vw.rate >= 80, `Vorlage „Einfacher Sammler“ flugfähig: ${vw.speed} m/s, ${f(vw.cargo)} Teile, ${vw.rate} Teile/s`);
-check(vw.price <= Z[3].kontostand, `Vorlage (${f(vw.price)} ★) bezahlbar am Ende von Sektor 4 (Konto ${f(Z[3].kontostand)} ★)`);
+check(vw.price <= SCHIFF_PREIS.k1 * 0.6, `Vorlage (${f(vw.price)} ★) deutlich billiger als der K1 (${f(SCHIFF_PREIS.k1)} ★)`);
 const K1 = [['cockpit', 0, 0, 0], ...[-2, -1, 1, 2].map(x => ['duese', x, 0, -1]), ['rumpf', 0, 0, -1], ...[-2, -1, 1, 2].map(x => ['container', x, 0, 0]), ...[-1, 0, 1].map(x => ['triebwerk', x, 0, 1]), ['tank', 0, 0, 2], ['rumpf', 0, 1, 0]].filter(Boolean);
 K1.splice(K1.findIndex(t => t[0] === 'tank'), 1, ['tank', 2, 0, 1]); const kw = schiffWerte(K1), anteil = kw.price / SCHIFF_PREIS.k1;
 check(!pruefeBau(K1).length && kw.cargo >= 2500 && kw.rate >= 160 && kw.speed >= 60 && anteil >= 0.7 && anteil <= 1.1, `Eigenbau wie K1 (${f(kw.cargo)} Teile, ${kw.rate} Teile/s, ${kw.speed} m/s) kostet ${Math.round(anteil * 100)} % des K1-Preises`);
 const u = umbauKosten(V, V.slice(0, -2)); check(u.neu === 0 && u.zurueck === 12000 && u.zahlen === -12000, 'Abbauen gibt die Hälfte zurück');
 
-// 9 Teil 2 (T2-8): Durchrechnung über alle Gebiete
-const t2 = durchrechnenTeil2(), Z2 = t2.zeilen;
-check(Z2.length === 4 && Z2.map(z => z.gebiet).join() === 'polar,geo,l1,mond', 'Teil 2: Polarbahn, GEO-Friedhof, L1, Mondorbit durchgerechnet');
-check(t2.minKonto >= 0, `Teil 2: Konto nie im Minus (tiefster Stand ${f(t2.minKonto)} ★, Start ${f(t2.start)} ★)`);
-check(GEBIETE.slice(1).every((g, i) => i === 0 || teilwertIn(g) > teilwertIn(GEBIETE[i])), 'Teile werden mit jedem Gebiet wertvoller');
-Z2.forEach(z => { const ein = z.teile + z.wracks; check(ein >= 2 * (z.freischalten + z.unterhalt), `${z.name}: Arbeit lohnt sich (${f(ein)} ★ Einnahmen, ${f(z.freischalten + z.unterhalt)} ★ Freischalten und Unterhalt)`);
-  const a = z.kaeufe / ein; check(a >= 0.3 && a <= 1.2, `${z.name}: Ausbau kostet spürbar – ${Math.round(a * 100)} % der Einnahmen`); });
-{ const ein = Z2.reduce((a, z) => a + z.teile + z.wracks, 0), ende = Z2[Z2.length - 1].konto; check(ende <= ein * 0.3, `Teil 2: am Ende nicht einfach reich – Konto ${f(ende)} ★ bei ${f(ein)} ★ Einnahmen (${Math.round(ende / ein * 100)} %)`); }
-Z2.forEach(z => z.sektoren.slice(1).forEach((s, i) => { const a = s.kosten / z.sektoren[i].ein; check(a >= 0.05 && a <= 0.4, `${z.name}, ${s.name}: Freischaltung ${Math.round(a * 100)} % der Einnahmen des Sektors davor`); }));
-check(TEIL2_PLAN.filter(p => p[2] === 'antrieb').map(p => p[0]).join() === 'orbit1,polar,geo,l1', 'Antrieb jeweils im Gebiet davor kaufbar');
-check(Z2.every(z => z.konto > 0), 'nach jedem Gebiet ist der nächste Antrieb bezahlt');
 if (process.argv[2] === 'md') {
-    console.log('\n| Sektor | frei bei | Teile | Wracks | Strom/Treibstoff | Recycler | Zeit | gekauft |\n|---|---|---|---|---|---|---|---|');
-    Z.forEach(z => console.log(`| ${z.sektor} ${z.name} | ${z.freiBei ? Math.round(z.freiBei * 100) + ' %' : '–'} | ${f(z.teile)} ★ | ${f(z.wracks)} ★ | ${f(z.laufend)} ★ (${(z.laufend / (z.teile + z.wracks) * 100).toFixed(1)} %) | × ${String(z.rec).replace('.', ',')} | ${Math.round(z.zeit)} min | ${z.kaeufe.length} Käufe${z.kaeufe.filter(k => k.startsWith('schiff')).map(k => ', ' + k.replace('schiff ', '').toUpperCase()).join('')} |`));
-    console.log('\n| Gebiet | Teile | Wracks | Freischalten | Käufe | Unterhalt | Konto danach |\n|---|---|---|---|---|---|---|');
-    Z2.forEach(z => console.log(`| ${z.name} | ${f(z.teile)} ★ | ${f(z.wracks)} ★ | ${f(z.freischalten)} ★ | ${f(z.kaeufe)} ★ | ${f(z.unterhalt)} ★ | ${f(z.konto)} ★ |`));
-    console.log(`\nTeilwert im Schnitt ${TEILWERT.toFixed(2)} ★, Einnahmen gesamt ${f(r.gesamtEin)} ★, Spielplan ${f(r.planSumme)} ★, Spielzeit etwa ${(r.gesamtZeit / 60).toFixed(1)} h`);
+    console.log('\n| Stunde | Minuten in Rand / Mitte / Kern | Teile | Wracks | Drohnen | Aufträge | Strom/Treibstoff | Käufe |\n|---|---|---|---|---|---|---|---|');
+    Z.forEach(z => console.log(`| ${z.stunde} | ${z.zonen.join(' / ')} | ${f(z.teile)} ★ | ${f(z.wracks)} ★ | ${f(z.drohnen)} ★ | ${f(z.auftraege)} ★ | ${f(z.laufend)} ★ | ${z.neu.length}${z.neu.filter(k => k.startsWith('schiff')).map(k => ', ' + k.replace('schiff ', '').toUpperCase()).join('')} |`));
+    console.log(`\nTeilwert im Schnitt ${SECTORS.map(z => teilwertIn(z).toFixed(2).replace('.', ',')).join(' / ')} ★ (Rand / Mitte / Kern), Einkaufsliste fertig nach etwa ${h(r.fertig)}`);
 }
 if (fehler.length) { console.log('\nFEHLER:\n - ' + fehler.join('\n - ')); process.exit(1); } else console.log('\nALLES OK');
