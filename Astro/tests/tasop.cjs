@@ -7,13 +7,13 @@ const {start}=require('./kopf.cjs');
  const schritte=(n,dt=0.1)=>p.evaluate(([n,dt])=>{for(let i=0;i<n;i++)ASTRO.step(dt);},[n,dt]);
  // 1 Schiff haben: K1 steht auf Pad C2
  const s1=await p.evaluate(()=>{const G=ASTRO,st=G.state;st.ships=['k1','mf40'];G.takeShip('k1');const I=G.interior,m=I.hangarShip.children[0];return {pad:st.shipPad,at:st.shipAt,x:m&&+m.position.x.toFixed(1),z:m&&+m.position.z.toFixed(1),labelC2:I.padLabel('C2'),labelA1:I.padLabel('A1'),labelB1:I.padLabel('B1')};});
- check(s1.pad==='C2'&&s1.x===-152&&s1.z===296&&/einlagern/.test(s1.labelC2)&&/rufen/.test(s1.labelA1)&&/reserviert/.test(s1.labelB1),'K1 steht auf Pad C2, Terminals zeigen einlagern/rufen, B1 reserviert '+JSON.stringify(s1));
+ check(s1.pad==='C2'&&s1.x===-80&&s1.z===266&&/einlagern/.test(s1.labelC2)&&/rufen/.test(s1.labelA1)&&/reserviert/.test(s1.labelB1),'K1 steht auf Pad C2, Terminals zeigen einlagern/rufen, B1 reserviert '+JSON.stringify(s1));
  // 2 Am Terminal von Lounge A auf Pad A1 rufen: Lift fährt hoch
  await p.evaluate(()=>{ASTRO.interior.padAct('A1');});await schritte(20);
  const mitte=await p.evaluate(()=>{const I=ASTRO.interior;return {y:+I.hangarShip.position.y.toFixed(2),lift:!!I.lift,warn:ASTRO.station.padWarn.A1.visible};});
  await schritte(30);
  const s2=await p.evaluate(()=>{const G=ASTRO,I=G.interior,m=I.hangarShip.children[0];return {pad:G.state.shipPad,y:+I.hangarShip.position.y.toFixed(2),x:m&&+m.position.x.toFixed(1),z:m&&+m.position.z.toFixed(1),lift:!!I.lift,warn:G.station.padWarn.A1.visible};});
- check(mitte.lift&&mitte.y<-0.5&&mitte.y>-9&&mitte.warn&&s2.pad==='A1'&&s2.y===0&&s2.x===-14&&s2.z===388&&!s2.lift&&!s2.warn,'Auf Pad A1 gerufen: Lift fährt hoch, Warnrahmen blinkt '+JSON.stringify({mitte,s2}));
+ check(mitte.lift&&mitte.y<-0.5&&mitte.y>-9&&mitte.warn&&s2.pad==='A1'&&s2.y===0&&s2.x===-26&&s2.z===375&&!s2.lift&&!s2.warn,'Auf Pad A1 gerufen: Lift fährt hoch, Warnrahmen blinkt '+JSON.stringify({mitte,s2}));
  // 3 Einlagern
  await p.evaluate(()=>{ASTRO.interior.padAct('A1');});await schritte(50);
  const s3=await p.evaluate(()=>{const G=ASTRO,I=G.interior;return {pad:G.state.shipPad,at:G.state.shipAt,n:I.hangarShip.children.length,label:I.padLabel('C2')};});
@@ -22,7 +22,7 @@ const {start}=require('./kopf.cjs');
  const s4=await p.evaluate(()=>{const G=ASTRO,I=G.interior;G.takeShip('mf40');const r={pad:G.state.shipPad,a1:I.padPasst('A1','mf40'),c2:I.padPasst('C2','mf40'),label:I.padLabel('A1'),k1a1:I.padPasst('A1','k1')};G.takeShip('k1');return r;});
  check((s4.pad==='C1'||s4.pad==='D1')&&!s4.a1&&!s4.c2&&s4.k1a1&&/zu klein/.test(s4.label),'MF-40 kommt auf ein großes Pad, kleine Pads sind zu klein '+JSON.stringify(s4));
  // 5 Aufs Pad C2 gehen und einsteigen: Start ohne Abblenden
- await p.evaluate(()=>{const G=ASTRO,I=G.interior;I.platz(-144.5,296,0);G.step(0.1);});
+ await p.evaluate(()=>{const G=ASTRO,I=G.interior;I.platz(-72.5,266,0);G.step(0.1);});
  const lab=await p.evaluate(()=>ASTRO.interior.near&&ASTRO.interior.near.label);
  await p.keyboard.press('KeyE');await W(200);await schritte(10);
  const s5=await p.evaluate(()=>{const G=ASTRO,d=G.flight.holder.position.distanceTo(G.station.padPunkt('C2',0));return {flying:G.flying,inside:G.inside,at:G.state.shipAt,pad:G.state.shipPad,d:+d.toFixed(1),schiffInnen:G.interior.hangarShip.children.length};});
@@ -33,7 +33,7 @@ const {start}=require('./kopf.cjs');
  const unterwegs=await p.evaluate(()=>{for(let i=0;i<20;i++)ASTRO.step(0.1);return {flying:ASTRO.flying,landung:!!ASTRO.flight.landung};});
  await schritte(40);
  const s6=await p.evaluate(async()=>{const G=ASTRO,I=G.interior,R=await import('./js/daten/raeume.js'),m=I.hangarShip.children[0];return {flying:G.flying,inside:G.inside,at:G.state.shipAt,pad:G.state.shipPad,auf:I.draussen&&I.draussen.art+' '+I.draussen.pad,x:m&&+m.position.x.toFixed(1),z:m&&+m.position.z.toFixed(1),near:I.near&&I.near.label};});
- check(s6a==='D1'&&unterwegs.flying&&unterwegs.landung&&!s6.flying&&s6.inside&&s6.at==='hangar'&&s6.pad==='D1'&&s6.x===128&&s6.z===356&&/D1/.test(s6.auf||'')&&!(await fade()),'Mit Landehilfe auf Pad D1 gelandet, am Steg ausgestiegen '+JSON.stringify({s6a,unterwegs,s6}));
+ check(s6a==='D1'&&unterwegs.flying&&unterwegs.landung&&!s6.flying&&s6.inside&&s6.at==='hangar'&&s6.pad==='D1'&&s6.x===84&&s6.z===334&&/D1/.test(s6.auf||'')&&!(await fade()),'Mit Landehilfe auf Pad D1 gelandet, am Steg ausgestiegen '+JSON.stringify({s6a,unterwegs,s6}));
  const s7=await p.evaluate(()=>{const G=ASTRO;G.save();const raw=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/astro/i.test(k)))||'{}');return {pad:G.state.shipPad,gespeichert:raw.shipPad};});
  check(s7.pad==='D1','Pad im Spielstand '+JSON.stringify(s7));
  await ende();})();

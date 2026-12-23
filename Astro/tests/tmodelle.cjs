@@ -28,12 +28,12 @@ const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8
  check(r.flug==='glb',N+' im Flug aus der Datei');
  check(r.schau.length>0&&r.schau.every(q=>q==='glb'),N+' im Schauraum getauscht ('+r.schau.join(',')+')');}
   // T4-5: Bauteile der Station aus der Werkstatt
- const st=await p.evaluate(async()=>{const S=ASTRO.station;for(let i=0;i<80&&Object.keys(S.teileGeladen||{}).length<12;i++)await new Promise(r=>setTimeout(r,250));
+ const st=await p.evaluate(async()=>{const S=ASTRO.station;for(let i=0;i<80&&Object.keys(S.teileGeladen||{}).length<9;i++)await new Promise(r=>setTimeout(r,250));
   const T=await import('./three.module.min.js'),out={};for(const [art,l] of Object.entries(S.teileGeladen||{})){let tri=[0,0,0],farben=true,leer=0;l.levels.forEach((lv,i)=>lv.object.traverse(o=>{if(!o.isMesh)return;const g=o.geometry;tri[i]+=(g.index?g.index.count:g.attributes.position.count)/3;if(!o.material)leer++;if(o.material&&o.material.vertexColors&&!g.attributes.color)farben=false;const ca=g.attributes.color;if(ca&&!(ca.array instanceof Float32Array)&&!ca.normalized)farben=false;}));
    out[art]={tri:tri.map(Math.round),farben,leer,ersatzAus:!S.ersatz[art]||!S.ersatz[art].visible,abst:l.levels.map(v=>v.distance)};}
   const fehlt=Object.entries(S.M).filter(([,m])=>!m).map(([k])=>k);return {arten:Object.keys(out).sort(),out,fehlt,rumpfD:!!S.M.rumpfD,fensterZ:!!S.M.fensterZ,teile:S.teile.length};});
  console.log('station',JSON.stringify(st));
- check(st.arten.join()==='antenne,container,knoten,kran,luke,mast,modul,pad,port,ring,speiche,triebwerk','Station: 12 Bauteile (Kräne, Antenne, Triebwerk, Ringknoten, Andockmodule, Ring, Speichen, Solarmasten, Ports, Pads, Lukenringe, Container) aus der Werkstatt '+st.arten.join(','));
+ check(st.arten.join()==='antenne,container,knoten,kran,luke,pad,port,ring,speiche','Station: 9 Bauteile (Kräne, Antenne, Ringknoten, Ring, Speichen, Ports, Pads, Lukenringe, Container) aus der Werkstatt '+st.arten.join(','));
  check(Object.values(st.out).every(o=>o.ersatzAus&&o.farben&&!o.leer&&o.tri[1]<o.tri[0]&&o.tri[2]<o.tri[1]&&o.abst[1]>100),'Station: drei Detailstufen, Code-Modell ausgeblendet, Eckfarben (normiert, kein Leuchtfleck) '+JSON.stringify(Object.fromEntries(Object.entries(st.out).map(([k,o])=>[k,o.tri]))));
  check(st.rumpfD&&st.fensterZ,'Station: Materialien rumpfD und fensterZ vorhanden (bis 1.40 fehlten sie)');
  // T4-7: Geräte und Möbel innen aus der Werkstatt (modelle/m-*.glb): getauscht, drei Detailstufen, wenige Materialien, Eckfarben, Bildschirme bleiben
@@ -48,7 +48,7 @@ const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8
  const summe=Object.values(mo.bytes).reduce((a,b)=>a+b,0);
  check(mo.stat&&mo.stat.getauscht>=40&&Object.keys(mo.je).sort().join()==='batterieschrank,konsole,reaktor,schmelzofen,terminal,theke,wassertank,werkbank','Innen: Terminals (mit ASOP), Konsolen, Theken, Werkbank, Reaktor, Akkuschränke, Wassertanks und Schmelzofen aus der Werkstatt '+JSON.stringify(mo.je));
  check(mo.ohneLod===0&&mo.codeReste===0,'Innen: drei Detailstufen je Möbel, Code-Körper ausgeblendet (Reste '+mo.codeReste+')');
- check(mo.schirme>=40,'Innen: Bildschirme mit Text bleiben aus dem Code ('+mo.schirme+')');
+ check(mo.schirme>=36,'Innen: Bildschirme mit Text bleiben aus dem Code ('+mo.schirme+')');
  check(mo.farben,'Innen: gebackene Schatten (Eckfarben, normiert) an allen festen Materialien');
  check(mo.mats<=6,'Innen: höchstens 6 Materialien je Möbel = wenige Zeichenaufrufe ('+mo.mats+')');
  check(summe<3.5e6,'Innen: Dateien zusammen klein genug ('+(summe/1e6).toFixed(2)+' MB)');

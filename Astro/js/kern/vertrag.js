@@ -36,7 +36,7 @@ export const FIGUREN = ['werner', 'rumms', 'luxx', 'kowalski', 'hank'];
 
 // Räume der Station. „geplant“ = im Konzept, noch nicht gebaut
 export const RAEUME = ['schleuse', 'gang', 'atrium', 'werner', 'rumms', 'schauraum', 'leitstelle', 'aussichtsdeck', 'quartier', 'hangar', 'wohnring', 'krankenstation', 'lager', 'werkstatt', 'garten', 'maschinen',
-    'treppenhaus', 'galerie', 'gangA', 'gangB', 'gangC', 'gangD', 'loungeA', 'loungeB', 'loungeC', 'loungeD', 'padA1', 'padA2', 'padB1', 'padB2', 'padC1', 'padC2', 'padD1', 'padD2', 'frachtlager', 'drohnenbucht', 'annahme'];
+    'treppenhaus', 'galerie', 'gangA', 'gangB', 'gangC', 'gangD', 'loungeA', 'loungeB', 'loungeC', 'loungeD', 'padA1', 'padA2', 'padB1', 'padB2', 'padC1', 'padC2', 'padD1', 'padD2', 'frachtlager', 'drohnenbucht', 'annahme', 'gangV', 'aufzug0', 'aufzug1', 'aufzug2', 'aufzug3', 'aufzug4'];
 export const RAEUME_GEPLANT = [];          // Café steht im Atrium (Bild 24)
 
 // Bewohner (laufende Roboter, Aussehen in robots.js)

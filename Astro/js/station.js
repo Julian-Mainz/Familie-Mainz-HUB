@@ -212,7 +212,7 @@ export class Station {
                 truss(P(l0 + 1, Y0 - 1.8, 0), P(l1 - 1, Y0 - 1.8, 0), 1.6, 'anthrazit', 0.13); { const a = P(l0 + 1, Y0 - 2.7, -0.9), b = P(l1 - 1, Y0 - 0.9, 0.9); this.kaesten.push([a.x, a.y, a.z, b.x, b.y, b.z]); } }
             // Lounges: Dachkanzel mit Positionslichtern
             if (h.art === 'lounge') { put('spant', rumpfGeo(rechteck(X0 + 1.5, Z0 + 1.5, X1 - 1.5, Z1 - 1.5, 2), Y1, Y1 + 1.1, 0.4)); put('padRing', rumpfGeo(rechteck(X0 + 3.35, Z0 + 3.35, X1 - 3.35, Z1 - 3.35, 2), Y1 + 1.1, Y1 + 1.24, 0)); put('hautMittel', rumpfGeo(rechteck(X0 + 3.5, Z0 + 3.5, X1 - 3.5, Z1 - 3.5, 2), Y1 + 1.1, Y1 + 2.2, 0.4)); this.kaesten.push([X0 + 1.5, Y1 - 0.5, Z0 + 1.5, X1 - 1.5, Y1 + 1.1, Z1 - 1.5], [X0 + 3.5, Y1, Z0 + 3.5, X1 - 3.5, Y1 + 2.2, Z1 - 3.5]);
-                [[X0, Z0], [X1, Z0], [X0, Z1], [X1, Z1]].forEach(([x, z], i) => navs.push([V3(x, Y1 + 0.5, z), i % 2 ? 0x22c55e : 0xef4444])); }
+                [[X0, Z0], [X1, Z0], [X0, Z1], [X1, Z1]].forEach(([x, z], i) => { if (!HUELLE.some(o => o !== h && schnitt([x - 0.6, Y1, z - 0.6, x + 0.6, Y1 + 1, z + 0.6], o.box))) navs.push([V3(x, Y1 + 0.5, z), i % 2 ? 0x22c55e : 0xef4444]); }); }
             // Pad-Schleusen: Außentür (öffnet sich, wenn Astro davorsteht), Rahmen, Lampe, Schild
             if (h.art === 'padschleuse') { const s = h.tuer, ax = s[0], n = s[1] === '0' ? -1 : 1, mx = (ix0 + ix1) / 2, mz = (iz0 + iz1) / 2, at = ax === 'x' ? (n < 0 ? X0 : X1) + n * 0.12 : (n < 0 ? Z0 : Z1) + n * 0.12;
                 const B = (u0, u1, y0, y1, d = 0.3) => ax === 'x' ? [Math.min(at, at + n * d), y0, mz + u0, Math.max(at, at + n * d), y1, mz + u1] : [mx + u0, y0, Math.min(at, at + n * d), mx + u1, y1, Math.max(at, at + n * d)];
@@ -335,7 +335,7 @@ export class Station {
                 klotz.push([bas.clone().setPosition(x), 8.2, 0.3, 10.4]); punkt = { p: x.clone(), n: n.clone() }; }
             return { teile, klotz, punkt, von: bei(12 + i * 23), bis: bei(35 + i * 23) }; };
         for (let k = 0; k < 4; k++) { teil('solararm', 'solar-' + k); const { w, a, bei } = arm(k), b = bei(81.2); truss(a, b, 2, 'anthrazit', 0.15); this.caps.push([a, b, 1.3]); put('spant', cyl(2.2, pol(17, w, -53.2), pol(23, w, -52.7), 12)); navs.push([b.clone(), 0xffffff]);
-            for (let i = 0; i < 3; i++) { const f = this.solarPaar(k, i); f.teile.forEach(([m, geo]) => put(m, geo)); f.klotz.forEach(q => this.klotz(...q)); if (!i) this.solarBasis.push(f.punkt); } }
+            for (let i = 0; i < 3; i++) { const f = this.solarPaar(k, i); f.teile.forEach(([m, geo]) => put(m, geo)); f.klotz.forEach(q => this.klotz(...q)); if (i === 1) this.solarBasis.push(f.punkt); } }
         for (const w of [15, 100, 190, 280]) this.rumpfPunkte.push({ p: turmPunkt(PROFIL[8], PROFIL[9], w, 0.5, PLATTE + 0.05), n: pol(1, w, 0) });
 
         // ---- Sprungtor vor der Schleuse ----
@@ -447,7 +447,7 @@ export class Station {
             bau(L, rohr(R, len, 0), M.hautHell); for (const x of [-3.6, -0.4, 2.8, 6]) bau(L, new THREE.TorusGeometry(R + 0.02, 0.22, 8, 32).rotateY(Math.PI / 2).translate(x, 0, 0), M.spant); bau(L, new THREE.TorusGeometry(R - 0.35, 0.3, 8, 32).rotateY(Math.PI / 2).translate(6.15, 0, 0), M.signal);
             const f = bau(L, new THREE.CircleGeometry(R - 0.6, 32).rotateY(Math.PI / 2).translate(6.12, 0, 0), fenster); f.castShadow = false; for (const a of [0, Math.PI / 3, -Math.PI / 3]) bau(L, new THREE.BoxGeometry(0.14, 2 * R - 1, 0.16).rotateX(a).translate(6.2, 0, 0), M.spant);
             for (const x of [-2, 1.2, 4.4]) for (const s of [-1, 1]) for (const d of [-0.75, 0.75]) bau(L, new THREE.BoxGeometry(0.95, 0.62, 0.1).translate(x + d * 0.95, 0.5, s * (R - 0.02)), fenster).castShadow = false;
-            this.caps.push([L.an(-4, 0, 0), L.an(4.2, 0, 0), R + 0.3]); merk('wohn', L.an(3, R + 0.1, 0), up); }
+            this.caps.push([L.an(-4, 0, 0), L.an(4.2, 0, 0), R + 0.3]); merk('wohn', L.an(5.4, R + 0.1, 0), up); }
         // Batteriebank: Kästen mit grünen Ladeleisten auf der Schulter zwischen Betriebs- und Luxx-Deck
         for (let i = 0; i < lv('batterie'); i++) { const L = lageAm(47.3, 135 + i * 10, -21.9), m = this.ledMat || (this.ledMat = M.gruen.clone()); bau(L, new RoundedBoxGeometry(4, 3.6, 6.4, 2, 0.25), M.spant); bau(L, new THREE.BoxGeometry(0.2, 2.7, 5.6).translate(2, 0, 0), M.hautMittel);
             for (const d of [-1.9, 0, 1.9]) { const l = bau(L, new THREE.BoxGeometry(0.14, 2, 0.28).translate(2.12, 0, d), m); l.castShadow = false; this.leds.push(l); } bau(L, new THREE.BoxGeometry(3, 0.2, 5).translate(0, 1.85, 0), M.signal); this.klotz(L.m, 2.2, 2, 3.3); merk('batterie', L.an(2.2, 0.4, 0.9), L.raus); }
@@ -518,6 +518,9 @@ export class Station {
         const rg = this._ring(lp, q, pad); if (rg) { n.subVectors(lp, q); const d = n.length(); if (d > 1e-4) push(n.multiplyScalar(1 / d), rg.r + pad - d); }
         if (hit) { p.copy(this.group.localToWorld(lp)); vel.copy(lv.applyQuaternion(ROT)); }
     }
+    // Alter Spielstand: Stelle liegt im Turm (vor dem Umbau war dort Weltall) → darüber oder daneben ins Freie setzen; true, wenn verschoben
+    freistellen(p) { const l = this.group.worldToLocal(p.clone()), r = Math.hypot(l.x, l.z); if (this._turm(l) > 3) return false;
+        if (l.y > -12 || r < 1) l.y = 45; else { l.x *= 75 / r; l.z *= 75 / r; } p.copy(this.group.localToWorld(l)); return true; }
     // Abstand eines Punkts zum Turm samt Antrieb (kleiner als 0 = darin); n = Richtung hinaus
     _turm(p, n = null) {
         const r = Math.hypot(p.x, p.z), y = p.y; if (y > 60 || y < -110 || r > 100) return 1e3; let best = 1e9, nr = 0, ny = 1, innen = false;
