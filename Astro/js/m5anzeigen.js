@@ -18,7 +18,7 @@ const MALEN = {
     kisten(c, w, h, v) {
         const voll = v.teile / v.jeKiste; grund(c, w, h, 'KISTEN', `${Math.floor(voll + 1e-6)} / ${KISTEN_M5}`);
         for (let i = 0; i < KISTEN_M5; i++) { const x = w * 0.045 + (i % 10) * w * 0.092, y = h * (i < 10 ? 0.47 : 0.28), k = Math.max(0, Math.min(1, voll - i)); c.fillStyle = D; c.fillRect(x, y, w * 0.08, h * 0.16); c.fillStyle = k >= 1 ? A : M; c.fillRect(x, y + h * 0.16 * (1 - k), w * 0.08, h * 0.16 * k); c.strokeStyle = M; c.lineWidth = 2; c.strokeRect(x, y, w * 0.08, h * 0.16); }
-        text(c, `${zahl(v.teile)} TEILE`, w * 0.045, h * 0.71, h * 0.095); text(c, 'TANK', w * 0.045, h * 0.83, h * 0.085, M); balken(c, w * 0.24, h * 0.79, w * 0.5, h * 0.08, v.tank, v.tank < 0.2 ? R : A); text(c, `${Math.round(v.tank * 100)} %`, w * 0.955, h * 0.83, h * 0.095, W, 700, 'right');
+        text(c, `${zahl(v.teile)} TEILE`, w * 0.045, h * 0.71, h * 0.095); text(c, 'TANK', w * 0.12, h * 0.83, h * 0.085, M); balken(c, w * 0.31, h * 0.79, w * 0.43, h * 0.08, v.tank, v.tank < 0.2 ? R : A); text(c, `${Math.round(v.tank * 100)} %`, w * 0.955, h * 0.83, h * 0.095, W, 700, 'right');
     },
     // Ziele von oben, das Schiff steht in der Mitte und schaut nach oben
     radar(c, w, h, v) {

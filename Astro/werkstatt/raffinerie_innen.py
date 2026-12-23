@@ -34,23 +34,23 @@ def huelle(b):
             za, zb = Z0 + 1 + (Z1 - Z0 - 1.2) * i / 12, Z0 + 1 + (Z1 - Z0 - 1.2) * (i + 1) / 12
             for j in range(teile):
                 p = lambda u: (xa + (xc - xa) * u, ya + (yc - ya) * u); (px, py), (qx, qy) = p(j / teile), p((j + 1) / teile); art = (i * 5 + j * 3 + k) % 9
-                mat = ST if k in (1, 2, 3) else OK if j == 0 and i % 4 == 1 else IN if j < 3 and art > 1 else ST; wand(b, mat, [(px, py, za), (px, py, zb), (qx, qy, zb), (qx, qy, za)], n, dick=.08, luft=.03, fase=.02)
+                mat = ST if k in (1, 2, 3) else OK if j == 0 else IN; wand(b, mat, [(px, py, za), (px, py, zb), (qx, qy, zb), (qx, qy, za)], n, dick=.08, luft=.03, fase=.02)
     for i in range(7):                                           # Träger mit Fußplatten
         z = Z0 + 1 + i * (Z1 - Z0 - 1.2) / 6; k = lambda p: Vector((53.5 + (p[0] - 53.5) * .975, p[1] - (.3 if p[1] > 13 else 0), z))
         for p, q in zip(r, r[1:]): S.traeger(b, OK if i % 2 else ST, k(p), k(q), (.7, .9), quer=(0, 0, 1), fase=.06)
         for x in (28.0, 79.0): b.kasten(DU, (1.1, .5, 1.2), (x, .25, z), fase=.06); [b.zylinder(MB, .07, .07, .1, (x + a * .4, .52, z + c * .42), LIEGE, 6) for a in (-1, 1) for c in (-1, 1)]
         if 0 < i < 6: fachwerk(b, [(35, 16.4, z - .35), (35, 16.4, z + .35), (35, 18, z + .35), (35, 18, z - .35)], [(72, 16.4, z - .35), (72, 16.4, z + .35), (72, 18, z + .35), (72, 18, z - .35)], 14, .09, DU, .055)
     b.kasten(DU, (52, .1, Z1 - Z0), (53.5, -.06, (Z0 + Z1) / 2), fase=0)
-    for i in range(16):                                          # Boden: Stahlplatten, in der Mitte Riffelblech
+    for i in range(16):                                          # Boden: Stahlplatten, auf den Laufwegen Tränenblech
         for j in range(14):
-            xa, za = 27.6 + i * 3.24, Z0 + .8 + j * 3.29; mitte = 46 < xa + 1.6 < 61; I.feld(b, 'eisen_boden2' if mitte else ('eisen_boden', ST, 'eisen_boden', 'eisen_boden2')[(i * 7 + j * 3) % 4], [(xa, 0, za + 3.29), (xa + 3.24, 0, za + 3.29), (xa + 3.24, 0, za), (xa, 0, za)], dick=.05, luft=.025, fase=.012, raster=1.1, hoch=-.03)
+            xa, za = 27.6 + i * 3.24, Z0 + .8 + j * 3.29; mitte = 46 < xa + 1.6 < 61; I.feld(b, 'eisen_boden' if i in (3, 11) or j == 13 else 'eisen_boden2', [(xa, 0, za + 3.29), (xa + 3.24, 0, za + 3.29), (xa + 3.24, 0, za), (xa, 0, za)], dick=.05, luft=.025, fase=.012, raster=1.1, hoch=-.03)
     for s in (-1, 1): warnleiste(b, (53.5 + s * 8.2, .02, -18), (53.5 + s * 8.2, .02, 15.4), .5, (0, 1, 0), .012, .8)
     # Rückwand
     for i in range(12):
         for j in range(5):
             xa, ya = 28.4 + i * 4.2, .2 + j * 3.4
             if ya + 3.4 > 13.8 and i in (0, 11): continue
-            wand(b, (IN, IN, ST, IN, DU, IN, ST)[(i * 3 + j * 5) % 7], [(xa, ya, Z0 + .8), (xa + 4.2, ya, Z0 + .8), (xa + 4.2, ya + 3.4, Z0 + .8), (xa, ya + 3.4, Z0 + .8)], (0, 0, 1), dick=.08, luft=.04, fase=.02)
+            wand(b, OK if j == 0 else DU if j == 3 else ST if i % 4 == 1 else IN, [(xa, ya, Z0 + .8), (xa + 4.2, ya, Z0 + .8), (xa + 4.2, ya + 3.4, Z0 + .8), (xa, ya + 3.4, Z0 + .8)], (0, 0, 1), dick=.08, luft=.04, fase=.02)
     for x in (42.5, 53.5, 64.5):
         for z in (-25, -15.5, -6, 3.5, 12): haengelampe(b, x, 14.6 if x != 53.5 else 15.6, z, 46 if x != 53.5 else 40)
     for z in (-26, -12, 2, 12): [b.lampe((x, 5.5, z), WARM, 6, 9) for x in (31, 76)]
@@ -60,7 +60,7 @@ def huelle(b):
 # Mitte: flacher Sockel mit dem Ausstellungsschiff, Kran darüber
 def sockel(b):
     x, z, w, l = SOCKEL
-    for s in (-1, 1): b.kasten(DU, (.5, .1, l), (x + s * w / 2, .05, z), fase=.03); b.kasten(BE, (.09, .03, l - 1), (x + s * w / 2, .11, z), fase=0); b.kasten(DU, (w, .1, .5), (x, .05, z + s * l / 2), fase=.03); b.kasten(BE, (w - 1, .03, .09), (x, .11, z + s * l / 2), fase=0)
+    for s in (-1, 1): b.kasten(DU, (.5, .1, l), (x + s * w / 2, .05, z), fase=.03); b.kasten(BE, (.05, .03, l - 1), (x + s * w / 2, .11, z), fase=0); b.kasten(DU, (w, .1, .5), (x, .05, z + s * l / 2), fase=.03); b.kasten(BE, (w - 1, .03, .05), (x, .11, z + s * l / 2), fase=0)
     for sx in (-1, 1):
         for sz in (-1, 1): b.kasten(OK, (1.2, .24, 1.2), (x + sx * w / 2, .12, z + sz * l / 2), fase=.05); strahler(b, (x + sx * w / 2, .5, z + sz * l / 2), (-sx, .7, -sz * .6), .8, .42); b.lampe((x + sx * (w / 2 - 1), 1.0, z + sz * (l / 2 - 1)), WARM, 1.6, 6)
     tafelrahmen(b, 'sockel'); (tx, ty, tz), d, _, _ = TAFELN['sockel']; b.kasten(DU, (.3, 1.2, .3), (tx - .1, .6, tz - .2), (0, d, 0), fase=.03); b.kasten(ST, (1.3, .1, .8), (tx - .1, .05, tz - .2), (0, d, 0), fase=.02)
@@ -70,16 +70,16 @@ def sockel(b):
 def tresen(b):
     x, z = TRESEN; L = 7.2
     for j in range(3):                                           # aus Barren gestapelt, darauf eine dicke Stahlplatte
-        for i in range(6): b.kasten((KA, 'eisen_erz', MB, KA, OK, 'eisen_erz', KA)[(i * 2 + j * 3) % 7], (1.1, .27, 1.12), (x, .2 + j * .29, z - L / 2 + .6 + i * 1.2 + (j % 2) * .06), fase=.05)
+        for i in range(6): b.kasten((KA, 'eisen_kupfer', 'eisen_silber', KA, 'eisen_gold', 'eisen_kupfer', KA)[(i * 2 + j * 3) % 7], (1.1, .27, 1.12), (x, .2 + j * .29, z - L / 2 + .6 + i * 1.2 + (j % 2) * .06), fase=.05)
     b.kasten(DU, (1.3, .08, L + .1), (x, .04, z), fase=.02); b.kasten(ST, (1.6, .14, L + .4), (x, 1.03, z), fase=.03); b.kasten(BE, (.03, .03, L - .2), (x + .62, .92, z), fase=0); warnleiste(b, (x + .8, 1.03, z - L / 2 - .1), (x + .8, 1.03, z + L / 2 + .1), .1, (1, 0, 0), .008, .16)
     b.kasten(DU, (.05, .5, 2.6), (x + .6, .56, z), fase=.01); b.schrift(BE, 'EISENHART', .34, (x + .64, .56, z), (1, 0, 0), (0, 0, -1), fett=True)
     # auf dem Tresen: Amboss, Barrenproben, Modell eines Bohrkopfs, Kasse
     a = Vector((x + .1, 1.1, z - 2.5)); b.kasten(DU, (.5, .1, .4), a + Vector((0, .05, 0)), fase=.02); b.kasten(DU, (.26, .2, .24), a + Vector((0, .2, 0)), fase=.03); b.kasten(KA, (.72, .15, .3), a + Vector((0, .37, 0)), fase=.03); b.zylinder(KA, .1, .02, .34, a + Vector((.52, .38, 0)), QUER, 14); b.stab('stoff_leder', a + Vector((-.3, .47, .05)), a + Vector((.2, .5, -.1)), .022, 8); b.kasten(MD, (.12, .12, .22), a + Vector((.22, .51, -.1)), fase=.02)
-    for i, m in enumerate((MB, 'eisen_erz', KA, OK, ST)): b.kasten(m, (.16, .1, .34), (x + .35, 1.16, z + .9 + i * .24), fase=.02)
+    for i, m in enumerate(('eisen_silber', 'eisen_kupfer', KA, 'eisen_gold', KA)): b.kasten(m, (.16, .1, .34), (x + .35, 1.16, z + .9 + i * .24), fase=.02)
     b.kasten(DU, (.4, .34, .5), (x - .2, 1.27, z + 2.6), (0, 0, 0), fase=.03); I.kasten_an(b, 'leucht_anzeige', Matrix.Translation(Vector((x - .41, 1.3, z + 2.6))) @ Matrix.Rotation(-PI / 2, 4, 'Y'), (.38, .22, .01), fase=0); b.lampe((x + 1.8, 3.6, z), WARM, 4.5, 6); b.lampe((x - 1.6, 3.6, z), WARM, 3.5, 6)
     for s in (-1, 1): b.stab(DU, (x - .3, 1.1, z + s * 3.3), (x - .3, 3.4, z + s * 3.3), .05, 8); b.stab(DU, (x - .3, 3.4, z + s * 3.3), (x + .2, 3.7, z + s * 3.3), .04, 8); b.drehkoerper(OK, [(.06, .3), (.3, 0), (.33, 0), (.1, .34)], (x + .25, 3.4, z + s * 3.3), LIEGE, 18); b.kugel('leucht_licht', .1, (x + .25, 3.5, z + s * 3.3), seg=12)
     # Trennwand hinter Amboss mit den Tafeln
-    b.kasten(DU, (.6, 6.6, 12.6), (30.6, 3.3, 4), fase=.08); [wand(b, (ST, IN)[(i + j) % 2] if j else OK, [(30.92, .1 + j * 1.7, 10 - i * 2.0), (30.92, .1 + j * 1.7, 8 - i * 2.0), (30.92, 1.75 + j * 1.7, 8 - i * 2.0), (30.92, 1.75 + j * 1.7, 10 - i * 2.0)], (1, 0, 0), raster=.8, dick=.04) for i in range(6) for j in range(4)]
+    b.kasten(DU, (.6, 6.6, 12.6), (30.6, 3.3, 4), fase=.08); [wand(b, IN if j else OK, [(30.92, .1 + j * 1.7, 10 - i * 2.0), (30.92, .1 + j * 1.7, 8 - i * 2.0), (30.92, 1.75 + j * 1.7, 8 - i * 2.0), (30.92, 1.75 + j * 1.7, 10 - i * 2.0)], (1, 0, 0), raster=.8, dick=.04) for i in range(6) for j in range(4)]
     tafelrahmen(b, 'meissel', 'MEISSEL M5'); tafelrahmen(b, 'rammbock', 'RAMMBOCK R40')
     for zz in (7, 1): strahler(b, (32.4, 6.9, zz), (-.7, -.8, 0), 1.0, .3); b.stab(DU, (30.9, 7.0, zz), (32.3, 7.0, zz), .05, 8); b.lampe((32.6, 6.4, zz), WARM, 3.4, 6)
     # Esse links neben dem Tresen: gemauerter Ofen mit Haube
@@ -107,7 +107,10 @@ def werkstatt(b):
     b.lampe((c.x - 2.4, 4.2, c.z), KALT, 4.0, 6); strahler(b, (c.x - 3.0, 3.3, c.z + 2.6), (.8, -.3, -.7), .7, .4); [b.stab(DU, (c.x - 3.0, 3.1, c.z + 2.6), (c.x - 3.0 + math.sin(a) * .7, 0, c.z + 2.6 + math.cos(a) * .7), .04, 6) for a in (0, 2.1, 4.2)]
     # Meißelspitzen im Ständer, Erzkisten
     for i in range(3):
-        z = 2.6 + i * 1.9; b.kasten(DU, (2.2, .4, 1.5), (70.4, .2, z), fase=.04); kn = lambda k, y, d: [(70.4 - 1.0 * k, y, z - d), (70.4 + 1.0 * k, y, z - d), (70.4 + 1.0 * k, y, z + d), (70.4 - 1.0 * k, y, z + d)]; block(b, ST if i != 1 else RO, kn(.9, .4, .32), kn(1.0, 1.9, .26), .04); block(b, KA, kn(1.0, 1.9, .26), kn(1.18, 3.2, .04), .02); warnleiste(b, (69.6, 1.2, z + .3), (71.2, 1.2, z + .3), .3, (0, .05, 1), .03, .26)
+        z = 2.6 + i * 1.7; m = (ST, OK, RO)[i]; kn = lambda k, y, d: [(70.4 - .7 * k, y, z - d), (70.4 + .7 * k, y, z - d), (70.4 + .7 * k, y, z + d), (70.4 - .7 * k, y, z + d)]
+        b.kasten(DU, (1.9, .16, 1.2), (70.4, .08, z), fase=.03); [b.kasten(OK, (.12, .7, .9), (70.4 + s * .86, .45, z), fase=.02) for s in (-1, 1)]; b.zylinder(MB, .2, .2, .5, (70.4, .4, z), LIEGE, 18, fase=.02); b.zylinder(DU, .34, .34, .16, (70.4, .62, z), LIEGE, 18, fase=.02)
+        block(b, m, kn(.72, .68, .3), kn(1.0, 1.25, .34), .035); block(b, DU, kn(.96, 1.25, .27), kn(.96, 1.36, .27), .01); block(b, KA, kn(1.0, 1.36, .3), kn(1.12, 2.15, .03), .015); b.kasten(BE if i == 1 else MD, (.9, .1, .02), (70.4, 1.0, z + .335), (-.07, 0, 0), fase=0)
+        for s in (-1, 1): [b.zylinder(MB, .05, .05, .06, (70.4 + s * .5, y, z + .325), (0, 0, 0), 6) for y in (.85, 1.12)]; b.stab(MB, (70.4 + s * .4, 1.36, z + .3), (70.4 + s * .44, 1.95, z + .12), .02, 6)
     b.lampe((68.6, 4.4, 4.5), WARM, 3.4, 6); [kiste(b, (69.4 + (i % 3) * 1.6, .66 + (i // 6) * 1.2, 11.2 + (i // 3 % 2) * 1.7), offen=i > 5 or i in (2,), mat=(OK, ST, RO, IN)[i % 4], seed=i + 5) for i in range(9) if i != 7]
 # Hinten: der Rammbock im Bau, nur Bug und Spanten im Gerüst
 def rohbau(b):
@@ -129,7 +132,7 @@ def halle(b): huelle(b); sockel(b); tresen(b); werkstatt(b); rohbau(b)
 
 # ---------- Schmelzmeisterei: Raum im Fuß des Leitstands ----------
 def meisterei(b):
-    M_ = R.MEISTEREI; x0, x1, z0, z1, h = (M_[k] for k in ('x0', 'x1', 'z0', 'z1', 'h')); a, c, u, o = M_['fenster']; ta, tb, th = M_['tuer']; zf = z1 + .02; rnd = random.Random(3)
+    M_ = R.MEISTEREI; x0, x1, z0, z1, h = (M_[k] for k in ('x0', 'x1', 'z0', 'z1', 'h')); a, c, u, o = M_['fenster']; ta, tb, th = M_['tuer']; zf = z1 - .13; rnd = random.Random(3)
     def W(art, P, nach): P = [Vector(p) for p in P]; P = P if (P[1] - P[0]).cross(P[3] - P[0]).dot(Vector(nach)) > 0 else [P[1], P[0], P[3], P[2]]; I.flaeche(b, DU, P, hoch=-.03); I.wandfeld(b, art, P, rnd)
     I.boden(b, x0, x1, z0, z1 + .6, .06, 1.8, licht=None, mats=(ST, DU)); [b.kasten(WA, (.1, .01, 8.8), (x, .067, -10.6), fase=0) for x in (22.6, 24.4)]
     n = 5; zs = [z0 + (z1 - z0) * i / n for i in range(n + 1)]
@@ -147,10 +150,10 @@ def meisterei(b):
     for i in range(18): I.kasten_an(b, (BE, ST, 'leucht_anzeige', OK, ST, 'leucht_gruen', ST)[(i * 3) % 7], L, (.09, .06, .03), (-1.25 + (i % 9) * .16, .15 - (i // 9) * .12, .06), fase=.008)
     for i in range(3): I.rund_an(b, DU, L, .09, .05, (.45 + i * .28, .05, .06), seg=20, fase=.01); I.rund_an(b, OK, L, .06, .1, (.45 + i * .28, .05, .08), seg=16, fase=.01)
     # Rechts: Waage für eine Erzkiste, Regal mit den Metallproben, Tiegel mit Glut
-    b.kasten(DU, (2.0, .16, 2.0), (25.1, .12, -9.4), fase=.03); warnleiste(b, (24.12, .205, -10.35), (24.12, .205, -8.45), .14, (0, 1, 0), .006, .22); b.kasten(MB, (1.6, .04, 1.6), (25.15, .22, -9.4), fase=.01); kiste(b, (25.2, .78, -9.4), (1.2, 1.05, 1.2), True, OK, 91); b.kasten(DU, (.2, .42, .6), (26.12, 1.9, -9.4), fase=.03); L = Matrix.Translation(Vector((26.0, 1.9, -9.4))) @ Matrix.Rotation(-PI / 2, 4, 'Y'); I.text_an(b, BE, L, '512 kg', .13, (0, 0, .012))
+    b.kasten(DU, (2.0, .16, 2.0), (25.1, .12, -9.4), fase=.03); warnleiste(b, (24.12, .205, -10.35), (24.12, .205, -8.45), .14, (0, 1, 0), .006, .22); b.kasten(KA, (1.6, .04, 1.6), (25.15, .22, -9.4), fase=.01); kiste(b, (25.2, .78, -9.4), (1.2, 1.05, 1.2), True, OK, 91); b.kasten(DU, (.2, .42, .6), (26.12, 1.9, -9.4), fase=.03); L = Matrix.Translation(Vector((26.0, 1.9, -9.4))) @ Matrix.Rotation(-PI / 2, 4, 'Y'); I.text_an(b, BE, L, '512 kg', .13, (0, 0, .012))
     for j in range(3):
         b.kasten(ST, (.5, .06, 3.0), (26.02, 1.0 + j * .62, -12.6), fase=.015); b.kasten('leucht_raum', (.03, .02, 2.8), (25.8, .96 + j * .62, -12.6), fase=0) if j else None
-        for i in range(6): m = (MB, 'eisen_erz', KA, OK, ST, RO)[(i + j * 2) % 6]; (b.kasten(m, (.26, .13, .38), (26.02, 1.1 + j * .62, -13.8 + i * .48), fase=.025) if (i + j) % 3 else brocken(b, (26.0, 1.15 + j * .62, -13.8 + i * .48), .14, 40 + i + j * 7, 'eisen_fels', m, 2))
+        for i in range(6): m = ('eisen_silber', 'eisen_kupfer', KA, 'eisen_gold', KA, 'eisen_erz')[(i + j * 2) % 6]; (b.kasten(m, (.26, .13, .38), (26.02, 1.1 + j * .62, -13.8 + i * .48), fase=.025) if (i + j) % 3 else brocken(b, (26.0, 1.15 + j * .62, -13.8 + i * .48), .14, 40 + i + j * 7, 'eisen_fels', m, 2))
     b.kasten(ST, (.5, .9, 3.0), (26.02, .5, -12.6), fase=.03); b.lampe((25.4, 2.6, -12.6), WARM, 1.2, 3); schild_ = Matrix.Translation(Vector((26.16, 3.05, -12.6))) @ Matrix.Rotation(-PI / 2, 4, 'Y'); I.kasten_an(b, DU, schild_, (1.9, .3, .06), fase=.012); I.text_an(b, BE, schild_, 'METALLPROBEN', .16, (0, 0, .034))
     t = Vector((21.7, 0, -14.1)); b.drehkoerper(DU, [(.1, .1), (.42, .12), (.5, .5), (.5, .95), (.42, .95), (.4, .8), (.1, .8)], t + Vector((0, .1, 0)), LIEGE, 24); b.zylinder(GL, .4, .4, .03, t + Vector((0, .93, 0)), LIEGE, 24); b.ring(OK, .5, .05, t + Vector((0, 1.0, 0)), LIEGE, 28, 8); [b.stab(ST, t + Vector((math.sin(q) * .5, .6, math.cos(q) * .5)), t + Vector((math.sin(q) * .75, .06, math.cos(q) * .75)), .05, 8) for q in (0, 1.57, 3.14, 4.71)]; b.lampe(t + Vector((.1, 1.4, .1)), GLUT, 1.6, 3)
     # Links unter dem Fenster eine Bank, vorn der Hitzeanzug
@@ -161,8 +164,8 @@ def meisterei(b):
 if __name__ == '__main__':
     ziel = sys.argv[sys.argv.index('--') + 1]; pr = int(os.environ.get('AO_PROBEN', '20')); nur = os.environ.get('NUR', 'HMA'); B.leeren(); obs = []
     for k, name, f in (('H', 'HALLE', halle), ('M', 'MEISTEREI', meisterei)):
-        if k in nur: b = I.Innen(name); f(b); o = b.fertig(); B.uv_wie_spiel(o, 1.0); I.licht_backen(o, b.lampen, umgebung=(.16, .15, .14) if k == 'H' else (.2, .19, .18), proben=pr, abstand=1.2 if k == 'H' else .7); obs.append(o)
+        if k in nur: b = I.Innen(name); f(b); o = b.fertig(); B.uv_wie_spiel(o, 1.0); I.licht_backen(o, b.lampen, umgebung=(.16, .15, .14) if k == 'H' else (.3, .285, .27), proben=pr, abstand=1.2 if k == 'H' else .7); obs.append(o)
     if 'A' in nur:
         for b in amboss.teile(): o = b.fertig(); B.uv_wie_spiel(o, 1.0); B.ao_backen(o, proben=pr * 2, abstand=.3); o.location = B.SPIEL_ZU_BLENDER @ Vector(amboss.LAGE[b.name]); obs.append(o)
     for o in obs: print(o.name, 'DREIECKE', B.dreiecke(o), 'MATERIALIEN', len(o.data.materials))
-    B.exportieren(os.path.abspath(ziel), obs, True); print('FERTIG', ziel, os.path.getsize(ziel) // 1024, 'KB')
+    B.exportieren(os.path.abspath(ziel), obs, True); packen(ziel); print('FERTIG', ziel, os.path.getsize(ziel) // 1024, 'KB')

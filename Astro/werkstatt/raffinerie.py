@@ -11,6 +11,8 @@ from mathutils import noise
 IN = 'eisen_innen'
 DECK = [(-56, -30), (-50, -36), (78, -36), (84, -30), (84, 24), (78, 30), (-50, 30), (-56, 24)]
 PADS = {'VERLADUNG': (-93, -3, 72, 46), 'ERZANNAHME': (-22, 54, 42, 46), 'EISENHART': (53, 54, 46, 46)}      # Mitte x, z, Breite x, Tiefe z
+# Übergänge vom Deck auf die Landeplätze: Stahlplatten über den Spalt [x0, z0, x1, z1]
+UEBERGAENGE = [(-39, 29.2, -29, 31.8), (-15, 29.2, -5, 31.8), (36, 29.2, 46, 31.8), (60, 29.2, 70, 31.8), (-57.8, -19, -55.2, -9), (-57.8, 5, -55.2, 15)]
 TUERME = [(-27, -17), (-7, -17), (13, -17)]
 HALLE = [(27, 0), (27, 13.5), (34, 20.5), (73, 20.5), (80, 13.5), (80, 0)]; HZ = (-31, 16)
 MEISTEREI = dict(x0=20.8, x1=26.3, z0=-15.2, z1=-6.0, h=4.6, fenster=(-13.2, -7.6, 1.0, 3.9), tuer=(21.9, 25.1, 3.1))      # Raum im Fuß des Leitstands: Innenmaße, Fenster (z, z, y, y), Eingang (x, x, Höhe)
@@ -58,7 +60,7 @@ def pad(b, name, x, z, w, t):
             b.kasten('eisen_boden' if (i * 5 + j * 3) % 7 > 1 else 'eisen_boden2', (ax - .14, .16, az - .14), (x - w / 2 + (i + .5) * ax, -.08, z - t / 2 + (j + .5) * az), fase=.04)
     for (xa, za), (xc, zc) in zip(R, R[1:] + R[:1]):
         p, q = Vector((xa, 0, za)), Vector((xc, 0, zc)); n = Vector((q.z - p.z, 0, p.x - q.x)).normalized(); n = n if n.dot((p + q) / 2 - Vector((x, 0, z))) > 0 else -n
-        platte(b, ST, [p + Vector((0, -2.5, 0)), q + Vector((0, -2.5, 0)), q + Vector((0, -.8, 0)), p + Vector((0, -.8, 0))], n, .4, .1, .1, False); warnleiste(b, p + Vector((0, -.4, 0)), q + Vector((0, -.4, 0)), .66, n, .12, 1.2); k = p - n * 1.0, q - n * 1.0; b.stab(BE, k[0] + Vector((0, .06, 0)), k[1] + Vector((0, .06, 0)), .09, 6)
+        platte(b, ST, [p + Vector((0, -2.5, 0)), q + Vector((0, -2.5, 0)), q + Vector((0, -.8, 0)), p + Vector((0, -.8, 0))], n, .4, .1, .1, False); warnleiste(b, p + Vector((0, -.4, 0)), q + Vector((0, -.4, 0)), .66, n, .12, 1.2); k = p - n * 1.0, q - n * 1.0; b.stab(BE, k[0] + Vector((0, .06, 0)), k[1] + Vector((0, .06, 0)), .06, 6)
     # Markierung: Rahmen mit offenen Ecken, Mittellinie, Name
     a, c = min(w * .36, 24), t * .34
     for s in (-1, 1): [b.kasten(OK, g, p, fase=0) for g, p in (((a * 1.3, .04, .5), (x, .02, z + s * c)), ((.5, .04, c * 1.3), (x + s * a, .02, z)))]; b.kasten(OK, (3, .04, .5), (x + s * (a - 1.5), .02, z - s * c), fase=0)
@@ -69,6 +71,13 @@ def pad(b, name, x, z, w, t):
     # Stützen schräg zum Deck
     mx, mz = max(-52, min(80, x)), max(-32, min(26, z)); r = Vector((mx - x, 0, mz - z)).normalized()
     for s in (-1, 1): v = Vector((r.z, 0, -r.x)) * s * min(w, t) * .33; p = Vector((x, -2.6, z)) + v - r * 6; q = Vector((mx, -14, mz)) + v + r * 5; S.traeger(b, DU, p, q, (1.8, 1.8), fase=.15); S.traeger(b, OK, p.lerp(q, .4), p.lerp(q, .6), (2.3, 2.3), fase=.15)
+
+def uebergaenge(b):
+    for x0, z0, x1, z1 in UEBERGAENGE:
+        x, z, w, t = (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0; quer_ = w > t; b.kasten('eisen_boden', (w, .1, t), (x, .02, z), fase=.03); b.kasten(DU, (w - .3, .7, t - .5), (x, -.42, z), fase=.08)
+        for s in (-1, 1):
+            p, q = ((x + s * (w / 2 + .12), 0, z0), (x + s * (w / 2 + .12), 0, z1)) if quer_ else ((x0, 0, z + s * (t / 2 + .12)), (x1, 0, z + s * (t / 2 + .12))); P, Q = Vector(p), Vector(q)
+            b.kasten(OK, (.24, .3, t) if quer_ else (w, .3, .24), (P + Q) / 2 + Vector((0, .05, 0)), fase=.04); [b.stab(OK, P + Vector((0, y, 0)), Q + Vector((0, y, 0)), .05, 6) for y in (.62, 1.15)]; [b.stab(DU, P.lerp(Q, k), P.lerp(Q, k) + Vector((0, 1.15, 0)), .06, 6) for k in (.04, .5, .96)]
 
 # ---------- Schmelzwerk ----------
 def turm(b, x, z, h, nr):
@@ -83,7 +92,7 @@ def turm(b, x, z, h, nr):
             for u0, u1 in ((0, .36), (.64, 1)): platte(b, (ST, ST, RO if (nr + i + j) % 5 == 0 else ST, OK)[(i + j * 2 + nr) % 4], [P(y0 + j * t, 1, u0), P(y0 + j * t, 1, u1), P(y0 + (j + 1) * t, 1, u1), P(y0 + (j + 1) * t, 1, u0)], n, .42, .1, .1, False)
             q = P(y0 + (j + .5) * t, 1, .5) + Vector(n) * .12; b.kasten(GL, (1.7, t - .9, .1), q, (0, a, 0), fase=0); [b.kasten(DU, (2.2, .3, .34), q + Vector((0, d, 0)), (0, a, 0), fase=.05) for d in (-t * .24, 0, t * .24)]
         platte(b, OK if i % 2 else ST, [P(stufen[3][0], 1, 0), P(stufen[3][0], 1, 1), P(stufen[4][0], .84, 1), P(stufen[4][0], .84, 0)], (n[0], .8, n[2]), .3, .12, .1, False)
-        rohr(b, [P(3.4, 1.18, 0), P(h * .6, 1.08, 0), P(h * .75, .92, 0), P(h + .6, .9, 0)], .34, (MB, RO, ST)[i % 3], 3.2, 10)
+        rohr(b, [P(3.4, 1.18, 0), P(h * .6, 1.08, 0), P(h * .75, .92, 0), P(h + .6, .9, 0)], .34, (MB, RO, ST)[i % 3], 4.8, 8)
     for y, k in ((h * .62, 1.08), (h, .92)): [b.stab(DU, (*p, 0), (*q, 0), .3, 6) for p, q in []]; block(b, OK, flach(eck(x, z, r, 6, .5, k), y - .5), flach(eck(x, z, r, 6, .5, k), y + .5), .12)
     b.zylinder(GL, 2.6, 2.6, .2, (x, h + 2.5, z), LIEGE, 20); b.ring(ST, 3.1, .5, (x, h + 2.6, z), LIEGE, 24, 6); [b.kasten(DU, (.35, .8, 6), (x, h + 2.9, z), (0, i * PI / 3, 0), fase=.05) for i in range(3)]
     b.schrift(BE, 'OFEN %d' % nr, 1.5, (x, 1.6, z + r * 1.12 * math.cos(PI / 6) + .4), (0, 0, 1), (1, 0, 0), fett=True)
@@ -105,12 +114,17 @@ def schmelzwerk(b):
         S.traeger(b, ST, (x, 3.2, -9.6), (x, 1.7, -5.2), (3.2, 1.0), fase=.1); S.traeger(b, GL, (x, 3.8, -9.4), (x, 2.2, -5.0), (1.9, .14), fase=0); b.kasten(GL, (15, .12, 1.2), (x, 1.34, -4.6), fase=0); b.kasten(GL, (3.4, .12, 1.4), (x, 1.36, -5.4), fase=0)
         for s in (-1, 1): b.kasten(ST, (15.6, .6, .4), (x, 1.4, -4.6 + s * .85), fase=.08)
         for i in range(8):
-            for j in range(7): b.kasten(ST, (1.55, .5, 1.7), (x - 6.65 + i * 1.9, 1.35, -2.4 + j * 1.95), fase=.08); b.kasten(GL if j < 3 else 'eisen_erz' if j < 5 else MB, (1.1, .1, 1.25), (x - 6.65 + i * 1.9, 1.6, -2.4 + j * 1.95), fase=.03)
+            for j in range(7): barrenstein(b, ST, 1.7, .5, 1.8, (x - 6.65 + i * 1.9, 1.35, -2.4 + j * 1.95)); b.kasten(GL if j < 3 else 'eisen_glut' if j < 5 else KA, (1.0, .1, 1.1), (x - 6.65 + i * 1.9, 1.6, -2.4 + j * 1.95), fase=0)
+def barrenstein(b, mat, w, h, t, ort, dreh=0.0):                 # gegossener Barren: oben schmaler als unten, ohne Unterseite
+    M_ = Matrix.Translation(Vector(ort)) @ Matrix.Rotation(dreh, 4, 'Y'); f = min(w, t) * .16; block(b, mat, [M_ @ Vector((x * w / 2, -h / 2, z * t / 2)) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [M_ @ Vector((x * (w / 2 - f), h / 2, z * (t / 2 - f))) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 0)
 def barren(b, x, z, nx, ny, nz, mat, dreh=0.0):
     b.kasten(DU, (nx * 1.5 + .4, .35, nz * .8 + .4), (x, .18, z), (0, dreh, 0), fase=.05)
+    if b.stufe: return barrenstein(b, mat, nx * 1.45, ny * .5, nz * .8, (x, .35 + ny * .25, z), dreh)      # aus der Ferne ein Block
     for j in range(ny):
         for i in range(nx - j // 2):
-            for k in range(nz): v = Matrix.Rotation(dreh, 4, 'Y') @ Vector((-nx * .75 + (i + .5 + (j // 2) * .5) * 1.5, .6 + j * .52, -nz * .4 + (k + .5) * .8)); b.kasten(mat, (1.36, .46, .66), v + Vector((x, 0, z)), (0, dreh, 0), fase=.08)
+            for k in range(nz):
+                if j < ny - 2 and 0 < i < nx - j // 2 - 1 and 0 < k < nz - 1: continue                     # innen sieht man nichts
+                v = Matrix.Rotation(dreh, 4, 'Y') @ Vector((-nx * .75 + (i + .5 + (j // 2) * .5) * 1.5, .6 + j * .52, -nz * .4 + (k + .5) * .8)); barrenstein(b, mat, 1.38, .5, .72, v + Vector((x, 0, z)), dreh)
 def erzweg(b):
     # Trichter an der Erzannahme, Förderband zum ersten Ofen
     x, z = -46, 14; o, u = [(x - 6, z - 6), (x + 6, z - 6), (x + 6, z + 6), (x - 6, z + 6)], [(x - 2.4, z - 2.4), (x + 2.4, z - 2.4), (x + 2.4, z + 2.4), (x - 2.4, z + 2.4)]
@@ -125,14 +139,14 @@ def erzweg(b):
         b.zylinder(ST, 4.4, 4.4, 15, (sx, 9, sz), LIEGE, 20, fase=.1); b.zylinder(DU, 4.7, 4.7, 1.6, (sx, .8, sz), LIEGE, 20, fase=.15); b.zylinder(DU, 4.4, 1.6, 2.4, (sx, 17.7, sz), LIEGE, 20); [b.zylinder(OK if j == 1 else DU, 4.56, 4.56, 1.5 if j == 1 else .5, (sx, 4 + j * 5, sz), LIEGE, 20, fase=.06) for j in range(3)]; b.schrift(BE, n, 1.9, (sx, 12.2, sz + 4.55), (0, 0, 1), (1, 0, 0), fett=True)
     rohr(b, [(-50, 18.6, -28), (-50, 20.6, -28), (-39.6, 20.6, -28), (-36, 20.6, -24), (-33, 20.6, -20)], .4, OK, 2.4); rohr(b, [(-50, 18.6, -17), (-50, 19.8, -17), (-39.6, 19.8, -17), (-34, 19.8, -17)], .4, RO, 2.4)
     # Barrenlager und Portalkran
-    for i, (bx, m) in enumerate(((-28, MB), (-20.5, 'eisen_erz'), (-13, KA), (-4, 'eisen_erz'), (4, MB), (12, OK))): barren(b, bx, 21.5, 4, 4 if i % 2 else 5, 5, m)
+    for i, (bx, m) in enumerate(((-28, KA), (-20.5, 'eisen_kupfer'), (-13, KA), (-4, 'eisen_kupfer'), (4, 'eisen_silber'), (12, 'eisen_gold'))): barren(b, bx, 21.5, 4, 4 if i % 2 else 5, 5, m)
     for kx in (-34, 19):
         for kz in (14, 26): S.traeger(b, OK, (kx, 0, kz), (kx, 11.5, 20 + (kz - 20) * .35), (1.3, 1.3), fase=.12)
         b.kasten(DU, (2.2, 1.3, 15), (kx, .65, 20), fase=.2); warnleiste(b, (kx, 1.32, 13.4), (kx, 1.32, 26.6), 1.2, (0, 1, 0), .05, 1.0); b.kasten(OK, (1.6, 1.4, 6), (kx, 11.6, 20), fase=.15)
     for s in (-1, 1): fachwerk(b, [(-35, 12, 20 + s * 1.6 - .7), (-35, 12, 20 + s * 1.6 + .7), (-35, 14.4, 20 + s * 1.6 + .7), (-35, 14.4, 20 + s * 1.6 - .7)], [(20, 12, 20 + s * 1.6 - .7), (20, 12, 20 + s * 1.6 + .7), (20, 14.4, 20 + s * 1.6 + .7), (20, 14.4, 20 + s * 1.6 - .7)], 18, .2, OK, .12)
     b.kasten(DU, (5, 2, 5.4), (-9, 15.2, 20), fase=.25); b.kasten(ST, (3, 1.4, 3.4), (-9, 11.4, 20), fase=.2); [b.stab(MB, (-9 + sx * 1.1, 11, 20 + sz * 1.1), (-9 + sx * 1.1, 3.6, 20 + sz * 1.1), .07, 6) for sx in (-1, 1) for sz in (-1, 1)]; b.kasten(OK, (3.4, .6, 3.4), (-9, 3.4, 20), fase=.12)
     for i in range(3):
-        for k in range(4): b.kasten(GL if i == 1 and k == 2 else 'eisen_erz', (.9, .5, .66), (-10 + i, 2.8, 18.8 + k * .8), fase=.08)
+        for k in range(4): b.kasten(GL if i == 1 and k == 2 else 'eisen_kupfer', (.9, .5, .66), (-10 + i, 2.8, 18.8 + k * .8), fase=.08)
     b.kasten(BE, (.7, .5, .7), (-9, 16.5, 20), fase=0)
 # ---------- Leitstand: kantiger Turm mit überhängender Kanzel wie die Kabine des Meißels ----------
 def leitstand(b):
@@ -143,8 +157,8 @@ def leitstand(b):
     for za, zb, ya, yb in ((m0 - .3, a, 0, mh), (c, m1, 0, mh), (a, c, 0, u), (a, c, o, mh)): b.kasten(DU, (.3, yb - ya, zb - za), (x0 + .15, (ya + yb) / 2, (za + zb) / 2), fase=.02)
     b.kasten('glas_kanzel', (.05, o - u, c - a), (x0 + .15, (u + o) / 2, (a + c) / 2), fase=0); [b.kasten(OK, (.5, o - u + .3, .2), (x0 + .1, (u + o) / 2, z), fase=.04) for z in (a, (a + c) / 2, c)]; [b.kasten(OK, (.5, .2, c - a + .2), (x0 + .1, y, (a + c) / 2), fase=.04) for y in (u, o)]
     felder(b, [(x0, 0, z1), (x1, 0, z1), (x1, 24, z1), (x0, 24, z1)], (0, 0, 1), 2, 6, (ST, ST, OK, ST, ST, DU, ST), .3, .08, aus=((0, 0), (1, 0)), schrauben=False, fase=.08)
-    for s in (-1, 1): b.kasten(DU, (1.45, 4, .8), (tx + s * 2.33, 2, z1 + .1), fase=.1); b.kasten(BE, (.1, 2.7, .1), (tx + s * 1.68, 1.5, z1 + .52), fase=0)          # Eingang, 3,2 m breit
-    b.kasten(DU, (3.4, .9, .8), (tx, 3.55, z1 + .1), fase=.08); warnleiste(b, (tx - 1.6, .02, z1 + .8), (tx + 1.6, .02, z1 + .8), .3, (0, 1, 0), .02, .4); b.kasten(DU, (6, 1.3, .5), (23.5, 4.9, z1 + .5), fase=.1); b.schrift(BE, 'SCHMELZMEISTEREI', .5, (23.5, 4.9, z1 + .77), (0, 0, 1), (1, 0, 0), fett=True)
+    for s in (-1, 1): b.kasten(DU, (1.45, 4, .6), (tx + s * 2.33, 2, z1 + .2), fase=.1); b.kasten(BE, (.1, 2.7, .1), (tx + s * 1.68, 1.5, z1 + .52), fase=0)          # Eingang, 3,2 m breit
+    b.kasten(DU, (3.4, .9, .6), (tx, 3.55, z1 + .2), fase=.08); warnleiste(b, (tx - 1.6, .02, z1 + .8), (tx + 1.6, .02, z1 + .8), .3, (0, 1, 0), .02, .4); b.kasten(DU, (6, 1.3, .5), (23.5, 4.9, z1 + .5), fase=.1); b.schrift(BE, 'SCHMELZMEISTEREI', .5, (23.5, 4.9, z1 + .77), (0, 0, 1), (1, 0, 0), fett=True)
     for j in range(4): [b.kasten('leucht_licht' if (j + i) % 3 else BE, (1.3, .7, .12), (22.2 + i * 2.6, 9 + j * 3.6, z1 + .36), fase=0) for i in range(2)]
     block(b, DU, K(0, 25), K(2.6, 28), .15); block(b, ST, K(2.7, 27.8), K(2.9, 29.4), .15)
     k0, k1 = K(2.6, 29.4), K(3.8, 34); block(b, DU, [(23.5 + (p[0] - 23.5) * .9, p[1], p[2] - .5) for p in k0], [(23.5 + (p[0] - 23.5) * .92, p[1], p[2] - .7) for p in k1], .1)
@@ -159,7 +173,7 @@ def halle(b):
     z0, z1 = HZ; R = HALLE; TOR = (33, 74, 14.5)
     for (xa, ya), (xc, yc) in zip(R, R[1:]):                      # Wände und Dach
         m = Vector(((xa + xc) / 2 - 53.5, (ya + yc) / 2 - 8, 0)); n = Vector((yc - ya, xa - xc, 0)).normalized(); n = n if n.dot(m) > 0 else -n; P = [Vector((xa, ya, z0)), Vector((xc, yc, z0)), Vector((xc, yc, z1)), Vector((xa, ya, z1))]
-        S.tafel(b, DU, P, tuple(-n), .5, 0, 0, 0); quer_ = max(1, round((Vector((xc, yc)) - Vector((xa, ya))).length / 6.5)); felder(b, P, tuple(n), quer_, 7, (ST, ST, DU, ST, OK if ya != yc else ST, ST, ST, ST, RO if xa == 34 else ST), .34, .1, schrauben=False, fase=.08)
+        S.tafel(b, DU, P, tuple(-n), .22, 0, 0, 0); quer_ = max(1, round((Vector((xc, yc)) - Vector((xa, ya))).length / 6.5)); felder(b, P, tuple(n), quer_, 7, (ST, ST, DU, ST, OK if ya != yc else ST, ST, ST, ST, RO if xa == 34 else ST), .34, .1, schrauben=False, fase=.08)
     for i in range(8):                                           # Rippen außen und Träger innen
         z = z0 + 1 + i * (z1 - z0 - 2) / 7
         for (xa, ya), (xc, yc) in zip(R, R[1:]): p, q = Vector((xa, ya, z)), Vector((xc, yc, z)); S.traeger(b, OK if i in (0, 7) else DU, p, q, (1.3, 1.5), quer=(0, 0, 1), fase=.15)
@@ -177,15 +191,17 @@ def rest(b):
     for x, z, h in ((-54, 28, 14), (22, 28, 14), (82, 28, 14), (-54, -34, 22), (82, -34, 24)):
         b.kasten(DU, (2, 1.6, 2), (x, .8, z), fase=.2); fachwerk(b, [(x - .7, 1, z - .7), (x + .7, 1, z - .7), (x + .7, 1, z + .7), (x - .7, 1, z + .7)], [(x - .5, h, z - .5), (x + .5, h, z - .5), (x + .5, h, z + .5), (x - .5, h, z + .5)], int(h / 2), .12, ST, .07); d = Vector((14 - x, 0, -z)).normalized(); [strahler(b, (x + d.z * q * 1.1, h + .6, z - d.x * q * 1.1), (d.x, -.7, d.z), 1.7, .9) for q in (-1, 1)]; b.kugel('leucht_rot', .3, (x, h + 1.6, z), seg=10)
     rohr(b, [(20, 11, -24), (17, 11, -28), (17, 11, -33), (40, 11, -34), (40, 4, -34)], .5, OK, 3); rohr(b, [(-34, 2.2, -31.8), (-54, 2.2, -31.8)], .6, ST, 3)
-    for i, (x, z) in enumerate(((22, 10), (22, 13.4), (24.6, 11.6), (-54, 2), (-54, 5), (18, -2))): kiste(b, (x, .75, z), (2.2, 1.5, 2.6), True, (OK, RO, ST)[i % 3], 50 + i)
+    for i, (x, z) in enumerate(((-47.4, 25.4), (-44.4, 25.9), (-41.2, 25.3), (-54, 2), (-54, 5), (18, -2))): kiste(b, (x, .75, z), (2.2, 1.5, 2.6), True, (OK, RO, ST)[i % 3], 50 + i)
     for (xa, za), (xc, zc) in (((-56, 24), (-50, 30)), ((-50, 30), (-44, 30)), ((0, 30), (29, 30)), ((77, 30), (84, 24)), ((84, 24), (84, -30)), ((78, -36), (-50, -36))):      # Geländer
         p, q = Vector((xa, 0, za)), Vector((xc, 0, zc)); n = max(1, round((q - p).length / 3)); m = (Vector((14, 0, -3)) - (p + q) / 2).normalized() * .5; p += m; q += m; [b.stab(OK, p + Vector((0, y, 0)), q + Vector((0, y, 0)), .06, 6) for y in (.6, 1.15)]; [b.stab(DU, p.lerp(q, i / n), p.lerp(q, i / n) + Vector((0, 1.15, 0)), .07, 6) for i in range(n + 1)]
 def bauen(b):
-    fels(b); plattform(b); [pad(b, n, *p) for n, p in PADS.items()]; schmelzwerk(b); erzweg(b); leitstand(b); halle(b); rest(b)
+    fels(b); plattform(b); [pad(b, n, *p) for n, p in PADS.items()]; uebergaenge(b); schmelzwerk(b); erzweg(b); leitstand(b); halle(b); rest(b)
 
 if __name__ == '__main__':
     ziel = sys.argv[sys.argv.index('--') + 1]; pr = int(os.environ.get('AO_PROBEN', '40')); B.leeren()
     if os.environ.get('ENTWURF'): b = B.Bau('RAFFINERIE', 0); bauen(b); obs = [b.fertig()]; B.uv_wie_spiel(obs[0]); B.ao_backen(obs[0], proben=pr, abstand=3.5)
-    else: obs = B.stufen_bauen('RAFFINERIE', bauen, abstand=3.5, proben=pr)
+    else:                                                        # zwei Detailstufen genügen: nah und fern
+        obs = []
+        for name, stufe in (('RAFFINERIE_LOD0', 0), ('RAFFINERIE_LOD1', 2)): b = B.Bau(name, stufe); bauen(b); o = b.fertig(); B.uv_wie_spiel(o); B.ao_backen(o, proben=pr if stufe == 0 else 20, abstand=3.5); obs.append(o)
     for o in obs: print(o.name, 'DREIECKE', B.dreiecke(o), 'MATERIALIEN', len(o.data.materials))
-    B.exportieren(os.path.abspath(ziel), obs, True); print('FERTIG', ziel, os.path.getsize(ziel) // 1024, 'KB')
+    B.exportieren(os.path.abspath(ziel), obs, True); packen(ziel); print('FERTIG', ziel, os.path.getsize(ziel) // 1024, 'KB')

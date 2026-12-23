@@ -21,6 +21,10 @@ B.MATERIALIEN.update({
     'eisen_boden2': ((0.070, 0.072, 0.072), 0.70, 0.30, None, 0),
     'eisen_fels':   ((0.120, 0.105, 0.092), 0.95, 0.00, None, 0),
     'eisen_erz':    ((0.420, 0.170, 0.070), 0.45, 0.60, None, 0),
+    'eisen_silber': ((0.520, 0.530, 0.540), 0.34, 0.90, None, 0),         # Barren: Titan und Platin, Kupfer, Gold
+    'eisen_kupfer': ((0.480, 0.200, 0.100), 0.36, 0.90, None, 0),
+    'eisen_gold':   ((0.620, 0.380, 0.090), 0.34, 0.90, None, 0),
+    'eisen_glut':   ((0.300, 0.060, 0.020), 0.70, 0.30, (0.9, 0.12, 0.01), 1.0),
     'stoff_leder':  ((0.130, 0.060, 0.028), 0.85, 0.00, None, 0),
     'leucht_glut':  ((0.0, 0.0, 0.0), 1.0, 0.0, (1.0, 0.27, 0.03), 3.2),
 })
@@ -178,7 +182,7 @@ def inseln(me):                                                  # Nummer der zu
 _uv, _ao, _licht = B.uv_wie_spiel, B.ao_backen, I.licht_backen
 def uv_je_platte(ob, kachel=2.0):
     import numpy as np
-    _uv(ob, kachel); me = ob.data; h = inseln(me); lay = me.uv_layers.active.data; u = np.zeros(len(me.loops) * 2, np.float32); lay.foreach_get('uv', u); u = u.reshape(-1, 2); u[:, 0] += np.floor(h * 97) / 8; u[:, 1] += np.floor((h * 53.7 % 1) * 89) / 8; lay.foreach_set('uv', u.ravel())
+    _uv(ob, kachel); me = ob.data; h = inseln(me); lay = me.uv_layers.active.data; u = np.zeros(len(me.loops) * 2, np.float32); lay.foreach_get('uv', u); u = u.reshape(-1, 2); u[:, 0] += np.floor(h * 97) / 8; u[:, 1] += np.floor((h * 53.7 % 1) * 89) / 8; i = np.unique(h, return_inverse=True)[1]; lo = np.full((i.max() + 1, 2), 1e9); np.minimum.at(lo, i, u); u -= np.floor(lo[i]); lay.foreach_set('uv', u.astype(np.float32).ravel())
 def toenen(ob):                                                  # Platten verschieden stark verwittert
     import numpy as np
     me = ob.data; h = inseln(me); name = [m.name for m in me.materials]; stark = np.array([.26 if n in (ST, OK, RO, 'eisen_dunkel') else .16 if n.startswith('eisen_') and 'fels' not in n else 0 for n in name]); pm = np.zeros(len(me.polygons), np.int32); me.polygons.foreach_get('material_index', pm); pl = np.zeros(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', pl)
@@ -186,3 +190,27 @@ def toenen(ob):                                                  # Platten versc
 def ao_je_platte(ob, *a, **k): _ao(ob, *a, **k); toenen(ob)
 def licht_je_platte(ob, *a, **k): _licht(ob, *a, **k); toenen(ob)
 B.uv_wie_spiel, B.ao_backen, I.licht_backen = uv_je_platte, ao_je_platte, licht_je_platte
+
+# Datei der Station noch einmal um ein Drittel kleiner: Lage und Texturkoordinaten mit 16 Bit (KHR_mesh_quantization). Die Lage rechnet der Knoten zurück (Maßstab und Ort),
+# die Texturkoordinaten js/eisenlook.js (extras.uvMass). Nur für Teile, die sich nicht drehen: Der Ursprung wandert in die Mitte. Kleine Teile (Händlerfigur) bleiben, wie sie sind.
+def packen(pfad, ab=20000):
+    import json, struct
+    import numpy as np
+    d = open(pfad, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]; j = json.loads(d[20:20 + n]); bin_ = d[28 + n:]; neu, views, acc, fertig = bytearray(), [], [], {}; T = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}; K = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
+    def roh(i): a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); return a, bin_[o:o + a['count'] * (v.get('byteStride') or T[a['componentType']] * K[a['type']])], v
+    def ablegen(a, b, v): v = {k: w for k, w in v.items() if k in ('target', 'byteStride')}; v.update(buffer=0, byteOffset=len(neu), byteLength=len(b)); neu.extend(b); neu.extend(b'\0' * (-len(neu) % 4)); a = dict(a, bufferView=len(views)); a.pop('byteOffset', None); views.append(v); acc.append(a); return len(acc) - 1
+    f32 = lambda i, k: np.frombuffer(roh(i)[1], np.float32).reshape(-1, k)
+    for nd in j['nodes']:
+        if 'mesh' not in nd: continue
+        P = j['meshes'][nd['mesh']]['primitives']; gross = sum(j['accessors'][p['indices']]['count'] for p in P) // 3 > ab; assert not gross or not ({'translation', 'rotation', 'scale'} & nd.keys())
+        if gross: lo = np.min([f32(p['attributes']['POSITION'], 3).min(0) for p in P], 0); hi = np.max([f32(p['attributes']['POSITION'], 3).max(0) for p in P], 0); m = (lo + hi) / 2; s = float((hi - lo).max() / 2); nd.update(translation=[float(x) for x in m], scale=[s] * 3)
+        for p in P:
+            A = p['attributes']
+            for k, i in list(A.items()):
+                a, b, v = roh(i)
+                if gross and k == 'POSITION': q = np.clip(np.round((f32(i, 3) - m) / s * 32767), -32767, 32767).astype(np.int16); a = dict(a, componentType=5122, normalized=True, min=[int(x) for x in q.min(0)], max=[int(x) for x in q.max(0)]); b = np.pad(q, ((0, 0), (0, 1))).tobytes(); v = dict(v, byteStride=8)
+                elif gross and k == 'TEXCOORD_0': q = f32(i, 2); g = float(max(1, np.ceil(np.abs(q).max()))); p.setdefault('extras', {})['uvMass'] = g; a = dict(a, componentType=5122, normalized=True); a.pop('min', None); a.pop('max', None); b = np.round(q / g * 32767).astype(np.int16).tobytes(); v = dict(v, byteStride=4)
+                A[k] = ablegen(a, b, v)
+            p['indices'] = ablegen(*roh(p['indices']))
+    j.update(accessors=acc, bufferViews=views, buffers=[{'byteLength': len(neu)}]); [j.__setitem__(k, sorted({*j.get(k, []), 'KHR_mesh_quantization'})) for k in ('extensionsUsed', 'extensionsRequired')]
+    t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); open(pfad, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(t) + len(neu)) + struct.pack('<II', len(t), 0x4E4F534A) + t + struct.pack('<II', len(neu), 0x004E4942) + bytes(neu))

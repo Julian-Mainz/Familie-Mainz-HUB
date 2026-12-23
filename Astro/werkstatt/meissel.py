@@ -89,6 +89,7 @@ def rumpf(b):
     kabine(b); gestell(b)
     for s in (-1, 1): triebwerk(b, s); bein(b, s, 3.75, 1.55, (2.5, 1.95)); bein(b, s, 3.6, -8.4, (1.7, 2.1)); b.steuerduesen((s * 3.55, 1.75, 2.95), [(s, 0, 0), (0, -1, 0)]); b.steuerduesen((s * 3.0, 5.35, -3.4), [(s, 0, 0), (0, 1, 0)])
     # Aufschriften
+    b.schrift(DU, 'SERIE 017', .2, (3.66, 2.42, -.1), (1, 0, 0), (0, 0, -1), fett=True); b.schrift(DU, 'TRAGKRAFT 20 KISTEN', .19, (1.1, 1.98, -11.33), (0, 0, -1), (-1, 0, 0), fett=True); b.schrift(DU, 'ABSTAND 20 m', .19, (-1.1, 1.98, -11.33), (0, 0, -1), (-1, 0, 0), fett=True)
     b.schrift(OK, 'M5', 1.05, (3.545, 2.75, -2.9), (1, 0, 0), (0, 0, -1), fett=True); b.schrift(OK, 'M5', 1.05, (-3.545, 2.75, .8), (-1, 0, 0), (0, 0, 1), fett=True)
     b.schrift(DU, 'EISENHART', .5, (3.66, 3.05, -.1), (1, 0, 0), (0, 0, -1), fett=True); b.schrift(DU, 'INDUSTRIE', .26, (3.66, 2.68, -.1), (1, 0, 0), (0, 0, -1), fett=True)
 
