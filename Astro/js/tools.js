@@ -71,17 +71,17 @@ export class Tools {
             if (this.flyers.length < this.FMAX) { const p = V().fromArray(sector.pos, i * 3); this.flyers.push({ p, from: p.clone(), t: 0, dur: Math.min(0.9, 0.12 + p.distanceTo(tip) / speed), k, s: sector.scl[i] / 0.22 * 0.6, gold: k === 4 }); }
             else G.sound.pop(k === 4);
         }
-        if (got) G.onCatch(got);
+        if (got) G.onCatch(got, sector);
         return got;
     }
     full() { const G = this.G; if (G.state.up.tele) { G.teleportBag(); return false; } if (performance.now() - (this.fullT || 0) > 2500) { this.fullT = performance.now(); G.sound.full(); G.radio('full', 1); G.ui.flash('Rucksack voll – ab zum Recycler!'); } return true; }
     use(dt, down, alt) {
         const G = this.G, st = G.state, cam = G.camera, dir = G.player.dir, F = G.funde;
-        // Sektor: wo man steht – oder, für Saugi und Traktorstrahl, wohin man zielt (aus der Ferne in die Wolke hinein)
+        // Zone: wo man steht – oder, für Saugi und Traktorstrahl, wohin man zielt (aus der Ferne in die Wolke hinein)
         const reichweite = this.cur === 'vac' || this.cur === 'beam' ? UP[this.cur].range[st.up[this.cur]] || 0 : 0;
         let sec = G.world.sectorAt(cam.position); for (let k = 1; !sec && k <= 4 && reichweite; k++) sec = G.world.sectorAt(V().copy(cam.position).addScaledVector(dir, reichweite * k / 4));
         this.cool -= dt; this.nadeCool -= dt; let active = false;
-        const leer = G.akkuLeer(), sperre = id => { if (id === 'vac' && G.saugiVoll && G.saugiVoll()) { this.hinweis('staub', 'Saugi voller Mondstaub – an Schleuse oder Abgabeports ausblasen lassen', 4000); return true; } if (!leer) return false; this.hinweis('leer', 'Anzug-Akku leer – nur der Kescher geht noch. Taste N: Notruf', 4000); return true; };
+        const leer = G.akkuLeer(), sperre = id => { if (!leer) return false; this.hinweis('leer', 'Anzug-Akku leer – nur der Kescher geht noch. Taste N: Notruf', 4000); return true; };
         const wantNade = (alt && st.up.nade) || (down && this.cur === 'nade');
         if (wantNade && this.nadeCool <= 0 && !this._nadeHeld) { this._nadeHeld = true; if (!sperre('nade')) { this.strom('nade', STROM.nade); this.throwNade(); } }
         if (!alt && !(down && this.cur === 'nade')) this._nadeHeld = false;
@@ -100,7 +100,7 @@ export class Tools {
         }
         if (down && (this.cur === 'vac' || this.cur === 'beam') && !sperre(this.cur)) {
             active = true; const isVac = this.cur === 'vac', lvl = st.up[this.cur], rate = UP[this.cur].vals[lvl], range = UP[this.cur].range[lvl];
-            this.strom(this.cur, STROM[this.cur] * dt); if (isVac && G.saugiStaub) G.saugiStaub(dt);
+            this.strom(this.cur, STROM[this.cur] * dt);
             G.checkStar(range, false);
             // Fundstücke: der Saugi holt Netzpakete, der Traktorstrahl auch Wracksegmente
             if (F) { const f = isVac ? F.imKegel(cam.position, dir, range, Math.cos(0.42), ['paket']) : F.aufStrahl(cam.position, dir, range, 1.8, ['paket', 'seg']); f.slice(0, 1).forEach(x => F.ziehen(x));
@@ -179,7 +179,7 @@ export class Tools {
                     G.scene.remove(n.m); n.m = new THREE.Mesh(this.nadeGeo, new THREE.MeshBasicMaterial({ color: TUERKIS, wireframe: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); n.m.position.copy(pos); G.scene.add(n.m);
                     if (s2) { const list = s2.sphere(pos, R, 60 * st.up.nade); let k = 0, teile = 0, wert = 0, gold = 0;
                         const sorten = [0, 0, 0, 0, 0, 0]; for (const i of list) { if (!s2.take(i)) continue; const kd = s2.kind[i]; k++; sorten[kd]++; teile += s2.def.per; wert += KINDS[kd].value * s2.def.per * (kd === 4 ? GOLD_KRATZER : 1); if (kd === 4) gold++; }
-                        if (k) { if (k > st.stat.bestNade) st.stat.bestNade = k; st.stat.nadeTeile = (st.stat.nadeTeile || 0) + k; G.funde.paket(pos, k, teile, wert, gold, sorten);
+                        if (k) { if (k > st.stat.bestNade) st.stat.bestNade = k; st.stat.nadeTeile = (st.stat.nadeTeile || 0) + k; st.stat.zone[s2.def.i] += teile; G.funde.paket(pos, k, teile, wert, gold, sorten);
                             G.ui.flash(`Netzpaket: ${k.toLocaleString('de-DE')} Teile gebündelt – mit Saugi oder Traktorstrahl einholen`, true); if (s2.left <= 0 && G.sectorDone) G.sectorDone(s2); } }
                     n.R = R; }
             } else {

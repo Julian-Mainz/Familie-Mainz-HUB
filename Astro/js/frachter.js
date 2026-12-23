@@ -18,7 +18,7 @@ function kistenMat(x) {
     g.fillStyle = col; g.fillRect(0, 0, 256, 256); g.fillStyle = 'rgba(0,0,0,.28)'; for (let i = 0; i < 256; i += 32) g.fillRect(i, 0, 3, 256);
     g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 14; g.strokeRect(7, 7, 242, 242);
     g.fillStyle = '#f4f4f0'; g.fillRect(28, 92, 200, 72); g.fillStyle = '#111827'; g.font = 'bold 34px Rajdhani, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(x.name.toUpperCase(), 128, 118); g.font = '22px Rajdhani, Arial, sans-serif'; g.fillText('VF-2 · ORBIT 1', 128, 146);
+    g.fillText(x.name.toUpperCase(), 128, 118); g.font = '22px Rajdhani, Arial, sans-serif'; g.fillText('VF-2 · MONDORBIT', 128, 146);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.75, metalness: 0.1 });
 }

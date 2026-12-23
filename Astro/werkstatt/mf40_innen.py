@@ -42,7 +42,7 @@ def innen(b):
     rnd = random.Random(4)
     # ---------- Eingangshalle ----------
     ZH = 19.6
-    L = I.raum(b, [(15.95, bug(15.95, ED)), (18.5, bug(18.5, ED)), (ZH, bug(ZH, ED))], [['m', 'g', 'm'], ['g'], ['g', 'l'], ['m', 'g'], ['d', 'm'], ['m', 'g'], ['g', 'l'], ['g'], ['m', 'g', 'm']], .92, 41, auslassen=lambda i, a, c: i in (7, 8) and a < 18.0)
+    L = I.raum(b, [(15.95, bug(15.95, ED)), (18.5, bug(18.5, ED)), (ZH, bug(ZH, ED))], [['m', 'g', 'm'], ['g'], ['g', 'l', 'g', 'g'], ['m', 'g'], ['d', 'm'], ['m', 'g'], ['g', 'l', 'g', 'g'], ['g'], ['m', 'g', 'm']], .92, 41, auslassen=lambda i, a, c: i in (7, 8) and a < 18.0)
     I.spant(b, L(16.05), licht=None, kanten=(1, 2, 3, 4, 5, 6)); I.spant(b, L(18.3), kanten=(1, 2, 3, 4, 5, 6)); I.boden(b, -4.4, 4.4, 15.9, ZH, ED, 1.5)
     I.schott(b, 15.95, 1, bug(15.95, ED), (-.52, .52, ED + 2.1), ED, ('g', 'o', 'g')); schild(b, 'LADEGANG', (0, ED + 2.42, 16.02), 0)
     for s in (-1, 1): I.deckenlicht(b, s * 1.25, 7.72, 17.3, .3, 1.7, KALT, 2.6, 5.5)

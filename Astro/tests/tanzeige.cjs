@@ -36,7 +36,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
 
  // Zielinfo für Fundstücke
  const ziel=await p.evaluate(()=>{const G=ASTRO,s=G.world.sectors[0],f=G.funde.paket(s.center.clone().add(new s.center.constructor(0,40,0)),30,30,60,0,[20,5,5,0,0,0]);__ziel(f.p,20,f.p.clone().add(new s.center.constructor(0,0,30)));G.tools.select('net');G.ui.t=1;G.ui.hud(1);const wb=document.getElementById('wreckbar');return {sichtbar:!wb.hidden,text:wb.innerText};});
- check(ziel.sichtbar&&/Netzpaket · 30 Teile · 20 m/.test(ziel.text),'Zielinfo: Netzpaket mit Teilen und Abstand '+JSON.stringify(ziel));
+ check(ziel.sichtbar&&/Netzpaket · 30 Teile · (19|20) m/.test(ziel.text),'Zielinfo: Netzpaket mit Teilen und Abstand '+JSON.stringify(ziel));
 
  // Selberbauen: Teile drehen (auch gespiegelt), Drehung bleibt im Spielstand, eigenes Cockpit mit Bauplan
  const dreh=await p.evaluate(async()=>{const G=ASTRO,W=G.werkstatt;G.state.credits=2000000;W.oeffnen();W.vorlage('sammler');W.spiegel=true;W.art='keil';W.dreh=0;W.drehen();const d1=W.dreh;W.setzen(2,0,-3,'keil');

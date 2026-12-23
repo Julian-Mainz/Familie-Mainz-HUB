@@ -1,8 +1,10 @@
 // Astro räumt auf – Wirtschaft (Fahrplan Schritt 6). Alle laufenden Kosten und Gebühren an einer Stelle, nur in Sternmünzen.
-// Dazu eine Durchrechnung über alle 8 Sektoren (durchrechnen): ein typischer Spielverlauf mit Einnahmen, Käufen,
-// laufenden Kosten und Zeit je Sektor. Der Test Astro/tests/twirtschaft.mjs prüft damit, dass Preise und Einnahmen zusammenpassen.
+// Dazu eine Durchrechnung (durchrechnen): ein typischer Spielverlauf im Schrottfeld, Minute für Minute, mit Nachschub, Einnahmen, Käufen
+// und laufenden Kosten. Der Test Astro/tests/twirtschaft.mjs prüft damit, dass Preise und Einnahmen zusammenpassen.
 // Keine Abhängigkeit von three.js, damit Node die Datei direkt laden kann.
-import { KINDS, SECTORS, UP, UNLOCK_PCT, WRECK_TYPES, wreckCount, wreckReward } from './data.js';
+import { KINDS, SECTORS, UP, MISSIONS, WRECK_TYPES, EXTRA_WRACKS, wreckHp } from './data.js';
+import { MODULE } from './daten/betrieb.js';
+import { NACHSCHUB, drohnenRate, drohnenZone } from './daten/schrott.js';
 
 // ---------- Schiffe: Kaufpreis und volle Tankfüllung ----------
 export const SCHIFF_PREIS = { k1: 200000, b1: 700000, mf40: 1200000, l3: 1200000, s8: 4000000, w56: 7000000 };
@@ -23,130 +25,86 @@ export const schleppGebuehr = id => Math.round((SCHIFF_PREIS[id] || 0) * PREIS.s
 export const tankKosten = (id, anteil, tankFaktor = 1) => Math.ceil((TANK_PREIS[id] || 0) * Math.max(0, anteil) * tankFaktor);
 
 // ---------- Durchrechnung ----------
-// Durchschnittswert eines Teils (Gold ohne Kescher nur ein Viertel – gerechnet wird vorsichtig mit zerkratztem Gold)
-const W = KINDS.reduce((a, k) => a + k.weight, 0);
-export const TEILWERT = KINDS.reduce((a, k) => a + k.weight / W * k.value * (k.id === 'gold' ? 0.25 : 1), 0);
-const WRACK_SCHNITT = WRECK_TYPES.reduce((a, t) => a + t.hp, 0) / WRECK_TYPES.length;
+// Durchschnittswert eines Teils in einer Zone (Gold ohne Kescher nur ein Viertel – gerechnet wird vorsichtig mit zerkratztem Gold)
+export const teilwertIn = z => { const W = KINDS.reduce((a, k) => a + z.gewichte[k.id], 0); return KINDS.reduce((a, k) => a + z.gewichte[k.id] / W * k.value * (k.id === 'gold' ? 0.25 : 1), 0); };
+export const TEILWERT = teilwertIn(SECTORS[0]);
 
-// Einkaufsliste eines typischen Spielers: [Sektor (0-basiert), ab dem er es will, Art, id, Stufe]
+// Einkaufsliste eines typischen Spielers, der Reihe nach: [Art, id, Stufe]. up = Ausrüstung und Drohnen, modul = Station ausbauen (ab dem ersten Schiff)
 export const SPIELPLAN = [
-    [0, 'up', 'bag', 1], [0, 'up', 'vac', 1], [0, 'up', 'jet', 1], [0, 'up', 'bag', 2], [0, 'up', 'net', 1],
-    [1, 'up', 'rec', 1], [1, 'up', 'vac', 2], [1, 'up', 'laser', 1], [1, 'up', 'drones', 1], [1, 'up', 'akku', 1], [1, 'up', 'jet', 2], [1, 'up', 'drones', 2], [1, 'up', 'scan', 1],
-    [2, 'up', 'rec', 2], [2, 'up', 'bag', 3], [2, 'up', 'gate', 1], [2, 'up', 'beam', 1], [2, 'up', 'nade', 1], [2, 'up', 'boom', 1], [2, 'up', 'vac', 3], [2, 'up', 'drones', 5], [2, 'up', 'akku', 2], [2, 'up', 'laser', 2], [2, 'up', 'jet', 3], [2, 'up', 'tele', 1],
-    [3, 'up', 'rec', 3], [3, 'up', 'bag', 4], [3, 'up', 'dcap', 1], [3, 'up', 'dspd', 1], [3, 'up', 'vac', 4], [3, 'up', 'drones', 10], [3, 'up', 'beam', 2], [3, 'up', 'nade', 2], [3, 'up', 'scan', 2], [3, 'up', 'akku', 3], [3, 'up', 'dscout', 1],
-    [4, 'schiff', 'k1'], [4, 'up', 'bag', 5], [4, 'up', 'jet', 4], [4, 'up', 'vac', 5], [4, 'up', 'dcap', 2], [4, 'up', 'drones', 15], [4, 'up', 'laser', 3], [4, 'up', 'boom', 2], [4, 'up', 'dspd', 2], [4, 'up', 'dgreif', 1],
-    [5, 'up', 'rec', 4], [5, 'ausbau', 'k1', 2], [5, 'schiff', 'b1'], [5, 'up', 'beam', 3], [5, 'up', 'nade', 3], [5, 'up', 'drones', 20], [5, 'up', 'dcap', 3], [5, 'up', 'akku', 4], [5, 'up', 'laser', 4], [5, 'up', 'scan', 3], [5, 'up', 'dgreif', 2],
-    [6, 'schiff', 'mf40'], [6, 'up', 'rec', 5], [6, 'ausbau', 'b1', 2], [6, 'up', 'bag', 6], [6, 'up', 'jet', 5], [6, 'up', 'drones', 25], [6, 'up', 'dcap', 4], [6, 'up', 'dspd', 3], [6, 'up', 'boom', 3],
-    [7, 'ausbau', 'mf40', 2], [7, 'up', 'beam', 4], [7, 'up', 'nade', 4], [7, 'up', 'laser', 5], [7, 'up', 'jet', 6], [7, 'up', 'akku', 5], [7, 'up', 'drones', 30], [7, 'up', 'dcap', 5], [7, 'up', 'dspd', 4], [7, 'up', 'boom', 4],
+    ['up', 'bag', 1], ['up', 'vac', 1], ['up', 'jet', 1], ['up', 'bag', 2], ['up', 'net', 1], ['up', 'drones', 1], ['up', 'laser', 1], ['up', 'vac', 2], ['up', 'akku', 1], ['up', 'jet', 2], ['up', 'rec', 1], ['up', 'bag', 3], ['up', 'drones', 2], ['up', 'scan', 1],
+    ['up', 'dspd', 1], ['up', 'vac', 3], ['up', 'jet', 3], ['up', 'gate', 1], ['up', 'laser', 2], ['up', 'beam', 1], ['up', 'nade', 1], ['up', 'boom', 1], ['up', 'drones', 5], ['up', 'bag', 4], ['up', 'rec', 2], ['up', 'akku', 2], ['up', 'tele', 1],
+    ['up', 'dcap', 1], ['up', 'vac', 4], ['up', 'rec', 3], ['up', 'bag', 5], ['up', 'drones', 8], ['up', 'beam', 2], ['up', 'dscout', 1], ['up', 'dspd', 2],
+    ['schiff', 'k1'], ['modul', 'solar', 1], ['modul', 'batterie', 1], ['modul', 'hydro', 1], ['modul', 'recycler', 1], ['up', 'rep', 1], ['up', 'jet', 4], ['up', 'laser', 3], ['up', 'drones', 10], ['up', 'dcap', 2], ['up', 'akku', 3], ['up', 'rec', 4], ['up', 'dspd', 3], ['ausbau', 'k1', 2], ['up', 'vac', 5], ['up', 'nade', 2], ['up', 'boom', 2], ['up', 'scan', 2], ['up', 'dgreif', 1],
+    ['schiff', 'b1'], ['modul', 'lager', 1], ['modul', 'repdrohne', 1], ['modul', 'raffinerie', 1], ['up', 'rec', 5], ['up', 'laser', 4], ['up', 'beam', 3], ['up', 'drones', 15], ['up', 'dcap', 3], ['up', 'akku', 4], ['up', 'scan', 3], ['up', 'dgreif', 2], ['ausbau', 'b1', 2],
+    ['schiff', 'mf40'], ['up', 'harp', 1], ['modul', 'solar', 3], ['modul', 'batterie', 3], ['modul', 'hydro', 3], ['modul', 'wohn', 2], ['modul', 'reaktor', 1], ['up', 'bag', 6], ['up', 'jet', 5], ['up', 'drones', 20], ['up', 'dspd', 4], ['up', 'laser', 5], ['up', 'nade', 3], ['up', 'boom', 3], ['ausbau', 'mf40', 2],
+    ['schiff', 'l3'], ['modul', 'schild', 1], ['up', 'sgen', 1], ['up', 'bohr', 1], ['up', 'harp', 2], ['schiff', 's8'],
+    ['up', 'schuerf', 1], ['up', 'beam', 4], ['up', 'nade', 4], ['up', 'jet', 6], ['up', 'akku', 5], ['up', 'drones', 30], ['up', 'dcap', 5], ['up', 'dspd', 5], ['up', 'boom', 4], ['up', 'dgreif', 5], ['up', 'dscout', 3], ['modul', 'solar', 5], ['modul', 'batterie', 4], ['modul', 'reaktor', 3], ['modul', 'hydro', 4], ['modul', 'recycler', 3], ['modul', 'lager', 4], ['modul', 'repdrohne', 3], ['modul', 'raffinerie', 3], ['modul', 'wohn', 4], ['modul', 'schild', 2], ['up', 'sgen', 2], ['up', 'harp', 3],
 ];
 // Ausbau-Preise je Schiff (Anteile am Schiffspreis wie SCHIFF_AUSBAU in ships.js: Tank 8/16 %, Lader 10/20 %, Düse 10/20 %)
 const AUSBAU_ANTEIL = [0.08 + 0.1 + 0.1, 0.16 + 0.2 + 0.2];
-// Auftragsbelohnungen, grob dem Sektor zugeordnet, in dem man sie meist schafft (ohne „Der ganze Orbit“ am Ende)
-const AUFTRAG_JE_SEKTOR = [1290, 2400, 4000, 13000, 65000, 0, 150000, 0];
 const SCHIFF_EFFIZIENZ = 0.35;   // ein Schiff saugt selten mit voller Leistung: Anflug, Zielen, lockere Wolke
-const SCHIFF = { k1: { cargo: 2500, speed: 70, rate: 160, tank: 180 }, b1: { cargo: 8000, speed: 60, rate: 260, tank: 240 }, mf40: { cargo: 120000, speed: 50, rate: 700, tank: 360 } };
+const SCHIFF = { k1: { cargo: 2500, speed: 70, rate: 160, tank: 180 }, b1: { cargo: 8000, speed: 60, rate: 260, tank: 240 }, mf40: { cargo: 120000, speed: 50, rate: 700, tank: 360 }, s8: { cargo: 40000, speed: 80, rate: 450, tank: 300 } };
+const WRACK_ZEIT = 0.25, WRACK_TREFF = 0.6;     // so viel Zeit geht in Wracks, so oft trifft der Laser
 
 function preisVon(p, st) {
-    const [, art, id, stufe] = p;
+    const [art, id, stufe] = p;
+    if (art === 'modul') { const m = MODULE.find(x => x.id === id); let s = 0; for (let l = st.mod[id] || 0; l < stufe; l++) s += m.preise[l]; return s; }
     if (art === 'up') { const u = UP[id]; let s = 0; for (let l = st.up[id] || 0; l < stufe && l < u.costs.length; l++) s += u.costs[l]; return s; }
     if (art === 'schiff') return st.schiffe.includes(id) ? 0 : SCHIFF_PREIS[id];
     if (art === 'ausbau') { let s = 0; for (let l = st.ausbau[id] || 0; l < stufe; l++) s += SCHIFF_PREIS[id] * AUSBAU_ANTEIL[l]; return Math.round(s); }
     return 0;
 }
-function kaufen(p, st) { const [, art, id, stufe] = p; if (art === 'up') st.up[id] = Math.max(st.up[id] || 0, stufe); else if (art === 'schiff') st.schiffe.push(id); else if (art === 'ausbau') st.ausbau[id] = stufe; }
-const besitzt = (p, st) => { const [, art, id, stufe] = p; return art === 'up' ? (st.up[id] || 0) >= stufe : art === 'schiff' ? st.schiffe.includes(id) : (st.ausbau[id] || 0) >= stufe; };
+function kaufen(p, st) { const [art, id, stufe] = p; if (art === 'up') st.up[id] = Math.max(st.up[id] || 0, stufe); else if (art === 'schiff') st.schiffe.push(id); else if (art === 'ausbau') st.ausbau[id] = stufe; else st.mod[id] = Math.max(st.mod[id] || 0, stufe); }
 
-// Sammelleistung in Stück pro Sekunde und Kosten je Stück (Strom/Treibstoff) für einen Sektor
+// Sammelleistung in Stück pro Sekunde und Kosten je Stück (Strom/Treibstoff) in einer Zone
 function leistung(st, s) {
-    const v = (k, i) => UP[k].vals[st.up[k] ?? i ?? 0], weg = 2 * s.dist;
+    const v = (k, i) => UP[k].vals[st.up[k] ?? i ?? 0], weg = 2 * (s.dist - s.r * 0.6 - 60);   // bis in den vorderen Teil der Zone, ab dem Abgabeport
     // zu Fuß: Hin- und Rückflug mit Boost, dann Saugen (oder Kescher ~2 Stück/s), Abgabe 8 s
-    const sammel = Math.max(2, v('vac') * 0.7 + (st.up.beam ? v('beam') * 0.3 : 0)), bag = v('bag'), jet = v('jet') * 1.7;
+    const sammel = Math.max(2, v('vac') * 0.7 + (st.up.beam ? v('beam') * 0.3 : 0)), bag = v('bag');
     // mit Rucksack-Teleporter entfällt der Heimweg (10 % Gebühr), der Hinweg zählt nur alle paar Füllungen
-    const tele = st.up.tele > 0, fuss = { stueck: bag, zeit: (tele ? weg / jet / 6 : weg / jet) + bag / sammel + (tele ? 2 : 8) }, energie = (tele ? weg / jet / 6 : weg / jet) * 2.4 + bag / sammel * 1.5;
-    fuss.rate = fuss.stueck / fuss.zeit; fuss.kosten = stromKosten(energie) / bag + (tele ? TEILWERT * PREIS.teleAnteil : 0);
+    // Der Anzug-Akku muss für die ganze Runde reichen: notfalls ohne Boost, sonst ist die Zone noch zu weit weg
+    const tele = st.up.tele > 0, akku = v('akku') * 0.9, runde = boost => { const jet = v('jet') * (boost ? 1.7 : 1), flug = weg / jet, je = boost ? 2.4 : 0.8;
+        return { stueck: bag, zeit: (tele ? flug / 6 : flug) + bag / sammel + (tele ? 2 : 8), energie: (tele ? flug / 6 : flug) * je + bag / sammel * (st.up.vac ? 1.5 : 0.15), reicht: flug * (tele ? 0.6 : 1) * je + bag / sammel * (st.up.vac ? 1.5 : 0.15) <= akku }; };
+    let fuss = runde(true); if (!fuss.reicht) fuss = runde(false); if (!fuss.reicht) fuss.stueck *= 0.01;
+    const energie = fuss.energie;
+    fuss.rate = fuss.stueck / fuss.zeit; fuss.kosten = stromKosten(energie) / bag + (tele ? teilwertIn(s) * s.per * PREIS.teleAnteil : 0);
     // Schiff: das beste vorhandene
     let schiff = null;
-    for (const id of ['mf40', 'b1', 'k1']) if (st.schiffe.includes(id)) { const d = SCHIFF[id], f = 1 + 0.5 * (st.ausbau[id] || 0), ladung = d.cargo * f, rate = d.rate * (1 + 0.4 * (st.ausbau[id] || 0));
+    for (const id of ['mf40', 's8', 'b1', 'k1']) if (st.schiffe.includes(id)) { const d = SCHIFF[id], f = 1 + 0.5 * (st.ausbau[id] || 0), ladung = d.cargo * f, rate = d.rate * (1 + 0.4 * (st.ausbau[id] || 0));
         const zeit = weg / d.speed + ladung / (rate * SCHIFF_EFFIZIENZ) + 12, tankSek = d.tank * f, verbrauch = (weg / d.speed * 1.4 + ladung / (rate * SCHIFF_EFFIZIENZ)) / tankSek;
         schiff = { stueck: ladung, zeit, rate: ladung / zeit, kosten: tankKosten(id, verbrauch, f) / ladung }; break; }
-    const drohnen = (st.up.drones || 0) * v('dcap') / (weg / v('dspd') + 4);
     const spieler = schiff && schiff.rate > fuss.rate ? schiff : fuss;
-    return { rate: spieler.rate + drohnen, spieler: spieler.rate, drohnen, kostenJeStueck: spieler.kosten * spieler.rate / (spieler.rate + drohnen), schiff: !!schiff && spieler === schiff };
+    return { rate: spieler.rate, kosten: spieler.kosten, schiff: !!schiff && spieler === schiff };
 }
 
-export function durchrechnen() {
-    const st = { credits: 0, up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), schiffe: [], ausbau: {}, unlocked: 1 };
-    const zeilen = []; let offen = SPIELPLAN.slice(), gesamtZeit = 0, gesamtEin = 0;
-    for (let i = 0; i < SECTORS.length; i++) {
-        const s = SECTORS[i], z = { sektor: i + 1, name: s.name, freiBei: null, teile: 0, wracks: 0, laufend: 0, zeit: 0, kaeufe: [], rec: 0 };
-        const wracks = wreckCount(i) * wreckReward(i, { hp: WRACK_SCHNITT }) * 1.3;   // Segmente: 130 % der Prämie
-        const auftraege = AUFTRAG_JE_SEKTOR[i] || 0;
-        for (let schritt = 1; schritt <= 20; schritt++) {
-            const anteil = 1 / 20, stueck = s.count * anteil, L = leistung(st, s), rec = UP.rec.vals[st.up.rec];
-            const ein = stueck * TEILWERT * s.per * rec + (schritt === 10 ? wracks * rec : 0) + (schritt === 20 ? 1000 * (i + 1) * (i + 1) + auftraege : 0), kosten = stueck * L.kostenJeStueck;
-            st.credits += ein - kosten; z.teile += stueck * TEILWERT * s.per * rec; if (schritt === 10) z.wracks += wracks * rec; z.laufend += kosten; z.zeit += stueck / L.rate / 60; gesamtEin += ein;
-            // nächsten Sektor freischalten, sobald erlaubt und bezahlbar
-            const naechster = SECTORS[i + 1];
-            if (naechster && st.unlocked === i + 1 && schritt / 20 >= UNLOCK_PCT && st.credits >= naechster.cost) { st.credits -= naechster.cost; st.unlocked++; z.freiBei = schritt / 20; }
-            // einkaufen (der Reihe nach, was für diesen Sektor schon dran ist)
-            const ruecklage = naechster && st.unlocked === i + 1 && schritt / 20 >= UNLOCK_PCT - 0.1 ? naechster.cost : 0;   // erst sparen, dann einkaufen
-            for (const p of offen) { if (p[0] > i || besitzt(p, st)) continue; const preis = preisVon(p, st); if (preis <= st.credits - ruecklage) { st.credits -= preis; kaufen(p, st); z.kaeufe.push(p.slice(1).join(' ')); } else break; }
-            offen = offen.filter(p => !besitzt(p, st));
-        }
-        if (SECTORS[i + 1] && st.unlocked === i + 1) z.gesperrt = true;   // nächster Sektor wäre nicht bezahlbar gewesen
-        z.rec = UP.rec.vals[st.up.rec]; z.kontostand = st.credits; z.rate = leistung(st, s).rate; z.schiff = leistung(st, s).schiff; gesamtZeit += z.zeit; zeilen.push(z);
+// Unterhalt der Station je Stunde Spielzeit (Lieferungen von Ersatzteilen, Filtern, Nahrung) – Schätzung
+export const UNTERHALT = 20000;
+// Typischer Spielverlauf in Minutenschritten: Der Spieler arbeitet immer in der Zone, die gerade am meisten bringt, ein Viertel der Zeit an Wracks.
+// Das Feld füllt sich dabei auf, die Drohnen sammeln mit, Aufträge zahlen aus, gekauft wird der Reihe nach nach SPIELPLAN.
+export function durchrechnen(stunden = 24) {
+    const st = { credits: 0, up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), schiffe: [], ausbau: {}, mod: {}, total: 0, droneTarget: -1 }, stat = { caught: 0, sold: 0, wrecks: 0, shipFlights: 0, riesen: 0, zone: SECTORS.map(() => 0) };
+    const voll = SECTORS.map(s => s.count), hp = SECTORS.map(s => { const lv = (s.wracks.stufen[0] + s.wracks.stufen[1]) / 2, fest = s.wracks.fest || [], schnitt = WRECK_TYPES.reduce((a, t) => a + t.hp, 0) / WRECK_TYPES.length;
+        return fest.filter(id => !EXTRA_WRACKS[id].riesig).reduce((a, id) => a + wreckHp(lv, EXTRA_WRACKS[id]), 0) + (s.wracks.anzahl - fest.length) * wreckHp(lv, { hp: schnitt }); }), wrackDa = hp.slice();
+    const kaeufe = [], stundenZeilen = [], missionen = [], offen = SPIELPLAN.slice(), sum = { teile: 0, wracks: 0, drohnen: 0, auftraege: 0, laufend: 0 }; let z = null, fertig = null;
+    for (let min = 1; min <= stunden * 60; min++) {
+        const rec = UP.rec.vals[st.up.rec];
+        SECTORS.forEach((s, i) => { voll[i] = Math.min(s.count, voll[i] + s.count * 60 / NACHSCHUB.dauer); wrackDa[i] = Math.min(hp[i], wrackDa[i] + hp[i] * 60 / NACHSCHUB.wrack); });
+        // beste Zone: Wert der Teile (dünn besetzte Zonen gehen langsamer) und der Wracks
+        const las = UP.laser.vals[st.up.laser] * (st.schiffe.length ? 1.5 : 1) * 60 * WRACK_ZEIT * WRACK_TREFF;
+        const wahl = SECTORS.map((s, i) => { const L = leistung(st, s), n = Math.min(voll[i], L.rate * 60 * (las ? 1 - WRACK_ZEIT : 1) * Math.min(1, 0.25 + voll[i] / s.count)), h = Math.min(wrackDa[i], las), teile = n * s.per * teilwertIn(s) * rec, wracks = h * 1.2 * 1.3 * rec; return { i, n, h, teile, wracks, kosten: n * L.kosten, netto: teile + wracks - n * L.kosten, schiff: L.schiff }; }).sort((a, b) => b.netto - a.netto)[0];
+        const i = wahl.i, s = SECTORS[i]; voll[i] -= wahl.n; wrackDa[i] -= wahl.h;
+        const di = drohnenZone(st), dn = Math.min(voll[di] * SECTORS[di].per, drohnenRate(st, di) * 60), dv = dn * teilwertIn(SECTORS[di]) * rec; voll[di] -= dn / SECTORS[di].per;
+        const miete = st.schiffe.length ? 8 * 40 * 0.7 - UNTERHALT / 60 : 0;
+        st.credits += wahl.netto + dv + miete; st.total += wahl.n * s.per + dn; stat.caught += wahl.n; stat.sold += wahl.n; stat.zone[i] += wahl.n * s.per; if (wahl.h) stat.wrecks += wahl.h / (hp[i] / s.wracks.anzahl); if (wahl.schiff) stat.shipFlights++; if (st.up.harp && min % 30 === 0) stat.riesen++;
+        const sicht = { up: st.up, total: st.total, stat, ships: st.schiffe, found: min >= 30 ? [0] : [], betrieb: st.schiffe.length ? { mod: st.mod } : null, schauFunde: st.schiffe.length && st.total > 60000 ? ['wettersat'] : [] };
+        let lohn = 0; for (let m = MISSIONS[missionen.length]; m && m.check(sicht); m = MISSIONS[missionen.length]) { lohn += m.reward; missionen.push([m.id, min]); } st.credits += lohn;
+        sum.teile += wahl.teile; sum.wracks += wahl.wracks; sum.drohnen += dv; sum.auftraege += lohn; sum.laufend += wahl.kosten;
+        while (offen.length) { const p = preisVon(offen[0], st); if (p > st.credits) break; st.credits -= p; kaufen(offen[0], st); kaeufe.push([offen.shift().join(' '), min, p]); }
+        if (!offen.length && !fertig) fertig = min;
+        if (!z) z = { zonen: [0, 0, 0], teile: 0, wracks: 0, drohnen: 0, auftraege: 0, laufend: 0, kaeufe: kaeufe.length };
+        z.zonen[i]++; z.teile += wahl.teile; z.wracks += wahl.wracks; z.drohnen += dv; z.auftraege += lohn; z.laufend += wahl.kosten;
+        if (min % 60 === 0) { z.stunde = min / 60; z.neu = kaeufe.slice(z.kaeufe).map(k => k[0]); z.konto = st.credits; z.voll = voll.map((v, k) => v / SECTORS[k].count); stundenZeilen.push(z); z = null; }
+        if (fertig && min % 60 === 0) break;
     }
-    const rest = offen.reduce((a, p) => a + preisVon(p, st), 0);
-    return { zeilen, offen, rest, gesamtZeit, gesamtEin, st, planSumme: planSumme() };
-}
-// Was der ganze Spielplan kostet (inkl. Freischaltungen)
-export function planSumme() {
-    const st = { up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), schiffe: [], ausbau: {} }; let s = SECTORS.reduce((a, x) => a + x.cost, 0);
-    for (const p of SPIELPLAN) { s += preisVon(p, st); kaufen(p, st); } return s;
-}
-
-// ---------- Teil 2 (T2-8): Durchrechnung über die vier neuen Gebiete ----------
-// Start: Spielstand am Ende von Teil 1 (alles ausgebaut, MF-40). Je Gebiet: Einnahmen aus Teilen und Wracks (inkl. Funksatelliten
-// und Mondbrocken), Freischaltungen der Sektoren, Einkäufe nach TEIL2_PLAN und laufender Unterhalt der Station (Lieferungen, Schätzung).
-import { GEBIETE } from './daten/gebiete.js';
-import { MODULE } from './daten/betrieb.js';
-import { RIESE, BROCKEN, SONDE, LANDER } from './data.js';
-// [Gebiet, in dem man es kauft, Art, id, Stufe] – Module bei Kowalski, Ausrüstung und Werkzeuge bei Werner
-export const TEIL2_PLAN = [
-    ['orbit1', 'modul', 'antrieb', 1], ['orbit1', 'modul', 'solar', 2], ['orbit1', 'modul', 'batterie', 2], ['orbit1', 'modul', 'hydro', 2], ['orbit1', 'modul', 'recycler', 1], ['orbit1', 'modul', 'lager', 1], ['orbit1', 'up', 'rep', 1],
-    ['polar', 'modul', 'reaktor', 2], ['polar', 'modul', 'batterie', 3], ['polar', 'modul', 'repdrohne', 1], ['polar', 'modul', 'raffinerie', 1], ['polar', 'modul', 'wohn', 2], ['polar', 'up', 'rep', 2],
-    ['polar', 'modul', 'antrieb', 2], ['polar', 'modul', 'schild', 1], ['polar', 'up', 'strahl', 1], ['polar', 'up', 'harp', 1],
-    ['geo', 'modul', 'schild', 2], ['geo', 'up', 'harp', 2], ['geo', 'up', 'strahl', 2], ['geo', 'modul', 'raffinerie', 2], ['geo', 'modul', 'lager', 2], ['geo', 'modul', 'repdrohne', 2],
-    ['geo', 'modul', 'antrieb', 3], ['geo', 'up', 'sgen', 1],
-    ['l1', 'modul', 'schild', 3], ['l1', 'up', 'sgen', 2], ['l1', 'up', 'harp', 3], ['l1', 'modul', 'reaktor', 3], ['l1', 'modul', 'wohn', 3],
-    ['l1', 'modul', 'antrieb', 4], ['l1', 'up', 'bohr', 1], ['l1', 'up', 'schuerf', 1],
-    ['mond', 'up', 'bohr', 2], ['mond', 'up', 'schuerf', 2], ['mond', 'up', 'bohr', 3], ['mond', 'up', 'schuerf', 3], ['mond', 'up', 'sgen', 3], ['mond', 'up', 'strahl', 3], ['mond', 'modul', 'raffinerie', 3], ['mond', 'modul', 'repdrohne', 3],
-];
-// Unterhalt der Station je Stunde Spielzeit (Lieferungen von Ersatzteilen, Filtern, Nahrung; weiter draußen teurer) – Schätzung
-export const UNTERHALT = { orbit1: 8000, polar: 15000, geo: 25000, l1: 45000, mond: 40000 };
-const plan2Preis = (p, st) => { const [, art, id, stufe] = p; let s = 0; if (art === 'modul') { const m = MODULE.find(x => x.id === id); for (let l = st.mod[id] || 0; l < stufe; l++) s += m.preise[l]; } else { const u = UP[id]; for (let l = st.up[id] || 0; l < stufe; l++) s += u.costs[l]; } return s; };
-const plan2Kauf = (p, st) => { const [, art, id, stufe] = p; if (art === 'modul') st.mod[id] = Math.max(st.mod[id] || 0, stufe); else st.up[id] = Math.max(st.up[id] || 0, stufe); };
-// Teilwert in einem Gebiet: andere Gewichte, Wert × Gebietsfaktor (Gold vorsichtig ein Viertel)
-export const teilwertIn = g => { const gw = k => g.gewichte && g.gewichte[k.id] !== undefined ? g.gewichte[k.id] : k.weight, s = KINDS.reduce((a, k) => a + gw(k), 0); return KINDS.reduce((a, k) => a + gw(k) / s * k.value * (k.id === 'gold' ? 0.25 : 1), 0) * g.faktor; };
-const EXTRA = { sonde: SONDE, lander: LANDER };
-function wrackWert(g, i) {   // Prämie aller Wracks eines Sektors × 1,3 (Segmente/Stücke)
-    const typen = WRECK_TYPES.map(t => (g.wracks && EXTRA[g.wracks[t.id]]) || t), schnitt = typen.reduce((a, t) => a + t.hp, 0) / typen.length, n = wreckCount(i), r = g.riesen ? g.riesen(i) : 0, b = g.brocken ? g.brocken(i) : 0;
-    return (wreckReward(i, { hp: schnitt }) * (n - r - b) + wreckReward(i, RIESE) * r + wreckReward(i, BROCKEN) * b) * g.faktor * 1.3;
-}
-export function durchrechnenTeil2(start) {
-    const t1 = durchrechnen(), st = { credits: start ?? t1.st.credits + 1000000 - t1.rest, up: { ...t1.st.up }, schiffe: [...t1.st.schiffe], ausbau: { ...t1.st.ausbau }, mod: {} };
-    Object.keys(UP).forEach(k => { if (st.up[k] === undefined) st.up[k] = 0; });
-    const rec = UP.rec.vals[UP.rec.vals.length - 1], zeilen = []; let offen = TEIL2_PLAN.slice(), minKonto = Infinity;
-    const einkaufen = gid => { const z = []; for (const p of offen.filter(x => x[0] === gid)) { const preis = plan2Preis(p, st); st.credits -= preis; plan2Kauf(p, st); z.push(`${p[2]} ${p[3]}`); minKonto = Math.min(minKonto, st.credits); } offen = offen.filter(x => x[0] !== gid); return z; };
-    const vorOrbit = einkaufen('orbit1');
-    for (const g of GEBIETE.slice(1)) {
-        const z = { gebiet: g.id, name: g.kurz, teile: 0, wracks: 0, freischalten: 0, kaeufe: 0, unterhalt: 0, zeit: 0, sektoren: [] }, tw = teilwertIn(g);
-        st.credits -= g.reise * 2400; z.kaeufe += g.reise * 2400;   // Treibstoff für die Reise (Lieferpreis)
-        g.sektoren.forEach((s, i) => { const L = leistung(st, s), teile = s.parts * tw * rec, wr = wrackWert(g, i) * rec, min = s.parts / L.rate / 60;
-            if (i > 0) { st.credits -= s.cost; z.freischalten += s.cost; minKonto = Math.min(minKonto, st.credits); }
-            st.credits += teile + wr; z.teile += teile; z.wracks += wr; z.zeit += min; z.sektoren.push({ name: s.name, ein: teile + wr, kosten: s.cost, min }); });
-        z.unterhalt = UNTERHALT[g.id] * z.zeit / 60; st.credits -= z.unterhalt;
-        const vorher = st.credits; z.gekauft = einkaufen(g.id); z.kaeufe += vorher - st.credits; z.konto = st.credits; zeilen.push(z);
-    }
-    return { zeilen, vorOrbit, start: t1.st.credits + 1000000 - t1.rest, minKonto, st };
+    return { stunden: stundenZeilen, kaeufe, missionen, offen, sum, st, fertig, wann: name => (kaeufe.find(k => k[0] === name) || [])[1] };
 }

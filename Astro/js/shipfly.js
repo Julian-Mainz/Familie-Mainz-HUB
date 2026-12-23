@@ -151,8 +151,8 @@ export class Flight {
             c.strokeStyle = 'rgba(56,189,248,.5)'; c.lineWidth = 1.5; [1, 0.6].forEach(k => { c.beginPath(); c.ellipse(cx, cy, r * k * 1.4, r * k * 0.6, 0, 0, 7); c.stroke(); });
             const inv = this.holder.quaternion.clone().invert(), punkt = (p, farbe, rr) => { const d = p.clone().sub(G.player.pos).applyQuaternion(inv), dist = d.length(), k = Math.min(1, Math.log10(1 + dist) / 3.4), n = d.normalize();
                 c.fillStyle = farbe; c.beginPath(); c.arc(cx + n.x * r * 1.4 * k, cy + n.z * r * 0.6 * k - n.y * r * 0.4 * k, rr, 0, 7); c.fill(); };
-            punkt(AIRLOCK, '#4ade80', 5); punkt(G.werft.group.position, '#c9b6fb', 5); if (G.world) G.world.sectors.forEach((sc, i) => { if (i < st.unlocked) punkt(sc.center, '#facc15', 3); });
-            c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx - 5, cy + 5); c.fill(); c.font = FONT(500, H * 0.09); c.fillStyle = '#94a3b8'; c.fillText('DEPOT-01 ●  WERFT ●  SEKTOREN ●', W * 0.05, H * 0.95, W * 0.9); });
+            punkt(AIRLOCK, '#4ade80', 5); punkt(G.werft.group.position, '#c9b6fb', 5); if (G.world) G.world.sectors.forEach(sc => punkt(sc.center, '#facc15', 3));
+            c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx - 5, cy + 5); c.fill(); c.font = FONT(500, H * 0.09); c.fillStyle = '#94a3b8'; c.fillText('DEPOT-01 ●  WERFT ●  SCHROTTFELD ●', W * 0.05, H * 0.95, W * 0.9); });
         draw('bauplan', (c, W, H) => { const T = EIGEN_TEILE() || [], d = this.def; bg(c, W, H, ((d && d.name) || 'Eigenbau').toUpperCase().slice(0, 18), '#22d3ee'); if (!T.length) return;
             const xs = T.map(t => t[1]), zs = T.map(t => t[3]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), z = Math.min(W * 0.9 / (x1 - x0 + 1), H * 0.66 / (z1 - z0 + 1)), ox = W / 2 - (x0 + x1 + 1) / 2 * z, oy = H * 0.24 + (H * 0.68 - (z1 - z0 + 1) * z) / 2 - z0 * z;
             const oben = new Map(); T.forEach(t => { const k = t[1] + ',' + t[3]; if (!oben.has(k) || oben.get(k)[2] < t[2]) oben.set(k, t); });
@@ -284,7 +284,7 @@ export class Flight {
                 if (n > 0) { const list = sec.cone(noz, this.fwd, d.range, Math.cos(d.cone), Math.min(n, this.cap - cg.n)); let got = 0;
                     for (const i of list) { if (!sec.take(i)) continue; const kd = sec.kind[i], val = KINDS[kd].value * sec.def.per * (kd === 4 ? d.goldsieb || 1 : 1); cg.n++; cg.value += val; st.total += sec.def.per; st.stat.caught++; got++; if (kd === 4) st.stat.gold++;
                         if (this.flyers.length < this.FMAX) { const p = V().fromArray(sec.pos, i * 3); this.flyers.push({ p, from: p.clone(), t: 0, dur: Math.min(1.1, 0.2 + p.distanceTo(noz) / 40), s: sec.scl[i] / 0.22 * 0.7 }); } }
-                    this.budget -= Math.max(got, n * 0.5); if (got) { G.sound.pop(false); G.onCatch(got); } if (sec.left <= 0 && G.sectorDone) G.sectorDone(sec); }
+                    this.budget -= Math.max(got, n * 0.5); if (got) { G.sound.pop(false); G.onCatch(got, sec); } if (sec.left <= 0 && G.sectorDone) G.sectorDone(sec); }
             }
             G.sound.level(G.sound.vac || { g: { gain: { setTargetAtTime() {} } } }, 0.2, 0.05);
         } else { this.budget = 0; G.sound.level(G.sound.vac || { g: { gain: { setTargetAtTime() {} } } }, 0, 0.05); }

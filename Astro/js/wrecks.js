@@ -6,7 +6,8 @@ import * as THREE from '../three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr, tex } from './gfx.js';
 import { rng, dotTexture } from './world.js';
-import { SECTORS, WRECK_TYPES, wreckCount, wreckHp, wreckReward, UP, RIESE, RIESE_DAEMPFUNG, EXTRA_WRACKS, BROCKEN, GEBIET_AKTIV } from './data.js';
+import { WRECK_TYPES, wreckHp, wreckReward, UP, RIESE_DAEMPFUNG, EXTRA_WRACKS } from './data.js';
+import { NACHSCHUB } from './daten/schrott.js';
 import { repariere, SCHAEDEN } from './daten/betrieb.js';
 import { sprengladung, mats as wmats } from './werkzeug-modelle.js';
 import { wrackTauschen, wennDa, truemmerTeil, notlicht, vorlage, truemmerMats } from './truemmer.js';
@@ -135,23 +136,44 @@ export class Wrecks {
         this.hitGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.dot, color: 0xffa040, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); this.hitGlow.scale.set(2.2, 2.2, 1); this.hitGlow.visible = false; G.scene.add(this.hitGlow);
         this.charges = []; this.ray = new THREE.Ray(); this.tmp = new THREE.Vector3(); this.target = null;
     }
-    // Wracks für einen Sektor anlegen (sobald er gebaut ist)
+    // Wracks einer Zone anlegen (sobald sie gebaut ist); zerlegte fehlen, bis sie nachwachsen
     ensure() {
         const st = this.G.state;
         this.G.world.sectors.forEach((s, i) => { if (!s.built || this.made.has(i)) return; this.made.add(i);
-            const r = rng(5000 + i * 31), d = SECTORS[i];
-            for (let j = 0; j < wreckCount(i); j++) {
-                const id = `${i}-${j}`; if ((st.wrecks || []).includes(id)) { r(); r(); r(); r(); r(); continue; }
-                const t0 = WRECK_TYPES[Math.floor(r() * WRECK_TYPES.length)], t = GEBIET_AKTIV.riesen && j < GEBIET_AKTIV.riesen(i) ? RIESE : GEBIET_AKTIV.brocken && j < GEBIET_AKTIV.brocken(i) ? BROCKEN : GEBIET_AKTIV.wracks && EXTRA_WRACKS[GEBIET_AKTIV.wracks[t0.id]] || t0, a = r() * Math.PI * 2, b = (r() - 0.5) * 1, rr = d.r * (0.55 + r() * 0.6);
-                const m = build(t.id, 900 + i * 50 + j), box0 = codeKasten(m), sc = t.size * (1 + i * 0.12); m.scale.setScalar(sc);
-                m.position.set(d.cx + Math.cos(a) * Math.cos(b) * rr, d.cy + Math.sin(b) * rr * 0.6, d.cz + Math.sin(a) * Math.cos(b) * rr); m.rotation.set(r() * 6, r() * 6, r() * 6);
-                const box = new THREE.Box3().setFromObject(m), sph = box.getBoundingSphere(new THREE.Sphere());
-                const rep = (st.wreckRep || []).includes(id), w = { id, sec: i, type: t, mesh: m, kasten: box0, hp: wreckHp(i, t), max: wreckHp(i, t), reward: wreckReward(i, t) * (rep ? 1.5 : 1), repariert: rep, repProz: rep ? 1 : 0, r: sph.radius * 0.85, c: sph.center.clone(), panzer: !!t.panzer && !(st.wreckOpen || []).includes(id), spin: new THREE.Vector3((r() - .5) * 0.06, (r() - .5) * 0.06, (r() - .5) * 0.06), flash: 0 };
-                if (w.panzer) wennDa('wracks', () => { if (w.panzer && !w.dead) this.panzerung(w); });
-                tauschen(m, t.id, sc);
-                if (m.userData.stuecke) { w.stuecke = m.userData.stuecke; w.weg = new Set(((st.wreckStuecke || {})[id] || []).filter(k => k >= 0 && k < w.stuecke.length)); w.weg.forEach(k => m.remove(w.stuecke[k])); }
-                m.userData.wreck = w; this.G.scene.add(m); this.list.push(w);
-            } });
+            for (let j = 0; j < s.def.wracks.anzahl; j++) if (!(st.wrecks || []).includes(`${i}-${j}`)) this.anlegen(s, i, j); });
+    }
+    // Ein Wrack bauen: Platz, Art und Stufe hängen nur von Zone, Nummer und Generation ab (nach jedem Zerlegen kommt ein anderes)
+    anlegen(s, i, j) {
+        const st = this.G.state, id = `${i}-${j}`, d = s.def, Z = d.wracks, gen = ((st.wrackZeit || {})[id] || [0, 0])[1], r = rng(5000 + i * 3100 + j * 97 + gen * 7331), fest = (Z.fest || [])[j];
+        const t = fest ? EXTRA_WRACKS[fest] : WRECK_TYPES[Math.floor(r() * WRECK_TYPES.length)], lv = Z.stufen[0] + Math.floor(r() * (Z.stufen[1] - Z.stufen[0] + 1)), platz = (j * 11) % Z.anzahl, a = platz * 2.39996 + r() * 0.35, b = (platz % 2 ? 0.35 : -0.35) + (r() - 0.5) * 0.3, rr = d.r * (0.25 + 0.8 * Math.sqrt((platz + 0.5) / Z.anzahl)) + (r() - 0.5) * 6;   // Plätze gleichmäßig verteilt, damit kein Wrack im anderen steckt
+        // Mondbrocken wachsen nicht mit der Stufe, sonst kommt der Bohrer am Skorpion nicht mehr bis zum Kern
+        const m = build(t.id, 900 + i * 50 + j), box0 = codeKasten(m), sc = t.size * (1 + (t.gestein ? 0 : lv) * 0.12); m.scale.setScalar(sc);
+        const ort = (w, q) => s.punkt(Math.cos(w) * Math.cos(b) * q, Math.sin(b) * q * 0.6, Math.sin(w) * Math.cos(b) * q);
+        m.position.copy(ort(a, rr)); m.rotation.set(r() * 6, r() * 6, r() * 6);
+        const box = new THREE.Box3().setFromObject(m), sph = box.getBoundingSphere(new THREE.Sphere()), mitte = sph.center.clone().sub(m.position);
+        // Steckt es in einem Nachbarn, rückt es abwechselnd links und rechts herum zur nächsten Lücke
+        const luft = () => this.list.reduce((k, w) => w.dead ? k : Math.min(k, w.c.distanceTo(sph.center) - w.r - sph.radius * 0.85), 1e9);
+        for (let k = 1; k <= 24 && luft() < 3; k++) { m.position.copy(ort(a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.12, rr)); sph.center.copy(m.position).add(mitte); }
+        const rep = (st.wreckRep || []).includes(id), w = { id, sec: i, lv, type: t, mesh: m, kasten: box0, hp: wreckHp(lv, t), max: wreckHp(lv, t), reward: wreckReward(lv, t) * (rep ? 1.5 : 1), repariert: rep, repProz: rep ? 1 : 0, r: sph.radius * 0.85, c: sph.center.clone(), panzer: !!t.panzer && !(st.wreckOpen || []).includes(id), spin: new THREE.Vector3((r() - .5) * 0.06, (r() - .5) * 0.06, (r() - .5) * 0.06), flash: 0 };
+        if (w.panzer) wennDa('wracks', () => { if (w.panzer && !w.dead) this.panzerung(w); });
+        tauschen(m, t.id, sc);
+        if (m.userData.stuecke) { w.stuecke = m.userData.stuecke; w.weg = new Set(((st.wreckStuecke || {})[id] || []).filter(k => k >= 0 && k < w.stuecke.length)); w.weg.forEach(k => m.remove(w.stuecke[k])); }
+        m.userData.wreck = w; this.G.scene.add(m); this.list.push(w); return w;
+    }
+    // Zerlegt: merken, wann, damit es nachwächst
+    merken(id) { const st = this.G.state, Z = st.wrackZeit || (st.wrackZeit = {}); (st.wrecks || (st.wrecks = [])).push(id); Z[id] = [Date.now(), (Z[id] || [0, 0])[1]]; }
+    // Eine Stunde nach dem Zerlegen treibt an der Stelle ein neues Wrack, aber nie vor Astros Augen. Zählt auch, wenn das Spiel zu ist
+    nachwachsen(jetzt = Date.now()) {
+        const G = this.G, st = G.state, Z = st.wrackZeit || (st.wrackZeit = {}), wo = G.flying && G.flight.holder ? G.flight.holder.position : G.player.pos, neu = [];
+        for (const id of (st.wrecks || []).slice()) {
+            const [i, j] = id.split('-').map(Number), s = G.world.sectors[i]; if (!s || !(j < s.def.wracks.anzahl)) { st.wrecks = st.wrecks.filter(x => x !== id); continue; }
+            const [seit, gen] = Z[id] || [0, 0]; if (!this.made.has(i) || (jetzt - seit) / 1000 < NACHSCHUB.wrack) continue;
+            for (const k of ['wreckOpen', 'wreckRep']) st[k] = (st[k] || []).filter(x => x !== id); if (st.wreckStuecke) delete st.wreckStuecke[id];
+            Z[id] = [0, gen + 1]; const w = this.anlegen(s, i, j);
+            if (G.playing && !G.inside && w.c.distanceTo(wo) < NACHSCHUB.wrackRuhe) { Z[id] = [jetzt - (NACHSCHUB.wrack - 60) * 1000, gen]; G.scene.remove(w.mesh); w.dead = true; this.list.splice(this.list.indexOf(w), 1); continue; }   // Astro ist zu nah: in einer Minute noch einmal
+            st.wrecks = st.wrecks.filter(x => x !== id); neu.push(w);
+        }
+        return neu;
     }
     // Panzerplatten mit Warnstreifen (fallen ab, wenn eine Ladung sie knackt)
     panzerung(w, b = w.kasten || codeKasten(w.mesh)) {
@@ -185,26 +207,20 @@ export class Wrecks {
     destroy(w, viaCharge) {
         const G = this.G, st = G.state; w.dead = true; this.boom(w.c, w.r * 1.2, true);
         G.scene.remove(w.mesh); this.list.splice(this.list.indexOf(w), 1); this.charges = this.charges.filter(c => { if (c.w === w) { c.mesh.parent && c.mesh.parent.remove(c.mesh); return false; } return true; });
-        st.wrecks = st.wrecks || []; if (!w.ereignis) st.wrecks.push(w.id); st.stat.wrecks = (st.stat.wrecks || 0) + 1; if (st.wreckStuecke) delete st.wreckStuecke[w.id]; if (viaCharge) st.stat.boomKill = (st.stat.boomKill || 0) + 1;
+        if (!w.ereignis) this.merken(w.id); st.stat.wrecks = (st.stat.wrecks || 0) + 1; if (st.wreckStuecke) delete st.wreckStuecke[w.id]; if (viaCharge) st.stat.boomKill = (st.stat.boomKill || 0) + 1;
         if (viaCharge) { const v = Math.floor(w.reward * SPRENG_ANTEIL * UP.rec.vals[st.up.rec]); st.credits += v; st.stat.earned += v;
             G.ui.flash(`${w.type.name} zersprengt: + ${v.toLocaleString('de-DE')} ★ – mit dem Schneidlaser wäre mehr drin gewesen`, true); }
-        else { const k = 4 + Math.min(3, Math.floor(w.sec / 2)) + (Math.random() < 0.5 ? 1 : 0), wert = w.reward * SEGMENT_BONUS / k, gr = Math.max(0.9, Math.min(3.2, w.r * 0.22));
+        else { const k = 4 + Math.min(3, Math.floor(w.lv / 2)) + (Math.random() < 0.5 ? 1 : 0), wert = w.reward * SEGMENT_BONUS / k, gr = Math.max(0.9, Math.min(3.2, w.r * 0.22));
             for (let j = 0; j < k; j++) { const d = new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); G.funde.segment(w.c.clone().addScaledVector(d, w.r * 0.4), wert, w.type.id, gr, d.multiplyScalar(1.2 + Math.random())); }
             G.ui.flash(`${w.type.name} zerlegt: ${k} Segmente – mit Traktorstrahl oder Kescher bergen`, true); }
         G.radio('wreck', 0.7); G.save();
         if (this.target === w) this.target = null;
     }
-    // Reise ohne Neuladen (T3-1): alle Wracks, Ladungen und Effekte des alten Gebiets weg; ensure() baut die neuen
-    leeren() {
-        for (const w of this.list) { w.dead = true; this.G.scene.remove(w.mesh); }
-        for (const c of this.charges || []) c.mesh && c.mesh.parent && c.mesh.parent.remove(c.mesh);
-        this.list = []; this.charges = []; this.made = new Set(); this.target = null;
-    }
     // Trudelnder Satellit (T2-9): fliegt in zeit Sekunden von start auf ziel zu; zerlegt bringt er die doppelte Prämie
     trudler(start, ziel, zeit, i, t) {
         const m = build(t.id, 4242 + i), sc = t.size * (1 + i * 0.12) * 1.3; m.scale.setScalar(sc); m.position.copy(start); m.rotation.set(1, 2, 0.5);
         const sph = new THREE.Box3().setFromObject(m).getBoundingSphere(new THREE.Sphere());
-        const w = { id: 'trudler', sec: i, type: { ...t, name: 'Trudelnder Satellit' }, mesh: m, kasten: codeKasten(m), hp: wreckHp(i, t), max: wreckHp(i, t), reward: wreckReward(i, t) * 2, repariert: false, repProz: 0, r: sph.radius * 0.85, c: sph.center.clone(), panzer: false,
+        const w = { id: 'trudler', sec: 0, lv: i, type: { ...t, name: 'Trudelnder Satellit' }, mesh: m, kasten: codeKasten(m), hp: wreckHp(i, t), max: wreckHp(i, t), reward: wreckReward(i, t) * 2, repariert: false, repProz: 0, r: sph.radius * 0.85, c: sph.center.clone(), panzer: false,
             spin: new THREE.Vector3(0.35, 0.5, 0.25), flash: 0, ereignis: true, vel: ziel.clone().sub(sph.center).divideScalar(zeit) };
         m.userData.wreck = w; this.G.scene.add(m); this.list.push(w); return tauschen(m, t.id, sc), w;
     }
@@ -228,7 +244,7 @@ export class Wrecks {
     }
     geborgen(w) {
         const G = this.G, st = G.state; w.dead = true; G.scene.remove(w.mesh); this.list.splice(this.list.indexOf(w), 1);
-        st.wrecks = st.wrecks || []; st.wrecks.push(w.id); st.stat.wrecks = (st.stat.wrecks || 0) + 1; st.stat.riesen = (st.stat.riesen || 0) + 1; if (st.wreckStuecke) delete st.wreckStuecke[w.id];
+        this.merken(w.id); st.stat.wrecks = (st.stat.wrecks || 0) + 1; st.stat.riesen = (st.stat.riesen || 0) + 1; if (st.wreckStuecke) delete st.wreckStuecke[w.id];
         G.radio('wreck', 1, w.type.gestein ? 'Kowalski hier: Der Brocken ist ausgeräumt. Mondgestein bringt richtig was.' : 'Kowalski hier: Ein ganzer Funksatellit, Stück für Stück. Respekt, Astro.'); if (this.target === w) this.target = null;
     }
     // Explosion: Blitz, Schockwelle, Trümmer
@@ -280,7 +296,7 @@ export class Wrecks {
     }
     update(dt, firing, tool) {
         const G = this.G, st = G.state, cam = G.camera, dir = G.player.dir;
-        this.ensure(); notlicht(performance.now() / 1000);
+        this.ensure(); if ((this.wachsT = (this.wachsT || 0) - dt) <= 0) { this.wachsT = 10; this.nachwachsen(); } notlicht(performance.now() / 1000);
         // Wracks trudeln, Treffer blitzen, Spieler wird weggeschoben
         for (const w of this.list) {
             w.mesh.rotation.x += w.spin.x * dt; w.mesh.rotation.y += w.spin.y * dt; w.mesh.rotation.z += w.spin.z * dt;

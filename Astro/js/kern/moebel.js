@@ -173,7 +173,7 @@ const BAU = {
         band.position.y = 4.9; b.g.add(band);
         let text = '', t = 0;
         b.belebt = (dt, G) => { t += dt; holo.rotation.y += dt * 0.25; bahn.forEach((r, i) => r.rotation.z += dt * (i ? -0.4 : 0.3)); band.rotation.y -= dt * 0.12; glas.material.emissiveIntensity = 0.45 + Math.sin(t * 2) * 0.08;
-            const st = G && G.state; if (!st) return; const neu = `SEKTOR-STATUS: ${st.unlocked}/8 OFFEN  //  ORBIT-SCHROTT: ${Math.floor(st.total).toLocaleString('de-DE')} TEILE  //  DROHNEN: ${st.up.drones || 0}  //  LEITSTELLE ORBIT 1  //  `;
+            const st = G && G.state; if (!st) return; const neu = `GESAMMELT: ${Math.floor(st.total).toLocaleString('de-DE')} TEILE  //  DROHNEN: ${st.up.drones || 0}  //  LEITSTELLE DEPOT-01  //  `;
             if (neu !== text) { text = neu; const c = lt.userData.canvas, x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.font = FONT(700, 56); x.fillStyle = '#7dd3fc'; x.textBaseline = 'middle'; const w = x.measureText(text).width; for (let p = 0; p < c.width; p += w) x.fillText(text, p, 50); lt.needsUpdate = true; } };
         b.koll.push({ art: 'kreis', x: 0, z: 0, r: R + 0.3 }); return b.fertig();
     },
@@ -450,7 +450,7 @@ const BAU = {
         b.k(0.06, hoehe * 0.6, 0.06, r * 0.72, hoehe * 0.45, z + r * 0.72, eigen('pegel', () => new THREE.MeshStandardMaterial({ color: 0x0b2540, emissive: 0x38bdf8, emissiveIntensity: 1.6 })));
         b.koll.push({ art: 'kreis', x: 0, z, r: r + 0.2 }); return b.fertig();
     },
-    // Schmelzofen der Raffinerie (T2-5): Ofenblock mit glühender Öffnung, Trichter oben, Ausgabe mit fertigen Barren
+    // Schmelzofen (T2-5): Ofenblock mit glühender Öffnung, Trichter oben, Ausgabe mit fertigen Barren
     schmelzofen({ breite = 4.6, hoehe = 3.4, tiefe = 2.2 }) {
         const b = new Bau(), glut = eigen('ofenglut', () => new THREE.MeshStandardMaterial({ color: 0x1a0500, emissive: 0xff7a1a, emissiveIntensity: 3 })), ofen = metallFarbe(0x4a4f56);
         b.k(breite, hoehe - 0.6, tiefe, 0, (hoehe - 0.6) / 2, tiefe / 2, ofen, 0.06); b.k(breite + 0.1, 0.25, tiefe + 0.1, 0, 0.12, tiefe / 2, 'dunkel');

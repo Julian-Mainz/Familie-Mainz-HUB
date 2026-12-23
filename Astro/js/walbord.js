@@ -8,7 +8,7 @@ import { KINDS, UP } from './data.js';
 export const WAL = { umkreis: 110, wolke: 13, last: 500, saugen: 2.6, tempo: 62, leine: 190, abriss: 700, hub: 5, start: 1.1, takt: 5000 };
 export const ZUSTAND = { ruht: 'AN BORD', start: 'STARTET', hin: 'FLIEGT LOS', saugt: 'SAMMELT', heim: 'KOMMT HEIM', landet: 'LANDET', wartet: 'SUCHT' };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), weich = k => k * k * (3 - 2 * k), rund = (a, b) => a + Math.random() * (b - a), fmt = n => Math.floor(n).toLocaleString('de-DE');
-const _v = V(), _w = V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _o = new THREE.Object3D(), OBEN = V(0, 1, 0), NULL = V();
+const _v = V(), _w = V(), _t = V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _o = new THREE.Object3D(), OBEN = V(0, 1, 0), NULL = V();
 
 export class Walbord {
     constructor(G) {
@@ -66,8 +66,9 @@ export class Walbord {
     }
     fliegen(d, ziel, dt, heim) {
         const m = d.m, v = heim || d.st === 'wartet' ? this.tempo : NULL, weg = _w.copy(ziel).sub(m.position), l = weg.length(), sp = Math.min(WAL.tempo, l * 2.2 + 2), F = this.G.flight; weg.multiplyScalar(sp / Math.max(l, 1e-3));
-        // am Rumpf vorbei: nahe am Schiff nach außen drücken
-        const ab = _o.position.copy(m.position).sub(F.holder.position), al = ab.dot(F.fwd); if (l > 9 && Math.abs(al) < 32) { ab.addScaledVector(F.fwd, -al); const r = ab.length(); if (r < 16) weg.addScaledVector(ab.multiplyScalar(1 / Math.max(r, 0.1)), (16 - r) * 5); }
+        // am Rumpf vorbei: nahe am Schiff nicht weiter hinein, sondern außen herum, und ganz nah nach außen drücken
+        const ab = _o.position.copy(m.position).sub(F.holder.position), al = ab.dot(F.fwd); if (l > 9 && Math.abs(al) < 34) { ab.addScaledVector(F.fwd, -al); const r = Math.max(ab.length(), 0.1); ab.multiplyScalar(1 / r);
+            const k = Math.min(1, Math.max(0, (21 - r) / 5)), rein = -weg.dot(ab); if (k > 0 && rein > 0) { const quer = _t.crossVectors(F.fwd, ab), s = weg.dot(quer) < 0 ? -1 : 1; weg.addScaledVector(ab, rein * k).addScaledVector(quer, s * rein * k); } if (r < 16) weg.addScaledVector(ab, (16 - r) * 5); }
         weg.add(v); d.vel.lerp(weg, 1 - Math.exp(-dt * 3.2)); m.position.addScaledVector(d.vel, dt); if (heim && l < 14) m.position.addScaledVector(_o.position.copy(ziel).sub(m.position), Math.min(1, dt * 3));
         const rel = _o.position.copy(d.vel).sub(v); if (rel.length() > 4) { _m.lookAt(rel, NULL, OBEN); _q2.setFromRotationMatrix(_m); m.quaternion.slerp(_q2, Math.min(1, dt * 5)); } return l;
     }

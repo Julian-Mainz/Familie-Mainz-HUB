@@ -5,7 +5,7 @@
 // Die gleiche Liste steht lesbar in Astro/konzept/VERTRAG.md.
 
 export const VERTRAG = 1;                  // Version dieses Vertrags
-export const SPIELSTAND_VERSION = 8;       // 1 = bis Astro 1.5, 2 = ab Fundament (Schiff „b7“ heißt „b1“), 3 = ab 1.12 (Schiffs-Ausbau und Tankstand), 4 = ab 1.13 (Anzug-Akku, Fundstücke), 5 = ab 1.14 (höchstens 30 Drohnen, Strom-Restbetrag), 6 = ab 1.15 (Eigenbau „bau“), 7 = ab 1.16 (Sauerstoff „o2“, Rucksack nach Sorten „bag.k“, Bauteil-Drehung), 8 = ab 1.18 (Teil 2: Stationsbetrieb „betrieb“)
+export const SPIELSTAND_VERSION = 9;       // 1 = bis Astro 1.5, 2 = ab Fundament (Schiff „b7“ heißt „b1“), 3 = ab 1.12 (Schiffs-Ausbau und Tankstand), 4 = ab 1.13 (Anzug-Akku, Fundstücke), 5 = ab 1.14 (höchstens 30 Drohnen, Strom-Restbetrag), 6 = ab 1.15 (Eigenbau „bau“), 7 = ab 1.16 (Sauerstoff „o2“, Rucksack nach Sorten „bag.k“, Bauteil-Drehung), 8 = ab 1.18 (Teil 2: Stationsbetrieb „betrieb“), 9 = ab 1.67 (Teil 13: fester Ort am Mond, Schrottfeld mit drei Zonen, Aufträge mit ID „missionen“)
 
 // Maßstab und Achsen (gilt für Code-Modelle und .glb-Dateien)
 export const EINHEIT = 'm';                // 1 Einheit = 1 Meter
@@ -14,7 +14,8 @@ export const VORNE = '+z';                 // Bug / Vorderseite zeigt nach +Z (g
 export const RASTER = [2, 4, 10];          // Baukasten-Raster in Metern
 
 // Sektoren (Reihenfolge = Freischaltung, Index im Spielstand „sec“)
-export const SEKTOREN = ['parkbucht', 'satelliten-friedhof', 'schrauben-ring', 'kabelsalat-nebel', 'raketen-allee', 'panel-schwarm', 'grosse-wolke', 'chaos-kern'];
+export const SEKTOREN = ['feld-rand', 'feld-mitte', 'feld-kern'];   // Zonen des Schrottfelds (Teil 13)
+export const SEKTOREN_ALT = ['parkbucht', 'satelliten-friedhof', 'schrauben-ring', 'kabelsalat-nebel', 'raketen-allee', 'panel-schwarm', 'grosse-wolke', 'chaos-kern'];
 
 // Schiffe (Spielstand „ships“, „shipSel“). alt → neu
 export const SCHIFFE = ['k1', 'b1', 'mf40', 'l3', 's8', 'w56'];
