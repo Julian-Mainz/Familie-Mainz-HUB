@@ -1,0 +1,160 @@
+// Astro räumt auf – Asteroidenfeld (Teil 13, T13-3): Riesen, mittlere und kleine Asteroiden mit fünf Erzen, dazu loses Geröll und die Bergbau-Boje.
+// Wo was steht, sagt der Bauplan in js/daten/erz.js. Die Formen liegen als Höhengitter in modelle/asteroiden.bin (werkstatt/asteroiden.py), das Aussehen macht js/felslook.js.
+// Ein Vorkommen sind drei bis fünf Erzbrocken, die aus dem Fels wachsen. Bohrer, Skorpion und Schürfdrohnen lösen sie einzeln heraus (abbauen).
+// Im Spielstand (st.erzfeld) steht nur, was gescannt ist (s) und was fehlt (w: je Asteroid [Bitmasken je Vorkommen, Zeitpunkt]). Nach einer Stunde ist ein Asteroid wieder voll, aber nie vor Astros Augen.
+import * as THREE from '../three.module.min.js';
+import { ladeModell } from './kern/asset.js';
+import { asteroidMaterial, geroellMaterial, erzMaterial, texturenDa, U } from './felslook.js';
+import { asteroidenPlan, ERZE, ERZ, ERZFELD, KISTE, BOJE, inhalt, erzZone } from './daten/erz.js';
+import { rng } from './world.js';
+
+const G_ = 129, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _v = V(), _w = V(), _q = new THREE.Quaternion(), OBEN = V(0, 1, 0), _m = new THREE.Matrix4();
+export const ERZ_NAH = 340;                                                 // so nah muss ein Asteroid sein, damit seine Erzbrocken gezeichnet werden (m bis zur Oberfläche)
+
+// ---------- Höhengitter ----------
+let HOEHEN = null;                                                          // Uint16: Form × Seite × 129 × 129
+const seite = (k, s, t, o) => (k === 0 ? o.set(1, -t, -s) : k === 1 ? o.set(-1, -t, s) : k === 2 ? o.set(s, 1, t) : k === 3 ? o.set(s, -1, -t) : k === 4 ? o.set(s, -t, 1) : o.set(-s, -t, -1)).normalize();
+export function radius(form, d) {                                           // Abstand der Oberfläche in Richtung d (Länge egal), bei Radius 1
+    if (!HOEHEN) return 1; const ax = Math.abs(d.x), ay = Math.abs(d.y), az = Math.abs(d.z); let k, s, t;
+    if (ax >= ay && ax >= az) { k = d.x > 0 ? 0 : 1; s = (d.x > 0 ? -d.z : d.z) / ax; t = -d.y / ax; } else if (ay >= az) { k = d.y > 0 ? 2 : 3; s = d.x / ay; t = (d.y > 0 ? d.z : -d.z) / ay; } else { k = d.z > 0 ? 4 : 5; s = (d.z > 0 ? d.x : -d.x) / az; t = -d.y / az; }
+    const n = G_ - 1, x = Math.min(n - 1e-4, (Math.atan(s) * 4 / Math.PI + 1) / 2 * n), y = Math.min(n - 1e-4, (Math.atan(t) * 4 / Math.PI + 1) / 2 * n), i = Math.max(0, x | 0), j = Math.max(0, y | 0), fx = x - i, fy = y - j, o = ((form * 6 + k) * G_ + j) * G_ + i, H = HOEHEN;
+    return ((H[o] * (1 - fx) + H[o + 1] * fx) * (1 - fy) + (H[o + G_] * (1 - fx) + H[o + G_ + 1] * fx) * fy) / 32767.5;
+}
+const NETZE = {}, KARTEN = {};
+// Netz einer Form, stufe 0 (128 Felder je Würfelkante) bis 4 (8 Felder)
+export function netz(form, stufe) {
+    const id = form * 10 + stufe; if (NETZE[id]) return NETZE[id]; const s = 1 << stufe, n = 128 / s, m = n + 1, pos = new Float32Array(6 * m * m * 3), nor = new Float32Array(6 * m * m * 3), idx = new Uint32Array(6 * n * n * 6); let q = 0;
+    for (let k = 0; k < 6; k++) for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const o = (k * m + j) * m + i; seite(k, Math.tan((i / n * 2 - 1) * Math.PI / 4), Math.tan((j / n * 2 - 1) * Math.PI / 4), _v).multiplyScalar(HOEHEN[((form * 6 + k) * G_ + j * s) * G_ + i * s] / 32767.5).toArray(pos, o * 3);
+        if (i < n && j < n) { const a = o, b = o + 1, c = o + m, d = o + m + 1; idx.set((i + j) % 2 ? [a, c, b, b, c, d] : [a, c, d, a, d, b], q); q += 6; } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
+    { const a = g.attributes.normal.array, summe = new Map(); for (let k = 0; k < 6; k++) for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) if (!i || !j || i === n || j === n) { const o = ((k * m + j) * m + i) * 3, h = `${Math.round(pos[o] * 1e4)},${Math.round(pos[o + 1] * 1e4)},${Math.round(pos[o + 2] * 1e4)}`, l = summe.get(h) || summe.set(h, [0, 0, 0, []]).get(h); l[0] += a[o]; l[1] += a[o + 1]; l[2] += a[o + 2]; l[3].push(o); }   // Nähte der Würfelseiten glätten
+      for (const [x, y, z, L] of summe.values()) { const e = 1 / (Math.hypot(x, y, z) || 1); for (const o of L) { a[o] = x * e; a[o + 1] = y * e; a[o + 2] = z * e; } } }
+    g.boundingSphere = new THREE.Sphere(V(), 1.9); return (NETZE[id] = g);
+}
+function hoehenbild(form) {                                                 // für den Eigenschatten im Shader
+    if (KARTEN[form]) return KARTEN[form]; const n = 96, t = new THREE.CubeTexture(Array.from({ length: 6 }, (_, k) => { const a = new Uint16Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) a[j * n + i] = THREE.DataUtils.toHalfFloat(radius(form, seite(k, (i + .5) / n * 2 - 1, (j + .5) / n * 2 - 1, _v))); const d = new THREE.DataTexture(a, n, n, THREE.RedFormat, THREE.HalfFloatType); return d; }));
+    t.format = THREE.RedFormat; t.type = THREE.HalfFloatType; t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return (KARTEN[form] = t);
+}
+
+export class Asteroiden {
+    constructor(G) {
+        this.G = G; this.q = G.settings.quality; this.gruppe = new THREE.Group(); this.gruppe.name = 'asteroidenfeld'; G.scene.add(this.gruppe); this.liste = []; this.nah = []; this.da = false; this.t = 0; this.pulsT = -1; this.nachT = 0; this.flieger = []; this.gluht = null;
+        if (!G.state.erzfeld || typeof G.state.erzfeld !== 'object') G.state.erzfeld = {}; const F = G.state.erzfeld; if (!Array.isArray(F.s)) F.s = []; if (!F.w || typeof F.w !== 'object') F.w = {};
+        this.fertig = Promise.all([fetch(new URL('../modelle/asteroiden.bin', import.meta.url)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), ladeModell('erze')]).then(([b, erze]) => { if (!b) { console.warn('Asteroiden: Formen fehlen'); return false; } HOEHEN = new Uint16Array(b); this.aufbauen(erze); return texturenDa().then(() => { this.gruppe.visible = true; return true; }); });
+    }
+    aufbauen(erze) {
+        this.gruppe.visible = false; const st = this.G.state;
+        for (const a of asteroidenPlan()) {
+            const m = new THREE.Mesh(netz(a.form, 4), asteroidMaterial(a, hoehenbild(a.form), this.q)); m.position.fromArray(a.p); m.quaternion.fromArray(a.q); m.scale.setScalar(a.r); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.receiveShadow = true; m.name = 'asteroid ' + a.name; this.gruppe.add(m);
+            this.liste.push({ a, m, c: m.position, r: a.r, R: a.r * 1.85, inv: m.quaternion.clone().invert(), stufe: 4, brocken: null, d: 1e9 });
+        }
+        this.vorlagen = {}; if (erze) { erze.updateMatrixWorld(true); erze.traverse(o => { const m = /^(\w+?)_(\d)_LOD(\d)$/.exec(o.name); if (!m || !o.isMesh) return; ((this.vorlagen[m[1]] || (this.vorlagen[m[1]] = []))[+m[2]] || (this.vorlagen[m[1]][+m[2]] = []))[+m[3]] = o.geometry; }); }
+        // Erzbrocken und das Geröll an ihrem Fuß: je Form und Stufe ein InstancedMesh, gefüllt wird nur, was nah ist
+        this.felder = {}; const bau = (id, mat, zahl) => (this.vorlagen[id] || []).forEach((l, k) => l.forEach((geo, s) => { const g = geo.clone(); g.setAttribute('aGlut', new THREE.InstancedBufferAttribute(new Float32Array(zahl * 2), 2)); const m = new THREE.InstancedMesh(g, mat, zahl); m.count = 0; m.frustumCulled = false; m.castShadow = s === 0; m.receiveShadow = true; this.gruppe.add(m); this.felder[`${id}_${k}_${s}`] = m; }));
+        this.erzMat = {}; for (const e of ERZE) bau(e.id, this.erzMat[e.id] = erzMaterial(e.id), 150); bau('geroell', geroellMaterial(true), 260);
+        this.geroell(); this.da = true; this.nahT = 0;
+        const jetzt = Date.now(); for (const id of Object.keys(st.erzfeld.w)) if (!this.liste[id]) delete st.erzfeld.w[id]; this.nachwachsen(jetzt, true);
+    }
+    // loses Geröll rund um die Riesen
+    geroell() {
+        const mat = geroellMaterial(), o = new THREE.Object3D(), viel = this.q === 'low' ? 90 : this.q === 'mid' ? 190 : 300; this.gerolle = [];
+        this.liste.filter(x => x.a.art === 'riese').forEach((x, g) => { const r = rng(7700 + g), je = [0, 1, 2, 3].map(() => []), alle = [];
+            for (let i = 0; i < viel; i++) { const s = 0.25 + 2.6 * r() ** 4, p = V(r() - .5, (r() - .5) * .55, r() - .5).normalize().multiplyScalar(x.r * 1.25 + 6 + 150 * r() ** 1.4).add(x.c); if (this.liste.some(y => y.c.distanceToSquared(p) < (y.r * 1.5 + s) ** 2)) continue; o.position.copy(p); o.rotation.set(r() * 6, r() * 6, r() * 6); o.scale.setScalar(s); o.updateMatrix(); je[i % 4].push(o.matrix.clone()); if (s > 0.7) alle.push({ p, r: s * 0.95 }); }
+            je.forEach((L, f) => { const m = new THREE.InstancedMesh(netz(f, 4), mat, L.length); L.forEach((q, i) => m.setMatrixAt(i, q)); m.computeBoundingSphere(); m.receiveShadow = true; this.gruppe.add(m); this.gerolle.push(m); }); x.geroell = alle; });
+    }
+    // ---------- Geometrie ----------
+    lokal(x, p, o) { return o.copy(p).sub(x.c).applyQuaternion(x.inv); }
+    // Höhe von p über der Oberfläche (m, innen negativ)
+    hoehe(x, p) { this.lokal(x, p, _w); const l = _w.length(); return l - x.r * radius(x.a.form, l > 1e-6 ? _w : OBEN); }
+    // Punkt auf der Oberfläche in Richtung d (im Stein) und die Flächenrichtung dort, in Weltkoordinaten
+    oberflaeche(x, d, weite = 1) {
+        const f = x.a.form, n = d.clone().normalize(), t1 = V().crossVectors(Math.abs(n.y) < .9 ? OBEN : V(1, 0, 0), n).normalize(), t2 = V().crossVectors(n, t1), e = weite / x.r, P = q => { q.normalize(); return q.multiplyScalar(radius(f, q) * x.r); };
+        const p = P(n.clone()), a = P(n.clone().addScaledVector(t1, e)), b = P(n.clone().addScaledVector(t1, -e)), c = P(n.clone().addScaledVector(t2, e)), g = P(n.clone().addScaledVector(t2, -e)), nn = a.sub(b).cross(c.sub(g)).normalize(); if (nn.dot(n) < 0) nn.negate();
+        return { p: p.applyQuaternion(x.m.quaternion).add(x.c), n: nn.applyQuaternion(x.m.quaternion) };
+    }
+    // Erzbrocken eines Asteroiden mit fester Lage: der größte in der Mitte, die anderen darum herum
+    brockenVon(x) {
+        if (x.brocken) return x.brocken; const L = []; x.fuss = [];
+        x.a.vorkommen.forEach((v, k) => { const r = rng(x.a.id * 97 + k * 13 + 5), d = V(...v.d), t1 = V().crossVectors(Math.abs(d.y) < .9 ? OBEN : V(1, 0, 0), d).normalize(), t2 = V().crossVectors(d, t1), s0 = v.s * Math.min(1, x.r / 7), mitte = this.oberflaeche(x, d, 1.5);
+            for (let b = 0; b < v.n; b++) { const w = v.w + b * 2.1 + r() * .5, ab = b ? (0.95 + r() * .45) * s0 / x.r : 0, o = this.oberflaeche(x, d.clone().addScaledVector(t1, Math.cos(w) * ab).addScaledVector(t2, Math.sin(w) * ab), .6), s = s0 * (b ? .58 + r() * .3 : 1.05), auf = o.n.clone().lerp(mitte.n, .5).addScaledVector(o.p.clone().sub(mitte.p), b ? .22 / s0 : 0).normalize();
+                const q = new THREE.Quaternion().setFromUnitVectors(OBEN, auf).multiply(_q.setFromAxisAngle(OBEN, r() * 6.283)), p = o.p.clone().addScaledVector(o.n, -.10 * s);
+                L.push({ x, k, b, erz: v.erz, p, q, s, form: Math.floor(r() * 3), mitte: p.clone().addScaledVector(auf, .42 * s), r: .62 * s, auf, glut: 0 }); }
+            const q = new THREE.Quaternion().setFromUnitVectors(OBEN, mitte.n).multiply(_q.setFromAxisAngle(OBEN, r() * 6.283)); x.fuss.push({ p: mitte.p.clone().addScaledVector(mitte.n, -.04), q, s: s0 * 1.75, form: k % 3 }); });
+        return (x.brocken = L);
+    }
+    weg(x) { const w = this.G.state.erzfeld.w[x.a.id]; return w ? w[0] : []; }
+    steht(b) { return !((this.weg(b.x)[b.k] | 0) & (1 << b.b)); }
+    rest(x) { return this.brockenVon(x).filter(b => this.steht(b)); }
+    inhalt(x) { return inhalt(x.a, this.weg(x)); }
+    gescannt(x) { return this.G.state.erzfeld.s.includes(x.a.id); }
+    // ---------- Zielen ----------
+    // Was liegt auf dem Strahl? { x Asteroid, p Punkt, d Entfernung, b Erzbrocken oder null }
+    strahl(o, dir, weit, dick = 0) {
+        if (!this.da) return null; let best = null;
+        for (const x of this.liste) { const oc = _v.copy(x.c).sub(o), t = oc.dot(dir), q2 = oc.lengthSq() - t * t; if (q2 > (x.R + dick) ** 2 || t < -x.R || t - x.R > weit) continue;
+            const hin = Math.max(0, t - Math.sqrt(Math.max(0, x.R * x.R - q2))), her = Math.min(weit, t + x.R); let d = hin, p = V(), h = 0, ok = false;
+            for (let i = 0; i < 90 && d <= her; i++) { h = this.hoehe(x, p.copy(o).addScaledVector(dir, d)); if (h < .05) { ok = true; break; } d += Math.max(.06, h * .55); }
+            if (ok && d <= weit && (!best || d < best.d)) best = { x, p, d, b: null };
+            if (hin < 400) for (const b of x.brocken || (weit < 400 ? this.brockenVon(x) : [])) { const bo = _w.copy(b.mitte).sub(o), bt = bo.dot(dir), r = b.r + dick; if (bt < 0 || bt - b.r > weit || bo.lengthSq() - bt * bt > r * r || !this.steht(b)) continue; const bd = Math.max(0, bt - Math.sqrt(Math.max(0, b.r * b.r - (bo.lengthSq() - bt * bt)))); if (!best || bd < best.d + .35) best = { x, p: o.clone().addScaledVector(dir, bd), d: bd, b }; } }
+        return best;
+    }
+    // nächster stehender Erzbrocken zu einem Punkt
+    naechster(x, p, frei) { let best = null, bd = Infinity; for (const b of this.rest(x)) { if (frei && !frei(b)) continue; const d = b.mitte.distanceToSquared(p); if (d < bd) { bd = d; best = b; } } return best; }
+    // ---------- Abbauen ----------
+    abbauen(b) {
+        const st = this.G.state, W = st.erzfeld.w, w = W[b.x.a.id] || (W[b.x.a.id] = [b.x.a.vorkommen.map(() => 0), 0]); if (!this.steht(b)) return 0;
+        w[0][b.k] = (w[0][b.k] | 0) | (1 << b.b); w[1] = Date.now(); this.nahT = 0; b.glut = 0; return ERZ[b.erz].stueck;
+    }
+    nachwachsen(jetzt = Date.now(), sofort = false) {
+        const G = this.G, W = G.state.erzfeld.w, wo = this.blick(), voll = [];
+        for (const id of Object.keys(W)) { const x = this.liste[id]; if ((jetzt - W[id][1]) / 1000 < ERZFELD.nachwachsen || (!sofort && x.c.distanceTo(wo) - x.r < ERZFELD.ruhe)) continue; delete W[id]; voll.push(x); this.nahT = 0; } return voll;
+    }
+    // ---------- Scanner ----------
+    // Welle vom Ort p: alle Asteroiden in Reichweite sind danach bekannt. Gibt die neu gescannten zurück, der nächste zuerst
+    scan(p, weit) {
+        if (!this.da) return null; const F = this.G.state.erzfeld, da = this.liste.map(x => [x, p.distanceTo(x.c) - x.r]).filter(q => q[1] < weit).sort((a, b) => a[1] - b[1]).map(q => q[0]); if (!da.length) return null;
+        const neu = da.filter(x => !F.s.includes(x.a.id)); neu.forEach(x => F.s.push(x.a.id)); this.pulsT = 0; U.uPuls.value.set(p.x, p.y, p.z, 0); this.pulsWeit = weit; this.marken = da.flatMap(x => this.rest(x).filter((b, i, L) => L.findIndex(q => q.k === b.k) === i)).filter(b => b.mitte.distanceTo(p) < weit + 20); return { da, neu };
+    }
+    // ---------- Kollision ----------
+    anstossen(pos, vel, rad) {
+        if (!this.da) return false; let hat = false;
+        for (const x of this.nah) { if (x.c.distanceToSquared(pos) > (x.R + rad) ** 2) continue; const h = this.hoehe(x, pos) - rad;
+            if (h < 0) { const o = this.oberflaeche(x, this.lokal(x, pos, V()), Math.max(.8, rad * .7)), n = o.n; pos.addScaledVector(n, -h * Math.max(.6, n.dot(_v.copy(pos).sub(x.c).normalize()))); if (this.hoehe(x, pos) < rad - .3) pos.sub(x.c).setLength(x.r * radius(x.a.form, this.lokal(x, _v.copy(pos).add(x.c), _w)) + rad).add(x.c); const v = vel.dot(n); if (v < 0) vel.addScaledVector(n, -v); hat = true; }
+            if (rad < 3 && x.brocken) for (const b of x.brocken) { const dd = b.mitte.distanceTo(pos), r = b.r * .8 + rad; if (dd < r && dd > 1e-4 && this.steht(b)) { const n = _v.copy(pos).sub(b.mitte).divideScalar(dd); pos.addScaledVector(n, r - dd); const v = vel.dot(n); if (v < 0) vel.addScaledVector(n, -v); hat = true; } }
+            if (x.geroell && rad < 3) for (const g of x.geroell) { const dd = g.p.distanceTo(pos), r = g.r + rad; if (dd < r && dd > 1e-4) { const n = _v.copy(pos).sub(g.p).divideScalar(dd); pos.addScaledVector(n, r - dd); const v = vel.dot(n); if (v < 0) vel.addScaledVector(n, -v); hat = true; } } }
+        return hat;
+    }
+    blick() { const G = this.G; return G.flying && G.flight.holder ? G.flight.holder.position : G.player.pos; }
+    zone(p = this.blick()) { return erzZone(p.x, p.y, p.z); }
+    // ---------- Jedes Bild ----------
+    update(dt) {
+        const G = this.G; U.uZeit.value += dt; if (!this.da) return; const cam = G.gfx.weltKamera ? G.gfx.weltKamera().position : G.camera.position; this.t += dt;
+        // Netze nach Entfernung: ein Feld des Netzes soll höchstens rund 10 Bildpunkte breit sein
+        const grob = this.q === 'high' ? .011 : this.q === 'mid' ? .017 : .05, L = [];
+        for (const x of this.liste) { x.d = Math.max(1.5, x.c.distanceTo(cam) - x.r * 1.05); let s = Math.floor(Math.log2(Math.max(1, x.d * grob / (x.r * Math.PI / 256)))); s = Math.max(this.q === 'low' ? 1 : 0, Math.min(4, s)); if (s !== x.stufe && !(s === x.stufe - 1 && x.d > 40 && x.d * grob / (x.r * Math.PI / 256) > (1 << x.stufe) * .9)) { x.stufe = s; x.m.geometry = netz(x.a.form, s); } x.m.castShadow = x.d < 90; if (x.d < ERZ_NAH || x.c.distanceTo(this.blick()) < x.R + 130) L.push(x); }
+        this.nah = L; for (const m of this.gerolle) m.visible = m.boundingSphere.center.distanceTo(cam) < 1300;
+        // Scanner-Welle und leuchtende Umrisse
+        if (this.pulsT >= 0) { this.pulsT += dt; const w = this.pulsT * 95; U.uPuls.value.w = w; if (this.pulsT > 9) { this.pulsT = -1; U.uPuls.value.w = -1; this.marken = null; this.nahT = 0; } }
+        this.nahT -= dt; const s = L.map(x => x.a.id + (x.d < 70 ? 'n' : 'f')).join(); if (s !== this.satz || this.nahT <= 0) { this.satz = s; this.nahT = 1e9; this.fuellen(); }
+        if (this.gluht || this.pulsT >= 0) this.gluehen(dt);
+        for (let i = this.flieger.length - 1; i >= 0; i--) { const f = this.flieger[i]; f.t += dt / f.dur; const z = f.ziel(), e = Math.min(1, f.t); if (e >= 1) { this.gruppe.remove(f.m); this.flieger.splice(i, 1); f.an && f.an(); continue; } if (e > 0) { const k = e * e * (3 - 2 * e); f.m.visible = true; f.m.position.copy(f.von).addScaledVector(f.weg, Math.sin(Math.min(1, e * 1.6) * Math.PI / 2) * (1 - k)).lerp(z, k); f.m.rotation.x += dt * f.dreh; f.m.rotation.z += dt * f.dreh * .7; f.m.scale.setScalar(f.s * (1 - .45 * k)); } }
+        if (dt) { this.nachT += dt; if (this.nachT > 20) { this.nachT = 0; this.nachwachsen(); } }
+    }
+    // Erzbrocken der nahen Asteroiden in die InstancedMeshes schreiben
+    fuellen() {
+        const n = {}; this.gezeigt = []; const rein = (id, p, q, s, b) => { const f = this.felder[id], i = n[id] | 0; if (!f || i >= f.instanceMatrix.count) return; n[id] = i + 1; f.setMatrixAt(i, _m.compose(p, q, _v.setScalar(s))); f.geometry.attributes.aGlut.setXY(i, 0, 0); if (b) this.gezeigt.push([b, f, i]); };
+        for (const x of [...this.nah].sort((a, b) => a.d - b.d)) { if (x.d > ERZ_NAH) continue; const s = x.d < 70 ? 0 : 1; for (const b of this.brockenVon(x)) if (this.steht(b)) rein(`${b.erz}_${b.form}_${s}`, b.p, b.q, b.s, b); if (x.d < 160) for (const f of x.fuss) rein(`geroell_${f.form}_${s}`, f.p, f.q, f.s); }
+        for (const [id, f] of Object.entries(this.felder)) { f.count = n[id] | 0; f.visible = f.count > 0; f.instanceMatrix.needsUpdate = true; f.geometry.attributes.aGlut.needsUpdate = true; }
+    }
+    gluehen(dt) {
+        const P = U.uPuls.value; let rest = false;
+        for (const [b, f, i] of this.gezeigt || []) { if (b !== this.gluht && b.glut > 0) b.glut = Math.max(0, b.glut - dt * .6); const d = this.pulsT >= 0 ? P.w - b.mitte.distanceTo(P) : -1, sc = d > 0 && d < this.pulsWeit + 700 ? Math.min(1, d / 6) * Math.max(0, 1 - this.pulsT / 9) : 0, a = f.geometry.attributes.aGlut; if (a.getX(i) !== b.glut || a.getY(i) !== sc) { a.setXY(i, b.glut, sc); a.needsUpdate = true; } if (b.glut > 0) rest = true; }
+        if (!rest && this.pulsT < 0) this.gluht = null;
+    }
+    heiss(b, k) { b.glut = Math.max(b.glut, k); this.gluht = b; }
+    // Bruchstücke fliegen vom Brocken b zum Ziel (Funktion → Ort), an = wenn das letzte da ist
+    fliegen(b, ziel, zahl = 6, an) {
+        const r = Math.random; for (let i = 0; i < zahl; i++) { const V0 = this.vorlagen[b.erz]; if (!V0) break; const m = new THREE.Mesh(V0[i % 3][1], this.erzMat[b.erz]), weg = V(r() - .5, r() - .5, r() - .5).multiplyScalar(1.6).addScaledVector(b.auf, 1.2 + r()); m.position.copy(b.mitte); m.rotation.set(r() * 6, r() * 6, 0); m.castShadow = true; m.visible = false; this.gruppe.add(m);
+            this.flieger.push({ m, von: b.mitte.clone().add(V(r() - .5, r() - .5, r() - .5).multiplyScalar(b.r)), weg, ziel, t: -.05 * i, dur: .75 + r() * .3 + Math.min(1.2, b.mitte.distanceTo(ziel()) / 25), dreh: 3 + r() * 5, s: b.s * (.16 + r() * .14), an: i === zahl - 1 ? an : null }); }
+    }
+}
