@@ -69,7 +69,7 @@ export class Bedienung {
         // Zoom beim Halten
         const soll = this.frei ? (best ? 0.72 : 0.86) : 1; if (Math.abs(this.zoom - soll) > 0.002) { this.zoom += (soll - this.zoom) * Math.min(1, dt * 9); if (Math.abs(this.zoom - soll) < 0.004) this.zoom = soll; G.gfx.setFov(G.settings.fov * this.zoom); }
         // malen: nur was in der Nähe ist
-        for (const T of this.tafeln()) { if (T.fern) T.fern.visible = T.fern.position.distanceToSquared(o) < 3600; if (T.druck && (T.druckT -= dt) <= 0) T.druck = null; if (T.netze.some(m => { const q = m.userData.ort || (m.userData.ort = new THREE.Vector3().setFromMatrixPosition((m.updateWorldMatrix(true, false), m.matrixWorld))); return Math.abs(q.y - auge.y - 1.5) < 3 && q.distanceToSquared(o) < NAH * NAH; })) T.zeichnen(); }
+        for (const T of this.tafeln()) { if (T.fern) T.fern.visible = T.fern.position.distanceToSquared(o) < (this.G.interior.draussen ? 3600 : 25); if (T.druck && (T.druckT -= dt) <= 0) T.druck = null; if (T.netze.some(m => { const q = m.userData.ort || (m.userData.ort = new THREE.Vector3().setFromMatrixPosition((m.updateWorldMatrix(true, false), m.matrixWorld))); return Math.abs(q.y - auge.y - 1.5) < 3 && q.distanceToSquared(o) < NAH * NAH; })) T.zeichnen(); }
         if (this.aktiv) this.schilder(cam); document.body.classList.toggle('zielt', !this.aktiv && !!best);
     }
     tafeln() { return this.I.bedienTafeln || []; }
