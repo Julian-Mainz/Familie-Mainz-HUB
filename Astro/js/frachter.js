@@ -1,5 +1,5 @@
 // Teil 2, Schritt T2-2: Versorgungsfrachter VF-2 „Pelikan“ und Frachtlager.
-// Teil 3: der Frachter landet auf Pad B1 und fliegt wieder weg (von innen durch die Fenster zu sehen); die Kisten stapeln sich im Frachtlager in Strebe B.
+// Teil 3: der Frachter landet auf Pad B1 und fliegt wieder weg (von innen durch die Fenster zu sehen); die Kisten stapeln sich im Frachtlager auf dem Betriebsdeck.
 // Der Ablauf selbst (Zeiten, Kisten) steckt in daten/betrieb.js – hier wird nur gezeigt, was der Spielstand sagt.
 import * as THREE from '../three.module.min.js';
 import { frachterModell } from './ships.js';
@@ -10,7 +10,7 @@ import { FRACHTPLATZ } from './daten/raeume.js';
 const V = () => new THREE.Vector3();
 const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 // Frachtlager im Hangar: 2 × 5 Plätze zwischen Treppe und Kraftfeld, bis zu vier Kisten hoch (mit Lagermodul bis 36 Kisten)
-export const LAGERPLATZ = FRACHTPLATZ;                       // Teil 3: im Frachtlager (Strebe B)
+export const LAGERPLATZ = FRACHTPLATZ;                       // Teil 3: im Frachtlager (Betriebsdeck)
 
 function kistenMat(x) {
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), col = '#' + x.farbe.toString(16).padStart(6, '0');

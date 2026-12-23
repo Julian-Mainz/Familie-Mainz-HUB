@@ -177,7 +177,7 @@ function floorMarks(I, ROOMS) {
         const a = P(x0 + 1.3, z0 + 1.3), b = P(x1 - 1.3, z1 - 1.3); c.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); c.setLineDash([]);
         c.strokeStyle = teal; c.lineWidth = 0.12 * s; const h = P(0, 30); c.beginPath(); c.arc(h[0], h[1], 7.8 * s, 0, Math.PI * 2); c.stroke(); c.lineWidth = 0.05 * s; c.beginPath(); c.arc(h[0], h[1], 8.2 * s, 0, Math.PI * 2); c.stroke();
         c.strokeStyle = teal; c.lineWidth = 0.1 * s; c.beginPath(); let q = P(0, 16.4); c.moveTo(q[0], q[1]); q = P(0, 21.8); c.lineTo(q[0], q[1]); c.stroke();
-        [[[-15, 22.4], [-1, 0], '◄ WERFT · WERKZEUG · SCHROTT-WAFFEN'], [[15, 30], [1, 0], 'WERTSTOFFHOF ►'], [[-13.8, 40.6], [0, 1], 'TREPPE'], [[21, 40.6], [0, 1], 'WOHNEN'], [[6, 19.6], [0, -1], 'VERSORGUNG']].forEach(([p, d, t]) => {
+        [[[-15, 22.4], [-1, 0], '◄ WERFT · WERKZEUG · SCHROTT-WAFFEN'], [[15, 30], [1, 0], 'WERTSTOFFHOF ►'], [[-14, 40.6], [0, 1], 'TREPPE'], [[-8.5, 40.6], [0, 1], 'AUFZUG'], [[0, 40.6], [0, 1], 'PADS A'], [[6, 19.6], [0, -1], 'PADS B']].forEach(([p, d, t]) => {
             const sp = P(p[0] + d[0] * -1.8, p[1] + d[1] * -1.8); if (t.length < 14) arrow(c, s, sp, d, 1.6, teal); label(c, s, P(...p), t, d, t.length > 14 ? 0.5 : t.length > 12 ? 0.4 : 0.62, wht); });
         label(c, s, P(0, 18.2), 'WERTSTOFFHOF ORBIT 1', [0, 1], 0.7, 'rgba(226,232,240,.5)');
     });
@@ -287,7 +287,7 @@ function corridor(I, B, mat, block) {
     for (let k = 0; k < 5; k++) B.put([mat.rot, mat.gelb, mat.blau, mat.grau, mat.orange || mat.gelb][k], new THREE.BoxGeometry(0.25, 0.22, 0.25), 2.6, 1.74 + (k % 2) * 0.55, 9.6 + k * 0.25);
     // hängende Statusanzeige
     B.put(mat.dunkel, new THREE.BoxGeometry(2.4, 0.55, 0.14), 0, 3.6, 10.2); for (const sx of [-1, 1]) B.put(mat.metall, new THREE.CylinderGeometry(0.015, 0.015, 0.6, 5), sx * 1.0, 4.17, 10.2);
-    for (const [z, ry] of [[10.28, 0], [10.12, Math.PI]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.46), scr(2.3, 0.46, (c, W, H) => { c.fillStyle = '#120a02'; c.fillRect(0, 0, W, H); c.fillStyle = '#f59e0b'; c.font = '700 64px Bahnschrift, Arial'; c.fillText(ry ? '◄ SCHLEUSE 1 · DRUCK OK' : 'PROMENADE ► · HANGAR · LÄDEN', 24, 112); }));
+    for (const [z, ry] of [[10.28, 0], [10.12, Math.PI]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.46), scr(2.3, 0.46, (c, W, H) => { c.fillStyle = '#120a02'; c.fillRect(0, 0, W, H); c.fillStyle = '#f59e0b'; c.font = '700 64px Bahnschrift, Arial'; c.fillText(ry ? '◄ SCHLEUSE 1 · DRUCK OK' : 'ATRIUM ► · LÄDEN · AUFZUG', 24, 112); }));
         m.position.set(0, 3.6, z); m.rotation.y = ry; S.add(m); }
 }
 // Atrium: Galerie mit Geländer, Kisten, Wagen
@@ -312,10 +312,10 @@ function atrium(I, B, mat, block) {
 // Werbung: wechselnde Motive
 const ADS = [
     [['SAUGI 3000', 110, 0.32], ['Jetzt mit 25 % mehr Saugkraft.', 46, 0.55], ['Bei Werner – links vorne.', 40, 0.8], ['#7c2d12', '#ea580c'], '#fff7ed'],
-    [['KEHRFIX K1', 110, 0.32], ['Nie wieder Rucksack.', 46, 0.55], ['Jetzt bei Luxx im Schauraum.', 40, 0.8], ['#1e1b4b', '#6d28d9'], '#ede9fe'],
+    [['KEHRFIX K1', 110, 0.32], ['Nie wieder Rucksack.', 46, 0.55], ['Bei Luxx – Aufzug, Deck −3.', 40, 0.8], ['#1e1b4b', '#6d28d9'], '#ede9fe'],
     [['RUMMS!', 130, 0.36], ['Wracks zerlegen wie ein Profi.', 46, 0.6], ['Schrottbrecher – links hinten.', 40, 0.82], ['#450a0a', '#b91c1c'], '#fee2e2'],
     [['SCHROTTBAR', 100, 0.32], ['Öl, Kühlmittel, frischer Strom.', 46, 0.55], ['Gleich hier an der Südwand.', 40, 0.8], ['#083344', '#0e7490'], '#ecfeff'],
-    [['HANK SAGT:', 90, 0.3], ['Mehr Drohnen = mehr Feierabend.', 44, 0.55], ['Drohnenbucht – Strebe C.', 40, 0.8], ['#052e16', '#15803d'], '#f0fdf4'],
+    [['HANK SAGT:', 90, 0.3], ['Mehr Drohnen = mehr Feierabend.', 44, 0.55], ['Drohnenbucht – an der Südwand.', 40, 0.8], ['#052e16', '#15803d'], '#f0fdf4'],
     [['ORBIT 1', 120, 0.34], ['Gemeinsam für einen sauberen Himmel.', 42, 0.58], ['Ihre Leitstelle · Kowalski', 38, 0.82], ['#0f172a', '#1d4ed8'], '#e0e7ff'],
 ];
 function drawAd(t, n) {

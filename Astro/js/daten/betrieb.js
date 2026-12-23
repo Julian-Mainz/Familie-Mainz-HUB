@@ -63,7 +63,7 @@ export const LIEFERUNG = [
     { id: 'wartung', name: 'Wartung mit Ersatzteilen', menge: 0.25, einheit: 'Zustand', preis: 8000 },
 ];
 // Bestellung mit dem Versorgungsfrachter (T2-2): günstiger als die Notlieferung, kommt aber erst nach der Lieferzeit.
-// Jede Position ist eine Kiste; sie landet im Frachtlager im Hangar, der Fracht-Roboter füllt daraus nach.
+// Jede Position ist eine Kiste; sie landet im Frachtlager, der Fracht-Roboter füllt daraus nach.
 export const BESTELLUNG = [
     { id: 'nahrung', name: 'Nahrung', menge: 100, einheit: 'Portionen', preis: 1600, farbe: 0x4f8a3c, nutzen: b => b.n <= K(b).n - 100, auf: b => { b.n += 100; }, text: '+100 Portionen' },
     { id: 'wasser', name: 'Wasser', menge: 500, einheit: 'Liter', preis: 1200, farbe: 0x2f6fb3, nutzen: b => b.w <= K(b).w - 500, auf: b => { b.w += 500; }, text: '+500 Liter' },
@@ -264,7 +264,7 @@ export function schritt(st, dt) {
     const f = b.flug;
     if (f) { f.t -= dt;
         if (f.phase === 'anflug' && sturmAktiv(st)) { f.t += dt; if (!f.wartet) { f.wartet = true; out.push({ art: 'ok', text: `${FRACHT.name} wartet den Sonnensturm ab` }); } }
-        if (f.phase === 'anflug' && f.t <= 0) { f.phase = 'angedockt'; f.t = FRACHT.entladen; out.push({ art: 'ok', text: `${FRACHT.name} ist auf Pad B1 gelandet`, funk: 'Kowalski hier: Der Pelikan ist da. Die Kisten landen im Frachtlager in Strebe B, der Fracht-Roboter füllt daraus nach.' }); }
+        if (f.phase === 'anflug' && f.t <= 0) { f.phase = 'angedockt'; f.t = FRACHT.entladen; out.push({ art: 'ok', text: `${FRACHT.name} ist auf Pad B1 gelandet`, funk: 'Kowalski hier: Der Pelikan ist da. Die Kisten landen im Frachtlager auf dem Betriebsdeck, der Fracht-Roboter füllt daraus nach.' }); }
         if (f.phase === 'angedockt') { const rest = BESTELLUNG.reduce((a, x) => a + f.teile[x.id], 0), soll = Math.ceil(f.n * Math.min(1, (1 - f.t / FRACHT.entladen) * 1.25));
             if (f.n - rest < soll) { const x = BESTELLUNG.find(y => f.teile[y.id] > 0); if (x) { f.teile[x.id]--; b.lager[x.id]++; } }
             if (f.t <= 0) { BESTELLUNG.forEach(x => { b.lager[x.id] += f.teile[x.id]; f.teile[x.id] = 0; }); f.phase = 'abflug'; f.t = FRACHT.abflug; out.push({ art: 'ok', text: `${f.n} ${f.n === 1 ? 'Kiste' : 'Kisten'} im Frachtlager – der Pelikan legt ab` }); } }

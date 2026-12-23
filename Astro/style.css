@@ -81,6 +81,7 @@ b, .num { font-variant-numeric: tabular-nums; }
 .btn.pri { background: var(--acc); color: #111827; border-color: var(--acc); font-weight: 700; } .btn.pri:hover { background: #fde047; }
 .btn.ghost { background: transparent; } .btn.danger { color: var(--bad); border-color: rgba(248, 113, 113, .4); } .btn.danger:hover { background: rgba(248, 113, 113, .1); border-color: var(--bad); }
 .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.decks { display: grid; gap: 8px; margin-bottom: 12px; } .deck { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; padding: 10px 16px; } .deck kbd { grid-row: span 2; } .deck small { color: var(--mut); font-size: 13px; letter-spacing: 0; }
 .save-info { position: absolute; left: max(6vw, 40px); bottom: 30px; font-size: 14px; color: var(--mut); letter-spacing: .3px; }
 .panel { position: relative; width: min(560px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow: auto; padding: 30px 30px 24px; background: var(--panel); border: 1px solid var(--line2); box-shadow: 0 30px 80px rgba(0, 0, 0, .55); }
 .panel::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--stripe); }

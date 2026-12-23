@@ -19,7 +19,7 @@ import { UI, fmt } from './ui.js';
 import { Sound } from './audio.js';
 import * as Save from './save.js';
 import { pruefe as pruefeVertrag } from './kern/vertrag.js';
-import { RAEUME, TUEREN } from './daten/raeume.js';
+import { RAEUME, TUEREN, AUFZUG } from './daten/raeume.js';
 import { schritt as betriebSchritt, laeuft, recyclerFaktor, raffinerieAbzweig, sturmAktiv } from './daten/betrieb.js';
 import { Frachter } from './frachter.js';
 import { Wartung } from './wartung.js';
@@ -328,6 +328,7 @@ addEventListener('keydown', e => {
     if (!G.playing) return;
     if (G.dialogOpen && ['Escape', 'Enter', 'Space'].includes(e.code)) { $('dialog').hidden = true; G.dialogOpen = false; $('clicktip').hidden = false; return; }   // Meldung immer per Taste schließbar
     if (e.code === 'Escape' && G.shopOpen) { closeShop(); return; }
+    { const n = /^(Digit|Numpad)([1-5])$/.exec(e.code), wahl = G.dialogOpen && !!document.querySelector('#d-box [data-deck]'); if (n && G.inside && (wahl || (!G.dialogOpen && !G.paused)) && G.interior.aufzug.hier()) { deckFahren(AUFZUG.decks[n[2] - 1].etage); return; } }
     if (G.paused && !G.shopOpen) return;
     if (e.code === 'KeyE' || (e.code === 'Escape' && G.shopOpen)) {
         if (G.shopOpen) { closeShop(); return; }
@@ -347,6 +348,9 @@ addEventListener('keydown', e => {
 });
 function openShop(tab, vendor) { G.shopOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); G.ui.openShop(tab, vendor); G.mouse.l = G.mouse.r = false; }
 function closeShop(noLock) { G.shopOpen = false; $('shop').hidden = true; save(); if (!noLock) { $('clicktip').hidden = false; lock(); } }
+// Teil 7: Deck im Aufzug wählen (Knöpfe oder Tasten 1 bis 5)
+G.aufzugWahl = jetzt => dialog(`<h2>Aufzug</h2><div class="decks">${AUFZUG.decks.map((d, i) => `<button type="button" class="btn deck" data-deck="${d.etage}"${d.etage === jetzt ? ' disabled' : ''}><kbd>${i + 1}</kbd><b>${d.nr} · ${d.name}</b><small>${d.etage === jetzt ? 'Du bist hier' : d.raeume}</small></button>`).join('')}</div><button type="button" class="btn" data-act="ok">Zurück</button>`);
+function deckFahren(etage) { if (G.dialogOpen) { $('dialog').hidden = true; G.dialogOpen = false; $('clicktip').hidden = false; lock(); } G.interior.aufzug.fahren(etage); }
 function showPause() { G.paused = true; $('pause').hidden = false; save(); }
 function dialog(html) { G.dialogOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); $('d-box').innerHTML = html; $('dialog').hidden = false; }
 document.body.addEventListener('click', e => {
@@ -354,6 +358,7 @@ document.body.addEventListener('click', e => {
     const bb = e.target.closest('[data-shipbuy]'); if (bb) { G.buyShip(bb.dataset.shipbuy); return; }
     const bu = e.target.closest('[data-shipup]'); if (bu) { const [id, art] = bu.dataset.shipup.split(':'); G.buyShipUp(id, art); return; }
     const bs = e.target.closest('[data-shipsel]'); if (bs) { takeShip(bs.dataset.shipsel); G.showShips(SHIPS.findIndex(x => x.id === bs.dataset.shipsel)); return; }
+    const dk = e.target.closest('[data-deck]'); if (dk) { deckFahren(+dk.dataset.deck); return; }
     const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
     if (a === 'resume') { $('pause').hidden = true; lock(); }
     if (a === 'close') closeShop();

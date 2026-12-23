@@ -21,6 +21,7 @@ import { moebel } from './kern/moebel.js';
 import { ausstellungsModell } from './wrecks.js';
 import { SCHAUFUNDE, GEBIET } from './daten/gebiete.js';
 import { platzhalter } from './kern/asset.js';
+import { Aufzug } from './aufzug.js';
 import { FLAECHEN, LANDEPADS, DECK, innenNachAussen } from './daten/station.js';
 
 // Räume aus den Daten: id → [x0, z0, x1, z1, Höhe]
@@ -87,7 +88,7 @@ export class Interior {
         this.pos = new THREE.Vector3(0, 0, 3); this.vel = new THREE.Vector3(); this.onGround = true; this.bob = 0; this.vy = 0;
         this.robots = {}; this.inter = []; this.slots = []; this.modelle = {}; this.belebt = []; this.tafeln = []; this.hoehen = []; this.ebenen = []; this.bewohner = []; this.starSlots = []; this.lifeObj = { screens: [], ads: [] }; this.greeted = {}; this.screens = []; this.shipObjs = [];
         this.M = stationsMaterial(); this.koll = new Kollision(); this.padAuf = {}; this.padZischt = {}; this.rasterGrenzen = { bx: BX, bz: BZ }; this.koll.abbild = f => this.kollAbbild(f); this.modulTeile = []; this.modKey = null; this.etage = 0; this.aktRaum = null;
-        this.buildRooms(); this.buildProps(); this.buildFromData(); dress(this, ROOMS); this.buildLights(); this.einordnen(); this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.buildGrid(); this.life = new Life(this); this.life.dust && (this.life.dust.userData.raum = 'atrium'); this.einordnen(); this.buendeln();
+        this.buildRooms(); this.buildProps(); this.buildFromData(); this.aufzug = new Aufzug(this); dress(this, ROOMS); this.buildLights(); this.einordnen(); this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.buildGrid(); this.life = new Life(this); this.life.dust && (this.life.dust.userData.raum = 'atrium'); this.einordnen(); this.buendeln();
         this.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) tiefenRang(m, m.name || (/^(b|d|w)-|paneel|rippen/.test(m.userData.textur || '') ? 'wand' : '')); });   // Teil 3: auch das Leben im Atrium an seinen Platz
         this.airlock = { state: 'idle', t: 0, inner: 0, innerWant: 0 };
     }
@@ -129,14 +130,16 @@ export class Interior {
     // pos: von wo aus (Innenkoordinaten; von draußen die Kamera), teile: Reichweite für Wände und Böden (von draußen weiter, damit hinter Fenstern nichts fehlt)
     kulisse(sicht = 45, pos = this.pos, teile = sicht + 25, nur = null) {
         const p = pos, s2 = sicht * sicht, t2 = teile * teile, abst = (x0, z0, x1, z1) => { const dx = Math.max(x0 - p.x, 0, p.x - x1), dz = Math.max(z0 - p.z, 0, p.z - z1); return dx * dx + dz * dz; }, weit = (...b) => abst(...b) >= s2;
+        // Teil 7: drinnen zählt nur das eigene Deck (Haupt- und Oberdeck gehören über das hohe Atrium zusammen), von draußen auch der Höhenabstand
+        const innen = pos === this.pos, paar = e => e < 2 ? 0 : e, hoehe = e => { const d = Math.max(ETAGEN[e] - p.y, 0, p.y - ETAGEN[e] - 9); return d * d; }, deckZu = (e, q, r2) => innen ? paar(e) !== paar(this.etage) : q + hoehe(e) >= r2;
         const S = nur || (pos === this.pos ? this.sichtRaeume(pos) : null);   // drinnen: nur Räume, die man durch Türen und Fenster sehen kann (zwei Räume weit)
-        for (const [rid, g] of Object.entries(this.raumGruppen || {})) g.visible = !weit(...weltBox(rid)) && !(S && NACHBARN[rid] && !S.has(rid));
+        for (const [rid, g] of Object.entries(this.raumGruppen || {})) g.visible = !weit(...weltBox(rid)) && !deckZu(etageVon(rid), abst(...weltBox(rid)), s2) && !(S && NACHBARN[rid] && !S.has(rid));
         if (!this.kulisseTeile) {
             const b = new THREE.Box3(); this.kulisseTeile = [];
-            (this.etagen || []).forEach(eg => { eg.updateMatrixWorld(true); eg.children.forEach(o => { let licht = false; o.traverse(c => { if (c.isLight) licht = true; }); if (licht) return; b.setFromObject(o); if (b.isEmpty()) return; this.kulisseTeile.push({ o, b: [b.min.x, b.min.z, b.max.x, b.max.z], f: false }); }); });
+            (this.etagen || []).forEach((eg, e) => { eg.updateMatrixWorld(true); eg.children.forEach(o => { let licht = false; o.traverse(c => { if (c.isLight) licht = true; }); if (licht) return; b.setFromObject(o); if (b.isEmpty()) return; this.kulisseTeile.push({ o, e, b: [b.min.x, b.min.z, b.max.x, b.max.z], f: false }); }); });
         }
-        for (const t of this.kulisseTeile) { const f = abst(...t.b) >= t2; if (f !== t.f) { t.f = f; t.o.traverse(m => m.layers.set(f ? 1 : 0)); } }
-        const figur = g => { if (g) g.visible = !weit(g.position.x - 1, g.position.z - 1, g.position.x + 1, g.position.z + 1); };
+        for (const t of this.kulisseTeile) { const q = abst(...t.b), f = q >= t2 || deckZu(t.e, q, t2); if (f !== t.f) { t.f = f; t.o.traverse(m => m.layers.set(f ? 1 : 0)); } }
+        const figur = g => { if (g) g.visible = !deckZu(etageBei(g.position.y), 0, s2) && !weit(g.position.x - 1, g.position.z - 1, g.position.x + 1, g.position.z + 1); };
         this.bewohner.forEach(b => figur(b.rb && b.rb.group)); Object.values(this.robots).forEach(r => figur(r.group));
     }
     // T3-8: feste Teile der Etagen (Wände, Böden, Decken, Türrahmen, Lichtleisten) je Material und Feld (24 m) zu einem Körper zusammenfassen – spart Zeichenaufrufe.
@@ -551,7 +554,8 @@ export class Interior {
         return g == null ? ETAGEN[e] : g;
     }
     free(x, z, e = this.etage) {
-        if (!this.innerOpen && Math.abs(z - SCHLEUSE_INNEN.bei) < 0.5 && x > SCHLEUSE_INNEN.von - 0.2 && x < SCHLEUSE_INNEN.bis + 0.2) return false;          // innere Schleusentür zu
+        if (this.aufzug.zu(x, z, e)) return false;
+        if (!e && !this.innerOpen && Math.abs(z - SCHLEUSE_INNEN.bei) < 0.5 && x > SCHLEUSE_INNEN.von - 0.2 && x < SCHLEUSE_INNEN.bis + 0.2) return false;          // innere Schleusentür zu
         if (!e) for (const t of PAD_TUEREN) if ((this.padAuf[t.pad] || 0) < 0.85) { const q = t.achse === 'z' ? z : x, u = t.achse === 'z' ? x : z; if (Math.abs(q - t.bei) < 0.5 && u > t.von - 0.2 && u < t.bis + 0.2) return false; }   // Außentür einer Pad-Schleuse zu
         const G = this.grids[e], i = Math.floor((x - BX[0]) / CELL), j = Math.floor((z - BZ[0]) / CELL); if (i < 0 || j < 0 || i >= G.W || j >= G.H) return false; return G.g[j * G.W + i] === 1;
     }
@@ -604,7 +608,7 @@ export class Interior {
         { const fl = this.flaeche(); if (!!fl !== !!this.draussen && G.sound.druck) G.sound.druck(!!fl);   // T3-8: Druckwechsel hörbar
           if (fl && !this.draussen) { this.draussen = fl; if (!this.draussenGemeldet) { this.draussenGemeldet = true; G.ui.flash(`Draußen an Pad ${fl.pad} – Schwerkraft an, Luft aus dem Anzug. Über den Rand des Pads schwebst du ins All.`); } } else if (!fl) this.draussen = null; else this.draussen = fl; }
         // Laufen (Etage nach Höhe der Füße)
-        P.look(); this.life.update(dt); this.etage = etageBei(this.pos.y);
+        P.look(); this.aufzug.update(dt); this.life.update(dt); this.etage = etageBei(this.pos.y);
         const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0), r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
         const sprint = k.has('ShiftLeft') || k.has('ShiftRight'), sp = (sprint ? 6.5 : 3.8) * (al.state === 'cycleOut' ? 0 : 1);
         const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
@@ -630,7 +634,7 @@ export class Interior {
         this.vy -= 9.81 * dt; this.pos.y += this.vy * dt; if (this.pos.y <= gy) { this.pos.y = gy; this.vy = 0; if (!this.onGround) G.sound.noise(0.08, 400, 0.12); this.onGround = true; }
         const moving = Math.hypot(this.vel.x, this.vel.z) > 0.5 && this.onGround; this.bob += dt * (moving ? (sprint ? 11 : 8) : 0);
         if (moving && Math.floor(this.bob / Math.PI) !== this.step) { this.step = Math.floor(this.bob / Math.PI); G.sound.noise(0.05, 900 + Math.random() * 300, 0.05); }
-        cam.position.set(this.pos.x, this.pos.y + 1.65 + this.stufe + (G.settings.bob ? Math.sin(this.bob) * 0.035 : 0), this.pos.z);
+        cam.position.set(this.pos.x, this.pos.y + 1.65 + this.stufe + this.aufzug.ruck + (G.settings.bob ? Math.sin(this.bob) * 0.035 : 0), this.pos.z);
         this.bewohnerBewegen(dt, cam.position);
         // Roboter, Holo-Erde, Schiffe
         for (const [id, rb] of Object.entries(this.robots)) { rb.update(dt, cam.position); const d = rb.group.position.distanceTo(this.pos); if (d < 4.8 && !this.greeted[id]) { this.greeted[id] = true; rb.talk(2.6); G.vendorHello(id); } }
