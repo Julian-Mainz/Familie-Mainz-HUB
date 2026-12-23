@@ -36,6 +36,6 @@ Das Skript meldet Maße, Dreiecke je Stufe und Anzahl der Materialien. `AO_PROBE
 | `k1.py` | Kehrfix K1 (12,9 × 8,2 × 4,1 m), Teil 6: eigener Entwurf „Hirschkäfer“. `bug()` steht auch im Cockpit |
 | `cockpit.py` | Cockpits von innen (`cp-*.glb`, Aufruf mit Zielordner `Astro/modelle`). Auge im Ursprung, Blick nach −z. Bildschirme zeichnet `js/cockpit.js`, die Zahlen dort und hier müssen gleich sein |
 | `b1.py` | Bergungsschlepper B1 (28 × 18,5 × 7,8 m), Teil 6: eigener Entwurf „Krabbe“. `bug()` (Greifarme) steht auch im Cockpit |
-| `mf40.py` | Müllfrachter MF-40 (56 × 16,4 × 11,2 m) nach konzept/06, 07 und 18 |
+| `mf40.py` | Müllfrachter MF-40 (56 × 16,4 × 11,2 m), Teil 6: eigener Entwurf „Güterzug“ |
 | `station.py` | Bauteile der Station außen: Kran, Antenne, Triebwerksblock, Ringknoten, Andockmodul, Ring, Speiche, Solarmast, Abgabeport, Landepad, Lukenring des Lifts, Container (`st-*.glb`, Aufruf mit Zielordner `Astro/modelle`, `NUR=st-kran` baut nur ein Teil) |
 | `innen.py` | Geräte und Möbel innen (T4-7): Terminal (auch ASOP), Konsole mit Bildschirmrahmen, Theke und Werkbank aus Abschnitten mit Endkappen, Reaktor, Akkuschrank, Wassertank, Schmelzofen (`m-*.glb`, Aufruf mit Zielordner `Astro/modelle`, `NUR=m-terminal` baut nur ein Teil). Materialien `i_<name>` = Spiel-Material, `leucht_<name>` = Leuchtteil; welches Teil wo steht, sagt `js/kern/moebel-glb.js` |

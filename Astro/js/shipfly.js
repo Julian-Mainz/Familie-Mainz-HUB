@@ -46,7 +46,7 @@ export class Flight {
         m.position.y -= c.y; box.translate(V(0, -c.y, 0));
         this.L = size.z; this.H = size.y; this.halb = size.clone().multiply(V().set(0.4, 0.42, 0.48)); this.radius = Math.max(size.x, size.z, size.y) * 0.42;
         const P3 = (x, y, z) => new THREE.Vector3(x, y, z);                                 // (V() nimmt keine Zahlen – Düse und Sitz lagen bisher in der Schiffsmitte)
-        this.nozzle = P3(0, 0, box.min.z - 0.3); this.seat = id === 'mf40' ? P3(0, box.max.y + 4, box.max.z - 5) : P3(0, box.max.y - size.y * 0.3, box.min.z + size.z * 0.22);   // MF-40: erhöhte Brücke mit Blick über das Frachtdeck
+        this.nozzle = P3(0, 0, box.min.z - 0.3); this.seat = id === 'mf40' ? P3(0, box.max.y + 2.5, box.max.z - 8) : P3(0, box.max.y - size.y * 0.3, box.min.z + size.z * 0.22);   // MF-40: über der Kommandobrücke auf dem Antriebsblock, damit das Frachtdeck gut zu sehen ist
         this.gluehen();
         this.holder.quaternion.copy(q); this.holder.position.copy(p);
         if (id === 'eigen') {   // Eigenbau: Sitz im Cockpit-Teil, Saugpunkt an der vordersten Saugdüse
@@ -141,7 +141,7 @@ export class Flight {
             c.beginPath(); c.moveTo(mitte, H * 0.68); c.lineTo(mitte - 9, H * 0.82); c.lineTo(mitte + 9, H * 0.82); c.fill();
             c.font = FONT(700, H * 0.36); c.textAlign = 'right'; c.fillText(sp, W * 0.17, H * 0.68); c.textAlign = 'left'; c.fillText(Math.round(fu * 100), W * 0.83, H * 0.68); c.font = FONT(600, H * 0.15); c.fillText('m/s', W * 0.02, H * 0.92); c.fillText('TANK %', W * 0.83, H * 0.92); });
         draw('lader', (c, W, H) => { bg(c, W, H, 'LADERAUM / CARGO', '#facc15'); bar(c, W * 0.05, H * 0.3, W * 0.9, H * 0.16, f, f >= 1 ? '#ef4444' : '#22c55e');
-            c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.15); c.fillText(`${Math.floor(cg.n).toLocaleString('de-DE')} / ${this.cap.toLocaleString('de-DE')} TEILE`, W * 0.05, H * 0.66);
+            c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.15); c.fillText(`${Math.floor(cg.n).toLocaleString('de-DE')} / ${this.cap.toLocaleString('de-DE')} TEILE`, W * 0.05, H * 0.66, W * 0.9);
             c.font = FONT(500, H * 0.1); c.fillStyle = tankFarbe; tankZeile(c, W, H * 0.86, W * 0.05); });
         draw('saug', (c, W, H) => { bg(c, W, H, 'SAUGDÜSE / INTAKE', '#4ade80'); const an = G.mouse && G.mouse.l, cx = W * 0.3, cy = H * 0.58, r = H * 0.28;
             c.strokeStyle = '#14532d'; c.lineWidth = 8; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); c.strokeStyle = an ? '#4ade80' : '#22c55e'; c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (an ? 0.9 : 0.25)); c.stroke();
@@ -151,7 +151,7 @@ export class Flight {
             const inv = this.holder.quaternion.clone().invert(), punkt = (p, farbe, rr) => { const d = p.clone().sub(G.player.pos).applyQuaternion(inv), dist = d.length(), k = Math.min(1, Math.log10(1 + dist) / 3.4), n = d.normalize();
                 c.fillStyle = farbe; c.beginPath(); c.arc(cx + n.x * r * 1.4 * k, cy + n.z * r * 0.6 * k - n.y * r * 0.4 * k, rr, 0, 7); c.fill(); };
             punkt(AIRLOCK, '#4ade80', 5); if (G.world) G.world.sectors.forEach((sc, i) => { if (i < st.unlocked) punkt(sc.center, '#facc15', 3); });
-            c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx - 5, cy + 5); c.fill(); c.font = FONT(500, H * 0.09); c.fillStyle = '#94a3b8'; c.fillText('DEPOT-01 ●  SEKTOREN ●', W * 0.05, H * 0.95); });
+            c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx - 5, cy + 5); c.fill(); c.font = FONT(500, H * 0.09); c.fillStyle = '#94a3b8'; c.fillText('DEPOT-01 ●  SEKTOREN ●', W * 0.05, H * 0.95, W * 0.9); });
         draw('bauplan', (c, W, H) => { const T = EIGEN_TEILE() || [], d = this.def; bg(c, W, H, ((d && d.name) || 'Eigenbau').toUpperCase().slice(0, 18), '#22d3ee'); if (!T.length) return;
             const xs = T.map(t => t[1]), zs = T.map(t => t[3]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), z = Math.min(W * 0.9 / (x1 - x0 + 1), H * 0.66 / (z1 - z0 + 1)), ox = W / 2 - (x0 + x1 + 1) / 2 * z, oy = H * 0.24 + (H * 0.68 - (z1 - z0 + 1) * z) / 2 - z0 * z;
             const oben = new Map(); T.forEach(t => { const k = t[1] + ',' + t[3]; if (!oben.has(k) || oben.get(k)[2] < t[2]) oben.set(k, t); });
@@ -169,7 +169,7 @@ export class Flight {
             for (let i = 0; i < 24; i++) { const x = W * 0.05 + (i % 8) * W * 0.112, y = H * 0.26 + Math.floor(i / 8) * H * 0.2; c.fillStyle = i < voll ? ['#1c3d5a', '#b34d22', '#2f5fa8'][i % 3] : '#1e293b'; c.fillRect(x, y, W * 0.1, H * 0.16); }
             c.fillStyle = '#e2e8f0'; c.font = FONT(600, H * 0.1); c.fillText(`${Math.floor(cg.n).toLocaleString('de-DE')} / ${this.cap.toLocaleString('de-DE')} TEILE`, W * 0.05, H * 0.94); });
         draw('nav', (c, W, H) => { bg(c, W, H, 'NAVIGATION MF-40', '#67e8f9'); c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.3); c.fillText(sp, W * 0.06, H * 0.58); c.font = FONT(500, H * 0.11); c.fillStyle = '#94a3b8'; c.fillText('m/s', W * 0.06 + c.measureText(String(sp)).width * 2.9, H * 0.58);
-            c.fillText(`DEPOT-01: ${Math.round(G.player.pos.distanceTo(AIRLOCK))} m`, W * 0.5, H * 0.45); c.fillStyle = tankFarbe; c.fillText(`TANK ${Math.round(fu * 100)} %`, W * 0.5, H * 0.65); bar(c, W * 0.06, H * 0.8, W * 0.88, H * 0.07, fu, tankFarbe); });
+            c.fillText(`DEPOT-01: ${Math.round(G.player.pos.distanceTo(AIRLOCK))} m`, W * 0.5, H * 0.45, W * 0.45); c.fillStyle = tankFarbe; c.fillText(`TANK ${Math.round(fu * 100)} %`, W * 0.5, H * 0.65); bar(c, W * 0.06, H * 0.8, W * 0.88, H * 0.07, fu, tankFarbe); });
         draw('kran', (c, W, H) => { bg(c, W, H, 'BORDKRAN', '#eaa81b'); c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.12); c.fillText('BEREIT · LAST 0 t', W * 0.06, H * 0.55); });
         const sb = document.getElementById('fuel'); if (sb) { sb.textContent = `Tank ${Math.round(fu * 100)} %`; sb.classList.toggle('low', fu < 0.2); }
     }
@@ -248,7 +248,7 @@ export class Flight {
         // Kamera
         const cam = G.camera; this.holder.updateMatrixWorld(true);
         if (this.view === 'cockpit') { cam.position.copy(this.seat).applyMatrix4(this.holder.matrixWorld); cam.quaternion.copy(this.holder.quaternion); this.holder.visible = d.id === 'mf40';
-            if (d.id === 'mf40') cam.quaternion.multiply(this.tmpQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.22)); }   // MF-40: Blick von der erhöhten Brücke leicht nach unten aufs Frachtdeck   // MF-40: das Frachtdeck vor der Brücke bleibt sichtbar
+            if (d.id === 'mf40') cam.quaternion.multiply(this.tmpQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.3)); }   // MF-40: Blick von der erhöhten Brücke leicht nach unten aufs Frachtdeck   // MF-40: das Frachtdeck vor der Brücke bleibt sichtbar
         else {
             const want = P.pos.clone().addScaledVector(this.fwd, -(this.L * 0.75 + 5)).addScaledVector(this.up, this.H * 0.8 + 1.8);
             if (!this.camInit) { cam.position.copy(want); this.camInit = true; } else cam.position.lerp(want, 1 - Math.exp(-dt * 7));

@@ -213,7 +213,8 @@ export const LOD_ABSTAND = [0, 45, 140];                              // ab dies
 const MASSE_Z = { k1: 12.9, b1: 28, mf40: 56 };
 const LEUCHT = { duese: 3, kern: 2.2, licht: 5, rot: 5, gruen: 5, anzeige: 1.6, bernstein: 2.5, tuerkis: 2.2 };
 // Teil 6: glatter Lack ohne Textur wie die Außenhaut der Station: Farbe, Rauheit, Metall, Klarlack
-const GLATT = { haut_hell: [0x9ba3ab, 0.5, 0.2, 0.25], haut_mittel: [0x59636e, 0.48, 0.3, 0.2], haut_dunkel: [0x23292f, 0.45, 0.55, 0], haut_signal: [0xcf5f18, 0.45, 0.12, 0.3] };
+const GLATT = { haut_hell: [0x9ba3ab, 0.5, 0.2, 0.25], haut_mittel: [0x59636e, 0.48, 0.3, 0.2], haut_dunkel: [0x23292f, 0.45, 0.55, 0], haut_signal: [0xcf5f18, 0.45, 0.12, 0.3],
+    container_hell: [0xb2bac1, 0.5, 0.15, 0.2], container_signal: [0xd9681c, 0.48, 0.1, 0.25], container_petrol: [0x1f7d86, 0.48, 0.15, 0.25], container_mittel: [0x6a7580, 0.5, 0.2, 0.2] };
 export function glattLack(n) { const [color, roughness, metalness, kl] = GLATT[n], an = kl && KLARLACK.an, m = new (an ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ name: n, color, roughness, metalness, envMapIntensity: 0.9, vertexColors: true }); if (an) { m.clearcoat = kl; m.clearcoatRoughness = 0.38; } return m; }
 const HAUT_MAT = { rumpf_weiss: 'weiss', rumpf_grau: 'grau', lack_gelb: 'gelb', lack_orange: 'orange', metall_dunkel: 'dunkel', metall_blank: 'metall', container_orange: 'cOrange', container_blau: 'cBlau', container_grau: 'cGrau', container_weiss: 'cWeiss', warn: 'warn' };
 function vorlage(id) {
@@ -245,7 +246,7 @@ function glbSchiff(id, g) {
     spielMaterialien(g, id); g.userData.quelle = 'glb'; return g;
 }
 // Austrittspunkte der Triebwerke im Modell [x, y, z, Radius]: hier zeichnet js/shipfly.js den Strahl
-export const DUESEN = { k1: [[-3.16, 2.1, -6.3, 0.42], [3.16, 2.1, -6.3, 0.42], [0, 2.22, -5.35, 0.36]], b1: [[-6.65, 2.72, -13.4, 0.72], [-6.65, 4.48, -13.4, 0.72], [6.65, 2.72, -13.4, 0.72], [6.65, 4.48, -13.4, 0.72]] };
+export const DUESEN = { k1: [[-3.16, 2.1, -6.3, 0.42], [3.16, 2.1, -6.3, 0.42], [0, 2.22, -5.35, 0.36]], b1: [[-6.65, 2.72, -13.4, 0.72], [-6.65, 4.48, -13.4, 0.72], [6.65, 2.72, -13.4, 0.72], [6.65, 4.48, -13.4, 0.72]], mf40: [[-5.98, 3.05, -27.8, 1], [-5.98, 7.15, -27.8, 1], [5.98, 3.05, -27.8, 1], [5.98, 7.15, -27.8, 1]] };
 DATEI_SCHIFFE.forEach(vorlage);
 
 // ---------- Versorgungsfrachter VF-2 „Pelikan“ (Teil 2, T2-2): 25 × 9 × 7 m, Bug nach +Z ----------

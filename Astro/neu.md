@@ -1,11 +1,22 @@
-**Kompakte Station (1.55)**
+**Bedienen mit Knöpfen und kompakte Station (1.56)**
 
+- **Halte F** und ein Mauszeiger erscheint: Knöpfe, Türen, Leute und Schiffe einfach **anklicken**. Kurz **F** tippen nimmt sofort das, was vor dir ist
+- **Schiffsterminal** an jedem Pad: Schiff aussuchen mit Bild, Laderaum und Tank, **Landepad wählen** und auf den großen Knopf klicken. Einlagern geht dort auch
+- **Türen zu den Pads** haben Knöpfe innen und außen, sie gehen nicht mehr von allein auf. Hinter dir schließen sie nach ein paar Sekunden
+- Auch die **Luftschleuse** hat jetzt ein Pult mit Druckanzeige und Knopf
 - **Depot-01 ist umgebaut:** aus der langen Station ist ein **kompakter Turm mit fünf Decks** geworden, der Look bleibt gleich
-- **Aufzug auf jedem Deck:** Geh hinein und wähl das Deck mit **E** oder den Tasten **1 bis 5**, nach fünf Sekunden bist du da
+- **Aufzug auf jedem Deck:** Drück auf die **Ruftaste** neben der Tür, geh hinein und klick auf der Tafel dein Deck an. Die Tasten **1 bis 5** gehen auch
 - **Kürzere Wege:** Hauptdeck mit Atrium, Läden, Hank und allen Pads, darunter Wohndeck, Betriebsdeck und ganz unten **Luxx mit großer Glasfront**
 - Der **Triebwerksblock ist weg**, der Antrieb sitzt jetzt unten genau in der Mitte. Die **acht Landepads** liegen im Kranz um den Turm
 - **Gekaufte Module** haben neue feste Plätze außen, zum Beispiel Gewächshäuser am Dachrand und Container unter den Speichen
 - Alter Spielstand? **Alles bleibt erhalten**, du wachst beim ersten Mal im Quartier auf
+
+**Neuer Müllfrachter MF-40 (1.55)**
+
+- Der **Müllfrachter MF-40** ist außen komplett neu, wie ein **Güterzug im All**: flacher Bug mit breitem Fensterband, **24 bunte Container** in einem kräftigen Rahmen, zwei Portalkräne und vier große Triebwerke
+- Ganz neue **Kommandobrücke** mit Steuerhorn und fünf Bildschirmen, links der **Containerplan**. Vor dir liegt das ganze Frachtdeck
+- **Schwebeanzeige** und **Triebwerksstrahl** hat jetzt auch der MF-40
+- Behoben: das **rote und grüne Positionslicht** am MF-40 waren vertauscht
 
 **Neuer Bergungsschlepper B1 (1.54)**
 

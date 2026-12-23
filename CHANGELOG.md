@@ -2,18 +2,31 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
-## 23.12.2026 (3)
+## 23.12.2026 (4)
 
-### Astro räumt auf 1.55: Kompakte Station (Teil 7, Schritte T7-1 bis T7-3)
+### Astro räumt auf 1.56: Bedienung mit Knöpfen (Teil 8) und kompakte Station (Teil 7, Schritte T7-1 bis T7-3)
+- Neue Bedienung in der Station (neue Dateien js/bedienung.js und js/tafeln.js): F halten zeigt einen Mauszeiger, damit klickt man Knöpfe, Leute und Schiffe an. F tippen benutzt sofort, was vor einem liegt, E geht weiter wie bisher.
+- Schiffsterminal (ASOP) an allen acht Pads neu: Liste der eigenen Schiffe mit Zustand, Bild, Länge, Laderaum und Tank, Auswahl des Landepads mit Hinweis (frei, belegt, zu klein), großer Knopf zum Rufen, Holen oder Einlagern, Fortschritt des Lifts.
+- Außentüren der Pads mit Knopftafel innen und außen: Sie gehen nur noch auf Knopfdruck auf und schließen nach vier Sekunden, nie solange jemand in der Tür steht. Luftschleuse mit Pult, Druckanzeige und Knopf.
+- Aufzug auf jedem Deck (neue Datei js/aufzug.js): Ruftaste neben der Schiebetür, Kabine mit Decktafel zum Anklicken (Tasten 1 bis 5 gehen weiter), Fahrt rund fünf Sekunden.
 - Neuer Aufbau der Station: stehender Turm mit fünf Decks (Oberdeck, Hauptdeck, Wohndeck, Betriebsdeck, Luxx-Deck) statt langem Zylinder. Farben, Materialien, Licht und Verkleidung aus Teil 5 bleiben.
-- Aufzug auf jedem Deck (neue Datei js/aufzug.js): Schiebetür, Kabine mit Decktafel, Deckwahl mit E oder den Tasten 1 bis 5, Fahrt rund fünf Sekunden.
 - Alle acht Landepads liegen im Kranz um den Turm auf einem Tragring. Der Triebwerksblock ist weg, der Antrieb sitzt unten in der Achse, die Solarflügel hängen an vier Auslegern darüber.
 - Gekaufte Module haben neue Plätze am Turm (Gewächshäuser, Wohnkapseln, Batterien, Tanks, Reaktor, Raffinerie, Container, Triebwerke, Schildplatten, Solarflügel), alle mit Kollision und erreichbaren Schadensstellen.
 - Der ganze Turm ist fest: Kollision folgt der Außenwand, dazu Ausleger, Solarflügel, Knoten, Kräne und Antenne.
 - Drinnen wird nur das eigene Deck gezeichnet. Schilder, Bodenleitlinien, Wege der Bewohner und Hilfetexte passen zum neuen Aufbau.
 - Alte Spielstände laufen weiter: Astro wacht beim ersten Mal im Quartier auf, ein Schiff oder Astro an einer Stelle, wo jetzt der Turm steht, wird daneben ins Freie gesetzt.
-- Tests an den neuen Grundriss angepasst, neu geprüft: Aufzugfahrt zu allen Decks, Module, Kollision rund um den Turm, alte Spielstände.
-- Geänderte Dateien: Astro/js/aufzug.js (neu), Astro/js/turmhuelle.js (neu), Astro/js/station.js, Astro/js/interior.js, Astro/js/main.js, Astro/js/deko.js, Astro/js/frachter.js, Astro/js/ui.js, Astro/js/daten/raeume.js, Astro/js/daten/station.js, Astro/js/daten/betrieb.js, Astro/js/kern/vertrag.js, Astro/style.css, Astro/index.html, Astro/neu.md, Astro/exe/package.json, Astro/tests
+- Tests an den neuen Grundriss und die Knöpfe angepasst, neuer Test tbedienung.cjs, neu geprüft: Aufzugfahrt zu allen Decks, Module, Kollision rund um den Turm, alte Spielstände.
+- Geänderte Dateien: Astro/index.html, Astro/js/aufzug.js (neu), Astro/js/bau/werkstatt.js, Astro/js/bedienung.js (neu), Astro/js/daten/betrieb.js, Astro/js/daten/raeume.js, Astro/js/daten/station.js, Astro/js/deko.js, Astro/js/frachter.js, Astro/js/interior.js, Astro/js/kern/moebel.js, Astro/js/kern/vertrag.js, Astro/js/main.js, Astro/js/player.js, Astro/js/station.js, Astro/js/tafeln.js (neu), Astro/js/turmhuelle.js (neu), Astro/js/ui.js, Astro/neu.md, Astro/style.css, Astro/exe/package.json, Astro/tests/
+- Firestore-Regeln: keine Änderung
+
+## 23.12.2026 (3)
+
+### Astro räumt auf 1.55: Neuer Müllfrachter MF-40 (Teil 6, Schritt T6-3)
+- Müllfrachter MF-40 außen komplett neu nach eigenem Entwurf: flacher Lokbug mit Fensterband und breitem Saugmaul, Andockringe, 24 Container in vier Farben in einem Rahmen aus Spanten, zwei Portalkräne auf Schienen, Antriebsblock mit vier kantigen Triebwerken und Kommandobrücke. Maße, Werte, Preis und Kollision bleiben gleich.
+- Kommandobrücke innen neu aus der Modell-Werkstatt (neue Datei Astro/modelle/cp-mf40.glb): Fensterrahmen, helles Pult mit fünf Bildschirmen, Steuerhorn, Schubhebel, Dachkonsole. Blick auf das echte Frachtdeck, Kamera etwas tiefer und stärker geneigt.
+- Triebwerksstrahl beim MF-40. Fehler behoben: Rotes und grünes Positionslicht am MF-40 waren vertauscht (links ist rot).
+- Lange Texte auf den Bildschirmen werden nicht mehr abgeschnitten. In allen Cockpits ist der Fußraum unter dem Pult jetzt geschlossen, vorher schien dort das All durch.
+- Geänderte Dateien: Astro/js/cockpit.js, Astro/js/ships.js, Astro/js/shipfly.js, Astro/js/kern/asset.js, Astro/modelle/mf40.glb, Astro/modelle/cp-mf40.glb (neu), Astro/modelle/cp-b1.glb, Astro/modelle/cp-k1.glb, Astro/werkstatt/mf40.py, Astro/werkstatt/cockpit.py, Astro/werkstatt/bausteine.py, Astro/werkstatt/README.md, Astro/exe/package.json, Astro/index.html, Astro/neu.md
 - Firestore-Regeln: keine Änderung
 
 ## 23.12.2026 (2)
