@@ -9,7 +9,7 @@ const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8
   const tri=o=>{let n=0;o.traverse(m=>{if(m.isMesh){const g=m.geometry;n+=(g.index?g.index.count:g.attributes.position.count)/3;}});return Math.round(n);};
   const mass=new T.Box3().setFromObject(w).getSize(new T.Vector3());
   const mats=new Set();w.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>mats.add(m));});const M=[...mats];
-  const haut=M.filter(m=>/^(rumpf|lack|metall|container|warn)/.test(m.name||'')||m.map);
+  const haut=M.filter(m=>/^(rumpf|lack|metall|container|warn|haut)/.test(m.name||'')||m.map);
   const res=await fetch('modelle/'+id+'.glb');const bytes=(await res.arrayBuffer()).byteLength;
   const G=ASTRO;G.flight.setShip(id);const flug=G.flight.model&&G.flight.model.userData.quelle;G.flight.setShip(null);
   const schau=[];G.interior&&G.interior.scene.traverse(o=>{if(o.userData&&o.userData.schiff===id)schau.push(o.userData.quelle);});
@@ -22,7 +22,7 @@ const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8
  check(r.tri[0]>S0.tri[0]&&r.tri[0]<S0.tri[1]&&r.tri[1]<r.tri[0]*0.45&&r.tri[2]<r.tri[1]*0.45,N+': Flächen je Stufe '+r.tri.join(' / '));
  check(r.mass.every((v,i)=>Math.abs(v-S0.mass[i])<0.05),N+': Maße wie Bauplan '+r.mass.join(' × '));
  check(r.farben,N+': gebackene Schatten (Eckfarben) an allen festen Materialien');
- check(r.haut>=6,N+': Spiel-Texturen auf Rumpf, Lack, Metall ('+r.haut+')');
+ check(r.haut>=6,N+': Spiel-Materialien auf Rumpf, Lack, Metall ('+r.haut+')');
  check(r.glas&&r.leucht>=4,N+': Glas und Leuchtteile ('+r.leucht+')');
  check(r.bytes<S0.mb*1e6,N+': Datei klein genug ('+(r.bytes/1e6).toFixed(2)+' MB)');
  check(r.flug==='glb',N+' im Flug aus der Datei');
@@ -52,4 +52,12 @@ const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8
  check(mo.farben,'Innen: gebackene Schatten (Eckfarben, normiert) an allen festen Materialien');
  check(mo.mats<=6,'Innen: höchstens 6 Materialien je Möbel = wenige Zeichenaufrufe ('+mo.mats+')');
  check(summe<3.5e6,'Innen: Dateien zusammen klein genug ('+(summe/1e6).toFixed(2)+' MB)');
+ // Teil 6: Cockpit von innen aus der Werkstatt, Bug vor der Scheibe (beim Eigenbau ausgeblendet), Triebwerksstrahl
+ const cp=await p.evaluate(async()=>{const G=ASTRO,F=G.flight,C=await import('./js/cockpit.js'),S=await import('./js/ships.js'),B=await import('./js/daten/bauteile.js'),aus={};
+  for(const id of Object.keys(C.SCHIRME)){F.setShip(id);for(let i=0;i<120&&!F.ck.modell;i++)await new Promise(r=>setTimeout(r,250));const m=F.ck.modell;let tri=0,farben=true;const mats=new Set();m&&m.traverse(o=>{if(!o.isMesh)return;const g=o.geometry;tri+=(g.index?g.index.count:g.attributes.position.count)/3;mats.add(o.material.name);if(o.material.vertexColors&&!g.attributes.color)farben=false;});
+   F.thrust=1;const bytes=m?(await(await fetch('modelle/cp-'+id+'.glb')).arrayBuffer()).byteLength:0;aus[id]={da:!!m,tri:Math.round(tri),mats:mats.size,farben,schirme:Object.keys(F.ck.schirme),duese:!!F.ck.teile.duese,strahlen:F.strahlen.length,gluehen:F.glows.length,bytes};}
+  S.setzeEigenesSchiff({name:'Probe',teile:[['cockpit',0,0,0],['triebwerk',0,0,1]]});F.setShip('eigen');for(let i=0;i<120&&!F.ck.modell;i++)await new Promise(r=>setTimeout(r,250));const bug=F.ck.modell&&F.ck.modell.getObjectByName('BUG');aus.eigen={da:!!F.ck.modell,bugAus:!!bug&&!bug.visible,plan:!!F.ck.schirme.bauplan};F.setShip(null);S.setzeEigenesSchiff(null);return aus;});
+ console.log('cockpit',JSON.stringify(cp));
+ for(const [id,c] of Object.entries(cp))if(id!=='eigen'){check(c.da&&c.farben&&c.tri>15000&&c.tri<45000&&c.mats<=22&&c.bytes<2.6e6&&c.schirme.includes('holo')&&c.duese,id+': Cockpit aus der Werkstatt ('+c.tri+' Flächen, '+(c.bytes/1e6).toFixed(2)+' MB)');check(c.strahlen>=2&&c.gluehen>0,id+': Triebwerke glühen und haben einen Strahl');}
+ check(cp.eigen.da&&cp.eigen.bugAus&&cp.eigen.plan,'Eigenbau: neues Cockpit mit Bauplan, ohne K1-Bug '+JSON.stringify(cp.eigen));
  await ende();})();

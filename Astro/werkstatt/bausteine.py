@@ -1,5 +1,5 @@
 # Astro räumt auf – Modell-Werkstatt (Teil 4): gemeinsame Bausteine für Blender-Bauskripte.
-# Alle Maße in Metern und in Spiel-Achsen: +x rechts (grünes Positionslicht), +y oben, +z Bug.
+# Alle Maße in Metern und in Spiel-Achsen: +x links in Flugrichtung (Backbord, rotes Positionslicht), +y oben, +z Bug.
 # Erst ganz am Ende wird in Blender-Achsen gedreht; der glTF-Export dreht wieder zurück.
 # Jedes Teil gehört zu einem Material. Gleiche Materialien werden zu einem Körper zusammengefasst.
 import bpy, bmesh, math
@@ -21,6 +21,12 @@ MATERIALIEN = {
     'container_grau':   ((0.50, 0.52, 0.54), 0.60, 0.20, None, 0),
     'container_weiss':  ((0.78, 0.79, 0.76), 0.60, 0.20, None, 0),
     'warn':           ((0.80, 0.60, 0.10), 0.55, 0.10, None, 0),
+    # Teil 6: glatter Lack wie die Außenhaut der Station (keine Textur, js/ships.js GLATT)
+    'haut_hell':      ((0.42, 0.46, 0.50), 0.42, 0.25, None, 0),
+    'haut_mittel':    ((0.17, 0.20, 0.23), 0.42, 0.35, None, 0),
+    'haut_dunkel':    ((0.030, 0.037, 0.045), 0.45, 0.50, None, 0),
+    'haut_signal':    ((0.68, 0.14, 0.015), 0.42, 0.15, None, 0),
+    'polster':        ((0.035, 0.038, 0.042), 0.85, 0.00, None, 0),
     'gummi':          ((0.02, 0.02, 0.02), 0.90, 0.00, None, 0),
     'glas_kanzel':    ((0.03, 0.06, 0.10), 0.05, 0.90, None, 0),
     'innen':          ((0.10, 0.11, 0.12), 0.70, 0.30, None, 0),
@@ -30,6 +36,7 @@ MATERIALIEN = {
     'leucht_rot':     ((0.0, 0.0, 0.0), 1.0, 0.0, (0.94, 0.27, 0.27), 5.0),
     'leucht_gruen':   ((0.0, 0.0, 0.0), 1.0, 0.0, (0.13, 0.77, 0.37), 5.0),
     'leucht_anzeige': ((0.0, 0.0, 0.0), 1.0, 0.0, (0.35, 0.75, 1.0), 1.6),
+    'leucht_tuerkis': ((0.0, 0.0, 0.0), 1.0, 0.0, (0.05, 0.85, 0.80), 2.4),
     'leucht_bernstein': ((0.0, 0.0, 0.0), 1.0, 0.0, (1.0, 0.62, 0.15), 2.5),
 }
 

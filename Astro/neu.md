@@ -1,3 +1,11 @@
+**Neuer Kehrfix K1 (1.53)**
+
+- Der **Kehrfix K1** sieht außen komplett neu aus: flacher Keil, breites **Saugmaul zwischen zwei Magnetzangen**, gepfeilte Flügel und kantige Triebwerke
+- Ganz neues **Cockpit** mit Pult, Schaltern, Schubhebel und Steuerknüppel, dazu eine **Schwebeanzeige** mit Tempo, Kurs und Tank
+- Beim Gasgeben siehst du jetzt den **Triebwerksstrahl**
+- Dein **Eigenbau** bekommt das neue Cockpit auch
+- Behoben: das **rote und grüne Positionslicht** am K1 waren vertauscht
+
 **Neue Anbauten (1.52)**
 
 - **Schauraum, Lounges, Streben und Schleusen** haben außen die gleiche moderne Haut wie der große Zylinder: Platten, dunkle Kanten, Lichtlinien und kräftige Fensterrahmen
