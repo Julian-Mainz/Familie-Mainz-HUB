@@ -7,6 +7,8 @@ import { Flaechen, PLATTE } from './aussenhuelle.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 export const PROFIL = [[16.5, 14.6], [34, 14.6], [42, 9.6], [42, -1.9], [38.5, -3.4], [38.5, -9.6], [44, -11.6], [44, -21.4], [50, -24.2], [50, -42.8], [45.5, -46], [16, -48.6]];
+// Umriss für die Kollision [Radius, Höhe]: Turm mit Platten und Spanten, Sortierrad, darunter der Antrieb mit Düsen
+export const KOERPER = [[0, 15.2], [34.3, 15.2], [42.8, 10], [42.8, -2], [39.3, -3.6], [39.3, -9.4], [44.8, -11.4], [44.8, -14.3], [46.4, -14.3], [46.4, -19], [44.8, -19], [44.8, -21.2], [50.9, -24], [50.9, -43], [46, -46.6], [20, -48.9], [20, -56.7], [17, -59.2], [15, -64.2], [5.2, -64.4], [5, -66.8], [0, -66.8]];
 export const DECK_WAND = { haupt: 2, wohn: 4, betrieb: 6, luxx: 8 };     // Abschnitte mit senkrechter Wand
 export const FENSTERFRONT = { z: 31.2, x: 39.2, y: [-42.6, -24.6] };     // Luxx: Glasfronten nach Norden und Osten, davor bleiben die Spanten als Säulen stehen
 export const RIPPEN = Array.from({ length: 24 }, (_, k) => k * 15 + 7.5);
@@ -84,6 +86,14 @@ export function schriftband(put, [w0, w1], [y0, y1]) {
     band.platte(A, B, w0 - 1.5, w1 + 1.5, 0, 1, 0, BAND, 0.2); for (const t of [0.03, 0.955]) linie.platte(A, B, w0, w1, t, t + 0.015, BAND - 0.02, BAND + 0.06, 0.01);
     for (const w of [w0 - 0.9, w1 + 0.3]) ende.platte(A, B, w, w + 0.6, 0.12, 0.88, BAND - 0.02, BAND + 0.08, 0.02);
     put('spant', band.geo()); put('padRing', linie.geo()); put('signal', ende.geo());
+}
+
+// Strahlungsschild: bleigraue Platten mit gelben Rändern rund um das Wohndeck (unter und über dem Fensterband) und am Fuß des Luxx-Decks, je Stufe ein Kranz
+export const SCHILD_KRANZ = [5, 3, 9];
+export function schildRing(stufen) {
+    const F = { platte: new Turm(), rand: new Turm() }; let n = 0;
+    for (const i of SCHILD_KRANZ.slice(0, stufen)) for (let s = 0; s < 24; s++) { const A = PROFIL[i], B = PROFIL[i + 1], w0 = RIPPEN[s] + 1.5, w1 = RIPPEN[s] + 13.5, wm = (w0 + w1) / 2; for (const [a, b] of [[w0, wm - 0.25], [wm + 0.25, w1]]) { F.platte.platte(A, B, a, b, 0.1, 0.9, 0.35, 0.8, 0.12); for (const t of [0.1, 0.82]) F.rand.platte(A, B, a + 0.15, b - 0.15, t, t + 0.08, 0.75, 0.88, 0.03); n++; } }
+    return { n, platten: F.platte.geo(), rand: F.rand.geo() };
 }
 
 // Sortierrad (Erkennungszeichen): läuft jetzt waagerecht um das Betriebsdeck, 24 Fächer in Orange und Grau; dreht sich langsam um die Hochachse

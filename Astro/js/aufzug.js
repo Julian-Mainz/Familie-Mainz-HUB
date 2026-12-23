@@ -11,7 +11,7 @@ const TUER_ZEIT = 0.7, ZU = 0.85;                                        // Seku
 const FONT = (w, s) => `${w} ${s}px "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif`;
 const kasten = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const leinwand = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return { c, t, x: c.getContext('2d') }; };
-const schirm = t => new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1, roughness: 0.5, metalness: 0 });
+const schirm = t => new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.15, roughness: 1, metalness: 0, envMapIntensity: 0 });
 
 export class Aufzug {
     constructor(I) {
