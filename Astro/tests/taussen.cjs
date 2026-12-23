@@ -1,4 +1,4 @@
-// Station außen (Teil 3, T3-4/T3-9): Teile laut Bauplan, Kollision (Hauptzylinder, Räume, Pads, Stege, Ring, Triebwerk, Masten, Speichen, Dachdeck),
+// Station außen (Teil 3, T3-4; Teil 7: Turm): Teile laut Bauplan, Kollision (Turm, Räume, Pads, Stege, Tragring, Antrieb, Ausleger, Speichen, Module),
 // Fenster durchsichtig nur von nahem (dann werden die Räume mitgezeichnet), Sektor 1 weit genug draußen, Schleuse rein und raus
 const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
 (async()=>{const {p,check,W,ende}=await start(Q);
@@ -6,10 +6,16 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
  const tl=await p.evaluate(async()=>{const D=await import('./js/daten/station.js'),n={};ASTRO.station.teile.forEach(t=>n[t.art]=(n[t.art]||0)+1);return {n,fehl:Object.entries(D.BAUPLAN).filter(([k,v])=>n[k]!==v).map(([k,v])=>k+':'+(n[k]||0)+'/'+v)};});
  check(tl.fehl.length===0,'Alle Teile laut Bauplan '+JSON.stringify(tl.n));
  const kol=await p.evaluate(async()=>{const T=await import('./three.module.min.js'),D=await import('./js/daten/station.js'),S=ASTRO.station,g=S.group,v=new T.Vector3();const test=(x,y,z)=>{const w=g.localToWorld(new T.Vector3(x,y,z)),q=w.clone();S.collide(q,v.set(0,0,0),0.6);return +q.distanceTo(w).toFixed(2);};
-  const R=D.STATION.ring,Z=D.ZYLINDER,TW=D.STATION.triebwerk.box,AZ=D.HUELLE.find(h=>h.id==='schleuse').box[2];
-  return {zylinder:test(-40,Z.y+Z.r-0.4,Z.z),zylinderSeite:test(-80,Z.y,Z.z-Z.r+0.4),strebeA:test(21,2,60),lounge:test(-118,2.5,0.5),pad:test(-150,-0.8,-4),steg:test(-118,-0.2,25),ring:test(R.r+0.3,R.mitte[1],R.mitte[2]),
-   triebwerk:test((TW[0]+TW[3])/2,(TW[1]+TW[4])/2,(TW[2]+TW[5])/2),mast:test(0.3,-60,0.3),speiche:test(-60.4,R.mitte[1]+0.3,60),dachdeck:test(-60,D.STATION.dachdeck.y-0.3,4),plattform:test(43,-0.8,AZ-9)};});
- check(Object.values(kol).every(d=>d>0.5),'Kollision an Hauptzylinder, Strebe, Lounge, Pad, Steg, Ring, Triebwerk, Mast, Speiche, Dachdeck, Schleusenplattform '+JSON.stringify(kol));
+  const R=D.STATION.ring,AZ=D.HUELLE.find(h=>h.id==='schleuse').box[2],pol=(r,w,y)=>[r*Math.cos(w*Math.PI/180),y,r*Math.sin(w*Math.PI/180)],P=D.LANDEPADS,C1=P.find(p=>p.id==='C1'),B2=P.find(p=>p.id==='B2');
+  return {dach:test(20,14.8,-10),hauptdeck:test(...pol(42,200,4)),wohndeck:test(...pol(38.8,200,-6.5)),betriebsdeck:test(...pol(44,200,-13)),luxxdeck:test(...pol(50,200,-33)),glasfront:test(...pol(50,90,-33)),antrieb:test(...pol(18,10,-54)),duese:test(0,-65,0),strebeA:test(0,5.4,24),lounge:test(-49.5,2.5,0.5),pad:test(C1.mitte[0],-0.8,C1.mitte[1]),steg:test(16,-0.2,-56),
+   ring:test(...pol(R.r+0.3,10,R.y)),knoten:test(...pol(R.r+2.6,22.5,R.y+2)),speiche:test(...pol(62,0,R.y+1.3)),stuetze:test(...pol(R.r,Math.atan2(C1.mitte[1],C1.mitte[0])*180/Math.PI,-4)),ausleger:test(...pol(60,45,-50)),solarfluegel:test(...(k=>[k.p.x,k.p.y+0.1,k.p.z])(S.kloetze.find(k=>k.h[1]===0.3))),kran:test(D.STATION.kraene[0][0]+0.3,20,D.STATION.kraene[0][1]),antenne:test(D.STATION.antenne[0]+0.3,25,D.STATION.antenne[1]),plattform:test(29,-0.8,AZ-6)};});
+ check(Object.values(kol).every(d=>d>0.4),'Kollision an Turm (fünf Decks, Dach, Glasfront), Antrieb, Strebe, Lounge, Pad, Steg, Tragring, Speiche, Stütze, Ausleger, Solarflügel, Kran, Antenne, Plattform '+JSON.stringify(kol));
+ // Module (alle Stufen): Kollision an jedem Schadenspunkt, Schadenspunkte liegen außen und frei
+ const mod=await p.evaluate(async()=>{const T=await import('./three.module.min.js'),BT=await import('./js/daten/betrieb.js'),S=ASTRO.station,g=S.group,voll={},fest={},frei={};BT.MODULE.forEach(m=>voll[m.id]=m.preise.length);const alt=S.ausbau.bind(S);alt(voll);g.updateMatrixWorld(true);
+  const test=q=>{const w=g.localToWorld(q.clone()),z=w.clone();S.collide(z,new T.Vector3(),0.6);return z.distanceTo(w);};
+  for(const [teil,L] of Object.entries(S.modPunkte).concat([['solar',S.solarPunkte],['rumpf',S.rumpfPunkte]])){fest[teil]=+Math.min(...L.map(e=>test(e.p.clone().addScaledVector(e.n,-0.3)))).toFixed(2);frei[teil]=+Math.max(...L.map(e=>test(e.p.clone().addScaledVector(e.n,2)))).toFixed(2);}
+  const zahl=Object.fromEntries(Object.entries(S.modPunkte).map(([k,v])=>[k,v.length]));alt({});return {fest,frei,zahl};});
+ check(Object.values(mod.fest).every(d=>d>0.1)&&Object.values(mod.frei).every(d=>d<0.01)&&['hydro','wohn','batterie','recycler','reaktor','raffinerie','antrieb','lager'].every(k=>mod.zahl[k]>0),'Module: fest und von außen erreichbar '+JSON.stringify(mod));
  // nichts von der Hülle ragt in einen Raum (Kästen der Hülle schneiden kein Rauminneres außer dem eigenen)
  const rein=await p.evaluate(async()=>{const D=await import('./js/daten/station.js'),f=[];for(const h of D.HUELLE)for(const o of D.HUELLE){if(o===h)continue;const a=h.innen,b=o.innen;if(Math.min(a[3],b[3])-Math.max(a[0],b[0])>0.01&&Math.min(a[4],b[4])-Math.max(a[1],b[1])>0.01&&Math.min(a[5],b[5])-Math.max(a[2],b[2])>0.01)f.push(h.id+'/'+o.id);}return f;});
  check(rein.length===0,'Räume überschneiden sich nicht '+JSON.stringify(rein));
@@ -30,7 +36,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
  check(park.n>=10&&!park.out.length,'Geparkte Schiffe stoßen nirgends an ('+park.n+' Schiff-Pad-Paare) '+JSON.stringify(park.out));
  // Fenster: von nahem durchsichtig (Räume dahinter werden gezeichnet), von weitem leuchtend
  const fe=await p.evaluate(async()=>{const T=await import('./three.module.min.js'),G=ASTRO,S=G.station,g=S.group,cam=G.camera;const an=(x,y,z)=>{cam.position.copy(g.localToWorld(new T.Vector3(x,y,z)));cam.updateMatrixWorld();G.gfx.update(0.016,1);return {zweit:G.gfx.zweitAn,schau:S.fensterMesh.schauraum.material===S.glasDurch,lounge:S.fensterMesh.loungeA.material===S.glasDurch};};
-  return {nah:an(62,10,120),weit:an(-700,300,-700),fenster:Object.keys(S.fensterMesh).length};});
+  return {nah:an(10,-30,75),weit:an(-700,300,-700),fenster:Object.keys(S.fensterMesh).length};});
  check(fe.nah.zweit&&fe.nah.schau&&!fe.weit.zweit&&!fe.weit.schau&&fe.fenster>=12,'Fenster: nah durchsichtig mit Räumen dahinter, weit leuchtend '+JSON.stringify(fe));
  const sek=await p.evaluate(async()=>{const D=await import('./js/data.js');return D.SECTORS.map(s=>s.dist);});
  check(sek.every(d=>d>=260),'Kein Sektor in der Station '+JSON.stringify(sek.slice(0,3)));

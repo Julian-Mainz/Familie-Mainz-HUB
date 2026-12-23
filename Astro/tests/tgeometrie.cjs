@@ -41,7 +41,7 @@ const r=await p.evaluate(async()=>{const G=ASTRO,I=G.interior,T=await import('./
 const eingebaut=s=>s.probleme.some(x=>/steckt in/.test(x)),verdeckt=s=>s.probleme.some(x=>/verdeckt/.test(x)&&!/m davor\)/.test(x)||/\(0\.[0-4]\d m davor\)/.test(x));
  check(!r.schilder.some(eingebaut),'Kein Schild steckt in einer Wand '+JSON.stringify(r.schilder.filter(eingebaut)));
  check(!r.schilder.some(verdeckt),'Kein Schild hinter Pfeilern oder Brüstungen '+JSON.stringify(r.schilder.filter(verdeckt)));
- const erlaubt=d=>/ z=287 x | z=281 x | x=-8 z 331\.9\.\.340\.1 y 1\.0\.\.1\.0| x=4[06] z 286\.8\.\.287\.2 /.test(d);   // Schleusenrahmen, offene Schleusentür (fährt in die Wandtasche) und Fensterbank im Wohnring gehen gewollt durch die Wand
+ const erlaubt=d=>/ z=287 x | z=281 x | x=-8 z 331\.9\.\.340\.1 y 1\.0\.\.1\.0| x=(26|32) z 286\.8\.\.287\.2 | z=314 x -10\.3\.\.-6\.7 | x=24 z 315\.2\.\.318\.8 | x=1 z 276\.2\.\.279\.8 | z=282 x -3\.8\.\.-0\.2 | x=-38 z 283\.2\.\.286\.8 /.test(d);   // Schleusenrahmen, offene Schleusentür und Aufzugtüren (fahren in die Wandtasche) gehen gewollt durch die Wand
  check(!r.durch.filter(d=>!erlaubt(d)).length,'Nichts ragt durch eine Wand '+JSON.stringify(r.durch.filter(d=>!erlaubt(d))));
  check(r.kran.length===2&&r.kran.every(k=>k.minY>=(k.raum==='werkstatt'?4:5)&&k.z[0]>=k.grund[1]+0.15&&k.z[1]<=k.grund[3]-0.15),'Laufkräne bleiben über Boden, Möbeln und Schiffen und in ihrem Raum '+JSON.stringify(r.kran));
  check(!r.moebel.filter(m=>m.f.some(x=>/Boden|Decke/.test(x))&&m.teil!=='laufkran').length,'Keine Möbel im Boden oder in der Decke '+JSON.stringify(r.moebel.filter(m=>m.f.some(x=>/Boden|Decke/.test(x)))));

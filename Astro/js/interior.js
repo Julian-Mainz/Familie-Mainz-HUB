@@ -21,6 +21,9 @@ import { moebel } from './kern/moebel.js';
 import { ausstellungsModell } from './wrecks.js';
 import { SCHAUFUNDE, GEBIET } from './daten/gebiete.js';
 import { platzhalter } from './kern/asset.js';
+import { Aufzug } from './aufzug.js';
+import { baueTafeln } from './tafeln.js';
+import { Bedienung } from './bedienung.js';
 import { FLAECHEN, LANDEPADS, DECK, innenNachAussen } from './daten/station.js';
 
 // Räume aus den Daten: id → [x0, z0, x1, z1, Höhe]
@@ -30,7 +33,7 @@ const WROOMS = Object.fromEntries(WELT_IDS.map(id => [id, [...weltBox(id), RAEUM
 // Fenster einer Vorlage in Stationskoordinaten (von–bis verschoben)
 const weltFenster = (k, f) => { const L = lage(k); if (f.von == null) return f; const d = f.seite[0] === 'z' ? L.dx : L.dz; return { ...f, von: f.von + d, bis: f.bis + d }; };
 // Durchgänge je Etage: [Achse ('z' = Wand bei z = at, läuft in x), at, von, bis, Höhe, Fenster, Tür]
-const OPEN = [[], []];
+const OPEN = ETAGEN.map(() => []);
 for (const t of TUEREN) OPEN[t.etage || 0].push([t.achse, t.bei, t.von, t.bis, t.hoehe, null, t]);
 // Fenster mit Bereich (von–bis) an jeder Wand: werden wie Öffnungen behandelt, darunter Brüstung, darüber Wand
 const SEITE = (k, seite) => { const [x0, z0, x1, z1] = WROOMS[k]; return { x0: ['x', x0, 1], x1: ['x', x1, -1], z0: ['z', z0, 1], z1: ['z', z1, -1] }[seite]; };
@@ -70,10 +73,12 @@ function buendel(root, zelle = () => '') {
     return [vorher, nachher];
 }
 const G0 = grenzen(3), CELL = 0.2;
+const GRUNDRISS = 7;                                        // steht im Spielstand: Koordinaten aus einem anderen Grundriss gelten nicht mehr (7 = Turm, Teil 7)
+const etageBei = y => ETAGEN.reduce((b, Y, i) => Y <= y + (i ? 0.8 : 1.5) && (b < 0 || Y > ETAGEN[b]) ? i : b, -1);   // Teil 7: Deck nach Höhe der Füße (Hauptdeck mit der vertieften Mitte des Atriums, −1,2 m)
 // Teil 3 (T3-5): begehbare Flächen draußen (Pads und Stege) gehören mit ins Laufraster des Erdgeschosses
 const BX = [Math.min(G0.bx[0], ...FLAECHEN.map(f => f.r[0] - 3)), Math.max(G0.bx[1], ...FLAECHEN.map(f => f.r[2] + 3))], BZ = [Math.min(G0.bz[0], ...FLAECHEN.map(f => f.r[1] - 3)), Math.max(G0.bz[1], ...FLAECHEN.map(f => f.r[3] + 3))];
 const flaecheBei = (x, z) => FLAECHEN.find(f => x > f.r[0] && x < f.r[2] && z > f.r[1] && z < f.r[3]) || null;
-const PAD_TUEREN = TUEREN.filter(t => t.aussen);
+const PAD_TUEREN = TUEREN.filter(t => t.aussen), TUER_OFFEN = 4;   // Sekunden, bis eine Pad-Tür schließt, wenn niemand mehr davorsteht
 // Grube im Atrium (Stufen zur Holo-Erde) und innere Schleusentür in Stationskoordinaten
 const GRUBEN = WELT_IDS.filter(id => RAEUME[id].grube).map(id => { const G = RAEUME[id].grube, L = lage(id); return { x: G.mitte[0] + L.dx, z: G.mitte[1] + L.dz, stufen: G.stufen }; });
 const SCHLEUSE_INNEN = TUEREN.find(t => t.id === 'schleuse-innen');
@@ -85,8 +90,8 @@ export class Interior {
         this.G = G; this.scene = new THREE.Scene(); this.inside = false;
         this.pos = new THREE.Vector3(0, 0, 3); this.vel = new THREE.Vector3(); this.onGround = true; this.bob = 0; this.vy = 0;
         this.robots = {}; this.inter = []; this.slots = []; this.modelle = {}; this.belebt = []; this.tafeln = []; this.hoehen = []; this.ebenen = []; this.bewohner = []; this.starSlots = []; this.lifeObj = { screens: [], ads: [] }; this.greeted = {}; this.screens = []; this.shipObjs = [];
-        this.M = stationsMaterial(); this.koll = new Kollision(); this.padAuf = {}; this.padZischt = {}; this.rasterGrenzen = { bx: BX, bz: BZ }; this.koll.abbild = f => this.kollAbbild(f); this.modulTeile = []; this.modKey = null; this.etage = 0; this.aktRaum = null;
-        this.buildRooms(); this.buildProps(); this.buildFromData(); dress(this, ROOMS); this.buildLights(); this.einordnen(); this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.buildGrid(); this.life = new Life(this); this.life.dust && (this.life.dust.userData.raum = 'atrium'); this.einordnen(); this.buendeln();
+        this.M = stationsMaterial(); this.koll = new Kollision(); this.padAuf = {}; this.padOffen = {}; G.bedienung = new Bedienung(G); this.rasterGrenzen = { bx: BX, bz: BZ }; this.koll.abbild = f => this.kollAbbild(f); this.modulTeile = []; this.modKey = null; this.etage = 0; this.aktRaum = null;
+        this.buildRooms(); this.buildProps(); this.buildFromData(); this.aufzug = new Aufzug(this); this.bedienTafeln = [...baueTafeln(this), ...this.aufzug.tafeln]; dress(this, ROOMS); this.buildLights(); this.einordnen(); this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.buildGrid(); this.life = new Life(this); this.life.dust && (this.life.dust.userData.raum = 'atrium'); this.einordnen(); this.buendeln();
         this.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) tiefenRang(m, m.name || (/^(b|d|w)-|paneel|rippen/.test(m.userData.textur || '') ? 'wand' : '')); });   // Teil 3: auch das Leben im Atrium an seinen Platz
         this.airlock = { state: 'idle', t: 0, inner: 0, innerWant: 0 };
     }
@@ -128,14 +133,16 @@ export class Interior {
     // pos: von wo aus (Innenkoordinaten; von draußen die Kamera), teile: Reichweite für Wände und Böden (von draußen weiter, damit hinter Fenstern nichts fehlt)
     kulisse(sicht = 45, pos = this.pos, teile = sicht + 25, nur = null) {
         const p = pos, s2 = sicht * sicht, t2 = teile * teile, abst = (x0, z0, x1, z1) => { const dx = Math.max(x0 - p.x, 0, p.x - x1), dz = Math.max(z0 - p.z, 0, p.z - z1); return dx * dx + dz * dz; }, weit = (...b) => abst(...b) >= s2;
+        // Teil 7: drinnen zählt nur das eigene Deck (Haupt- und Oberdeck gehören über das hohe Atrium zusammen), von draußen auch der Höhenabstand
+        const innen = pos === this.pos, paar = e => e < 2 ? 0 : e, hoehe = e => { const d = Math.max(ETAGEN[e] - p.y, 0, p.y - ETAGEN[e] - 9); return d * d; }, deckZu = (e, q, r2) => innen ? paar(e) !== paar(this.etage) : q + hoehe(e) >= r2;
         const S = nur || (pos === this.pos ? this.sichtRaeume(pos) : null);   // drinnen: nur Räume, die man durch Türen und Fenster sehen kann (zwei Räume weit)
-        for (const [rid, g] of Object.entries(this.raumGruppen || {})) g.visible = !weit(...weltBox(rid)) && !(S && NACHBARN[rid] && !S.has(rid));
+        for (const [rid, g] of Object.entries(this.raumGruppen || {})) g.visible = !weit(...weltBox(rid)) && !deckZu(etageVon(rid), abst(...weltBox(rid)), s2) && !(S && NACHBARN[rid] && !S.has(rid));
         if (!this.kulisseTeile) {
             const b = new THREE.Box3(); this.kulisseTeile = [];
-            (this.etagen || []).forEach(eg => { eg.updateMatrixWorld(true); eg.children.forEach(o => { let licht = false; o.traverse(c => { if (c.isLight) licht = true; }); if (licht) return; b.setFromObject(o); if (b.isEmpty()) return; this.kulisseTeile.push({ o, b: [b.min.x, b.min.z, b.max.x, b.max.z], f: false }); }); });
+            (this.etagen || []).forEach((eg, e) => { eg.updateMatrixWorld(true); eg.children.forEach(o => { let licht = false; o.traverse(c => { if (c.isLight) licht = true; }); if (licht) return; b.setFromObject(o); if (b.isEmpty()) return; this.kulisseTeile.push({ o, e, b: [b.min.x, b.min.z, b.max.x, b.max.z], f: false }); }); });
         }
-        for (const t of this.kulisseTeile) { const f = abst(...t.b) >= t2; if (f !== t.f) { t.f = f; t.o.traverse(m => m.layers.set(f ? 1 : 0)); } }
-        const figur = g => { if (g) g.visible = !weit(g.position.x - 1, g.position.z - 1, g.position.x + 1, g.position.z + 1); };
+        for (const t of this.kulisseTeile) { const q = abst(...t.b), f = q >= t2 || deckZu(t.e, q, t2); if (f !== t.f) { t.f = f; t.o.traverse(m => m.layers.set(f ? 1 : 0)); } }
+        const figur = g => { if (g) g.visible = !deckZu(etageBei(g.position.y), 0, s2) && !weit(g.position.x - 1, g.position.z - 1, g.position.x + 1, g.position.z + 1); };
         this.bewohner.forEach(b => figur(b.rb && b.rb.group)); Object.values(this.robots).forEach(r => figur(r.group));
     }
     // T3-8: feste Teile der Etagen (Wände, Böden, Decken, Türrahmen, Lichtleisten) je Material und Feld (24 m) zu einem Körper zusammenfassen – spart Zeichenaufrufe.
@@ -212,7 +219,7 @@ export class Interior {
         this.box(0.5, 0.5, hz1 - hz0 - 4, M.warn, hx1 - 0.1, 1.75, hcz); this.walls.push(['x', hx1, hz0, hz1, hh]); }
         const special = e => GLASS.some(([k, ax]) => e.k === k && e.ax === ax && e.at === glassEdge(k, ax).at) || (KF && e.k === KF && e.ax === 'x' && e.at === WROOMS[KF][2]);
         // Obergeschoss: Wandstücke, die schon eine höhere Wand des Erdgeschosses abdeckt, nicht doppelt bauen
-        const unten = e ? WELT_IDS.filter(id => etageVon(id) === 0).map(id => WROOMS[id]) : [];
+        const unten = e === 1 ? WELT_IDS.filter(id => etageVon(id) === 0).map(id => WROOMS[id]) : [];
         const gedeckt = (ax, at, a, b, top) => unten.some(([x0, z0, x1, z1, h]) => h >= top - 0.01 && (ax === 'z' ? (Math.abs(z0 - at) < 1e-6 || Math.abs(z1 - at) < 1e-6) && x0 <= a + 1e-6 && x1 >= b - 1e-6 : (Math.abs(x0 - at) < 1e-6 || Math.abs(x1 - at) < 1e-6) && z0 <= a + 1e-6 && z1 >= b - 1e-6));
         // Linien sammeln
         const lines = new Map(); edges.filter(e => !special(e)).forEach(e => { const key = e.ax + e.at; if (!lines.has(key)) lines.set(key, []); lines.get(key).push(e); });
@@ -342,11 +349,11 @@ export class Interior {
         // --- Aussichtsdeck: Geländer, Bänke ---
         [[9, 47.5], [19, 47.5]].forEach(([x, z]) => { box(3, 0.45, 0.9, M.polster, x, 0.5, z); block(x - 1.6, z - 0.6, x + 1.6, z + 0.6); });
         // --- Hangar: Landefelder, Drohnen, Kisten, Kran, Hank ---
-        // --- Drohnenbucht (Strebe C): 12 Startplätze für Hanks Drohnen ---
+        // --- Drohnenbucht (südlich vom Atrium): 12 Startplätze für Hanks Drohnen ---
         this.dronePads = []; const DP = RAEUME.drohnenbucht.drohnenplaetze;
         for (let i = 0; i < 12; i++) { const x = DP.x0 + (i % DP.spalten) * DP.dx, z = DP.z0 + Math.floor(i / DP.spalten) * DP.dz; add(new THREE.CylinderGeometry(1.4, 1.4, 0.06, 32), M.dunkel, [x, 0.03, z]); add(new THREE.TorusGeometry(1.35, 0.04, 6, 40), M.strip, [x, 0.07, z], [Math.PI / 2, 0, 0]); this.dronePads.push([x, z]); }
-        for (let i = 0; i < 6; i++) box(1.6, 1.4, 1.6, i % 3 ? M.lack : M.lackO, -58.2 + (i % 2) * 1.7, 0.7 + Math.floor(i / 4) * 1.4, 285 + (i % 3) * 1.8);
-        block(-59.4, 284, -55.6, 290);
+        for (let i = 0; i < 6; i++) box(1.6, 1.4, 1.6, i % 3 ? M.lack : M.lackO, -25.9 + (i % 2) * 1.7, 0.7 + Math.floor(i / 4) * 1.4, 272 + (i % 3) * 1.8);
+        block(-26.8, 271.1, -23.3, 276.5);
         this.droneGroup = new THREE.Group(); this.droneGroup.userData.welt = true; this.scene.add(this.droneGroup);
         // Landepad C2 vor der Lounge C: dort steht das eigene Schiff (durchs Fenster zu sehen); das Pad selbst gehört zur Außenhülle (station.js)
         const PC = PADS.C2, PAD = this.shipPad = { x: PC.pos[0], z: PC.pos[1], r: PC.groesse / 2 };
@@ -387,8 +394,8 @@ export class Interior {
                     w.position.set(sx, H / 2 + 0.5, L / 2); w.rotation.x = -Math.atan2(H, L); o.add(w); } });
             if (r.werkzeuge) this.werkzeugeZeigen(r.werkzeuge);
             if (r.lagekarte) { const k = r.lagekarte; this.mapScreen = this.screen(k.w, k.h, k.pos, [0, k.blick || 0, 0], () => {}); this.drawMap(); }
-            (r.modelle || []).forEach(m => { const slot = platzhalter(m.modell, null, (sl, quelle) => { this.modelle[m.modell] = quelle; this.koll.entfernen('modell:' + m.modell); this.koll.uebernehmen(sl.userData.kollision, m.pos[0], m.pos[1], m.blick || 0, 'modell:' + m.modell); this.buildGrid(); });
-                slot.position.set(m.pos[0], 0, m.pos[1]); slot.rotation.y = m.blick || 0; slot.userData.raum = rid; this.scene.add(slot); this.slots.push(slot);
+            (r.modelle || []).forEach(m => { const slot = platzhalter(m.modell, null, (sl, quelle) => { this.modelle[m.modell] = quelle; this.koll.entfernen('modell:' + m.modell); const alt = this.aktRaum; this.aktRaum = rid; this.koll.uebernehmen(sl.userData.kollision, m.pos[0], m.pos[1], m.blick || 0, 'modell:' + m.modell); this.aktRaum = alt; this.buildGrid(); });
+                slot.position.set(m.pos[0], lage(rid).y0, m.pos[1]); slot.rotation.y = m.blick || 0; slot.userData.raum = rid; this.scene.add(slot); this.slots.push(slot);
                 this.koll.uebernehmen(slot.userData.kollision, m.pos[0], m.pos[1], m.blick || 0, 'modell:' + m.modell); });
             for (const o of this.scene.children) if (!vorher.has(o) && !o.userData.welt && !o.userData.raumBau) o.userData.raumBau = rid;
             this.aktRaum = null;
@@ -408,6 +415,7 @@ export class Interior {
         const t = TEIL_INFO[e.teil] ? { bildschirme: [], sterne: [], ...teil(e.teil, e) } : moebel(e.teil, e), [x, z] = e.pos, ry = e.blick || 0; t.objekt.position.set(x, e.y || 0, z); t.objekt.rotation.y = ry; t.objekt.userData.raum = rid; t.objekt.userData.einrichtung = { raum: rid, teil: e.teil }; this.scene.add(t.objekt);
         const tag = e.modul ? `modul:${e.modul}:${this.modulTeile.length}` : 'moebel:' + e.teil;
         if (t.kollision.length && !e.ohneKollision) this.koll.uebernehmen(t.kollision, x, z, ry, tag);
+        if (e.teil === 'asop') t.objekt.traverse(o => { if (o.userData.asop) o.userData.asopRaum = rid; });
         if (e.fund) (this.ausstellungen || (this.ausstellungen = [])).push({ obj: t.objekt, fund: SCHAUFUNDE.find(f => f.id === e.fund), da: null });
         if (e.modul) { t.objekt.userData.modul = { id: e.modul, ab: e.ab || 1 }; this.modulTeile.push({ obj: t.objekt, e, koll: e.ohneKollision ? [] : t.kollision, tag, an: true }); }
         t.bildschirme.forEach(b => this.lifeObj.screens.push({ ...b, raum: rid }));
@@ -471,7 +479,7 @@ export class Interior {
         else if (art === 'schiff') e.act = () => this.G.showShips(SHIPS.findIndex(s => s.id === ziel));
         else if (art === 'info') e.act = () => this.G.ui.flash(z.info || z.text);
         else if (art === 'werkstatt') e.act = () => this.G.openWerkstatt();
-        else if (art === 'landefeld') { Object.defineProperty(e, 'label', { get: () => I.padLabel(z.pad) }); e.act = () => this.padAct(z.pad); }
+        else if (art === 'landefeld') { Object.defineProperty(e, 'label', { get: () => I.padLabel(z.pad) }); e.act = () => { const T = this.bedienTafeln.find(q => q.name === 'asop-' + z.pad); if (T) this.G.bedienung.oeffnen(T); }; }
         return e;
     }
     counter(x, z, len, mat) { const M = this.M; this.box(1.2, 1.1, len, M[mat] || M.lack, x, 0.55, z); this.box(1.4, 0.08, len + 0.2, M.metall, x, 1.14, z); this.box(0.06, 0.06, len, M.strip, x + 0.62, 0.3, z); }
@@ -544,13 +552,14 @@ export class Interior {
     // Bodenhöhe auf einer Etage: Etagenboden (außer im Treppenloch), Stufen der Grube im Atrium, Galerien und Treppen
     ground(x, z, e = this.etage) {
         let g = e ? null : 0;
-        if (e) for (const id of WELT_IDS) { if (etageVon(id) !== 1) continue; const [x0, z0, x1, z1] = WROOMS[id]; if (x > x0 && x < x1 && z > z0 && z < z1) { const L = RAEUME[id].bodenloch; if (!(L && x > L[0] && x < L[2] && z > L[1] && z < L[3])) g = lage(id).y0; break; } }
+        if (e) for (const id of WELT_IDS) { if (etageVon(id) !== e) continue; const [x0, z0, x1, z1] = WROOMS[id]; if (x > x0 && x < x1 && z > z0 && z < z1) { const L = RAEUME[id].bodenloch; if (!(L && x > L[0] && x < L[2] && z > L[1] && z < L[3])) g = lage(id).y0; break; } }
         if (!e) for (const G of GRUBEN) { const d = Math.hypot(x - G.x, z - G.z); for (const [rr, h] of G.stufen) if (d < rr) g = h; }   // Stufen von außen nach innen
-        for (const H of this.hoehen) { if (H.etage !== e && !H.alle) continue; const h = H.f(x, z); if (h != null && (g == null || h > g)) g = h; }
+        for (const H of this.hoehen) { if (H.etage !== e && !(H.alle && e < 2)) continue; const h = H.f(x, z); if (h != null && (g == null || h > g)) g = h; }
         return g == null ? ETAGEN[e] : g;
     }
     free(x, z, e = this.etage) {
-        if (!this.innerOpen && Math.abs(z - SCHLEUSE_INNEN.bei) < 0.5 && x > SCHLEUSE_INNEN.von - 0.2 && x < SCHLEUSE_INNEN.bis + 0.2) return false;          // innere Schleusentür zu
+        if (this.aufzug.zu(x, z, e)) return false;
+        if (!e && !this.innerOpen && Math.abs(z - SCHLEUSE_INNEN.bei) < 0.5 && x > SCHLEUSE_INNEN.von - 0.2 && x < SCHLEUSE_INNEN.bis + 0.2) return false;          // innere Schleusentür zu
         if (!e) for (const t of PAD_TUEREN) if ((this.padAuf[t.pad] || 0) < 0.85) { const q = t.achse === 'z' ? z : x, u = t.achse === 'z' ? x : z; if (Math.abs(q - t.bei) < 0.5 && u > t.von - 0.2 && u < t.bis + 0.2) return false; }   // Außentür einer Pad-Schleuse zu
         const G = this.grids[e], i = Math.floor((x - BX[0]) / CELL), j = Math.floor((z - BZ[0]) / CELL); if (i < 0 || j < 0 || i >= G.W || j >= G.H) return false; return G.g[j * G.W + i] === 1;
     }
@@ -560,8 +569,8 @@ export class Interior {
     // ---------- Betreten / Verlassen ----------
     enter(saved) {
         this.inside = true; this.greeted = {}; const G = this.G;
-        if (saved && !raumBei(saved.x, saved.z, saved.y || 0) && !flaecheBei(saved.x, saved.z)) saved = { ...this.startPunkt('quartier'), yaw: 0 };   // alter Spielstand (vor dem Umbau): im Quartier aufwachen
-        if (saved) { const y = saved.y || 0; this.etage = y >= ETAGEN[1] - 0.8 ? 1 : 0; this.pos.set(saved.x, this.ground(saved.x, saved.z), saved.z); G.player.yaw = saved.yaw; G.player.pitch = 0; this.airlock.inner = this.airlock.innerWant = 1; this.airlock.state = 'idle'; }
+        if (saved && (saved.plan !== GRUNDRISS || (!raumBei(saved.x, saved.z, saved.y || 0) && !flaecheBei(saved.x, saved.z)))) saved = { ...this.startPunkt('quartier'), yaw: Math.PI };   // alter Spielstand (vor dem letzten Umbau): im Quartier aufwachen, Blick zur Tür
+        if (saved) { const y = saved.y || 0; this.etage = etageBei(y); this.pos.set(saved.x, this.ground(saved.x, saved.z), saved.z); G.player.yaw = saved.yaw; G.player.pitch = 0; this.airlock.inner = this.airlock.innerWant = 1; this.airlock.state = 'idle'; }
         else { const S = RAEUME.schleuse.start, [sx, sz] = this.inWelt('schleuse', S.pos[0], S.pos[1]); this.etage = 0; this.pos.set(sx, 0, sz); G.player.yaw = S.blick; G.player.pitch = 0; this.airlock.inner = 0; this.airlock.innerWant = 0; this.airlock.state = 'cycleIn'; this.airlock.t = 2.6; G.sound.hiss && G.sound.hiss(2.4); }
         this.vel.set(0, 0, 0); this.vy = 0; this.syncDrones(); this.drawMap(); this.updateStars();
     }
@@ -595,17 +604,17 @@ export class Interior {
         if (al.state === 'cycleIn') { al.t -= dt; this.lamp(al.t > 0.6 ? 'rot' : 'gruen'); if (al.t <= 0) { al.state = 'idle'; al.innerWant = 1; G.sound.tone(880, 0.15, 'sine', 0.1, 1, 0.3); } }
         else if (al.state === 'cycleOut') { al.t -= dt; this.lamp('rot'); if (al.t <= 0) { al.state = 'idle'; G.exitStation(); return; } }
         else this.lamp('gruen');
-        // Außentüren der Pad-Schleusen: gehen auf, wenn Astro davorsteht (drinnen oder draußen)
-        for (const t of PAD_TUEREN) { const mx = t.achse === 'z' ? (t.von + t.bis) / 2 : t.bei, mz = t.achse === 'z' ? t.bei : (t.von + t.bis) / 2, will = !this.etage && Math.hypot(this.pos.x - mx, this.pos.z - mz) < 3.4 ? 1 : 0, vorher = this.padAuf[t.pad] || 0;
-            if (will && vorher < 0.05 && !this.padZischt[t.pad]) { this.padZischt[t.pad] = true; G.sound.hiss && G.sound.hiss(0.9); } if (!will && vorher < 0.05) this.padZischt[t.pad] = false;
-            const auf = this.padAuf[t.pad] = vorher + (will - vorher) * Math.min(1, dt * 4); if (G.station && G.station.padTuer) G.station.padTuer(t.pad, auf); }
+        // Außentüren der Pad-Schleusen (Teil 8): öffnen auf Knopfdruck, bleiben offen, solange Astro in der Nähe ist, und schließen dann von selbst
+        for (const t of PAD_TUEREN) { const mx = t.achse === 'z' ? (t.von + t.bis) / 2 : t.bei, mz = t.achse === 'z' ? t.bei : (t.von + t.bis) / 2, vorher = this.padAuf[t.pad] || 0; let offen = this.padOffen[t.pad] || 0;
+            if (offen > 0) offen = !this.etage && Math.hypot(this.pos.x - mx, this.pos.z - mz) < 3.4 ? TUER_OFFEN : Math.max(0, offen - dt); if (this.inPadTuer(t) && vorher > 0.05) offen = Math.max(offen, 0.5);   // nie zu, solange jemand in der Tür steht
+            this.padOffen[t.pad] = offen; const auf = this.padAuf[t.pad] = vorher + ((offen > 0 ? 1 : 0) - vorher) * Math.min(1, dt * 4); if (G.station && G.station.padTuer) { G.station.padTuer(t.pad, auf); const T = G.station.padTueren[t.pad], nah = !this.etage && Math.hypot(this.pos.x - mx, this.pos.z - mz) < 22; if (T) T.L.children[0].visible = T.R.children[0].visible = nah && !this.draussen; } }
         // draußen auf Pad oder Steg: Hinweis beim ersten Schritt hinaus
         { const fl = this.flaeche(); if (!!fl !== !!this.draussen && G.sound.druck) G.sound.druck(!!fl);   // T3-8: Druckwechsel hörbar
           if (fl && !this.draussen) { this.draussen = fl; if (!this.draussenGemeldet) { this.draussenGemeldet = true; G.ui.flash(`Draußen an Pad ${fl.pad} – Schwerkraft an, Luft aus dem Anzug. Über den Rand des Pads schwebst du ins All.`); } } else if (!fl) this.draussen = null; else this.draussen = fl; }
         // Laufen (Etage nach Höhe der Füße)
-        P.look(); this.life.update(dt); this.etage = this.pos.y >= ETAGEN[1] - 0.8 ? 1 : 0;
+        P.look(); this.aufzug.update(dt); this.life.update(dt); this.etage = etageBei(this.pos.y);
         const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0), r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
-        const sprint = k.has('ShiftLeft') || k.has('ShiftRight'), sp = (sprint ? 6.5 : 3.8) * (al.state === 'cycleOut' ? 0 : 1);
+        const sprint = k.has('ShiftLeft') || k.has('ShiftRight'), sp = (sprint ? 6.5 : 3.8) * (al.state === 'cycleOut' || G.bedienung.ansicht ? 0 : 1);
         const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
         let wx = fx * f + rx * r, wz = fz * f + rz * r; const wl = Math.hypot(wx, wz); if (wl > 1) { wx /= wl; wz /= wl; }
         const a = 1 - Math.exp(-dt * 10); this.vel.x += (wx * sp - this.vel.x) * a; this.vel.z += (wz * sp - this.vel.z) * a;
@@ -625,11 +634,11 @@ export class Interior {
         const gy = this.ground(this.pos.x, this.pos.z), vorher = this.pos.y; if (this.pos.y < gy) { this.pos.y = gy; this.vy = Math.max(0, this.vy); }
         else if (this.onGround && this.vy <= 0 && this.pos.y - gy <= 0.45) this.pos.y = gy;             // Stufe hinunter: aufsetzen statt fallen
         this.stufe = Math.max(-0.6, Math.min(0.6, (this.stufe || 0) + vorher - this.pos.y)) * Math.exp(-dt * 11);   // Blick gleitet über die Stufe (kein Ruckeln auf der Treppe)
-        if (k.has('Space') && this.onGround) { this.vy = 4.2; this.onGround = false; }
+        if (k.has('Space') && this.onGround && !G.bedienung.ansicht) { this.vy = 4.2; this.onGround = false; }
         this.vy -= 9.81 * dt; this.pos.y += this.vy * dt; if (this.pos.y <= gy) { this.pos.y = gy; this.vy = 0; if (!this.onGround) G.sound.noise(0.08, 400, 0.12); this.onGround = true; }
         const moving = Math.hypot(this.vel.x, this.vel.z) > 0.5 && this.onGround; this.bob += dt * (moving ? (sprint ? 11 : 8) : 0);
         if (moving && Math.floor(this.bob / Math.PI) !== this.step) { this.step = Math.floor(this.bob / Math.PI); G.sound.noise(0.05, 900 + Math.random() * 300, 0.05); }
-        cam.position.set(this.pos.x, this.pos.y + 1.65 + this.stufe + (G.settings.bob ? Math.sin(this.bob) * 0.035 : 0), this.pos.z);
+        cam.position.set(this.pos.x, this.pos.y + 1.65 + this.stufe + this.aufzug.ruck + (G.settings.bob ? Math.sin(this.bob) * 0.035 : 0), this.pos.z);
         this.bewohnerBewegen(dt, cam.position);
         // Roboter, Holo-Erde, Schiffe
         for (const [id, rb] of Object.entries(this.robots)) { rb.update(dt, cam.position); const d = rb.group.position.distanceTo(this.pos); if (d < 4.8 && !this.greeted[id]) { this.greeted[id] = true; rb.talk(2.6); G.vendorHello(id); } }
@@ -642,6 +651,7 @@ export class Interior {
         { const st = G.state; if (!this.lift && st.shipAt === 'hangar' && st.shipPad && this.schiffMitte && this.draussen && this.draussen.pad === st.shipPad && Math.hypot(this.pos.x - this.schiffMitte.x, this.pos.z - this.schiffMitte.z) < this.schiffR + 3.2) {
             const name = G.shipDef(st.shipSel).name; this.near = { label: `In ${name} einsteigen und starten`, act: () => G.einsteigen && G.einsteigen() }; } }
         if (raumBei(this.pos.x, this.pos.z, this.pos.y) === 'schauraum') G.state.stat.showroom = (G.state.stat.showroom || 0) + (this.inShow ? 0 : 1), this.inShow = true; else this.inShow = false;
+        G.bedienung.update(dt);
     }
     // Bewohner: laufen ihre Wege aus den Raumdaten (pendel = hin und zurück, runde = im Kreis, ein Punkt = stehen); warten, wenn der Spieler im Weg steht
     bewohnerBewegen(dt, cam) {
@@ -665,28 +675,29 @@ export class Interior {
     schiffMass(id) { this.massCache = this.massCache || {}; if (this.massCache[id] == null || id === 'eigen') { const m = buildShip(id), b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3()); this.massCache[id] = Math.max(s.x, s.z); } return this.massCache[id]; }
     padPasst(pad, id) { if (pad === 'B1') return false; const P = PADS[pad]; return !!P && this.schiffMass(id) <= P.groesse * 1.15; }
     freiesPad(id, lieber = 'C2') { return [lieber, 'C2', 'C1', 'D1', 'A2', 'A1', 'B2', 'D2'].find(p => this.padPasst(p, id)) || 'C1'; }
-    padLabel(pad = 'C2') {
-        const st = this.G.state; if (pad === 'B1') return 'ASOP · Pad B1: reserviert für den Versorgungsfrachter'; if (!st.shipSel) return `ASOP · Pad ${pad}: kein eigenes Schiff`;
-        const d = this.G.shipDef(st.shipSel); if (this.lift) return `ASOP · Pad ${this.lift.pad}: Lift fährt …`;
-        if (st.shipAt === 'hangar' && st.shipPad === pad) return `ASOP: ${d.name} einlagern (zum Starten aufs Pad gehen und einsteigen)`;
-        if (!this.padPasst(pad, st.shipSel)) return `ASOP · Pad ${pad}: zu klein für ${d.name}`;
-        if (st.shipAt === 'space') return `ASOP: ${d.name} auf Pad ${pad} zurückholen lassen (treibt draußen)`;
-        return `ASOP: ${d.name} auf Pad ${pad} rufen` + (st.shipPad ? ` (steht auf Pad ${st.shipPad})` : ' (eingelagert)');
+    padLabel(pad = 'C2') { return `Schiffsterminal · Pad ${pad}`; }
+    // Teil 8: eigenes Schiff auf ein Pad rufen. Steht noch eins oben, fährt es erst hinunter. Gibt true zurück, wenn es losgeht.
+    rufen(id, pad) {
+        const G = this.G, st = G.state; if (this.lift || !(st.ships || []).includes(id) || !this.padPasst(pad, id) || (st.shipSel === id && st.shipAt === 'hangar' && st.shipPad === pad)) { G.sound.deny(); return false; }
+        const los = () => { if (st.shipAt === 'space') { G.ui.radio(st.shipSel === id ? `Mach ich! Dein Schiff kommt gleich auf Pad ${pad} hoch.` : `${G.shipDef(st.shipSel).name} hole ich rein, ${G.shipDef(id).name} kommt auf Pad ${pad}.`, { n: 'Hank', job: 'Werft', id: 'hank' }); if (st.shipSel !== id && st.cargo && st.cargo.n) G.flight.sell(true); G.flight.setShip(null); }
+            else if (st.shipSel !== id && st.cargo && st.cargo.n) G.flight.sell(true);
+            st.shipSel = id; st.shipAt = 'hangar'; st.shipPos = null; st.shipPad = pad; this.liftStart(pad, true); G.save(); };
+        if (st.shipAt === 'hangar' && st.shipPad) this.liftStart(st.shipPad, false, los); else los(); return true;
     }
-    padAct(pad = 'C2') {
-        const G = this.G, st = G.state; if (!st.shipSel || pad === 'B1' || this.lift) { G.sound.deny(); return; }
-        if (st.shipAt === 'hangar' && st.shipPad === pad) { this.liftStart(pad, false); return; }
-        if (!this.padPasst(pad, st.shipSel)) { G.ui.flash(`Pad ${pad} ist zu klein für dieses Schiff`); G.sound.deny(); return; }
-        if (st.shipAt === 'space') { st.shipAt = 'hangar'; st.shipPos = null; G.flight.setShip(null); G.ui.radio(`Mach ich! Dein Schiff kommt gleich auf Pad ${pad} hoch.`, { n: 'Hank', job: 'Werft', id: 'hank' }); }
-        st.shipPad = pad; this.liftStart(pad, true); G.save();
+    einlagern() { const st = this.G.state; if (this.lift || st.shipAt !== 'hangar' || !st.shipPad) { this.G.sound.deny(); return false; } this.liftStart(st.shipPad, false); return true; }
+    // Knopf an einer Pad-Tür: öffnen oder schließen
+    tuerSchalten(pad) {
+        const G = this.G, t = PAD_TUEREN.find(q => q.pad === pad); if (!t) return; if (!(this.padOffen[pad] > 0)) { this.padOffen[pad] = TUER_OFFEN; G.sound.hiss && G.sound.hiss(0.9); return; }
+        if (this.inPadTuer(t)) { G.ui.flash('Bitte aus der Tür treten'); G.sound.deny(); return; } this.padOffen[pad] = 0; G.sound.door();
     }
-    liftStart(pad, hoch) { const G = this.G; this.lift = { pad, hoch, t: 0 }; if (hoch) this.setHangarShip(G.state.shipSel, pad, true); if (G.sound.lift) G.sound.lift(4); else G.sound.noise(1.2, 180, 0.18); G.ui.flash(hoch ? `Pad ${pad}: Lift fährt hoch` : `Pad ${pad}: Schiff wird eingelagert`); }
+    inPadTuer(t) { if (this.etage) return false; const q = t.achse === 'z' ? this.pos.z : this.pos.x, u = t.achse === 'z' ? this.pos.x : this.pos.z; return Math.abs(q - t.bei) < 0.9 && u > t.von - 0.2 && u < t.bis + 0.2; }
+    liftStart(pad, hoch, danach = null) { const G = this.G; this.lift = { pad, hoch, t: 0, danach }; if (hoch) this.setHangarShip(G.state.shipSel, pad, true); if (G.sound.lift) G.sound.lift(4); else G.sound.noise(1.2, 180, 0.18); G.ui.flash(hoch ? `Pad ${pad}: Lift fährt hoch` : `Pad ${pad}: Schiff wird eingelagert`); }
     liftUpdate(dt) {
         const L = this.lift; if (!L) return; L.t += dt; const k = Math.min(1, L.t / 4), e = k * k * (3 - 2 * k), tief = -9;
         this.hangarShip.position.y = L.hoch ? tief * (1 - e) : tief * e; if (this.G.station && this.G.station.padSignal) this.G.station.padSignal(L.pad, k < 1);
         if (k < 1) return; const st = this.G.state; this.lift = null;
-        if (L.hoch) this.setHangarShip(st.shipSel, L.pad); else { st.shipPad = null; this.setHangarShip(null); this.G.ui.flash('Eingelagert – rufen geht an jedem ASOP-Terminal'); }
-        this.G.save();
+        if (L.hoch) this.setHangarShip(st.shipSel, L.pad); else { st.shipPad = null; this.setHangarShip(null); if (!L.danach) this.G.ui.flash('Eingelagert – rufen geht an jedem Schiffsterminal'); }
+        this.G.save(); if (L.danach) L.danach();
     }
     // Ausrichtung eines Schiffs auf dem Pad: quer zum Steg (so ragt auch ein langes Schiff nie über den Steg)
     padGier(pad, id) { const L = LANDEPADS.find(x => x.id === pad), w = L.weg, n = w.length, P = PADS[pad]; return Math.atan2(-Math.sign(w[n - 1][0] - w[n - 2][0]), -Math.sign(w[n - 1][1] - w[n - 2][1])) + (this.langParken(pad, id) ? 0 : Math.PI / 2); }
@@ -710,5 +721,5 @@ export class Interior {
     }
     lamp(c) { const m = c === 'rot' ? 0xef4444 : 0x4ade80; this.alLamp.material.emissive.setHex(m); this.alLamp2.material.emissive.setHex(m); }
     interact() { if (this.near) this.near.act(); }
-    save() { return { x: Math.round(this.pos.x * 100) / 100, z: Math.round(this.pos.z * 100) / 100, y: Math.round(this.pos.y * 100) / 100, yaw: this.G.player.yaw, raum: raumBei(this.pos.x, this.pos.z, this.pos.y) }; }
+    save() { return { x: Math.round(this.pos.x * 100) / 100, z: Math.round(this.pos.z * 100) / 100, y: Math.round(this.pos.y * 100) / 100, yaw: this.G.player.yaw, raum: raumBei(this.pos.x, this.pos.z, this.pos.y), plan: GRUNDRISS }; }
 }

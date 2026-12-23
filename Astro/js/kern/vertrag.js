@@ -36,7 +36,7 @@ export const FIGUREN = ['werner', 'rumms', 'luxx', 'kowalski', 'hank'];
 
 // Räume der Station. „geplant“ = im Konzept, noch nicht gebaut
 export const RAEUME = ['schleuse', 'gang', 'atrium', 'werner', 'rumms', 'schauraum', 'leitstelle', 'aussichtsdeck', 'quartier', 'hangar', 'wohnring', 'krankenstation', 'lager', 'werkstatt', 'garten', 'maschinen',
-    'treppenhaus', 'galerie', 'gangA', 'gangB', 'gangC', 'gangD', 'loungeA', 'loungeB', 'loungeC', 'loungeD', 'padA1', 'padA2', 'padB1', 'padB2', 'padC1', 'padC2', 'padD1', 'padD2', 'frachtlager', 'drohnenbucht', 'annahme'];
+    'treppenhaus', 'galerie', 'gangA', 'gangB', 'gangC', 'gangD', 'loungeA', 'loungeB', 'loungeC', 'loungeD', 'padA1', 'padA2', 'padB1', 'padB2', 'padC1', 'padC2', 'padD1', 'padD2', 'frachtlager', 'drohnenbucht', 'annahme', 'gangV', 'aufzug0', 'aufzug1', 'aufzug2', 'aufzug3', 'aufzug4'];
 export const RAEUME_GEPLANT = [];          // Café steht im Atrium (Bild 24)
 
 // Bewohner (laufende Roboter, Aussehen in robots.js)
@@ -49,7 +49,7 @@ export const TEILE = ['wand', 'wand-tuer', 'fenster', 'rahmen', 'boden', 'decke'
 export const EINRICHTUNG = ['ausstellung', 'koje', 'spind', 'schreibtisch', 'regal', 'trophaeen', 'vitrine', 'kiste', 'griff', 'bodentext', 'konsole', 'stuhl', 'holotisch', 'bildschirmwand',
     'theke', 'werkbank', 'lochwand', 'laserregal', 'warnlampe', 'gasflasche', 'feuerloescher', 'korb', 'container', 'hangartor', 'laufkran',
     'cafetheke', 'hocker', 'sitzecke', 'sofa', 'tisch', 'pflanzwand', 'pflanzkuebel', 'fernrohr', 'infotafel', 'holotafel', 'poster',
-    'medbett', 'medschrank', 'trennwand', 'hochregal', 'kabinentuer', 'bank', 'pinnwand', 'hydroregal', 'reaktor', 'batterieschrank', 'wassertank', 'schmelzofen'];
+    'medbett', 'medschrank', 'trennwand', 'hochregal', 'kabinentuer', 'bank', 'pinnwand', 'hydroregal', 'reaktor', 'batterieschrank', 'wassertank', 'schmelzofen', 'asop'];
 
 // Modelle, die als .glb-Datei kommen können (Ordner Astro/modelle/<id>.glb)
 export const MODELLE = ['test-kiste', 'k1', 'b1', 'mf40'];

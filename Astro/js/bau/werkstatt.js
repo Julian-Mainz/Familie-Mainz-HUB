@@ -81,7 +81,7 @@ export class Werkstatt {
     // ---------- Bauen (bezahlen und speichern) ----------
     bauen() {
         const G = this.G, st = G.state, fehler = pruefeBau(this.teile); if (fehler.length) { G.ui.flash('Noch nicht flugfähig: ' + fehler[0]); G.sound.deny(); return false; }
-        if (st.shipSel === 'eigen' && st.shipAt === 'space') { G.ui.flash('Dein Eigenbau parkt draußen – erst am ASOP-Terminal zurückholen lassen'); G.sound.deny(); return false; }
+        if (st.shipSel === 'eigen' && st.shipAt === 'space') { G.ui.flash('Dein Eigenbau parkt draußen – erst am Schiffsterminal zurückholen lassen'); G.sound.deny(); return false; }
         const k = umbauKosten(st.bau && st.bau.teile, this.teile); if (k.zahlen > st.credits) { G.ui.flash(`Dafür fehlen ${fmt(k.zahlen - st.credits)} ★`); G.sound.deny(); return false; }
         st.credits -= k.zahlen; st.stat.bau = (st.stat.bau || 0) + Math.max(0, k.zahlen); st.stat.gebaut = (st.stat.gebaut || 0) + 1;
         st.bau = { name: this.name, teile: this.teile.map(t => t.slice()) }; setzeEigenesSchiff(st.bau);

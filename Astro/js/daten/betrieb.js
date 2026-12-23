@@ -63,7 +63,7 @@ export const LIEFERUNG = [
     { id: 'wartung', name: 'Wartung mit Ersatzteilen', menge: 0.25, einheit: 'Zustand', preis: 8000 },
 ];
 // Bestellung mit dem Versorgungsfrachter (T2-2): günstiger als die Notlieferung, kommt aber erst nach der Lieferzeit.
-// Jede Position ist eine Kiste; sie landet im Frachtlager im Hangar, der Fracht-Roboter füllt daraus nach.
+// Jede Position ist eine Kiste; sie landet im Frachtlager, der Fracht-Roboter füllt daraus nach.
 export const BESTELLUNG = [
     { id: 'nahrung', name: 'Nahrung', menge: 100, einheit: 'Portionen', preis: 1600, farbe: 0x4f8a3c, nutzen: b => b.n <= K(b).n - 100, auf: b => { b.n += 100; }, text: '+100 Portionen' },
     { id: 'wasser', name: 'Wasser', menge: 500, einheit: 'Liter', preis: 1200, farbe: 0x2f6fb3, nutzen: b => b.w <= K(b).w - 500, auf: b => { b.w += 500; }, text: '+500 Liter' },
@@ -91,15 +91,15 @@ export function bestelle(st, korb) {
 // ---------- Stations-Module (T2-3): Ausbau bei Kowalski, außen und innen sichtbar ----------
 export const MODULE = [
     { id: 'solar', name: 'Solarflügel', preise: [15000, 30000, 50000, 80000, 120000], wirkung: s => `${300 + 60 * s} kW Solarstrom`, info: 'je Stufe ein weiteres Flügelpaar an den Auslegern' },
-    { id: 'batterie', name: 'Batteriebank', preise: [10000, 25000, 45000, 70000], wirkung: s => `${(600 + 400 * s).toLocaleString('de-DE')} kWh Speicher`, info: 'Akkuschränke im Maschinenraum, Batteriekästen am Ring' },
+    { id: 'batterie', name: 'Batteriebank', preise: [10000, 25000, 45000, 70000], wirkung: s => `${(600 + 400 * s).toLocaleString('de-DE')} kWh Speicher`, info: 'Akkuschränke im Maschinenraum, Batteriekästen außen über dem Luxx-Deck' },
     { id: 'reaktor', name: 'Reaktor', preise: [60000, 120000, 200000], wirkung: s => s ? `${[0, 80, 160, 260][s]} kW, braucht ${String(0.02 * s).replace('.', ',')} t Treibstoff/min` : 'kein Reaktor', info: 'Strom auch ohne Sonne; ohne Treibstoff steht er still' },
-    { id: 'hydro', name: 'Hydrokultur', preise: [12000, 30000, 55000, 90000], wirkung: s => `${String(0.5 + 1 * s).replace('.', ',')} Portionen/min, ${15 * s} kW, ${s} l Wasser/min`, info: 'Pflanzregale im Hydrokultur-Garten, Gewächshäuser am Ring' },
-    { id: 'recycler', name: 'Wasser-Recycler', preise: [10000, 25000, 50000], wirkung: s => `+${3 * s} % Rückgewinnung, Filter halten ${s ? Math.round(100 / (1 - 0.25 * s)) : 100} %`, info: 'Tanks im Maschinenraum und am Ring' },
-    { id: 'lager', name: 'Lagermodul', preise: [8000, 20000, 40000, 65000], wirkung: s => `${12 + 6 * s} Kisten · ${300 + 100 * s} Port. · ${(1000 + 500 * s).toLocaleString('de-DE')} l · ${20 + 5 * s} t`, info: 'Container-Gestell auf dem Rumpf, größere Tanks' },
-    { id: 'antrieb', name: 'Antrieb (Ionentriebwerk)', preise: [50000, 1500000, 5000000, 10000000], wirkung: s => s ? `Reisen bis ${GEBIETE[s].kurz}` : 'kein Antrieb – die Station bleibt in Orbit 1', info: 'Triebwerksring am Heck; Reisen in der Leitstelle unter „Reisekarte“' },
+    { id: 'hydro', name: 'Hydrokultur', preise: [12000, 30000, 55000, 90000], wirkung: s => `${String(0.5 + 1 * s).replace('.', ',')} Portionen/min, ${15 * s} kW, ${s} l Wasser/min`, info: 'Pflanzregale im Hydrokultur-Garten, Gewächshäuser am Dachrand' },
+    { id: 'recycler', name: 'Wasser-Recycler', preise: [10000, 25000, 50000], wirkung: s => `+${3 * s} % Rückgewinnung, Filter halten ${s ? Math.round(100 / (1 - 0.25 * s)) : 100} %`, info: 'Tanks im Maschinenraum und außen unter dem Turm' },
+    { id: 'lager', name: 'Lagermodul', preise: [8000, 20000, 40000, 65000], wirkung: s => `${12 + 6 * s} Kisten · ${300 + 100 * s} Port. · ${(1000 + 500 * s).toLocaleString('de-DE')} l · ${20 + 5 * s} t`, info: 'Container hängen unter den Speichen, größere Tanks' },
+    { id: 'antrieb', name: 'Antrieb (Ionentriebwerk)', preise: [50000, 1500000, 5000000, 10000000], wirkung: s => s ? `Reisen bis ${GEBIETE[s].kurz}` : 'kein Antrieb – die Station bleibt in Orbit 1', info: 'zusätzliche Ionentriebwerke unten am Turm; Reisen in der Leitstelle unter „Reisekarte“' },
     { id: 'repdrohne', name: 'Reparaturdrohnen', preise: [20000, 50000, 110000], wirkung: s => s ? `${s} ${s === 1 ? 'Drohne repariert' : 'Drohnen reparieren'} Schäden selbst, ${s} % Zustand je 10 min` : 'keine – Schäden nur mit dem Reparaturgerät', info: 'kleine Drohnen fliegen zu jedem Schaden; pflegen auch den Zustand' },
     { id: 'raffinerie', name: 'Raffinerie', preise: [25000, 60000, 140000], wirkung: s => s ? `${[0, 15, 20, 25][s]} % des Schrotts werden Rohstoff, Kiste alle ${[0, 90, 60, 40][s]} s, ${30 * s} kW` : 'keine', info: 'Schmelzofen im Maschinenraum: macht aus Schrott Treibstoff, Filter und Ersatzteile für das Frachtlager' },
-    { id: 'schild', name: 'Strahlungsschild', preise: [400000, 1500000, 5000000], wirkung: s => s ? `${Math.round(SCHILD_SCHUTZ[s] * 100)} % Schutz vor Strahlung` : 'kein Schild – im GEO-Friedhof leidet die Station', info: 'Schildplatten am Ring; schützt Station, Bewohner und Garten im GEO-Friedhof (später auch am L1)' },
+    { id: 'schild', name: 'Strahlungsschild', preise: [400000, 1500000, 5000000], wirkung: s => s ? `${Math.round(SCHILD_SCHUTZ[s] * 100)} % Schutz vor Strahlung` : 'kein Schild – im GEO-Friedhof leidet die Station', info: 'Schildplatten rund um das Wohndeck; schützt Station, Bewohner und Garten im GEO-Friedhof (später auch am L1)' },
     { id: 'wohn', name: 'Wohnmodul', preise: [20000, 45000, 80000, 120000], wirkung: s => `${8 + 2 * s} Bewohner`, info: 'je Stufe zwei neue Bewohner, mehr Miete, mehr Verbrauch' },
 ];
 export const stufe = (b, id) => Math.max(0, Math.min(MODULE.find(m => m.id === id).preise.length, ((b && b.mod) || {})[id] | 0));
@@ -264,7 +264,7 @@ export function schritt(st, dt) {
     const f = b.flug;
     if (f) { f.t -= dt;
         if (f.phase === 'anflug' && sturmAktiv(st)) { f.t += dt; if (!f.wartet) { f.wartet = true; out.push({ art: 'ok', text: `${FRACHT.name} wartet den Sonnensturm ab` }); } }
-        if (f.phase === 'anflug' && f.t <= 0) { f.phase = 'angedockt'; f.t = FRACHT.entladen; out.push({ art: 'ok', text: `${FRACHT.name} ist auf Pad B1 gelandet`, funk: 'Kowalski hier: Der Pelikan ist da. Die Kisten landen im Frachtlager in Strebe B, der Fracht-Roboter füllt daraus nach.' }); }
+        if (f.phase === 'anflug' && f.t <= 0) { f.phase = 'angedockt'; f.t = FRACHT.entladen; out.push({ art: 'ok', text: `${FRACHT.name} ist auf Pad B1 gelandet`, funk: 'Kowalski hier: Der Pelikan ist da. Die Kisten landen im Frachtlager auf dem Betriebsdeck, der Fracht-Roboter füllt daraus nach.' }); }
         if (f.phase === 'angedockt') { const rest = BESTELLUNG.reduce((a, x) => a + f.teile[x.id], 0), soll = Math.ceil(f.n * Math.min(1, (1 - f.t / FRACHT.entladen) * 1.25));
             if (f.n - rest < soll) { const x = BESTELLUNG.find(y => f.teile[y.id] > 0); if (x) { f.teile[x.id]--; b.lager[x.id]++; } }
             if (f.t <= 0) { BESTELLUNG.forEach(x => { b.lager[x.id] += f.teile[x.id]; f.teile[x.id] = 0; }); f.phase = 'abflug'; f.t = FRACHT.abflug; out.push({ art: 'ok', text: `${f.n} ${f.n === 1 ? 'Kiste' : 'Kisten'} im Frachtlager – der Pelikan legt ab` }); } }
