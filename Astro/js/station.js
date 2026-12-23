@@ -1,9 +1,9 @@
-// Astro räumt auf – „Wertstoffhof Orbit 1“, Teil 3: die Außenhülle aus dem Grundriss (T3-4), seit T3-9 nach Julians Vorlage.
+// Astro räumt auf – Wertstoffhof „Depot-01“, Teil 3: die Außenhülle aus dem Grundriss (T3-4), seit T3-9 nach Julians Vorlage.
 // Jeder Raum bekommt außen eine Hülle genau um seine Wände; Fenster sind echte Öffnungen an denselben Stellen wie drinnen (von außen sieht man hinein).
 // Teil 7: Um die Räume steht ein Turm mit senkrechter Achse (turmhuelle.js), fünf Decks übereinander: Oberdeck, Hauptdeck, Wohndeck, Betriebsdeck, Luxx-Deck.
 // Vom Hauptdeck gehen vier kurze Streben mit Lounges zu acht Landepads, die ein Tragring von unten hält. Unten auf der Südseite sitzen die vier Abgabeports,
 // daneben der Schriftzug; in der Achse der Antrieb, darüber vier Ausleger mit Solarflügeln, oben auf dem Dach Kräne, Container und Antenne.
-// Eigene Koordinaten = Stationskoordinaten von innen, nur verschoben (Mitte des Hubs im Ursprung): +X zeigt zu Sektor 1 (Strebe D), +Z nach Norden (Strebe A).
+// Eigene Koordinaten = Stationskoordinaten von innen, nur verschoben (Mitte des Hubs im Ursprung): +X zeigt zum Schrottfeld (Strebe D), +Z nach Norden (Strebe A).
 import * as THREE from '../three.module.min.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
@@ -22,7 +22,7 @@ import { anbauHaut, TAFEL, KENNUNG } from './anbauten.js';
 import { RAEUME, fensterWelt, weltBox, TUEREN, lage } from './daten/raeume.js';
 
 const ANG = 0.35;
-const ROT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -ANG);     // lokal +X → Richtung Sektor 1
+const ROT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -ANG);     // lokal +X → Richtung Schrottfeld
 const L2W = v => v.clone().applyQuaternion(ROT);
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const KASTEN = Object.fromEntries(HUELLE.map(h => [h.id, h.box])), INNEN = Object.fromEntries(HUELLE.map(h => [h.id, h.innen]));
@@ -310,7 +310,7 @@ export class Station {
         const bogen = (tx, w0, w1, y0, y1, rr) => { const NX = 48, pos = [], uv = [], idx = []; for (let i = 0; i <= NX; i++) for (let j = 0; j <= 1; j++) { const w = (w0 + (w1 - w0) * i / NX) * Math.PI / 180; pos.push(rr * Math.cos(w), y0 + (y1 - y0) * j, rr * Math.sin(w)); uv.push(i / NX, j); }
             for (let i = 0; i < NX; i++) { const q = i * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
             const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.35 })); g.add(m); return m; };
-        schriftband(put, HALLE.schrift, [-29.3, -36.9]); bogen(stencil([['WERTSTOFFHOF  ORBIT 1', 150, 0.4], ['ORBITAL SALVAGE & RECYCLING · DEPOT-01', 54, 0.84]], 2048, 230, '#e8edf0'), HALLE.schrift[1], HALLE.schrift[0], -36.6, -29.6, PORT_R + BAND + 0.03);
+        schriftband(put, HALLE.schrift, [-29.3, -36.9]); bogen(stencil([['WERTSTOFFHOF  DEPOT-01', 150, 0.4], ['LUNAR SALVAGE & RECYCLING · MONDORBIT', 54, 0.84]], 2048, 230, '#e8edf0'), HALLE.schrift[1], HALLE.schrift[0], -36.6, -29.6, PORT_R + BAND + 0.03);
 
         // ==== Teil 7: stehender Turm mit fünf Decks, Glasfront von Luxx, Sortierrad, Tragring unter den Pads, Antrieb in der Achse, Solarblüte ====
         teil('turm');
@@ -444,7 +444,7 @@ export class Station {
     }
     // ---- Stations-Module außen (Stufen aus dem Stationsbetrieb), jedes hat seinen festen Platz am Turm (Teil 7) ----
     // Gewächshäuser am Dachrand im Westen, Wohnkapseln am Wohndeck, Batteriekästen auf der Schulter über Luxx, Wassertanks und Reaktor unter dem Turm, Container unter den Speichen,
-    // Raffinerie auf dem Dach, weitere Solarflügel an den Auslegern, kleine Triebwerke um den Antrieb, Schildplatten rund um das Wohndeck.
+    // Schmelzofen auf dem Dach, weitere Solarflügel an den Auslegern, kleine Triebwerke um den Antrieb, Schildplatten rund um das Wohndeck.
     ausbau(mod = {}) {
         const key = JSON.stringify(mod); if (key === this.modKey) return; this.modKey = key;
         const G0 = this.modGruppe, M = this.M; this.schildPlatten = 0; G0.clear(); this.ringMod.clear(); this.caps.length = this.capsBasis; this.kloetze.length = this.kloetzeBasis; this.leds = []; const MP = this.modPunkte = {};
@@ -480,15 +480,15 @@ export class Station {
             for (let i = 0; i < n; i++) bau(L, new THREE.TorusGeometry(3.14, 0.32, 8, 44).rotateY(Math.PI / 2).translate((i - (n - 1) / 2) * 2.4, 0, 0), reaktorGlut).castShadow = false;
             for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const x = (i - (n - 1) / 2) * 4.2; bau(L, uvs(new THREE.BoxGeometry(3.6, 7, 0.22), 1, 2).translate(x, -6.6, s * 1.6), M.kuehler); bau(L, cyl(0.16, V3(x, -2.6, s * 1.6), V3(x, -3.4, s * 1.6), 8), M.metall); this.klotz(new THREE.Matrix4().makeTranslation(...L.an(x, -6.6, s * 1.6).toArray()), 1.8, 3.5, 0.3); }
             this.caps.push([L.an(-6, 0, 0), L.an(6, 0, 0), 3.5]); for (const s of [-1, 1]) merk('reaktor', L.an(s * 3.5, 0, s * 3.3), V3(0, 0, s)); }
-        // Raffinerie: Schmelzofen auf dem Dach, glühende Öffnung, Schlote je Stufe
+        // Schmelzofen auf dem Dach, glühende Öffnung, Schlote je Stufe
         if (lv('raffinerie')) { const L = lageAm(27.5, 13, STATION.dach + PLATTE + 2), glut = this.ofenGlut || (this.ofenGlut = new THREE.MeshStandardMaterial({ color: 0x1a0500, emissive: 0xff7a1a, emissiveIntensity: 3 }));
             bau(L, new RoundedBoxGeometry(5, 4, 7.4, 2, 0.4), M.hautMittel); bau(L, new THREE.BoxGeometry(5.3, 0.4, 7.7).translate(0, -1.6, 0), M.spant); bau(L, new THREE.BoxGeometry(0.2, 1.3, 3.6).translate(2.5, 0.2, 0), M.spant); bau(L, new THREE.BoxGeometry(0.16, 0.8, 3.1).translate(2.6, 0.2, 0), glut).castShadow = false;
             for (let k = 0; k < lv('raffinerie'); k++) { const z = -2.4 + k * 2.4; bau(L, cyl(0.62, V3(-1.2, 1.9, z), V3(-1.2, 5.4, z), 16), M.anthrazit); bau(L, new THREE.TorusGeometry(0.64, 0.12, 8, 20).rotateX(Math.PI / 2).translate(-1.2, 5.3, z), M.signal); bau(L, new THREE.CircleGeometry(0.5, 16).rotateX(-Math.PI / 2).translate(-1.2, 5.42, z), glut).castShadow = false; this.caps.push([L.an(-1.2, 2, z), L.an(-1.2, 5, z), 0.8]); }
             this.klotz(L.m, 2.7, 2.1, 3.9); merk('raffinerie', L.an(1, 2.05, 0), up); }
         // Strahlungsschild (T2-6): bleigraue Platten mit gelben Rändern, je Stufe ein Kranz mehr
         if (lv('schild')) { if (!this.schildM) { this.schildM = M.spant.clone(); this.schildM.color.setHex(0x59636e); this.schildRand = M.gelb.clone(); } const S = schildRing(lv('schild')); this.schildPlatten = S.n; mesh(S.platten, this.schildM, null, null, this.ringMod); mesh(S.rand, this.schildRand, null, null, this.ringMod); }
-        // Antrieb: die sieben Düsen in der Achse glühen je Stufe heller, dazu je Stufe zwei kleine Ionentriebwerke außen am Gehäuse
-        { const n = lv('antrieb'); if (this.ionGlut) this.ionGlut.emissiveIntensity = 0.6 + n * 1.1; const klein = this.ionKlein || (this.ionKlein = new THREE.MeshStandardMaterial({ color: 0x020814, emissive: 0x93c5fd, emissiveIntensity: 3 }));
+        // Antrieb: seit Teil 13 nur noch zum Ansehen (die Station bleibt am Mond), deshalb immer gleich: vier kleine Ionentriebwerke außen am Gehäuse, die Düsen glimmen
+        { const n = 2; if (this.ionGlut) this.ionGlut.emissiveIntensity = 1.6; const klein = this.ionKlein || (this.ionKlein = new THREE.MeshStandardMaterial({ color: 0x020814, emissive: 0x93c5fd, emissiveIntensity: 3 }));
             for (let i = 0; i < 2 * n; i++) { const L = lageAm(22, 22.5 + (Math.floor(i / 2) + (i % 2) * 4) * 45, -55.5); bau(L, cyl(1.5, V3(0, 3.2, 0), V3(0, -2, 0), 24), M.hautMittel); bau(L, new THREE.SphereGeometry(1.5, 20, 10).translate(0, 3.2, 0), M.hautHell); bau(L, new THREE.TorusGeometry(1.52, 0.16, 8, 24).rotateX(Math.PI / 2), M.signal); bau(L, new THREE.BoxGeometry(2, 2.4, 0.8).translate(-1.6, 1, 0), M.spant);
                 bau(L, new THREE.CylinderGeometry(1.1, 1.75, 2.6, 24, 1, true).translate(0, -3.3, 0), M.metall); const g = bau(L, new THREE.CircleGeometry(1.2, 24).rotateX(Math.PI / 2).translate(0, -2.6, 0), klein); g.castShadow = false; this.caps.push([L.an(0, 3.2, 0), L.an(0, -3.6, 0), 1.9]); merk('antrieb', L.an(1.55, 1.4, 0), L.raus); } }
         // Lagermodul: je Stufe hängt ein Gestell mit vier Containern unter einer Speiche des Tragrings

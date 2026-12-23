@@ -1,4 +1,4 @@
-// Astro räumt auf – Harpune (Teil 2, T2-6, GEO-Friedhof).
+// Astro räumt auf – Harpune (Teil 2, T2-6), für die Funksatelliten im Kern des Schrottfelds.
 // Die Funksatelliten dort sind zu groß für Schneidlaser und Ladungen. Linksklick schießt den Speer ins Wrack, er hakt sich
 // am nächsten Stück fest (Parabolantenne, Solarpaneel, Antennenturm, Radiator, zuletzt der Kern). Maustaste halten zieht am
 // Seil: die Spannung steigt, das Stück ruckelt, Funken fliegen – bei voller Spannung reißt es ab und fliegt als Fundstück zu Astro.

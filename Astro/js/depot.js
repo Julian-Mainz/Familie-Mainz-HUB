@@ -103,7 +103,7 @@ function aufdruck(buchstabe, name, akzent) {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'), f = (w, s) => `${w} ${s}px "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif`;
     x.fillStyle = 'rgba(24,29,36,.92)'; x.textBaseline = 'middle'; x.font = f(700, 430); x.fillText(buchstabe, 40, 268); const w = 40 + x.measureText(buchstabe).width + 46;
     x.fillStyle = '#' + new THREE.Color(akzent).getHexString(); x.fillRect(w, 110, 12, 300); x.fillStyle = 'rgba(24,29,36,.92)'; let s = 116; x.font = f(700, s); while (x.measureText(name).width > 990 - w - 40) { s -= 4; x.font = f(700, s); } x.fillText(name, w + 40, 205);
-    x.font = f(500, 58); x.fillText('DEPOT-01 · ORBIT 1', w + 40, 330, 990 - w - 40);
+    x.font = f(500, 58); x.fillText('DEPOT-01 · MONDORBIT', w + 40, 330, 990 - w - 40);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 });
 }

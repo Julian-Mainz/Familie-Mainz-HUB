@@ -2,6 +2,20 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (15)
+
+### Astro räumt auf 1.67: Fester Ort am Mond und ein großes Schrottfeld (Teil 13, Schritt T13-1)
+- Depot-01 steht fest am Mond. Die acht Sektoren, die Gebiete L1, Mondorbit und GEO-Friedhof und die Reisekarte sind weg. Der Stationsantrieb bleibt sichtbar, hat aber keine Funktion.
+- Ein Schrottfeld 300 bis 900 m vor der Station mit den Zonen Rand (30.000 Teile), Mitte (45.000) und Kern (120.000). Alles ist von Anfang an offen, 40 Wracks, nach innen größer.
+- Nachschub: Eine leere Zone ist nach rund einer Stunde wieder voll, auch bei geschlossenem Spiel. Zerlegte Wracks kommen nach einer Stunde neu, aber nie direkt vor Astro.
+- 21 Aufträge für das neue Feld, erreichte Aufträge und Erfolge bleiben. Der Stationsbetrieb startet mit dem ersten eigenen Schiff. Das Modul „Raffinerie“ heißt jetzt Schmelzofen.
+- Spielstand Version 9: automatische Umwandlung aller alten Stände, der Stationsantrieb wird voll erstattet. Der alte Stand bleibt als Sicherung unter „astro-aufraeumen-v1-sicherung“ auf dem Gerät. Ein Fenster zeigt einmal, was sich geändert hat.
+- Radar: Liegen Zonen übereinander, trägt nur die nähere ihren Namen.
+- Spiele-Seite: Erfolge und Spielstand-Anzeige für Astro angepasst.
+- Neue Tests: tumzug (Umwandlung mit echten Ständen aus 1.65), tfeld, tkern (vorher tgeo), tsturm (vorher tl1). tmond und treise entfallen.
+- Geänderte Dateien: Astro/exe/package.json, Astro/hud.css, Astro/index.html, Astro/js/bohrer.js, Astro/js/data.js, Astro/js/daten/bauteile.js, Astro/js/daten/betrieb.js, Astro/js/daten/gebiete.js, Astro/js/daten/raeume.js, Astro/js/daten/schrott.js, Astro/js/daten/werft.js, Astro/js/deko.js, Astro/js/depot.js, Astro/js/drones.js, Astro/js/frachter.js, Astro/js/gfx.js, Astro/js/harpune.js, Astro/js/interior.js, Astro/js/kern/moebel.js, Astro/js/kern/vertrag.js, Astro/js/main.js, Astro/js/save.js, Astro/js/schaufunde.js, Astro/js/schrott.js, Astro/js/shipfly.js, Astro/js/station.js, Astro/js/sturm.js, Astro/js/tools.js, Astro/js/ui.js, Astro/js/wirtschaft.js, Astro/js/world.js, Astro/js/wrecks.js, Astro/konzept/VERTRAG.md, Astro/konzept/WIRTSCHAFT.md, Astro/neu.md, Astro/style.css, Astro/tests/README.md, Astro/tests/staende/anfang-1.65.json (neu), Astro/tests/staende/geo-1.65.json (neu), Astro/tests/staende/mond-1.65.json (neu), Astro/tests/tanzeige.cjs, Astro/tests/tbau.cjs, Astro/tests/tbergung.cjs, Astro/tests/tbetrieb.cjs, Astro/tests/tbetrieb.mjs, Astro/tests/tfeld.cjs (neu), Astro/tests/tfund.cjs, Astro/tests/tgeo.cjs (weg), Astro/tests/tkern.cjs (neu), Astro/tests/tkosten.cjs, Astro/tests/tleistung.cjs, Astro/tests/tmond.cjs (weg), Astro/tests/treise.cjs (weg), Astro/tests/tschaufunde.cjs, Astro/tests/tschiffe.cjs, Astro/tests/tschrott.cjs, Astro/tests/tspiel.cjs, Astro/tests/tsturm.cjs (vorher tl1.cjs), Astro/tests/tumzug.cjs (neu), Astro/tests/twartung.cjs, Astro/tests/twerkzeug.cjs, Astro/tests/twirtschaft.mjs, Spiele/index.html, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (14)
 
 ### Astro räumt auf 1.65.1: Station blendet nicht mehr, HUD im Windows-Programm wieder da

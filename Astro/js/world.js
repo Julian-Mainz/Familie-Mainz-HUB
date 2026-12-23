@@ -1,7 +1,8 @@
-// Astro räumt auf – die Sektoren voller Schrott: Erzeugen, Instanzen in räumlichen Blöcken (nah fein, weiter weg grob,
+// Astro räumt auf – die Zonen des Schrottfelds (im Code „Sektoren“): Erzeugen, Instanzen in räumlichen Blöcken (nah fein, weiter weg grob,
 // ganz fern als Staubwolke), Suchgitter, Sternsplitter, kompakter Spielstand.
 import * as THREE from '../three.module.min.js';
 import { KINDS, SECTORS } from './data.js';
+import { FELD_BREITE } from './daten/gebiete.js';
 import { junkMaterials, junkShapes, lumpShapes, werkstattFormen } from './models.js';
 import { wennDa } from './truemmer.js';
 
@@ -47,6 +48,7 @@ export function dotTexture(soft = 0.5) {
     x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+export const STERNE = [[0, 1], [2, 3, 4], [5, 6, 7]];                        // Sternsplitter je Zone
 const CELL = 5;
 const ckey = (x, y, z) => ((Math.floor(x / CELL) + 1024) * 2048 + (Math.floor(y / CELL) + 1024)) * 2048 + (Math.floor(z / CELL) + 1024);
 const ZERO16 = new Float32Array(16);
@@ -57,18 +59,25 @@ export class Sector {
         this.center = new THREE.Vector3(def.cx, def.cy, def.cz);
         this.alive = new Uint8Array(this.n).fill(1); this.left = this.n; this.cursor = 0;
     }
+    // Punkt in der Zone: x von der Station weg, z quer (vor der Verbreiterung), Rückgabe in Weltkoordinaten
+    punkt(x, y, z) { const d = this.def, q = z * FELD_BREITE; return new THREE.Vector3(d.cx + x * d.ux - q * d.uz, d.cy + y, d.cz + x * d.uz + q * d.ux); }
+    // Abstand zur Mitte, quer gestaucht: kleiner als def.r = mittendrin
+    abstand(p) { const d = this.def, x = p.x - d.cx, y = p.y - d.cy, z = p.z - d.cz; return Math.hypot(x * d.ux + z * d.uz, y, (z * d.ux - x * d.uz) / FELD_BREITE); }
+    // Füllstand 0 bis 1
+    get voll() { return this.left / this.n; }
     // Positionen (Wolken mit Klümpchen), Art und Form, nach Raumkurve sortiert (benachbarte Teile = benachbarte Nummern)
     generate() {
         const d = this.def, n = this.n, r = rng(1000 + d.i * 7919);
         const pos = new Float32Array(n * 3), kind = new Uint8Array(n), scl = new Float32Array(n);
-        const clusters = Array.from({ length: 6 + Math.floor(r() * 6) + d.i * 3 }, () => { const a = r() * Math.PI * 2, b = (r() - .5) * 0.9, rr = d.r * (0.15 + r() * 0.65); return [Math.cos(a) * rr, Math.sin(b) * rr * 0.6, Math.sin(a) * rr, d.r * (0.07 + r() * 0.12)]; });
-        const wsum = KINDS.reduce((a, k) => a + k.weight, 0);
+        const clusters = Array.from({ length: 6 + Math.floor(r() * 6) + d.i * 3 }, () => { const a = r() * Math.PI * 2, b = (r() - .5) * 0.9, rr = d.r * (0.15 + r() * 0.65); return [Math.cos(a) * rr, Math.sin(b) * rr * 0.6, Math.sin(a) * rr, d.r * (0.05 + r() * 0.08)]; });
+        const gew = KINDS.map(k => (d.gewichte && d.gewichte[k.id]) ?? k.weight), wsum = gew.reduce((a, g) => a + g, 0), nest = d.nest;
         for (let i = 0; i < n; i++) {
-            let x, y, z;
-            if (r() < 0.72) { const c = clusters[Math.floor(r() * clusters.length)]; x = c[0] + gauss(r) * c[3]; y = c[1] + gauss(r) * c[3] * 0.7; z = c[2] + gauss(r) * c[3]; }
+            let x, y, z;                                                     // x = von der Station weg, z = quer dazu (dort ist die Zone breiter)
+            if (nest && i < nest.stueck) { x = -nest.vor + gauss(r) * nest.r * 0.5; y = gauss(r) * nest.r * 0.35; z = gauss(r) * nest.r * 0.5 / FELD_BREITE; }
+            else if (r() < 0.84) { const c = clusters[Math.floor(r() * clusters.length)]; x = c[0] + gauss(r) * c[3]; y = c[1] + gauss(r) * c[3] * 0.7; z = c[2] + gauss(r) * c[3]; }
             else { const u = r() * 2 - 1, a = r() * Math.PI * 2, rr = d.r * Math.pow(r(), 0.55), s = Math.sqrt(1 - u * u); x = Math.cos(a) * s * rr; y = u * rr * 0.55; z = Math.sin(a) * s * rr; }
-            pos[i * 3] = d.cx + x; pos[i * 3 + 1] = d.cy + y; pos[i * 3 + 2] = d.cz + z;
-            let w = r() * wsum, k = 0; while (k < KINDS.length - 1 && (w -= KINDS[k].weight) > 0) k++;
+            z *= FELD_BREITE; pos[i * 3] = d.cx + x * d.ux - z * d.uz; pos[i * 3 + 1] = d.cy + y; pos[i * 3 + 2] = d.cz + x * d.uz + z * d.ux;
+            let w = r() * wsum, k = 0; while (k < KINDS.length - 1 && (w -= gew[k]) > 0) k++;
             kind[i] = k; scl[i] = KINDS[k].size * (0.7 + r() * 0.7) * (d.per > 1 ? 2.2 + d.per * 0.25 : 1);
         }
         const order = new Uint32Array(n).map((_, i) => i), keys = new Float64Array(n), mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
@@ -82,8 +91,8 @@ export class Sector {
             const i = order[j]; this.pos.set(pos.subarray(i * 3, i * 3 + 3), j * 3); this.kind[j] = kind[i]; this.scl[j] = scl[i]; e.set(r() * 6.3, r() * 6.3, r() * 6.3); q.setFromEuler(e); this.rot.set([q.x, q.y, q.z, q.w], j * 4);
             const vs = shapes[kind[i]], tw = vs.reduce((a, v) => a + v.w, 0); let w = r() * tw, v = 0; while (v < vs.length - 1 && (w -= vs[v].w) > 0) v++; this.vari[j] = v;
         }
-        const a = r() * Math.PI * 2, b = (r() - .5) * 1.2, rr = d.r * (0.45 + r() * 0.5);
-        this.star = new THREE.Vector3(d.cx + Math.cos(a) * Math.cos(b) * rr, d.cy + Math.sin(b) * rr * 0.6, d.cz + Math.sin(a) * Math.cos(b) * rr);
+        // Sternsplitter: feste Plätze, je Zone STERNE[i] (Nummern 0 bis 7 über das ganze Feld)
+        this.sterne = STERNE[d.i].map(id => { const a = r() * Math.PI * 2, b = (r() - .5) * 1.2, rr = d.r * (0.35 + r() * 0.55); return { id, p: this.punkt(Math.cos(a) * Math.cos(b) * rr, Math.sin(b) * rr * 0.6, Math.sin(a) * Math.cos(b) * rr) }; });
     }
     buildGrid() {
         const cnt = new Map(); for (let i = 0; i < this.n; i++) { const k = ckey(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2]); cnt.set(k, (cnt.get(k) || 0) + 1); }
@@ -167,7 +176,7 @@ export class Sector {
     }
     build() {
         if (this.built) return; this.generate(); this.buildGrid(); this.buildMeshes(); this.buildFar(); this.built = true;
-        const sm = this.world.starMesh.clone(); sm.position.copy(this.star); sm.visible = !this.world.state.found.includes(this.def.i); this.starObj = sm; this.world.scene.add(sm);
+        for (const t of this.sterne) { t.obj = this.world.starMesh.clone(); t.obj.position.copy(t.p); t.obj.visible = !this.world.state.found.includes(t.id); this.world.scene.add(t.obj); }
     }
     take(i) {
         if (!this.alive[i]) return false; this.alive[i] = 0; this.left--;
@@ -178,7 +187,7 @@ export class Sector {
         }
         return true;
     }
-    // Der Schrott kommt wieder (T2-9): ein fehlendes Teil zurücklegen
+    // Der Schrott kommt wieder: ein fehlendes Teil zurücklegen
     zurueck(i) {
         if (this.alive[i]) return false; this.alive[i] = 1; this.left++;
         if (this.keys) { this.bucket[i] = 0; this.bl[i] = -1; this.miniSet(i, true); this.lodDirty = true; }
@@ -215,20 +224,18 @@ export class Sector {
     get done() { return this.n - this.left; }
 }
 
-// ---------- Spielstand der Sektoren: welche Teile fehlen (Lauflängen, kompakt) ----------
+// ---------- Spielstand der Zonen: welche Stücke fehlen (ein Bit je Stück, damit bleibt der Spielstand immer klein) ----------
 export function encodeAlive(a) {
-    const out = []; let cur = 1, run = 0; const push = v => { while (v >= 128) { out.push((v & 127) | 128); v = Math.floor(v / 128); } out.push(v); };
-    for (let i = 0; i < a.length; i++) { if (a[i] === cur) run++; else { push(run); cur = a[i]; run = 1; } } push(run);
-    let s = ''; for (let i = 0; i < out.length; i += 8192) s += String.fromCharCode.apply(null, out.slice(i, i + 8192)); return btoa(s);
+    const b = new Uint8Array(Math.ceil(a.length / 8)); for (let i = 0; i < a.length; i++) if (!a[i]) b[i >> 3] |= 1 << (i & 7);
+    let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s);
 }
 export function decodeAlive(str, n) {
-    const a = new Uint8Array(n).fill(1); if (!str) return a; const b = atob(str); let p = 0, i = 0, cur = 1;
-    const rd = () => { let v = 0, m = 1, c; do { c = b.charCodeAt(p++); v += (c & 127) * m; m *= 128; } while (c & 128 && p < b.length); return v; };
-    while (p < b.length && i < n) { const run = rd(); if (!cur) a.fill(0, i, Math.min(n, i + run)); i += run; cur ^= 1; }
+    const a = new Uint8Array(n).fill(1); if (!str) return a; let b; try { b = atob(str); } catch (e) { return a; }
+    for (let i = 0; i < n && (i >> 3) < b.length; i++) if (b.charCodeAt(i >> 3) >> (i & 7) & 1) a[i] = 0;
     return a;
 }
 
-// ---------- Alle Sektoren ----------
+// ---------- Das ganze Feld ----------
 export class World {
     constructor(scene, state, quality) {
         this.scene = scene; this.state = state; this.q = quality; this.dot = dotTexture();
@@ -242,27 +249,22 @@ export class World {
         this.starMesh = star;
         this.sectors = SECTORS.map(d => new Sector(d, this));
     }
-    // Reise ohne Neuladen (T3-1): alle Sektoren abbauen und aus SECTORS (schon auf das neue Gebiet gesetzt) neu anlegen
-    neueSektoren(state) {
-        for (const s of this.sectors) { if (s.group) { this.scene.remove(s.group); s.group.traverse(o => { if (o.isInstancedMesh) o.dispose && o.dispose(); }); }
-            if (s.far) { this.scene.remove(s.far); s.far.geometry.dispose(); s.far.material.dispose(); } if (s.starObj) this.scene.remove(s.starObj); }
-        this.state = state; this.sectors = SECTORS.map(d => new Sector(d, this));
-    }
     // In Sektoren mit Klumpen sehen alle Teile wie Klumpen aus (je Art dieselben Klumpenformen)
     shapesFor(def) { return def.per > 1 ? KINDS.map(() => this.lumps) : this.shapes; }
     update(cam, dt) {
         const st = this.state;
         this.sectors.forEach((s, i) => {
-            const open = i < st.unlocked;
-            if (!s.built) { if (!open && i > st.unlocked) return; s.build(); this.scene.add(s.far); }
-            const d = cam.distanceTo(s.center), nearD = s.def.r + (this.q === 'low' ? 160 : this.q === 'high' ? 380 : 260);
+            if (!s.built) { s.build(); this.scene.add(s.far); }
+            // Der Rand liegt gleich vor der Station: dort wird er erst später fein gezeichnet, damit es an den Pads flüssig bleibt
+            const d = s.abstand(cam), nearD = s.def.r + (i ? { low: 160, high: 380 }[this.q] || 260 : { low: 130, high: 230 }[this.q] || 180);
             const near = d < nearD && s.left > 0;
             if (near !== s.near) { s.near = near; s.lodDirty = true; if (near) this.scene.add(s.group); else this.scene.remove(s.group); }
             if (near) s.lod(cam, this.q, dt || 0.016);
-            s.far.visible = !near && s.left > 0; s.far.material.opacity = open ? 0.6 : 0.25;
-            if (s.starObj) { s.starObj.visible = !st.found.includes(i) && d < 700; s.starObj.rotation.y += dt * 1.5; s.starObj.rotation.x += dt * 0.7; }
+            s.far.visible = !near && s.left > 0; 
+            for (const t of s.sterne) { t.obj.visible = d < 700 && !st.found.includes(t.id); t.obj.rotation.y += dt * 1.5; t.obj.rotation.x += dt * 0.7; }
             s.flush();
         });
     }
-    sectorAt(p) { for (const s of this.sectors) if (s.built && p.distanceTo(s.center) < s.def.r * 1.35 + 10) return s; return null; }
+    // Zone an einem Punkt (die Zonen gehen ineinander über: es gilt die, in der man am tiefsten steckt); weit draußen null
+    sectorAt(p) { let best = null, bd = 1.35; for (const s of this.sectors) { if (!s.built) continue; const q = (s.abstand(p) - 10) / s.def.r; if (q < bd) { bd = q; best = s; } } return best; }
 }

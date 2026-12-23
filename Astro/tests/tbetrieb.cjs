@@ -3,15 +3,15 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
 (async()=>{const {p,check,ende,shot,walk}=await start(Q);
  await p.click('#b-play');
  await p.evaluate(()=>{const G=ASTRO,st=G.state;G.player.locked=true;G.paused=false;st.intro=true;document.querySelectorAll('#pause,#clicktip,#radio').forEach(e=>e.hidden=true);st.credits=500000;Object.assign(st.up,{drones:30,dgreif:5,dscout:3,bag:3});G.drones.sync();});
- // vor Teil 2: keine Anzeige, kein Reiter
+ // vor dem ersten Schiff: keine Anzeige, kein Reiter
  const vor=await p.evaluate(()=>{const G=ASTRO;G.step(2);G.ui.t=1;G.ui.hud(1);return {box:document.getElementById('h-station').hidden,betrieb:G.state.betrieb,tabs:G.ui.tabs.call(Object.assign(Object.create(G.ui),{vendor:{tabs:['sektoren','station','betrieb']}})).map(t=>t[0])};});
- check(vor.box&&vor.betrieb===null&&!vor.tabs.includes('betrieb'),'vor Teil 2 keine Stationsanzeige '+JSON.stringify(vor.tabs));
- // Orbit sauber → Teil 2 beginnt
- const an=await p.evaluate(()=>{const G=ASTRO,st=G.state;st.finished=true;G.step(0.5);G.ui.t=1;G.ui.hud(1);const el=document.getElementById('h-station');return {box:!el.hidden,txt:el.textContent,b:!!st.betrieb,feed:[...document.querySelectorAll('#feed div')].map(d=>d.textContent)};});
- check(an.box&&an.b&&/Energie/.test(an.txt)&&/Zustand/.test(an.txt)&&an.feed.some(t=>/Teil 2/.test(t)),'Teil 2 startet, Stationsanzeige sichtbar '+JSON.stringify(an.feed));
+ check(vor.box&&vor.betrieb===null&&!vor.tabs.includes('betrieb'),'vor dem ersten Schiff keine Stationsanzeige '+JSON.stringify(vor.tabs));
+ // erstes eigenes Schiff → der Stationsbetrieb beginnt
+ const an=await p.evaluate(()=>{const G=ASTRO,st=G.state;st.ships=['k1'];st.shipSel='k1';G.step(0.5);G.ui.t=1;G.ui.hud(1);const el=document.getElementById('h-station');return {box:!el.hidden,txt:el.textContent,b:!!st.betrieb,feed:[...document.querySelectorAll('#feed div')].map(d=>d.textContent)};});
+ check(an.box&&an.b&&/Energie/.test(an.txt)&&/Zustand/.test(an.txt)&&an.feed.some(t=>/Station wird jetzt betrieben/.test(t)),'Mit dem ersten Schiff startet der Stationsbetrieb, Stationsanzeige sichtbar '+JSON.stringify(an.feed));
  // Spielstand v8 mit Betrieb
  const sv=await p.evaluate(()=>{ASTRO.save();const o=JSON.parse(localStorage.getItem('astro-aufraeumen-v1'));return {v:o.v,b:!!o.betrieb,bew:Object.keys(o.betrieb.bew).length};});
- check(sv.v===8&&sv.b&&sv.bew===16,'Spielstand Version 8 mit Stationsbetrieb '+JSON.stringify(sv));
+ check(sv.v===9&&sv.b&&sv.bew===16,'Spielstand Version 9 mit Stationsbetrieb '+JSON.stringify(sv));
  // Leitstelle: Reiter Stationsbetrieb
  const tab=await p.evaluate(()=>{const G=ASTRO;G.openVendor('kowalski');G.ui.tab='betrieb';G.ui.renderShop();const m=document.getElementById('s-main');return {tabs:[...document.querySelectorAll('#s-tabs button')].map(b=>b.textContent),txt:m.innerText,knoepfe:m.querySelectorAll('[data-liefer]').length,schalter:m.querySelectorAll('[data-schalt]').length};});
  check(tab.tabs.some(t=>/Stationsbetrieb/.test(t))&&/Mira Sander/.test(tab.txt)&&/Lebenserhaltung/.test(tab.txt)&&tab.knoepfe===5&&tab.schalter===4,'Leitstelle zeigt Strom, Vorräte, Bewohner '+JSON.stringify({k:tab.knoepfe,s:tab.schalter}));
@@ -76,7 +76,7 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
  const aus2=await p.evaluate(()=>{const G=ASTRO,st=G.state;st.credits=300000;G.openVendor('kowalski');G.ui.tab='ausbau';G.ui.renderShop();const m=document.getElementById('s-main');const karten=m.querySelectorAll('.bt-modul').length;
   const c0=st.credits;m.querySelector('[data-modul="hydro"]').click();m.querySelector('[data-modul="hydro"]').click();m.querySelector('[data-modul="batterie"]').click();document.getElementById('s-main').querySelector('[data-modul="reaktor"]').click();
   const tabs=[...document.querySelectorAll('#s-tabs button')].map(b=>b.textContent);return {karten,tabs,mod:{...st.betrieb.mod},bezahlt:c0-st.credits};});
- check(aus2.karten===11&&aus2.tabs.some(t=>/Station ausbauen/.test(t))&&aus2.mod.hydro===2&&aus2.mod.batterie===1&&aus2.mod.reaktor===1&&aus2.bezahlt===12000+30000+10000+60000,'Station ausbauen bei Kowalski '+JSON.stringify(aus2));
+ check(aus2.karten===10&&aus2.tabs.some(t=>/Station ausbauen/.test(t))&&aus2.mod.hydro===2&&aus2.mod.batterie===1&&aus2.mod.reaktor===1&&aus2.bezahlt===12000+30000+10000+60000,'Station ausbauen bei Kowalski '+JSON.stringify(aus2));
  if(SHOTS){await p.evaluate(()=>{document.getElementById('s-main').scrollTop=0;});await p.screenshot({path:'/home/claude/t/zst/t2-ausbau.png'});}
  const sicht=await p.evaluate(()=>{const G=ASTRO,I=G.interior;G.shopOpen=false;document.getElementById('shop').hidden=true;G.paused=false;G.step(0.2);
   const an=I.modulTeile.filter(m=>m.obj.visible).map(m=>m.e.modul+m.e.ab);const aussen=G.station.modGruppe.children.length;return {an,aussen,raeume:Object.keys((G.interior.G&&1)?{}:{}).length};});
