@@ -130,6 +130,7 @@ function einbau(m, kopf, farbe, konst, uni, kennung) {
 const F = c => new THREE.Color(c), tafeln = () => ({ tFels: { value: kachel('ast-fels', true) }, tFelsN: { value: kachel('ast-fels-n') }, tStaub: { value: kachel('ast-staub', true) }, tStaubN: { value: kachel('ast-staub-n') }, tErz: { value: kachel('ast-erz') }, tErzN: { value: kachel('ast-erz-n') } });
 const erzU = (a, b = a) => ({ uErzA: { value: F(a.look.metall) }, uErzB: { value: F(b.look.metall) }, uBelA: { value: F(a.look.belag) }, uBelB: { value: F(b.look.belag) }, uLichtA: { value: F(a.farbe) }, uLichtB: { value: F(b.farbe) }, uWertA: { value: new THREE.Vector3(...a.look.werte) }, uWertB: { value: new THREE.Vector3(...b.look.werte) } });
 
+const FELS_MITTEL = new THREE.Vector3(.115, .098, .083), STAUB_MITTEL = new THREE.Vector3(.171, .145, .119);   // mittlere Farbe von Fels und Staub nach allen Mischungen (linear), für weit weg
 const FORMEN = [];
 export function form(k) { return FORMEN[k] || (FORMEN[k] = { n: wuerfel(`ast-form${k}-n`), m: wuerfel(`ast-form${k}-m`), h: null }); }
 // Asteroid: eigene Werte je Stein, gemeinsames Programm. Schatten im Shader: auf „Niedrig“ mit weniger Schritten
@@ -138,6 +139,24 @@ export function asteroidMaterial(a, hoehe, guete) {
     const sonne = SUN_DIR.clone().applyQuaternion(new THREE.Quaternion(...a.q).invert());
     m.userData.u = { ...tafeln(), ...erzU(ERZE.find(e => e.id === a.erze[0]), ERZE.find(e => e.id === a.erze[1])), tForm: { value: f.m }, tFormN: { value: f.n }, tHoehe: { value: hoehe }, uSonnO: { value: sonne }, uR: { value: a.r }, uTon: { value: a.ton }, uWarm: { value: a.warm }, uAder: { value: 1 } };
     return einbau(m, STEIN, STEIN_FARBE, { FORM: 1, GROSS: '9.', STEIL: '.95', SCHRITTE: guete === 'low' ? 5 : 9 }, m.userData.u, 'stein' + (guete === 'low' ? 1 : 0));
+}
+// Asteroiden weit weg: alle einer Form in einem InstancedMesh (spart je Stein einen Zeichenaufruf). Gleiche Karten, gleiches Licht, nur ohne die feinen Kacheln; der Farbton steht in instanceColor
+export const fernFarbe = (a, o = new THREE.Color()) => { const w = a.warm, r = .93 + .17 * w, g = .98 + .01 * w, b = 1.06 - .19 * w; return o.setRGB(r, g, b, THREE.LinearSRGBColorSpace).multiplyScalar(a.ton); };
+export function fernMaterial(k, hoehe) {
+    const f = form(k), m = new THREE.MeshStandardMaterial({ roughness: .92, metalness: 0, envMapIntensity: 0.55 });
+    m.onBeforeCompile = s => {
+        Object.assign(s.uniforms, { tForm: { value: f.m }, tFormN: { value: f.n }, tHoehe: { value: hoehe }, uSonnW: { value: SUN_DIR.clone().normalize() }, uFels: { value: FELS_MITTEL }, uStaub: { value: STAUB_MITTEL } });
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSonnW; varying vec3 vRicht, vSonn; varying mat3 vNM, vNW;')
+            .replace('#include <project_vertex>', '#include <project_vertex>\n\tmat3 fim = mat3(instanceMatrix) / length(instanceMatrix[0].xyz); vRicht = position; vNW = fim; vNM = normalMatrix * fim; vSonn = uSonnW * fim;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform samplerCube tForm, tFormN, tHoehe; uniform vec3 uFels, uStaub; varying vec3 vRicht, vSonn; varying mat3 vNM, vNW; float fSchatten; vec3 fNorm, fGlut;')
+            .replace('#include <color_fragment>', `{ vec3 ri = normalize(vRicht), nO = normalize(textureCube(tFormN, ri).xyz * 2. - 1.), fm = textureCube(tForm, ri).rgb; float schatt = 1., t = .05;
+  for (int i = 0; i < 5; i++) { vec3 q = vRicht + nO * .012 + vSonn * t; float l = length(q); schatt = min(schatt, 1. + (l - textureCube(tHoehe, q).r) / (.012 + .05 * t)); t *= 1.9; }
+  fSchatten = clamp(schatt, 0., 1.) * smoothstep(-.02, .10, dot(nO, vSonn)); vec3 far = mix(uFels, uStaub, smoothstep(.30, .70, fm.b)) * vColor; far = mix(vec3(dot(far, vec3(.3, .55, .15))), far, .62) * (.72 + .28 * fm.r * .93) * (1. - .5 * smoothstep(.30, .65, fm.g));
+  fNorm = nO; fGlut = far * vec3(.060, .070, .088) * (.55 - .45 * (vNW * nO).y) * fm.r; diffuseColor.rgb = far; }`)
+            .replace('#include <normal_fragment_maps>', 'normal = normalize(vNM * fNorm);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fGlut;')
+            .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tif (UNROLLED_LOOP_INDEX == 0) directLight.color *= fSchatten;'));
+    };
+    m.customProgramCacheKey = () => 'fels-fern'; return m;
 }
 // loses Geröll (InstancedMesh), eck = Verdeckung steht in den Eckfarben
 export function geroellMaterial(eck = false) {

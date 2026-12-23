@@ -4,12 +4,13 @@
 // Im Spielstand (st.erzfeld) steht nur, was gescannt ist (s) und was fehlt (w: je Asteroid [Bitmasken je Vorkommen, Zeitpunkt]). Nach einer Stunde ist ein Asteroid wieder voll, aber nie vor Astros Augen.
 import * as THREE from '../three.module.min.js';
 import { ladeModell } from './kern/asset.js';
-import { asteroidMaterial, geroellMaterial, erzMaterial, texturenDa, U } from './felslook.js';
+import { asteroidMaterial, geroellMaterial, fernMaterial, fernFarbe, erzMaterial, texturenDa, U } from './felslook.js';
 import { asteroidenPlan, ERZE, ERZ, ERZFELD, KISTE, BOJE, kistenText, inhalt, erzZone, strahlungBei } from './daten/erz.js';
 import { rng } from './world.js';
 import { flaeche } from './kern/oberflaeche.js';
 
 const G_ = 129, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _v = V(), _w = V(), _q = new THREE.Quaternion(), OBEN = V(0, 1, 0), _m = new THREE.Matrix4();
+const FERN = [420, 28], _farbe = new THREE.Color();                          // ab so vielen Metern (oder Radien) wird ein Asteroid mit den anderen seiner Form zusammen gezeichnet
 export const ERZ_NAH = 340;                                                 // so nah muss ein Asteroid sein, damit seine Erzbrocken gezeichnet werden (m bis zur Oberfläche)
 
 // ---------- Höhengitter ----------
@@ -49,6 +50,8 @@ export class Asteroiden {
             const m = new THREE.Mesh(netz(a.form, 4), asteroidMaterial(a, hoehenbild(a.form), this.q)); m.position.fromArray(a.p); m.quaternion.fromArray(a.q); m.scale.setScalar(a.r); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.receiveShadow = true; m.name = 'asteroid ' + a.name; this.gruppe.add(m);
             this.liste.push({ a, m, c: m.position, r: a.r, R: a.r * 1.85, inv: m.quaternion.clone().invert(), stufe: 4, brocken: null, d: 1e9 });
         }
+        // weit weg: ein InstancedMesh je Form, welche Steine drin sind, entscheidet update()
+        this.fern = [0, 1, 2, 3].map(k => { const n = this.liste.filter(x => x.a.form === k).length, m = new THREE.InstancedMesh(netz(k, 3), fernMaterial(k, hoehenbild(k)), n); m.setColorAt(0, fernFarbe(this.liste[0].a)); m.count = 0; m.frustumCulled = false; m.name = 'asteroiden fern ' + k; this.gruppe.add(m); return m; }); this.fernSatz = null;
         this.vorlagen = {}; if (erze) { erze.updateMatrixWorld(true); erze.traverse(o => { const m = /^(\w+?)_(\d)_LOD(\d)$/.exec(o.name); if (!m || !o.isMesh) return; ((this.vorlagen[m[1]] || (this.vorlagen[m[1]] = []))[+m[2]] || (this.vorlagen[m[1]][+m[2]] = []))[+m[3]] = o.geometry; }); }
         // Erzbrocken und das Geröll an ihrem Fuß: je Form und Stufe ein InstancedMesh, gefüllt wird nur, was nah ist
         this.felder = {}; const bau = (id, mat, zahl) => (this.vorlagen[id] || []).forEach((l, k) => l.forEach((geo, s) => { const g = geo.clone(); g.setAttribute('aGlut', new THREE.InstancedBufferAttribute(new Float32Array(zahl * 2), 2)); const m = new THREE.InstancedMesh(g, mat, zahl); m.count = 0; m.frustumCulled = false; m.castShadow = s === 0; m.receiveShadow = true; this.gruppe.add(m); this.felder[`${id}_${k}_${s}`] = m; }));
@@ -145,8 +148,9 @@ export class Asteroiden {
         const G = this.G; U.uZeit.value += dt; if (!this.da) return; const cam = G.gfx.weltKamera ? G.gfx.weltKamera().position : G.camera.position; this.t += dt;
         // Netze nach Entfernung: ein Feld des Netzes soll höchstens rund 10 Bildpunkte breit sein
         const grob = this.q === 'high' ? .011 : this.q === 'mid' ? .017 : .05, L = [];
-        for (const x of this.liste) { x.d = Math.max(1.5, x.c.distanceTo(cam) - x.r * 1.05); let s = Math.floor(Math.log2(Math.max(1, x.d * grob / (x.r * Math.PI / 256)))); s = Math.max(this.q === 'low' ? 1 : 0, Math.min(4, s)); if (s !== x.stufe && !(s === x.stufe - 1 && x.d > 40 && x.d * grob / (x.r * Math.PI / 256) > (1 << x.stufe) * .9)) { x.stufe = s; x.m.geometry = netz(x.a.form, s); } x.m.castShadow = x.d < 90; if (x.d < ERZ_NAH || x.c.distanceTo(this.blick()) < x.R + 130) L.push(x); }
-        this.nah = L; for (const m of this.gerolle) m.visible = m.boundingSphere.center.distanceTo(cam) < 1300;
+        for (const x of this.liste) { x.d = Math.max(1.5, x.c.distanceTo(cam) - x.r * 1.05); let s = Math.floor(Math.log2(Math.max(1, x.d * grob / (x.r * Math.PI / 256)))); s = Math.max(this.q === 'low' ? 1 : 0, Math.min(4, s)); if (s !== x.stufe && !(s === x.stufe - 1 && x.d > 40 && x.d * grob / (x.r * Math.PI / 256) > (1 << x.stufe) * .9)) { x.stufe = s; x.m.geometry = netz(x.a.form, s); } x.m.castShadow = x.d < 90; { const ab = Math.max(FERN[0], x.r * FERN[1]); x.fern = x.d > (x.fern ? ab * .92 : ab); x.m.visible = !x.fern; } if (x.d < ERZ_NAH || x.c.distanceTo(this.blick()) < x.R + 130) L.push(x); }
+        this.nah = L; { const satz = this.liste.map(x => +x.fern).join(''); if (satz !== this.fernSatz) { this.fernSatz = satz; for (const m of this.fern) m.count = 0; for (const x of this.liste) if (x.fern) { const m = this.fern[x.a.form]; m.setMatrixAt(m.count, x.m.matrixWorld); m.setColorAt(m.count++, fernFarbe(x.a, _farbe)); } for (const m of this.fern) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; } } }
+        for (const m of this.gerolle) m.visible = m.boundingSphere.center.distanceTo(cam) < 1300;
         if (this.blink) this.blink.emissiveIntensity = (this.t % 1.6) < .22 ? 5 : .5;
         // Scanner-Welle und leuchtende Umrisse
         if (this.pulsT >= 0) { this.pulsT += dt; const w = this.pulsT * 95; U.uPuls.value.w = w; if (this.pulsT > 9) { this.pulsT = -1; U.uPuls.value.w = -1; this.marken = null; this.nahT = 0; } }
