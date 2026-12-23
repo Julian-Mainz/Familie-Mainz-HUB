@@ -52,6 +52,23 @@ const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8
  check(mo.farben,'Innen: gebackene Schatten (Eckfarben, normiert) an allen festen Materialien');
  check(mo.mats<=6,'Innen: höchstens 6 Materialien je Möbel = wenige Zeichenaufrufe ('+mo.mats+')');
  check(summe<3.5e6,'Innen: Dateien zusammen klein genug ('+(summe/1e6).toFixed(2)+' MB)');
+ // T6-4: Versorgungsfrachter „Pelikan“ und Bauteile der Werkstatt
+ const t64=await p.evaluate(async()=>{const T=await import('./three.module.min.js'),S=await import('./js/ships.js'),B=await import('./js/daten/bauteile.js'),G=ASTRO;
+  const tri=o=>{let n=0;o.traverse(m=>{if(m.isMesh){const g=m.geometry;n+=(g.index?g.index.count:g.attributes.position.count)/3;}});return Math.round(n);},lodVon=w=>{let l=null;w.traverse(o=>{if(o.isLOD&&!l)l=o;});return l;},gr=o=>{const v=new T.Box3().setFromObject(o).getSize(new T.Vector3());return [v.x,v.y,v.z].map(x=>+x.toFixed(2));};
+  const groesse=async f=>(await (await fetch('modelle/'+f+'.glb')).arrayBuffer()).byteLength;
+  let w=S.frachterModell();for(let i=0;i<120&&w.userData.quelle!=='glb';i++)await new Promise(r=>setTimeout(r,250));const L=lodVon(w);
+  const vf2={quelle:w.userData.quelle,spiel:G.frachter.aussen.userData.quelle,stufen:L?L.levels.map(l=>tri(l.object)):[],mass:gr(w),bytes:await groesse('vf2'),duesen:S.DUESEN.vf2.length};
+  const vorher=S.eigenesModell(B.VORLAGEN.sammler.teile),erst=vorher.userData.quelle,da=await S.bauteileBereit(),teile={};
+  for(const t of B.BAUTEILE){const o=S.teilModell(t.id,0,0,0),b=new T.Box3().setFromObject(o);let farben=true,mats=0;o.traverse(m=>{if(m.isMesh){mats++;if(!m.material||(!/^(leucht|glas)/.test(m.material.name)&&!m.material.vertexColors))farben=false;}});teile[t.id]={tri:tri(o),max:+Math.max(...b.min.toArray().map(Math.abs),...b.max.toArray().map(Math.abs)).toFixed(3),mats,farben};}
+  const TL=[['cockpit',0,0,-1,0],['rumpf',0,0,0,0],['rumpf',0,0,1,0],['rumpf',1,0,0,0],['rumpf',-1,0,0,0],['triebwerk',0,0,2,0],['duese',1,0,-1,0],['solar',2,0,0,1]],m=S.eigenesModell(TL),E=lodVon(m),einzeln=TL.reduce((a,t)=>a+tri(S.teilModell(...t)),0);
+  const eigen={quelle:m.userData.quelle,stufen:E?E.levels.map(l=>tri(l.object)):[],einzeln,mass:gr(m),duesen:m.userData.duesen.length};
+  S.setzeEigenesSchiff({name:'Probe',teile:TL});G.flight.setShip(null);G.flight.setShip('eigen');const strahlen=G.flight.strahlen.length,gluehen=G.flight.glows.length;G.flight.setShip(null);S.setzeEigenesSchiff(null);
+  return {vf2,da,erst,nachher:vorher.userData.quelle,teile,eigen,strahlen,gluehen,bytes:await groesse('bauteile')};});
+ console.log('t64',JSON.stringify(t64));{const v=t64.vf2,e=t64.eigen;
+ check(v.quelle==='glb'&&v.spiel==='glb'&&v.stufen.length===3&&v.stufen[0]>15000&&v.stufen[0]<50000&&v.stufen[1]<v.stufen[0]*.45&&v.stufen[2]<v.stufen[1]*.45&&v.bytes<3.5e6&&v.duesen===4,'Pelikan aus der Werkstatt, auch im Spiel getauscht ('+v.stufen.join(' / ')+', '+(v.bytes/1e6).toFixed(2)+' MB)');
+ check([9,7,25].every((x,i)=>Math.abs(v.mass[i]-x)<.05),'Pelikan: Maße '+v.mass.join(' × '));
+ check(t64.da&&t64.erst==='code'&&t64.nachher==='glb'&&t64.bytes<3e6&&Object.values(t64.teile).every(t=>t.farben&&t.mats&&t.tri>100&&t.tri<5000&&t.max<1.01),'Eigenbau: 12 Bauteile aus der Werkstatt, alle bleiben in ihrer Zelle ('+(t64.bytes/1e6).toFixed(2)+' MB), wartendes Schiff getauscht (vorher '+t64.erst+')');
+ check(e.quelle==='glb'&&e.stufen.length===3&&e.stufen[0]<e.einzeln&&e.stufen[1]<e.stufen[0]*.45&&e.stufen[2]<e.stufen[1]&&Math.abs(e.mass[0]-8)<.1&&t64.strahlen===2*e.duesen&&t64.gluehen>0,'Eigenbau: drei Detailstufen, verdeckte Flächen weg, Strahl je Triebwerk '+JSON.stringify(e));}
  // Teil 6: Cockpit von innen aus der Werkstatt, Bug vor der Scheibe (beim Eigenbau ausgeblendet), Triebwerksstrahl
  const cp=await p.evaluate(async()=>{const G=ASTRO,F=G.flight,C=await import('./js/cockpit.js'),S=await import('./js/ships.js'),B=await import('./js/daten/bauteile.js'),aus={};
   for(const id of Object.keys(C.SCHIRME)){F.setShip(id);for(let i=0;i<120&&!F.ck.modell;i++)await new Promise(r=>setTimeout(r,250));const m=F.ck.modell;let tri=0,farben=true;const mats=new Set();m&&m.traverse(o=>{if(!o.isMesh)return;const g=o.geometry;tri+=(g.index?g.index.count:g.attributes.position.count)/3;mats.add(o.material.name);if(o.material.vertexColors&&!g.attributes.color)farben=false;});

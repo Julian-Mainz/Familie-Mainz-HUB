@@ -210,17 +210,17 @@ export function buildShip(id) {
 export const DATEI_SCHIFFE = ['k1', 'b1', 'mf40'];
 const GLB = {}, WARTEND = [];
 export const LOD_ABSTAND = [0, 45, 140];                              // ab diesen Metern die nächste Detailstufe (für 12,9 m Länge, wächst mit der Schiffslänge)
-const MASSE_Z = { k1: 12.9, b1: 28, mf40: 56 };
+const MASSE_Z = { k1: 12.9, b1: 28, mf40: 56, vf2: 25 };
 const LEUCHT = { duese: 3, kern: 2.2, licht: 5, rot: 5, gruen: 5, anzeige: 1.6, bernstein: 2.5, tuerkis: 2.2 };
 // Teil 6: glatter Lack ohne Textur wie die Außenhaut der Station: Farbe, Rauheit, Metall, Klarlack
 const GLATT = { haut_hell: [0x9ba3ab, 0.5, 0.2, 0.25], haut_mittel: [0x59636e, 0.48, 0.3, 0.2], haut_dunkel: [0x23292f, 0.45, 0.55, 0], haut_signal: [0xcf5f18, 0.45, 0.12, 0.3],
-    container_hell: [0xb2bac1, 0.5, 0.15, 0.2], container_signal: [0xd9681c, 0.48, 0.1, 0.25], container_petrol: [0x1f7d86, 0.48, 0.15, 0.25], container_mittel: [0x6a7580, 0.5, 0.2, 0.2] };
+    container_hell: [0xb2bac1, 0.5, 0.15, 0.2], container_signal: [0xd9681c, 0.48, 0.1, 0.25], container_petrol: [0x1f7d86, 0.48, 0.15, 0.25], container_mittel: [0x6a7580, 0.5, 0.2, 0.2], haut_solar: [0x1f4aa8, 0.28, 0.35, 0.6] };
 export function glattLack(n) { const [color, roughness, metalness, kl] = GLATT[n], an = kl && KLARLACK.an, m = new (an ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ name: n, color, roughness, metalness, envMapIntensity: 0.9, vertexColors: true }); if (an) { m.clearcoat = kl; m.clearcoatRoughness = 0.38; } return m; }
 const HAUT_MAT = { rumpf_weiss: 'weiss', rumpf_grau: 'grau', lack_gelb: 'gelb', lack_orange: 'orange', metall_dunkel: 'dunkel', metall_blank: 'metall', container_orange: 'cOrange', container_blau: 'cBlau', container_grau: 'cGrau', container_weiss: 'cWeiss', warn: 'warn' };
 function vorlage(id) {
     if (GLB[id] === undefined && !GLB['laedt:' + id]) { GLB['laedt:' + id] = true;
         ladeModell(id).then(m => { GLB[id] = m ? glbSchiff(id, m) : null;
-            for (const w of WARTEND.splice(0)) { const sid = w.userData.schiff; if (!GLB[sid]) continue; w.clear(); w.add(GLB[sid].clone()); w.userData.quelle = 'glb'; } }); }
+            for (const w of WARTEND.splice(0)) { const sid = w.userData.schiff; if (GLB[sid] === undefined) WARTEND.push(w); if (!GLB[sid]) continue; w.clear(); w.add(GLB[sid].clone()); w.userData.quelle = 'glb'; } }); }
     return GLB[id] || null;
 }
 // Materialnamen aus der Werkstatt → Materialien des Spiels (auch für die Cockpits, js/cockpit.js)
@@ -243,15 +243,33 @@ function glbSchiff(id, g) {
     if (l0) { const par = l0.parent, lod = new THREE.LOD();
         const k = (MASSE_Z[id] || 12.9) / 12.9;          // größere Schiffe wechseln später
         [0, 1, 2].forEach(i => { const o = par.getObjectByName(l0.name.replace(/LOD0$/, 'LOD' + i)); if (o) { par.remove(o); lod.addLevel(o, LOD_ABSTAND[i] * k); } }); par.add(lod); }
-    spielMaterialien(g, id); g.userData.quelle = 'glb'; return g;
+    spielMaterialien(g, id); g.userData.quelle = 'glb'; if (id === 'vf2') g.position.y = -2.86; return g;          // Pelikan: Ursprung in der Mitte wie beim Code-Modell
 }
-// Austrittspunkte der Triebwerke im Modell [x, y, z, Radius]: hier zeichnet js/shipfly.js den Strahl
-export const DUESEN = { k1: [[-3.16, 2.1, -6.3, 0.42], [3.16, 2.1, -6.3, 0.42], [0, 2.22, -5.35, 0.36]], b1: [[-6.65, 2.72, -13.4, 0.72], [-6.65, 4.48, -13.4, 0.72], [6.65, 2.72, -13.4, 0.72], [6.65, 4.48, -13.4, 0.72]], mf40: [[-5.98, 3.05, -27.8, 1], [-5.98, 7.15, -27.8, 1], [5.98, 3.05, -27.8, 1], [5.98, 7.15, -27.8, 1]] };
-DATEI_SCHIFFE.forEach(vorlage);
+// Austrittspunkte der Triebwerke im Modell [x, y, z, Radius]: hier sitzt der Strahl (strahlBauen)
+export const DUESEN = { k1: [[-3.16, 2.1, -6.3, 0.42], [3.16, 2.1, -6.3, 0.42], [0, 2.22, -5.35, 0.36]], b1: [[-6.65, 2.72, -13.4, 0.72], [-6.65, 4.48, -13.4, 0.72], [6.65, 2.72, -13.4, 0.72], [6.65, 4.48, -13.4, 0.72]], mf40: [[-5.98, 3.05, -27.8, 1], [-5.98, 7.15, -27.8, 1], [5.98, 3.05, -27.8, 1], [5.98, 7.15, -27.8, 1]],
+    vf2: [[-3.5, 1.69, 2.1, 0.46], [3.5, 1.69, 2.1, 0.46], [-3.5, 2.14, -8.3, 0.46], [3.5, 2.14, -8.3, 0.46]] };
+DATEI_SCHIFFE.forEach(vorlage); vorlage('vf2');
+// Strahl der Triebwerke aus Austrittspunkten [x, y, z, Radius]: je zwei Kegel (außen blau, innen hell), beim Gasgeben sichtbar (strahlSetzen)
+export function strahlBauen(ziel, punkte) {
+    const strahlen = [];
+    for (const [x, y, z, r] of punkte || []) for (const [k, farbe] of [[1, 0x2f7fd0], [0.55, 0xa8dcff]]) {
+        const g = new THREE.CylinderGeometry(r * k, r * k * 0.12, 1, 20, 6, true).translate(0, -0.5, 0).rotateX(Math.PI / 2), c = new THREE.Color(farbe), P = g.attributes.position, F = new Float32Array(P.count * 3);
+        for (let i = 0; i < P.count; i++) { const a = Math.pow(Math.max(0, 1 + P.getZ(i)), 1.8); F[i * 3] = c.r * a; F[i * 3 + 1] = c.g * a; F[i * 3 + 2] = c.b * a; }      // zum Ende hin dunkel = durchsichtig (additiv)
+        g.setAttribute('color', new THREE.BufferAttribute(F, 3));
+        const s = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); s.position.set(x, y, z); s.userData.strahl = r * 9 * k; s.castShadow = false; s.visible = false; ziel.add(s); strahlen.push(s); }
+    return strahlen;
+}
+export function strahlSetzen(strahlen, schub) { const f = 0.94 + Math.random() * 0.12; for (const s of strahlen) { s.visible = schub > 0.1; s.material.opacity = Math.min(0.6, schub * 0.7); s.scale.z = s.userData.strahl * (0.15 + schub) * f; } }
 
 // ---------- Versorgungsfrachter VF-2 „Pelikan“ (Teil 2, T2-2): 25 × 9 × 7 m, Bug nach +Z ----------
-// Kanzel vorn, Rückgrat mit 4 × 4 Frachtcontainern, gelbe Ladegestelle, Heckblock mit vier Triebwerken, Solarflügel
+// Teil 6 (T6-4): kommt aus modelle/vf2.glb (werkstatt/pelikan.py). Fehlt die Datei, steht das alte Code-Modell da.
 export function frachterModell() {
+    const w = new THREE.Group(); w.userData = { schiff: 'vf2', laenge: 27, quelle: 'code' }; const v = vorlage('vf2');
+    if (v) { w.add(v.clone()); w.userData.quelle = 'glb'; } else { w.add(codeFrachter()); if (GLB.vf2 === undefined) WARTEND.push(w); }
+    return w;
+}
+// Ersatz aus Code: Kanzel vorn, Rückgrat mit 4 × 4 Frachtcontainern, gelbe Ladegestelle, Heckblock mit vier Triebwerken, Solarflügel
+function codeFrachter() {
     const b = new SB('k1'), C = ['cOrange', 'cBlau', 'cGrau', 'cWeiss'];
     b.box('grau', 1.6, 1.6, 21, [0, 0, -0.5]);                                                   // Rückgrat
     for (let i = 0; i < 4; i++) { const z = -6.6 + i * 4.4;                                       // Container um das Rückgrat
@@ -270,7 +288,7 @@ export function frachterModell() {
     for (const s of [-1, 1]) { b.box('grau', 3.2, 0.2, 0.3, [s * 4.3, 0, -9.6]); b.box('solar', 5.2, 0.08, 2.2, [s * 8.4, 0, -9.6], undefined, 0); b.box('grau', 5.3, 0.1, 0.1, [s * 8.4, 0.05, -8.5]); b.box('grau', 5.3, 0.1, 0.1, [s * 8.4, 0.05, -10.7]); }
     b.nav([-2.35, 0.4, 11.5], false); b.nav([2.35, 0.4, 11.5], true); b.nav([-11, 0.1, -9.6], false); b.nav([11, 0.1, -9.6], true);
     for (const z of [12.2, -11.8]) b.own('licht', new THREE.CircleGeometry(0.25, 14), [0, -1.95, z], [Math.PI / 2, 0, 0]);
-    const g = b.done(); g.userData.laenge = 27; return g;
+    return b.done();
 }
 
 // ---------- Eigenbau (Fahrplan Schritt 7): Schiffe aus festen Bauteilen ----------
@@ -310,13 +328,53 @@ function bauteil(b, art, p, [gx, , gz]) {
         for (const [dx, dz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) b.box('orange', 0.18, 0.5, 0.18, [x + dx, y - 0.2, z + dz], undefined, 0.03); }
     else if (art === 'licht') { b.box('grau', 1.0, 0.6, 0.7, [x, y - 0.3, z + 0.5], undefined, 0.08); b.own('licht', new THREE.CircleGeometry(0.22, 18), [x - 0.22, y - 0.3, z + 0.86]); b.own('licht', new THREE.CircleGeometry(0.22, 18), [x + 0.22, y - 0.3, z + 0.86]); b.box('dunkel', 0.4, 0.7, 0.4, [x, y - 0.75, z + 0.3]); }
 }
-// ganzes Schiff (Teile je Material zusammengefasst – schnell im Flug)
+// Teil 6 (T6-4): dieselben Bauteile aus der Modell-Werkstatt (modelle/bauteile.glb, werkstatt/bauteile.py), je Teil drei Detailstufen.
+// Geladen wird erst, wenn ein Eigenbau oder die Werkstatt gebraucht wird; bis dahin (oder ohne Datei) stehen die Teile aus Code da.
+let BT, BT_LAEDT = null;                                               // { mats: {Name: Material}, teile: {Name: [Stufe → [[Material, Geometrie], …]]} }
+const EIGEN_WARTEND = [];
+export function bauteileBereit() {
+    return BT_LAEDT || (BT_LAEDT = ladeModell('bauteile').then(g => {
+        if (g) { const b = { mats: {}, teile: {} }; spielMaterialien(g, 'eigen'); g.updateMatrixWorld(true);
+            g.traverse(o => { if (!o.isMesh) return; let k = o; while (k && !/_LOD\d$/.test(k.name)) k = k.parent; if (!k) return;
+                const [, name, stufe] = k.name.match(/^(.*)_LOD(\d)$/), l = b.teile[name] || (b.teile[name] = [[], [], []]), geo = o.geometry; if (!o.matrixWorld.equals(new THREE.Matrix4())) geo.applyMatrix4(o.matrixWorld);
+                for (const a of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(a)) geo.deleteAttribute(a);
+                b.mats[o.material.name] = o.material; l[+stufe].push([o.material.name, geo]); });
+            BT = b; } else BT = null;
+        for (const [w, teile] of EIGEN_WARTEND.splice(0)) if (BT) { w.clear(); w.add(eigenAusDatei(teile, w.userData.versatz)); w.userData.quelle = 'glb'; }
+        return !!BT;
+    }));
+}
+const teilName = (art, x, z) => art === 'container' && (x + z) % 2 ? 'container2' : art;                 // Container im Wechsel orange und petrol
+const VOLL = new Set(['rumpf', 'container']);                           // füllen ihre Zelle ganz aus: was ein Nachbar ihnen zuwendet, sieht niemand
+function ohneVerdeckte(geo, p, frei) {
+    const P = geo.attributes.position, I = geo.index.array, neu = [], c = [0, 0, 0];
+    for (let i = 0; i < I.length; i += 3) { let weg = false;
+        for (let a = 0; a < 3 && !weg; a++) { for (let e = 0; e < 3; e++) c[e] = P.array[I[i + e] * 3 + a] - p[a]; weg = (frei[a * 2] && Math.max(...c) < -0.9) || (frei[a * 2 + 1] && Math.min(...c) > 0.9); }
+        if (!weg) neu.push(I[i], I[i + 1], I[i + 2]); }
+    geo.setIndex(neu); return geo;
+}
+function eigenAusDatei(teile, versatz) {
+    const lod = new THREE.LOD(), karte = new Map(teile.map(t => [`${t[1]},${t[2]},${t[3]}`, t[0]])), voll = (x, y, z) => VOLL.has(karte.get(`${x},${y},${z}`)), laenge = teile.length ? (Math.max(...teile.map(t => t[3])) - Math.min(...teile.map(t => t[3])) + 1) * ZELLE : ZELLE;
+    for (let s = 0; s < 3; s++) { const je = new Map(), g = new THREE.Group();
+        for (const [art, x, y, z, r] of teile) { const p = zelleZuModell(x, y, z), M = new THREE.Matrix4().makeRotationY((r || 0) * Math.PI / 2).setPosition(...p), nb = [voll(x + 1, y, z), voll(x - 1, y, z), voll(x, y - 1, z), voll(x, y + 1, z), voll(x, y, z + 1), voll(x, y, z - 1)];   // Nachbarn in −x, +x, −y, +y, −z, +z des Modells
+            for (const [m, geo] of BT.teile[teilName(art, x, z)][s]) { let n = geo.clone().applyMatrix4(M); if (nb.some(Boolean)) n = ohneVerdeckte(n, p, nb); if (!n.index.count) continue; if (!je.has(m)) je.set(m, []); je.get(m).push(n); } }
+        for (const [m, l] of je) g.add(teilNetz(mergeGeometries(l), BT.mats[m])); lod.addLevel(g, LOD_ABSTAND[s] * Math.max(1, laenge / 12.9)); }
+    lod.position.set(...versatz); return lod;
+}
+function teilNetz(geo, mat) { const o = new THREE.Mesh(geo, mat); o.castShadow = !mat.transparent; o.receiveShadow = true; return o; }
+// ganzes Schiff (Teile je Material zusammengefasst – schnell im Flug), mittig (x/z) und auf dem Boden (y), damit Kollision, Hangar und Kamera passen
 export function eigenesModell(teile) {
-    const b = new SB('eigen'); teile.forEach(([art, x, y, z, r]) => { if (!r) bauteil(b, art, zelleZuModell(x, y, z), [x, y, z]); }); const g = b.done(), w = new THREE.Group(); w.add(g);
-    teile.forEach(t => { if (t[4]) g.add(teilModell(...t)); });   // gedrehte Teile einzeln
-    // mittig ausrichten (x/z) und auf den Boden stellen (y), damit Kollision, Hangar und Kamera passen
-    const xs = teile.map(t => t[1]), ys = teile.map(t => t[2]), zs = teile.map(t => t[3]), mitte = a => a.length ? (Math.min(...a) + Math.max(...a)) / 2 : 0;
-    const v = [mitte(xs) * ZELLE, ZELLE / 2 - (ys.length ? Math.min(...ys) : 0) * ZELLE, mitte(zs) * ZELLE]; g.position.set(...v); w.userData = { eigen: true, versatz: v }; return w;
+    const w = new THREE.Group(), xs = teile.map(t => t[1]), ys = teile.map(t => t[2]), zs = teile.map(t => t[3]), mitte = a => a.length ? (Math.min(...a) + Math.max(...a)) / 2 : 0;
+    const v = [mitte(xs) * ZELLE, ZELLE / 2 - (ys.length ? Math.min(...ys) : 0) * ZELLE, mitte(zs) * ZELLE];
+    w.userData = { eigen: true, versatz: v, quelle: BT ? 'glb' : 'code', duesen: teile.filter(t => t[0] === 'triebwerk').map(t => { const p = zelleZuModell(t[1], t[2], t[3]); return [p[0] + v[0], p[1] + v[1], p[2] + v[2] - 0.75, 0.5]; }) };
+    if (BT) { w.add(eigenAusDatei(teile, v)); return w; }
+    const b = new SB('eigen'); teile.forEach(([art, x, y, z, r]) => { if (!r) bauteil(b, art, zelleZuModell(x, y, z), [x, y, z]); }); const g = b.done(); w.add(g);
+    teile.forEach(t => { if (t[4]) g.add(teilModell(...t)); }); g.position.set(...v);   // gedrehte Teile einzeln
+    if (BT === undefined && teile.length) { EIGEN_WARTEND.push([w, teile.map(t => t.slice())]); bauteileBereit(); }
+    return w;
 }
 // einzelnes Teil (für die Werkstatt: lässt sich anklicken und entfernen)
-export function teilModell(art, x, y, z, r = 0) { const b = new SB('eigen'); bauteil(b, art, [0, 0, 0], [x, y, z]); const g = b.done(); g.position.set(...zelleZuModell(x, y, z)); g.rotation.y = (r || 0) * Math.PI / 2; g.userData = { art, zelle: [x, y, z], r: r || 0 }; return g; }
+export function teilModell(art, x, y, z, r = 0) {
+    let g; if (BT) { g = new THREE.Group(); for (const [m, geo] of BT.teile[teilName(art, x, z)][0]) g.add(teilNetz(geo, BT.mats[m])); } else { const b = new SB('eigen'); bauteil(b, art, [0, 0, 0], [x, y, z]); g = b.done(); }
+    g.position.set(...zelleZuModell(x, y, z)); g.rotation.y = (r || 0) * Math.PI / 2; g.userData = { art, zelle: [x, y, z], r: r || 0 }; return g;
+}
