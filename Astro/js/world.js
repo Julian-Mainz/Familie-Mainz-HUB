@@ -2,7 +2,8 @@
 // ganz fern als Staubwolke), Suchgitter, Sternsplitter, kompakter Spielstand.
 import * as THREE from '../three.module.min.js';
 import { KINDS, SECTORS } from './data.js';
-import { junkMaterials, junkShapes, lumpShapes } from './models.js';
+import { junkMaterials, junkShapes, lumpShapes, werkstattFormen } from './models.js';
+import { wennDa } from './truemmer.js';
 
 // ---------- Zufall mit festem Startwert (die Welt ist bei jedem Start gleich, damit der Spielstand passt) ----------
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -114,9 +115,14 @@ export class Sector {
             list.forEach((i, li) => { if (this.alive[i]) ia.set(this.mat16.subarray(i * 16, i * 16 + 16), li * 16); ca.set(this.col.subarray(i * 3, i * 3 + 3), li * 3); });
             mini.instanceMatrix.needsUpdate = true; mini.instanceColor.needsUpdate = true; mini.computeBoundingSphere(); mini.boundingSphere.radius += 3;
             lo.frustumCulled = hi.frustumCulled = false;
-            return { list: Int32Array.from(list), mini, lo, hi, mr: [Infinity, -1] };
+            return { key, list: Int32Array.from(list), mini, lo, hi, mr: [Infinity, -1] };
         });
         this.lastCam = new THREE.Vector3(1e9, 0, 0); this.refreshT = 0;
+    }
+    // Teil 11: Formen aus modelle/schrott.glb sind da → in schon gebauten Sektoren nur Geometrie und Material wechseln (Lage, Nummern und Farben bleiben)
+    formenTauschen() {
+        if (!this.keys) return; const shapes = this.world.shapesFor(this.def);
+        for (const K of this.keys) { const sh = shapes[K.key >> 4][K.key & 15], mat = Array.isArray(sh.mat) ? sh.mat.map(k => this.world.mats[k]) : this.world.mats[sh.mat]; [[K.hi, sh.hi], [K.lo, sh.lo], [K.mini, sh.mini]].forEach(([m, g]) => { m.geometry = g; m.material = mat; }); K.mini.computeBoundingSphere(); K.mini.boundingSphere.radius += 3; }
     }
     // Neu verteilen: wer nah ist, kommt in „hi“ (mit Schatten) oder „lo“, alle anderen bleiben in „mini“
     lod(cam, q, dt) {
@@ -228,6 +234,7 @@ export class World {
         this.scene = scene; this.state = state; this.q = quality; this.dot = dotTexture();
         this.mats = junkMaterials(spin); this.depthMat = spinDepth();
         this.shapes = junkShapes(); this.lumps = lumpShapes();
+        wennDa('schrott', da => { if (!da) return; this.formen = werkstattFormen(this.shapes.flat()) + werkstattFormen(this.lumps); this.sectors && this.sectors.forEach(s => s.formenTauschen()); });
         // Sternsplitter: kleiner, warm leuchtender Kristall
         const star = new THREE.Group();
         star.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ color: 0x332200, emissive: 0xffd27a, emissiveIntensity: 5, roughness: 0.2 })));
