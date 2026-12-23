@@ -83,7 +83,7 @@ const texReady = new Promise(res => { let done = false; const fin = () => { if (
 function sektorenLaden(state) { G.world.sectors.forEach((s, i) => { const sv = state.sec[i]; if (!sv) return; if (sv.b) { s.alive = decodeAlive(sv.b, s.n); s.left = s.alive.reduce((a, b) => a + b, 0); } s.cursor = Math.min(s.n, sv.cur || 0); }); }
 // Einmalige Meldung nach der Umwandlung eines Spielstands aus Version 1.66 oder älter
 function umzugText(st, drohnen) {
-    const u = st.umzug, geld = u.erstattet + u.funde + drohnen, zeile = (t, v) => v ? `<li>${t}: <b>+ ${fmt(v)} ★</b></li>` : '';
+    const u = st.umzug, geld = u.erstattet + u.funde + drohnen, zeile = (t, v) => v ? `<li>${t}: <b>+&nbsp;${fmt(v)}&nbsp;★</b></li>` : '';
     return `<h2>Wir sind umgezogen: ab zum Mond</h2><p>${u.von === 'mond' ? 'Deine Station bleibt jetzt fest am Mond' : `Kowalski hat die Station ${ALTE_GEBIETE[u.von].woher} zum Mond gebracht. Dort bleibt sie jetzt`}. Vor der Tür liegt <b>ein großes Schrottfeld</b> mit Rand, Mitte und Kern. Es füllt sich immer wieder auf.</p>
         <p>Alles, was dir gehört, ist noch da: Sternmünzen, Ausrüstung, Schiffe, Drohnen, Module, Erfolge und deine ${fmt(st.total)} Teile.</p>${geld ? `<ul>${zeile('Stationsantrieb erstattet', u.erstattet)}${zeile('Lose Fundstücke ausgezahlt', u.funde)}${zeile('Deine Drohnen haben weitergearbeitet', drohnen)}</ul>` : ''}<button type="button" class="btn pri" data-act="ok">Weiter</button>`;
 }
