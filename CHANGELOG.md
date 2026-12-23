@@ -11,7 +11,7 @@ Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 - Eigenbauten haben jetzt drei Detailstufen, verdeckte Flächen zwischen Blöcken fallen weg, jedes Triebwerk hat einen Strahl.
 - Fehler behoben: Ein Schiff, dessen Modelldatei später lud als andere, konnte beim alten Ersatzmodell bleiben.
 - Test „Stationsbetrieb“ angepasst: Er prüft jetzt, dass der Frachter mit den Landebeinen auf dem Pad steht.
-- Geänderte Dateien: Astro/js/ships.js, Astro/js/shipfly.js, Astro/js/frachter.js, Astro/js/bau/werkstatt.js, Astro/js/daten/bauteile.js, Astro/js/kern/asset.js, Astro/modelle/vf2.glb (neu), Astro/modelle/bauteile.glb (neu), Astro/werkstatt/pelikan.py (neu), Astro/werkstatt/bauteile.py (neu), Astro/werkstatt/bausteine.py, Astro/werkstatt/README.md, Astro/tests/tmodelle.cjs, Astro/tests/tbetrieb.cjs, Astro/exe/package.json, Astro/index.html, Astro/neu.md
+- Geänderte Dateien: Astro/js/ships.js, Astro/js/shipfly.js, Astro/js/frachter.js, Astro/js/tafeln.js, Astro/js/bau/werkstatt.js, Astro/js/daten/bauteile.js, Astro/js/kern/asset.js, Astro/modelle/vf2.glb (neu), Astro/modelle/bauteile.glb (neu), Astro/werkstatt/pelikan.py (neu), Astro/werkstatt/bauteile.py (neu), Astro/werkstatt/bausteine.py, Astro/werkstatt/README.md, Astro/tests/tmodelle.cjs, Astro/tests/tbetrieb.cjs, Astro/exe/package.json, Astro/index.html, Astro/neu.md
 
 ## 23.12.2026 (4)
 
