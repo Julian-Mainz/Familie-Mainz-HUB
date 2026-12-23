@@ -68,6 +68,10 @@ def schub(b, x, y, z):                                         # Schubhebel: zwe
         F.kasten('gummi', (.012, .19, .004), (s * .035, 0, .0105), fase=0); F.kasten('metall_blank', (.01, .022, .1), (s * .035, .03, .055), (.25, 0, 0), fase=.003)
         F.kasten('polster', (.05, .04, .045), (s * .034, .017, .115), (.25, 0, 0), fase=.012); F.kasten(O, (.05, .008, .012), (s * .034, -.004, .122), (.25, 0, 0), fase=.002)
 
+def vor_die_scheibe(bug, modul, auge):                         # echten Bug des Schiffs vor die Scheibe setzen; auge = Sitzplatz im Schiffsmodell (Schiff zeigt nach +z, der Blick nach −z)
+    c = B.Bau('bug'); modul.bug(c); R = Matrix.Rotation(math.pi, 4, 'Y') @ Matrix.Translation(-Vector(auge))
+    for mat, bm in c.bm.items(): bug._rein(mat, bm, R)
+
 # ---------- Kehrfix K1: Einsitzer, Tropfenkanzel, drei Bildschirme, Blick auf Saugmaul und Zangen ----------
 # Bildschirme (Mitte, Größe, Neigung) – gleiche Zahlen wie SCHIRME.k1 in js/cockpit.js
 K1 = dict(saug=((-.565, -.405, -.86), (.44, .27), -.42, .46), lader=((0, -.425, -.98), (.5, .25), -.42, 0), radar=((.565, -.405, -.86), (.44, .27), -.42, -.46))
@@ -116,12 +120,65 @@ def cp_k1(b, bug):
     F = Feld(b, (0, .565, -.76), .72, 0); F.kasten(M, (.56, .15, .05), (0, 0, -.03), fase=.015); F.kasten(D, (.52, .115, .012), (0, 0, 0), fase=.004)
     F.tasten(6, -.22, .02, .045, ['leucht_anzeige', M, M, 'leucht_bernstein', M, M]); F.schutz(.09, .005); F.schutz(.145, .005); F.dreh(.21, .015); F.text('FAHRWERK  LICHT  ANDOCKEN', .012, (-.1, -.03, .007))
     for s in (-1, 1): F.kasten('leucht_bernstein', (.05, .006, .006), (s * .245, -.062, .004), fase=0)
-    # Bug des K1 vor der Scheibe (Auge liegt im Schiff bei 0 / 3,3 / 0,75; Schiff zeigt nach +z, der Blick nach −z)
-    import k1
-    c = B.Bau('bug'); k1.bug(c); R = Matrix.Rotation(math.pi, 4, 'Y') @ Matrix.Translation((0, -3.3, -.75))
-    for mat, bm in c.bm.items(): bug._rein(mat, bm, R)
+    import k1; vor_die_scheibe(bug, k1, (0, 3.3, .75))
 
-ALLE = {'cp-k1': cp_k1}
+# ---------- Bergungsschlepper B1: Arbeitsbrücke, große Scheibe, fünf Bildschirme, Blick auf beide Greifarme ----------
+# gleiche Zahlen wie SCHIRME.b1 in js/cockpit.js
+B1 = dict(winde=((-.755, -.405, -.82), (.33, .24), -.42, .62), lader=((-.405, -.415, -.965), (.31, .24), -.42, .25), ziel=((0, -.415, -1.0), (.41, .27), -.42, 0),
+          radar=((.405, -.415, -.965), (.31, .24), -.42, -.25), licht=((.755, -.405, -.82), (.33, .24), -.42, -.62))
+def cp_b1(b, bug):
+    for name, (p, (w, h), rx, ry) in B1.items():
+        F = Feld(b, p, rx, ry); F.kasten(M, (w + .06, h + .08, .06), (0, 0, -.055), fase=.012); F.rahmen(w, h, .035, .018)
+        F.kasten(D, (w + .05, .022, .12), (0, h / 2 + .078, -.02), (.22, 0, 0), fase=.01); F.kasten(O if name == 'ziel' else T, (w * .9, .003, .003), (0, h / 2 + .064, .038), fase=0)
+        F.kasten(M, (w + .06, .1, .035), (0, -h / 2 - .09, .012), (-.2, 0, 0), fase=.008); G = Feld(b, tuple(F.M @ Vector((0, -h / 2 - .09, .031))), rx - .2, ry)
+        if name in ('winde', 'licht'):
+            for i in range(4): G.kipp(-.13 + i * .034, .018, i % 3 != 1)
+            G.tasten(3, .02, .018, .036, ['leucht_bernstein', M, 'leucht_anzeige']); G.dreh(.14, .012, .013); G.text('SEIL  BREMSE  MOTOR' if name == 'winde' else 'BUG  DACH  ARME  HECK', .011, (-.05, -.02, .001))
+        elif name == 'ziel': G.tasten(4, -.15, .014, .04, [M, 'leucht_anzeige', M, M]); G.schutz(.06, .006); G.dreh(.13, .01, .016); G.text('ZIEL HALTEN', .011, (-.09, -.018, .001))
+        else: G.tasten(6, -.115, .014, .038, ['leucht_anzeige', M, M, 'leucht_bernstein', M, M] if name == 'lader' else [M, M, 'leucht_anzeige', M, 'leucht_gruen', M], (.024, .017)); G.text('LADERAUM  KLAPPEN' if name == 'lader' else 'PEILUNG  REICHWEITE', .011, (-.02, -.018, .001))
+    # Pultdeck bis zur Scheibe, vorn eine Warnkante, Matten und Lüfter
+    flaeche(b, D, [(-1.02, -.285, -.86), (-.58, -.285, -1.1), (.58, -.285, -1.1), (1.02, -.285, -.86), (1.4, -.36, -1.66), (-1.4, -.36, -1.66)], .04, .012)
+    flaeche(b, 'polster', [(-.5, -.27, -1.14), (.5, -.27, -1.14), (.62, -.318, -1.5), (-.62, -.318, -1.5)], .05, .02)
+    b.kasten('warn', (2.3, .035, .02), (0, -.325, -1.585), fase=.004); b.kasten(T, (2.2, .006, .006), (0, -.3, -1.6), fase=0)
+    for s in (-1, 1):
+        L = Feld(b, (s * .86, -.303, -1.2), -math.pi / 2 + .1, 0); L.kasten(M, (.3, .3, .014), fase=.006); [L.kasten(D, (.26, .014, .02), (0, -.12 + i * .034, .001), fase=0) for i in range(8)]
+        # Doppelte Statusleuchte auf dem Pult
+        K = Feld(b, (s * .37, -.262, -1.1), -.3, -s * .2); K.kasten(M, (.13, .045, .05), (0, 0, -.02), fase=.008); K.kasten('leucht_anzeige' if s < 0 else 'leucht_bernstein', (.1, .02, .004), (0, .002, .006), fase=0)
+
+        # ---------- Fensterrahmen: schwere Pfosten mit Schrauben, Leitungen und Griff ----------
+        a, c = Vector((s * 1.34, -.36, -1.68)), Vector((s * 1.03, .72, -1.02))
+        balken(b, M, a, c, .17, .1, .03); balken(b, D, a * .955, c * .955, .085, .03, .01); P, Q = a * .935, c * .935
+        for i in range(8): b.kugel('metall_blank', .0075, tuple(P.lerp(Q, (i + .7) / 8.6)), seg=8)
+        for dx, mt in ((.1, 'gummi'), (.12, O)): b.stab(mt, a * .95 + Vector((s * dx, 0, 0)), c * .95 + Vector((s * dx, 0, 0)), .011 if mt == 'gummi' else .006, 8)
+        for t in (.25, .55, .85): q = a.lerp(c, t) * .95 + Vector((s * .1, 0, 0)); b.kasten(D, (.07, .03, .035), tuple(q), fase=.006)
+        # Seitenfenster: Brüstung, hinterer Pfosten, Oberkante
+        balken(b, 'polster', (s * 1.34, -.33, -1.6), (s * 1.42, -.31, -.35), .12, .08, .025); balken(b, T, (s * 1.28, -.385, -1.4), (s * 1.36, -.375, -.4), .008, .008, 0)
+        balken(b, M, (s * 1.42, -.34, -.45), (s * 1.2, .72, -.5), .15, .09, .025); balken(b, D, (s * 1.0, .72, -1.02), (s * 1.2, .72, -.4), .13, .09, .025)
+        flaeche(b, M, [(s * 1.34, -.37, -1.55), (s * 1.44, -.35, -.3), (s * 1.3, -.75, -.3), (s * 1.12, -.72, -1.2)], .04, .012)
+        b.stab(O, (s * 1.18, .02, -1.2), (s * 1.09, .32, -1.03), .014, 10); [b.stab(D, (s * x, y, z), (s * (x + .05), y, z - .08), .014, 8) for x, y, z in ((1.18, .02, -1.2), (1.09, .32, -1.03))]
+        # Suchscheinwerfer oben in den Fensterecken
+        K = Feld(b, (s * .84, .6, -1.16), .5, -s * .3); K.kasten(D, (.13, .1, .1), fase=.015); K.kasten('leucht_licht', (.1, .07, .004), (0, 0, -.052), fase=0); K.kasten(M, (.03, .12, .03), (0, .09, 0), fase=.005)
+        # Seitenkonsole mit Tasten
+        F = Feld(b, (s * .84, -.47, -.42), -math.pi / 2 + .12, 0); F.kasten(M, (.34, .46, .06), (0, 0, -.035), fase=.014); F.kasten(D, (.3, .42, .012), (0, 0, 0), fase=.004); F.kasten('warn', (.3, .014, .003), (0, .2, .007), fase=0)
+        F.tasten(4, -.1, -.1, .045, [M, 'leucht_bernstein', M, 'leucht_anzeige']); F.dreh(.1, -.1); F.text('ARM LINKS' if s < 0 else 'ARM RECHTS', .014, (0, -.15, .007))
+        knueppel(b, s * .72, -.45, -.56, s)
+    # Links am Pult: Handwinde mit Seil und rotem Griff
+    W = Feld(b, (-1.0, -.335, -.99), 0, .5); W.kasten(D, (.24, .02, .17), (0, -.075, 0), fase=.006)
+    for x in (-.085, .085): W.kasten(M, (.014, .13, .13), (x, -.01, 0), fase=.005)
+    W.rund(D, .045, .045, .16, rot=(0, math.pi / 2, 0)); [W.rund('metall_blank', .054, .054, .011, (-.066 + i * .0145, 0, 0), (0, math.pi / 2, 0), 16, .004) for i in range(10)]
+    W.kasten(O, (.012, .09, .014), (.1, .035, .01), (-.3, 0, 0), fase=.004); W.rund(O, .011, .011, .05, (.122, .075, .022), (0, math.pi / 2, 0), 10)
+    # Rechts am Pult: Kaffeebecher und Klemmbrett
+    C = Feld(b, (.95, -.255, -1.02), -math.pi / 2, 0); C.rund(H, .036, .04, .085, seg=20, fase=.004); C.rund(O, .0375, .0385, .02, (0, 0, -.012), seg=20, fase=0); C.rund(D, .035, .035, .002, (0, 0, .0425), seg=20, fase=0); C.kasten(H, (.034, .01, .012), (.05, 0, .022), fase=.003); C.kasten(H, (.034, .01, .012), (.05, 0, -.018), fase=.003); C.kasten(H, (.01, .01, .05), (.066, 0, .002), fase=.003)
+    K = Feld(b, (1.1, -.3, -1.18), -math.pi / 2 + .35, -.35); K.kasten(D, (.17, .23, .008), fase=.003); K.kasten(H, (.15, .2, .003), (0, -.008, .006), fase=0); K.kasten('metall_blank', (.07, .02, .012), (0, .1, .008), fase=.003); [K.kasten(M, (.11, .003, .001), (0, .065 - i * .022, .008), fase=0) for i in range(6)]
+    # Sturz mit Dachkonsole, Lüfter und gelben Leuchten
+    balken(b, D, (-1.04, .72, -1.02), (1.04, .72, -1.02), .16, .12, .03); balken(b, M, (-.95, .67, -.97), (.95, .67, -.97), .04, .03, .008)
+    F = Feld(b, (0, .57, -.86), .72, 0); F.kasten(M, (.7, .17, .06), (0, 0, -.035), fase=.018); F.kasten(D, (.66, .135, .012), (0, 0, 0), fase=.004)
+    for x in (-.27, -.18): F.kasten('leucht_bernstein', (.07, .028, .008), (x, .028, .008), fase=.002); F.kasten('leucht_bernstein', (.07, .028, .008), (x, -.012, .008), fase=.002)
+    F.tasten(6, -.09, .026, .04, [M, M, 'leucht_anzeige', M, M, M]); F.tasten(6, -.09, -.004, .04, [M, 'leucht_gruen', M, M, M, M]); F.schutz(.18, .005); F.schutz(.235, .005); F.dreh(.295, .012); F.text('FAHRWERK   MAGNET   WINDE   ANDOCKEN', .012, (0, -.045, .007))
+    for s in (-1, 1): L = Feld(b, (s * .62, .62, -.93), .7, 0); L.kasten(M, (.3, .13, .03), fase=.01); [L.kasten(D, (.26, .008, .02), (0, -.045 + i * .018, .008), (.4, 0, 0), fase=0) for i in range(6)]
+    import b1; vor_die_scheibe(bug, b1, (0, 5.12, 7.2))                   # Arme etwas höher und weiter vorn als am Schiff, sonst verdeckt sie das Pult
+
+ALLE = {'cp-k1': cp_k1, 'cp-b1': cp_b1}
 if __name__ == '__main__':
     ziel = sys.argv[sys.argv.index('--') + 1]; nur = os.environ.get('NUR')
     for name, bauen in ALLE.items():
