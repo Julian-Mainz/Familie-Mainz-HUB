@@ -1,3 +1,10 @@
+**Neuer Müllfrachter MF-40 (1.55)**
+
+- Der **Müllfrachter MF-40** ist außen komplett neu, wie ein **Güterzug im All**: flacher Bug mit breitem Fensterband, **24 bunte Container** in einem kräftigen Rahmen, zwei Portalkräne und vier große Triebwerke
+- Ganz neue **Kommandobrücke** mit Steuerhorn und fünf Bildschirmen, links der **Containerplan**. Vor dir liegt das ganze Frachtdeck
+- **Schwebeanzeige** und **Triebwerksstrahl** hat jetzt auch der MF-40
+- Behoben: das **rote und grüne Positionslicht** am MF-40 waren vertauscht
+
 **Neuer Bergungsschlepper B1 (1.54)**
 
 - Der **Bergungsschlepper B1** ist außen komplett neu: breiter **Panzer wie eine Krabbe**, zwei kräftige **Greifarme mit Scheren und Magnetplatten**, Doppeltriebwerke und hinten ein offenes Schleppdeck mit **Winde und Galgen**

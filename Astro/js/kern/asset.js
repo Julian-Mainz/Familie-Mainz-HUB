@@ -12,7 +12,7 @@ export const MODELLE = {
     'k1': { datei: 'modelle/k1.glb', groesse: [8.2, 4.1, 12.9], vorwaerts: '+z', kollision: 'box' },
     'b1': { datei: 'modelle/b1.glb', groesse: [18.5, 7.8, 28], vorwaerts: '+z', kollision: 'box' },
     'mf40': { datei: 'modelle/mf40.glb', groesse: [16.4, 11.2, 56], vorwaerts: '+z', kollision: 'box' },
-    'cp-k1': { datei: 'modelle/cp-k1.glb', roh: true }, 'cp-b1': { datei: 'modelle/cp-b1.glb', roh: true },   // Teil 6: Cockpit von innen (js/cockpit.js)
+    'cp-k1': { datei: 'modelle/cp-k1.glb', roh: true }, 'cp-b1': { datei: 'modelle/cp-b1.glb', roh: true }, 'cp-mf40': { datei: 'modelle/cp-mf40.glb', roh: true },   // Teil 6: Cockpit von innen (js/cockpit.js)
     // T4-5: Bauteile der Station (roh: schon im richtigen Rahmen gebaut, nicht verschieben oder skalieren)
     'st-kran': { datei: 'modelle/st-kran.glb', roh: true }, 'st-antenne': { datei: 'modelle/st-antenne.glb', roh: true }, 'st-triebwerk': { datei: 'modelle/st-triebwerk.glb', roh: true },
     'st-knoten': { datei: 'modelle/st-knoten.glb', roh: true }, 'st-modul': { datei: 'modelle/st-modul.glb', roh: true },

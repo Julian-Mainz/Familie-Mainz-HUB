@@ -2,6 +2,16 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (3)
+
+### Astro räumt auf 1.55: Neuer Müllfrachter MF-40 (Teil 6, Schritt T6-3)
+- Müllfrachter MF-40 außen komplett neu nach eigenem Entwurf: flacher Lokbug mit Fensterband und breitem Saugmaul, Andockringe, 24 Container in vier Farben in einem Rahmen aus Spanten, zwei Portalkräne auf Schienen, Antriebsblock mit vier kantigen Triebwerken und Kommandobrücke. Maße, Werte, Preis und Kollision bleiben gleich.
+- Kommandobrücke innen neu aus der Modell-Werkstatt (neue Datei Astro/modelle/cp-mf40.glb): Fensterrahmen, helles Pult mit fünf Bildschirmen, Steuerhorn, Schubhebel, Dachkonsole. Blick auf das echte Frachtdeck, Kamera etwas tiefer und stärker geneigt.
+- Triebwerksstrahl beim MF-40. Fehler behoben: Rotes und grünes Positionslicht am MF-40 waren vertauscht (links ist rot).
+- Lange Texte auf den Bildschirmen werden nicht mehr abgeschnitten. In allen Cockpits ist der Fußraum unter dem Pult jetzt geschlossen, vorher schien dort das All durch.
+- Geänderte Dateien: Astro/js/cockpit.js, Astro/js/ships.js, Astro/js/shipfly.js, Astro/js/kern/asset.js, Astro/modelle/mf40.glb, Astro/modelle/cp-mf40.glb (neu), Astro/modelle/cp-b1.glb, Astro/modelle/cp-k1.glb, Astro/werkstatt/mf40.py, Astro/werkstatt/cockpit.py, Astro/werkstatt/bausteine.py, Astro/werkstatt/README.md, Astro/exe/package.json, Astro/index.html, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (2)
 
 ### Astro räumt auf 1.54: Neuer Bergungsschlepper B1 (Teil 6, Schritt T6-2)
