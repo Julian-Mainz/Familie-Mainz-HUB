@@ -27,7 +27,7 @@ function materialien() {
     const gewebe = koernung(128, (i, j) => { const a = Math.sin(i / 128 * Math.PI * 32), b = Math.sin(j / 128 * Math.PI * 32); return (Math.floor(i / 8) + Math.floor(j / 8)) % 2 ? Math.abs(a) : Math.abs(b); }, 0.32);
     const noppen = koernung(128, (i, j) => { const u = (i % 16) / 8 - 1, v = ((j + (Math.floor(i / 16) % 2) * 8) % 16) / 8 - 1; return Math.max(0, 1 - u * u - v * v); }, 1.6);
     const mal = (t, r) => { const k = t.clone(); k.repeat.set(r, r); k.needsUpdate = true; return k; };
-    M = { ...Object.fromEntries(['haut_hell', 'haut_mittel', 'haut_dunkel', 'haut_signal'].map(n => [n, glattLack(n)])),
+    M = { ...Object.fromEntries(['haut_hell', 'haut_mittel', 'haut_dunkel', 'haut_signal'].map(n => [n, glattLack(n, { innen: true, mass: 0.1 })])),
         metall_blank: fest(0xb9c0c7, 0.28, 0.95, { envMapIntensity: 1.2 }), kupfer: fest(0xc77a3e, 0.32, 0.95, { envMapIntensity: 1.2 }), schrott: fest(0x8b8f94, 0.5, 0.7),
         gummi: fest(0x15181b, 0.85, 0.05, { normalMap: mal(noppen, 1.5), envMapIntensity: 0.5 }), warn: Object.assign(pbr('warn', { repeat: 1, env: 0.8 }), { vertexColors: true }),
         stoff: fest(0x2b3238, 0.88, 0.02, { normalMap: mal(gewebe, 2), envMapIntensity: 0.6 }), stoff_hell: fest(0xaeb4b8, 0.9, 0.0, { normalMap: mal(gewebe, 2), envMapIntensity: 0.6 }),

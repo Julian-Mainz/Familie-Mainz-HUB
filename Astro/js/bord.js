@@ -29,7 +29,7 @@ export class Bord {
         return this.innen[id] = this.innen[id] || ladeModell(D.datei).then(m => { if (!m) return null; return this.bauen(id, D, m); });
     }
     bauen(id, D, m) {
-        const G = this.G; spielMaterialien(m, id); const env = G.interior.scene.environment, g = new THREE.Group(), stat = new THREE.Group(); g.name = 'bord-' + id; g.add(stat); stat.add(m);
+        const G = this.G; spielMaterialien(m, id, true); const env = G.interior.scene.environment, g = new THREE.Group(), stat = new THREE.Group(); g.name = 'bord-' + id; g.add(stat); stat.add(m);
         m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = false; const mt = o.material; if (mt.envMapIntensity !== undefined && !mt.name.startsWith('leucht')) { mt.envMapIntensity = 0.45; if (env) mt.envMap = env; if (mt.clearcoat) mt.clearcoat = 0.12; }
             if (GLUT[mt.name]) mt.emissiveIntensity = GLUT[mt.name]; if (mt.name === 'leucht_tuerkis') mt.emissive.setHex(0x14c8b4); });
         const R = { g, tueren: [], stufen: [] };

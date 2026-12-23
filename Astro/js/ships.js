@@ -8,6 +8,7 @@ import { pbr, KLARLACK } from './gfx.js';
 import { SCHIFF_PREIS, TANK_PREIS } from './wirtschaft.js';
 import { ZELLE, schiffWerte, sauber } from './daten/bauteile.js';
 import { ladeModell } from './kern/asset.js';
+import { flaeche, werkstoff } from './kern/oberflaeche.js';
 
 // Ausbaustufen je Schiff (bei Luxx): je zwei Stufen, Preis als Anteil am Schiffspreis
 export const SCHIFF_AUSBAU = [
@@ -231,7 +232,7 @@ const LEUCHT = { duese: 3, kern: 2.2, licht: 5, rot: 5, gruen: 5, anzeige: 1.6, 
 const GLATT = { haut_hell: [0x9ba3ab, 0.5, 0.2, 0.25], haut_mittel: [0x59636e, 0.48, 0.3, 0.2], haut_dunkel: [0x23292f, 0.45, 0.55, 0], haut_signal: [0xcf5f18, 0.45, 0.12, 0.3],
     container_hell: [0xb2bac1, 0.5, 0.15, 0.2], container_signal: [0xd9681c, 0.48, 0.1, 0.25], container_petrol: [0x1f7d86, 0.48, 0.15, 0.25], container_mittel: [0x6a7580, 0.5, 0.2, 0.2], haut_solar: [0x1f4aa8, 0.28, 0.35, 0.6],
     haut_braun: [0x7d4b2a, 0.5, 0.1, 0.1], zahn: [0xf3eedc, 0.3, 0, 0], blatt: [0x3c8f55, 0.75, 0, 0] };      // Teil 12: Biber und die Pflanzen in der Werft
-export function glattLack(n) { const [color, roughness, metalness, kl] = GLATT[n], an = kl && KLARLACK.an, m = new (an ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ name: n, color, roughness, metalness, envMapIntensity: 0.9, vertexColors: true }); if (an) { m.clearcoat = kl; m.clearcoatRoughness = 0.38; } return m; }
+export function glattLack(n, o = {}) { const [color, roughness, metalness, klarlack] = GLATT[n]; return flaeche(n, { color, roughness, metalness, klarlack, ...o }); }
 const HAUT_MAT = { rumpf_weiss: 'weiss', rumpf_grau: 'grau', lack_gelb: 'gelb', lack_orange: 'orange', metall_dunkel: 'dunkel', metall_blank: 'metall', container_orange: 'cOrange', container_blau: 'cBlau', container_grau: 'cGrau', container_weiss: 'cWeiss', warn: 'warn' };
 function vorlage(id) {
     if (GLB[id] === undefined && !GLB['laedt:' + id]) { GLB['laedt:' + id] = true;
@@ -240,21 +241,22 @@ function vorlage(id) {
     return GLB[id] || null;
 }
 // Materialnamen aus der Werkstatt → Materialien des Spiels (auch für die Cockpits, js/cockpit.js)
-export function spielMaterialien(g, id) {
+export function spielMaterialien(g, id, innen = false) {
     const M = mats(id), cache = {};
     g.traverse(o => { if (!o.isMesh) return;
         o.material = [].concat(o.material).map(mt => { const n = mt.name || ''; if (cache[n]) return cache[n]; let neu = mt;
             if (HAUT_MAT[n]) { neu = M[HAUT_MAT[n]].clone(); neu.vertexColors = true; }
-            else if (GLATT[n]) neu = glattLack(n);
+            else if (GLATT[n]) neu = glattLack(n, { innen });
             else if (n.startsWith('leucht_')) { neu = mt.clone(); neu.vertexColors = false; neu.toneMapped = true; neu.emissiveIntensity = LEUCHT[n.slice(7)] ?? 2.5; neu.color.setHex(0x050505); }
             else if (n.startsWith('glas')) { neu = new THREE.MeshStandardMaterial({ name: n, color: 0x0b1626, metalness: 0.6, roughness: 0.05, envMapIntensity: 2.2, transparent: true, opacity: 0.42, depthWrite: false, emissive: 0x1a3550, emissiveIntensity: 0.25 }); }
+            else if (werkstoff(n)) neu = flaeche(n, { color: mt.color, roughness: mt.roughness, metalness: mt.metalness, env: 0.6, innen });
             else { neu = mt.clone(); neu.vertexColors = true; }
             return (cache[n] = neu); });
         if (o.material.length === 1) o.material = o.material[0];
         const glas = [].concat(o.material).some(mt => mt.transparent); o.castShadow = !glas; o.receiveShadow = true; });
 }
 // Material leuchtet mit seiner eigenen Farbe (Eckfarben = eingerechnetes Lampenlicht): Schleusenkammern sind so auch im Dunkeln beleuchtet
-export function eigenLicht(m, k) { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)};`); }; m.customProgramCacheKey = () => 'eigen' + k; m.needsUpdate = true; }
+export function eigenLicht(m, k) { if (m.isFlaeche) { m.eigen = k; if (m.uEigen) m.uEigen.value = k; return; } m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)};`); }; m.customProgramCacheKey = () => 'eigen' + k; m.needsUpdate = true; }
 // Detailstufen zu einem THREE.LOD zusammenstecken, Materialien auf die Spiel-Texturen umstellen
 function glbSchiff(id, g) {
     let l0 = null; g.traverse(o => { if (!l0 && /_LOD0$/.test(o.name)) l0 = o; });

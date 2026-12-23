@@ -26,7 +26,7 @@ export function cockpitBauen(gfx, id, eigen, ersatz) {
     // Schwebeanzeige: beim MF-40 über dem Horizont, darunter liegt das Frachtdeck
     const t = leinwand(768, 0.6, 0.15), holo = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
     holo.position.set(0, id === 'mf40' ? 0.42 : -0.165, -1.12); holo.rotation.x = -0.2; holo.renderOrder = 5; s.add(holo); ck.schirme.holo = t;
-    ladeModell('cp-' + id).then(m => { if (!m) return ersatz(); spielMaterialien(m, id);
+    ladeModell('cp-' + id).then(m => { if (!m) return ersatz(); spielMaterialien(m, id, true);
         m.traverse(o => { if (o.isMesh && o.material.name === 'leucht_kern') ck.teile.duese = o; });
         const bug = m.getObjectByName('BUG'); if (bug && eigen) bug.visible = false; s.add(m); ck.modell = m; });
     return ck;
