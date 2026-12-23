@@ -1,3 +1,12 @@
+**Drohnen einteilen und neue Preise (1.69)**
+
+- **Du bestimmst, wo deine Drohnen sammeln:** Bei Hank verteilst du die Sammler auf Rand, Mitte und Kern. Wenn du nichts einstellst, verteilt Hank sie so, dass sie am meisten verdienen
+- **Drohnenbericht:** Hank zeigt dir, was deine Drohnen heute, in den letzten sieben Tagen und insgesamt verdient haben. Je Zone und auch, wie viel davon kam, während das Spiel zu war
+- **Drohnen lohnen sich mehr:** Sammler, Ladung und Antrieb sind billiger, und sie dürfen in jeder Zone mehr mitnehmen
+- **Die Mitte** des Schrottfelds ist wertvoller, dort liegen mehr Kabel, Solarpanels und Goldbolzen
+- **Billiger:** Schild-Generator, Strahlungsschild und die oberen Stufen der Harpune. **Teurer:** Anzug-Akku Stufe 2 bis 4
+- **Tagesaufträge** zahlen mehr
+
 **Die Nordstern-Werft in neuem Glanz (1.68)**
 
 - **Viel mehr Details:** Bodenplatten mit Fugen und Tränenblech, Kabelkanäle, Wandtafeln, Gitter, Leuchtfeuer und echte Technik an Kränen und Toren. Die Werft ist jetzt so fein gebaut wie Depot-01
