@@ -2,6 +2,20 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (3)
+
+### Astro räumt auf 1.55: Kompakte Station (Teil 7, Schritte T7-1 bis T7-3)
+- Neuer Aufbau der Station: stehender Turm mit fünf Decks (Oberdeck, Hauptdeck, Wohndeck, Betriebsdeck, Luxx-Deck) statt langem Zylinder. Farben, Materialien, Licht und Verkleidung aus Teil 5 bleiben.
+- Aufzug auf jedem Deck (neue Datei js/aufzug.js): Schiebetür, Kabine mit Decktafel, Deckwahl mit E oder den Tasten 1 bis 5, Fahrt rund fünf Sekunden.
+- Alle acht Landepads liegen im Kranz um den Turm auf einem Tragring. Der Triebwerksblock ist weg, der Antrieb sitzt unten in der Achse, die Solarflügel hängen an vier Auslegern darüber.
+- Gekaufte Module haben neue Plätze am Turm (Gewächshäuser, Wohnkapseln, Batterien, Tanks, Reaktor, Raffinerie, Container, Triebwerke, Schildplatten, Solarflügel), alle mit Kollision und erreichbaren Schadensstellen.
+- Der ganze Turm ist fest: Kollision folgt der Außenwand, dazu Ausleger, Solarflügel, Knoten, Kräne und Antenne.
+- Drinnen wird nur das eigene Deck gezeichnet. Schilder, Bodenleitlinien, Wege der Bewohner und Hilfetexte passen zum neuen Aufbau.
+- Alte Spielstände laufen weiter: Astro wacht beim ersten Mal im Quartier auf, ein Schiff oder Astro an einer Stelle, wo jetzt der Turm steht, wird daneben ins Freie gesetzt.
+- Tests an den neuen Grundriss angepasst, neu geprüft: Aufzugfahrt zu allen Decks, Module, Kollision rund um den Turm, alte Spielstände.
+- Geänderte Dateien: Astro/js/aufzug.js (neu), Astro/js/turmhuelle.js (neu), Astro/js/station.js, Astro/js/interior.js, Astro/js/main.js, Astro/js/deko.js, Astro/js/frachter.js, Astro/js/ui.js, Astro/js/daten/raeume.js, Astro/js/daten/station.js, Astro/js/daten/betrieb.js, Astro/js/kern/vertrag.js, Astro/style.css, Astro/index.html, Astro/neu.md, Astro/exe/package.json, Astro/tests
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (2)
 
 ### Astro räumt auf 1.54: Neuer Bergungsschlepper B1 (Teil 6, Schritt T6-2)
