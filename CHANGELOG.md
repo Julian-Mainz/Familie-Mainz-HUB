@@ -8,6 +8,7 @@ Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 - Neue Bedienung in der Station (neue Dateien js/bedienung.js und js/tafeln.js): F halten zeigt einen Mauszeiger, damit klickt man Knöpfe, Leute und Schiffe an. F tippen benutzt sofort, was vor einem liegt, E geht weiter wie bisher.
 - Schiffsterminal (ASOP) an allen acht Pads neu: Liste der eigenen Schiffe mit Zustand, Bild, Länge, Laderaum und Tank, Auswahl des Landepads mit Hinweis (frei, belegt, zu klein), großer Knopf zum Rufen, Holen oder Einlagern, Fortschritt des Lifts.
 - Außentüren der Pads mit Knopftafel innen und außen: Sie gehen nur noch auf Knopfdruck auf und schließen nach vier Sekunden, nie solange jemand in der Tür steht. Luftschleuse mit Pult, Druckanzeige und Knopf.
+- Geschlossene Pad-Türen haben eine eigene Innenseite (Platten, Warnstreifen, Lichtkante), das Geländer der Stege beginnt erst vor dem Türrahmen.
 - Aufzug auf jedem Deck (neue Datei js/aufzug.js): Ruftaste neben der Schiebetür, Kabine mit Decktafel zum Anklicken (Tasten 1 bis 5 gehen weiter), Fahrt rund fünf Sekunden.
 - Neuer Aufbau der Station: stehender Turm mit fünf Decks (Oberdeck, Hauptdeck, Wohndeck, Betriebsdeck, Luxx-Deck) statt langem Zylinder. Farben, Materialien, Licht und Verkleidung aus Teil 5 bleiben.
 - Alle acht Landepads liegen im Kranz um den Turm auf einem Tragring. Der Triebwerksblock ist weg, der Antrieb sitzt unten in der Achse, die Solarflügel hängen an vier Auslegern darüber.

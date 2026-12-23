@@ -105,6 +105,16 @@ const SCHAECHTE = Object.values(RAEUME).filter(r => r.deckenloch && !r.entfernt)
 const imInnern = (x, y, z, ohne) => HUELLE.some(h => h.id !== ohne && x > h.innen[0] && x < h.innen[3] && y > h.innen[1] && y < h.innen[4] && z > h.innen[2] && z < h.innen[5]);
 const FENSTER = fensterWelt().map(f => { const d = f.achse === 'z' ? DECK.mitte[0] : DECK.mitte[1], e = f.achse === 'z' ? DECK.mitte[1] : DECK.mitte[0]; return { ...f, von: f.von - d, bis: f.bis - d, at: f.at - e }; });
 
+// Innenseite eines Pad-Türflügels: Platten, Warnstreifen und Lichtkante in festen Farben, weil das Licht der Räume die Außenhülle nicht erreicht. Nur sichtbar, wenn Astro in der Nähe ist (interior.js)
+let tuerInnenM = null;
+function tuerInnen(ax, n, sd) {
+    const L = [], t = (farbe, b, h, d, u, y) => { const g = new THREE.BoxGeometry(b, h, d).translate(u, y, -0.08 - d / 2).toNonIndexed(), c = new THREE.Color(farbe), N = g.attributes.normal, a = new Float32Array(N.count * 3); for (let i = 0; i < N.count; i++) { const k = N.getY(i) > 0.5 ? 1.25 : N.getY(i) < -0.5 ? 0.45 : Math.abs(N.getX(i)) > 0.5 ? 0.7 : 1; a[i * 3] = c.r * k; a[i * 3 + 1] = c.g * k; a[i * 3 + 2] = c.b * k; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); L.push(g); };
+    t(0x2b333c, 1.52, 3.1, 0.02, 0, 0); t(0x8d99a5, 1.3, 1.1, 0.05, 0, 0.88); t(0x5d6975, 1.3, 0.5, 0.05, 0, 0.02); t(0x46515c, 1.3, 1.0, 0.05, 0, -0.8); t(0xe08a2b, 1.3, 0.07, 0.056, 0, 0.3); t(0x7ff2de, 0.03, 2.7, 0.056, -sd * 0.71, 0);
+    for (let i = 0; i < 6; i++) t(i % 2 ? 0x1a1f25 : 0xe08a2b, 1.3 / 6, 0.12, 0.056, (i - 2.5) * 1.3 / 6, -1.38);
+    const g = mergeGeometries(L, false); g.rotateY(ax === 'x' ? (n > 0 ? Math.PI / 2 : -Math.PI / 2) : (n > 0 ? 0 : Math.PI));
+    const m = new THREE.Mesh(g, tuerInnenM || (tuerInnenM = new THREE.MeshBasicMaterial({ vertexColors: true }))); m.name = 'tuer-innen'; m.visible = false; return m;
+}
+
 export class Station {
     constructor(scene, quality) {
         this.scene = scene; const g = this.group = new THREE.Group(); g.quaternion.copy(ROT); scene.add(g);
@@ -218,7 +228,7 @@ export class Station {
                 const B = (u0, u1, y0, y1, d = 0.3) => ax === 'x' ? [Math.min(at, at + n * d), y0, mz + u0, Math.max(at, at + n * d), y1, mz + u1] : [mx + u0, y0, Math.min(at, at + n * d), mx + u1, y1, Math.max(at, at + n * d)];
                 bb('signal', B(-1.95, -1.5, 0, 3.5), 4); bb('signal', B(1.5, 1.95, 0, 3.5), 4); bb('signal', B(-1.95, 1.95, 3.1, 3.5), 4); bb('warn', B(-1.5, 1.5, -0.02, 0.06, 0.6), 2);
                 // Türflügel (bewegen sich: padTuer) – außen vor der Öffnung
-                const fl = sd => { const T = (b, h, d, u, y) => new THREE.BoxGeometry(ax === 'x' ? d : b, h, ax === 'x' ? b : d).translate(ax === 'x' ? 0 : u, y, ax === 'x' ? u : 0), m = own(mergeGeometries([T(1.52, 3.1, 0.1, 0, 0), T(1.3, 1.2, 0.16, 0, 0.8), T(1.3, 0.5, 0.16, 0, -0.2), T(1.3, 0.75, 0.16, 0, -1)], false), M.hautMittel); m.position.set(ax === 'x' ? at + n * 0.08 : mx, 1.55, ax === 'x' ? mz : at + n * 0.08); m.userData.sd = sd; return m; };
+                const fl = sd => { const T = (b, h, d, u, y) => new THREE.BoxGeometry(ax === 'x' ? d : b, h, ax === 'x' ? b : d).translate(ax === 'x' ? 0 : u, y, ax === 'x' ? u : 0), m = own(mergeGeometries([T(1.52, 3.1, 0.1, 0, 0), T(1.3, 1.2, 0.16, 0, 0.8), T(1.3, 0.5, 0.16, 0, -0.2), T(1.3, 0.75, 0.16, 0, -1)], false), M.hautMittel); m.position.set(ax === 'x' ? at + n * 0.08 : mx, 1.55, ax === 'x' ? mz : at + n * 0.08); m.userData.sd = sd; m.add(tuerInnen(ax, n, sd)); return m; };
                 this.padTueren[h.pad] = { L: fl(-1), R: fl(1), ax, mitte: ax === 'x' ? mz : mx, auf: 0 }; this.padTuer(h.pad, 0);
                 const AN = (u, y, d) => ax === 'x' ? V3(at + n * d, y, mz + u) : V3(mx + u, y, at + n * d); bb('spant', B(-1.8, 1.8, 3.72, 4.68, 0.2), 4); bb('weisslicht', B(-1.3, 1.3, 3.5, 3.58, 0.34), 4); for (const u of [-1.72, 1.72]) bb('padRing', B(u - 0.04, u + 0.04, 0.4, 3.0, 0.33), 4); navs.push([AN(1.62, 4.2, 0.28), 0xf59e0b, 0.25]);   // Schildkasten, Leuchte über der Tür, kleines Blinklicht daneben
                 const sch = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.8), (t => new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.8, roughness: 0.6 }))(stencil([['PAD ' + h.pad, 120, 0.55]], 512, 144, '#ffb45e', 'rgba(20,25,31,1)')));
@@ -269,7 +279,8 @@ export class Station {
             for (const S of P.stege) { const { x0, x1, z0, z1 } = S;
                 VOLL('anthrazit', [x0, -0.45, z0, x1, -0.02, z1]); put('gitter', new THREE.BoxGeometry(x1 - x0 - 0.2, 0.04, z1 - z0 - 0.2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2));
                 const lang = S.lang, L = lang ? x1 - x0 : z1 - z0;
-                for (const sd of [-1.25, 1.25]) { const A = lang ? V3(x0 + 0.1, 1.1, (z0 + z1) / 2 + sd) : V3((x0 + x1) / 2 + sd, 1.1, z0 + 0.1), B = lang ? V3(x1 - 0.1, 1.1, (z0 + z1) / 2 + sd) : V3((x0 + x1) / 2 + sd, 1.1, z1 - 0.1); 
+                for (const sd of [-1.25, 1.25]) { const A = lang ? V3(x0 + 0.1, 1.1, (z0 + z1) / 2 + sd) : V3((x0 + x1) / 2 + sd, 1.1, z0 + 0.1), B = lang ? V3(x1 - 0.1, 1.1, (z0 + z1) / 2 + sd) : V3((x0 + x1) / 2 + sd, 1.1, z1 - 0.1);
+                    if (S.erstes) { const weit = DECK.wand + 0.5; if (S.ux + S.uz > 0) A.add(V3(S.ux * weit, 0, S.uz * weit)); else B.add(V3(S.ux * weit, 0, S.uz * weit)); }   // beginnt erst vor dem Türrahmen, sonst stecken die Pfosten in den Türflügeln
                     // Geländer nur an freien Kanten: wo ein anderer Steg anschließt (Ecke vor der Tür zu Pad C2), bleibt der Weg offen
                     const N = Math.max(2, Math.round((L - 0.2) / 0.1)), q = A.clone(), belegt = i => { q.lerpVectors(A, B, i / N); return P.stege.some(o => o !== S && q.x > o.x0 + 0.3 && q.x < o.x1 - 0.3 && q.z > o.z0 + 0.3 && q.z < o.z1 - 0.3); };
                     for (let i = 0, an = -1; i <= N + 1; i++) { const frei = i <= N && !belegt(i); if (frei && an < 0) an = i; if (frei || an < 0) continue; const a = A.clone().lerp(B, an / N), b = A.clone().lerp(B, (i - 1) / N), l = a.distanceTo(b); an = -1; if (l < 0.3) continue;
