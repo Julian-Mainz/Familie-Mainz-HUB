@@ -6,12 +6,15 @@ import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { ORT, ARM, armWinkel, HALLE, TORE, TOR_HALB, FAEHRDOCK, RUND, FEST, GELAENDER, KOERPER, DOCKS, TAFEL, PAD_Z, SCHWEISSEN } from './daten/werft.js';
 import { BORD } from './daten/schiffsraeume.js';
 import { ladeModell } from './kern/asset.js';
+import { raumlicht, LampenWahl } from './kern/oberflaeche.js';
 import { buildShip, spielMaterialien, eigenLicht, SHIPS } from './ships.js';
 import { Tafel, FARBE, FONT, knopfMalen, eckig, passend, schiffBild } from './tafeln.js';
 import { pendelschiff } from './padleben.js';
 import { AIRLOCK } from './station.js';
 
 const AUGE = 1.65, RADIUS = 0.32, STUFE = 0.5, SCHIFF_Y = 0.05, NAH = 420, PROBE_ZEIT = 180, PROBE_LADUNG = 500, FAHRT = 13;
+const LAMPEN = 8, MASTEN = [[14.9, 44], [12.9, 80]];                  // Lampen, die gleichzeitig aufs Deck scheinen; Masten im Armrahmen [x, z]
+const GLUT = { leucht_tuerkis: 1.25, leucht_licht: 2.6, leucht_bernstein: 1.7 };         // Leuchtlinien auf der Werft
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _p = V(), _n = V(), weich = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k), fmt = n => Math.round(n).toLocaleString('de-DE');
 const M = new THREE.Vector3(...ORT), WER = { n: 'Biber', job: 'Nordstern-Werft', id: 'biber' };
 const SIN = [], COS = []; for (let i = 0; i < 10; i++) { SIN[i] = Math.sin(armWinkel(i / 2)); COS[i] = Math.cos(armWinkel(i / 2)); }       // halbe Arme = Lücken dazwischen
@@ -27,22 +30,36 @@ export class Werft {
     constructor(G) {
         this.G = G; this.an = false; this.t = 0; this.pos = V(); this.vel = V(); this.vy = 0; this.stufe = 0; this.bob = 0; this.schritt = 0; this.near = null; this.tafeln = []; this.schiffe = {}; this.fahrt = null; this.probe = null; this.koerper = KOERPER.slice();
         const g = this.group = new THREE.Group(); g.name = 'nordstern-werft'; g.position.copy(M); G.scene.add(g); this.nahTeile = new THREE.Group(); this.nahTeile.visible = false; g.add(this.nahTeile); g.updateMatrixWorld(true);
-        this.laden(); this.torvorhaenge(); this.funken(); DOCKS.forEach(d => this.tafelBauen(d));
+        this.lampenBauen(); this.laden(); this.torvorhaenge(); this.funken(); DOCKS.forEach(d => this.tafelBauen(d));
         for (const d of DOCKS) if (d.schiff) this.schiffe[d.arm] = this.schiffStellen(d.arm, d.schiff);
     }
     // ---------- Modelle ----------
     laden() {
-        ladeModell('werft').then(m => { if (!m) return; spielMaterialien(m, 'l3'); const lod = this.lod = new THREE.LOD(); [0, 260, 620].forEach((d, i) => { const o = m.getObjectByName('AUSSEN_LOD' + i); if (o) { o.removeFromParent(); lod.addLevel(o, d); } });
-            this.matt(lod, 0.16); this.group.add(lod); });
-        this.halle = ladeModell('werft-halle').then(m => { if (!m) return; spielMaterialien(m, 'l3'); const teile = {}; for (const o of [...m.children]) teile[o.name] = o; const h = teile.HALLE; this.matt(h, 0.8); h.traverse(o => { o.castShadow = false; }); this.nahTeile.add(h); this.biberBauen(teile); });
+        ladeModell('werft').then(m => { if (!m) return; spielMaterialien(m, 'l3', { struktur: true }); const lod = this.lod = new THREE.LOD(); [0, 260, 620].forEach((d, i) => { const o = m.getObjectByName('AUSSEN_LOD' + i); if (o) { o.removeFromParent(); lod.addLevel(o, d); } });
+            this.einrichten(lod, { eigen: 0.17, licht: this.deckLicht }); this.group.add(lod); });
+        this.halle = ladeModell('werft-halle').then(m => { if (!m) return; spielMaterialien(m, 'l3', { struktur: true }); const teile = {}; for (const o of [...m.children]) teile[o.name] = o; const h = teile.HALLE; this.einrichten(h, { eigen: 0.45, licht: this.hallenLicht }); h.traverse(o => { o.castShadow = false; }); this.halleModell = h; this.nahTeile.add(h); this.biberBauen(teile); });
     }
-    // eigene, mattere Materialien: große flache Decks spiegeln die Sonne sonst als weiße Fläche
-    matt(o, licht) {
-        const neu = new Map(); o.traverse(q => { if (!q.isMesh) return; let n = neu.get(q.material); if (!n) { n = q.material.clone(); if (n.vertexColors) { eigenLicht(n, licht); n.roughness = Math.max(0.78, n.roughness); n.metalness = Math.min(0.08, n.metalness); n.envMapIntensity = 0.4; } neu.set(q.material, n); } q.material = n; });
+    // Lampen der Werft: Sie beleuchten nur die Werft selbst (js/kern/oberflaeche.js) und geben Glanzlichter auf Boden und Wänden. In der Halle ein Leuchterring,
+    // draußen Masten an den Docks und Leuchten über den Toren. Draußen zählen immer die nächsten LAMPEN Stück, die letzte blendet weich aus.
+    lampenBauen() {
+        const H = [], D = [], hin = (L, x, y, z, f, s, w) => L.push({ p: V(x, y, z).add(M), f, s, w }); for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; hin(H, Math.sin(a) * 7.2, 10.2, Math.cos(a) * 7.2, i % 2 ? 0xffe3c0 : 0xe6f0ff, 170, 34); } hin(H, 0, 3.3, 0, 0xffd9ae, 7, 9);
+        for (let i = 0; i < 5; i++) { const [a, b] = ausArm(i, 0, 7); hin(D, a, 10.2, b, 0xffe9d0, 130, 34); for (const [x, z] of MASTEN) for (const q of [-1, 1]) { const [u, v] = ausArm(i, q * x, z); hin(D, u, 5.7, v, 0xffecd2, 140, 22); } }
+        for (const g of TORE) { const w = g * Math.PI / 180; for (const r of [18.6, 24.4]) hin(D, Math.sin(w) * r, 3.9, Math.cos(w) * r, 0xeaf2ff, 45, 12); }
+        this.hallenLicht = raumlicht(H); this.lampen = new LampenWahl(D, this.G.settings && this.G.settings.quality === 'low' ? 4 : LAMPEN); this.deckLicht = this.lampen.licht;
+    }
+    // Materialien der Werft: eigenes Exemplar, etwas eingebackenes Licht, die Lampen, ruhigere Leuchtlinien
+    einrichten(o, { eigen, licht }) {
+        const neu = this.werftMat = this.werftMat || new Map(), in_ = o; in_.traverse(q => { if (!q.isMesh) return; const k = q.material.uuid + eigen; let n = neu.get(k); if (!n) { n = q.material.clone(); neu.set(k, n); if (n.vertexColors) { eigenLicht(n, eigen); if (n.isFlaeche) n.lampen = licht; } const g = GLUT[n.name]; if (g) n.emissiveIntensity = g; } q.material = n; });
+    }
+    // Spiegelungen in der Halle: einmal ein Rundumbild aus der Hallenmitte (Leuchter, Kuppel, Tore), sonst spiegelt der Boden nur das schwarze All
+    spiegeln() {
+        if (this.spiegel || !this.biber || !this.lod) return; const G = this.G, r = G.gfx.renderer, S = G.scene, rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(0.3, 400, rt), bg = S.background, tm = r.toneMapping; cc.position.set(0, 4.6, 0).add(M);
+        const weg = [this.holo, this.biber].filter(o => o.visible); weg.forEach(o => { o.visible = false; }); S.background = G.gfx.skyTex; r.toneMapping = THREE.NoToneMapping; this.group.updateMatrixWorld(true); cc.update(r, S); r.toneMapping = tm; S.background = bg; weg.forEach(o => { o.visible = true; });
+        const pm = new THREE.PMREMGenerator(r); this.spiegel = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose(); for (const o of [this.halleModell, this.biber]) o.traverse(q => { if (q.isMesh && q.material.isFlaeche) { q.material.envMap = this.spiegel; q.material.envMapIntensity = 0.85; q.material.needsUpdate = true; } });
     }
     biberBauen(T) {
         const b = this.biber = new THREE.Group(), k = this.biberTeile = { kopf: T.BIBER_KOPF, schwanz: T.BIBER_SCHWANZ, l: T.BIBER_ARM_L, r: T.BIBER_ARM_R }; b.add(T.BIBER_KOERPER, ...Object.values(k)); k.kopf.position.set(0, 1.07, 0); k.schwanz.position.set(0, 0.42, -0.34); k.l.position.set(0.4, 0.93, 0); k.r.position.set(-0.4, 0.93, 0);
-        const mat = new Set(); b.traverse(o => { if (o.isMesh) mat.add(o.material); }); const neu = new Map([...mat].map(m => { const n = m.clone(); if (n.vertexColors) eigenLicht(n, 0.42); return [m, n]; })); b.traverse(o => { if (o.isMesh) o.material = neu.get(o.material); });
+        const mat = new Set(); b.traverse(o => { if (o.isMesh) mat.add(o.material); }); const neu = new Map([...mat].map(m => { const n = m.clone(); if (n.vertexColors) eigenLicht(n, 0.12); if (n.isFlaeche) n.lampen = this.hallenLicht; return [m, n]; })); b.traverse(o => { if (o.isMesh) o.material = neu.get(o.material); });
         b.scale.setScalar(1.22); this.nahTeile.add(b); this.biberRede = 0; this.biberGier = 0; this.klatsch = 4;
         // Schwebendes Schiff über dem Tresen
         const holo = this.holo = new THREE.Group(); holo.position.y = 3.35; holo.scale.setScalar(0.27); this.nahTeile.add(holo); this.holoMat = new THREE.MeshBasicMaterial({ color: 0x2ee6c5, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -109,7 +126,7 @@ export class Werft {
         const r = Math.hypot(x, z), p = RADIUS; if (this.G.bord.sperrt(x, z)) return false; if (r < HALLE.tresen + p) return false;
         if (r > HALLE.innen - p && r < HALLE.aussen + p && !TORE.some(g => { const w = g * Math.PI / 180, q = x * Math.cos(w) - z * Math.sin(w), l = x * Math.sin(w) + z * Math.cos(w); return l > 0 && Math.abs(q) < TOR_HALB - p; })) return false;
         if (r < HALLE.innen) { for (const [g, d, rr] of RUND) { const w = g * Math.PI / 180; if (Math.hypot(x - Math.sin(w) * d, z - Math.cos(w) * d) < rr + p) return false; } return true; }
-        if (this.pos.y > 1.1 && this.G.bord.hoeheAussen(x, z) != null) return true;
+        if (this.pos.y > 0.15 && this.G.bord.hoeheAussen(x, z) != null) return true;
         for (let i = 0; i < 5; i++) { const [a, c] = inArm(i, x, z); if (c < 19 || Math.abs(a) > 19) continue;
             for (const f of FEST) if (f[0] === i && a > f[1] - p && a < f[3] + p && c > f[2] - p && c < f[4] + p) return false;
             if (c > GELAENDER[0] - p && c < GELAENDER[1] + p && Math.abs(Math.abs(a) - breit(c) + 0.9) < p + 0.05) return false;
@@ -226,7 +243,7 @@ export class Werft {
     schilder() { const L = this.orte().filter(o => Math.hypot(this.pos.x - o.x, this.pos.z - o.z) < o.r + 0.8).map(o => ({ text: o.label, act: o.act, p: (o.vor ? V(this.pos.x, 0, this.pos.z).setLength(o.vor).setY(o.y) : V(o.x, o.y, o.z)).add(M) })); if (this.near && this.near.x === undefined) L.push({ text: this.near.label, act: this.near.act, p: null }); return L; }
     // ---------- Jedes Bild, auch aus der Ferne ----------
     leben(dt) {
-        const G = this.G; this.t += dt; const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.hinweisFunk(dt); if (!nah) return;
+        const G = this.G; this.t += dt; const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.hinweisFunk(dt); if (!nah) return; this.lampen.waehle(this.G.camera.position); if (d < 170) this.spiegeln();
         this.vorhangT.offset.y = this.t * 0.11; this.vorhangT.offset.x = Math.sin(this.t * 0.7) * 0.05; const C = this.funkenFarbe; for (let i = 0; i < C.count; i++) { const an = Math.sin(this.t * 0.6 + i * 2.1) > 0 && Math.random() > 0.35 ? 0.5 + Math.random() * 1.6 : 0; C.setXYZ(i, an, an, an); } C.needsUpdate = true;
         const b = this.biber; if (!b) return; this.holoLaden(); this.holo.rotation.y = this.t * 0.35; this.holoMat.opacity = 0.17 + 0.03 * Math.sin(this.t * 3) + (Math.random() < 0.02 ? 0.1 : 0);
         const T = this.biberTeile, x = G.camera.position.x - M.x, z = G.camera.position.z - M.z, weit = Math.hypot(x, z), hin = Math.atan2(x, z), wrap = q => Math.atan2(Math.sin(q), Math.cos(q)), soll = this.an && weit < 19 ? hin : Math.sin(this.t * 0.13) * 2.4, dreh = wrap(soll - this.biberGier); this.biberGier += Math.sign(dreh) * Math.min(Math.abs(dreh), dt * 1.5); b.rotation.y = this.biberGier; b.position.x = Math.sin(this.biberGier) * 1.35; b.position.z = Math.cos(this.biberGier) * 1.35; b.position.y = 0.1 + Math.abs(dreh) * 0.04 * Math.abs(Math.sin(this.t * 9)) * (Math.abs(dreh) > 0.05 ? 1 : 0);
