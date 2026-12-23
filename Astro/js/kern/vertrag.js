@@ -49,7 +49,7 @@ export const TEILE = ['wand', 'wand-tuer', 'fenster', 'rahmen', 'boden', 'decke'
 export const EINRICHTUNG = ['ausstellung', 'koje', 'spind', 'schreibtisch', 'regal', 'trophaeen', 'vitrine', 'kiste', 'griff', 'bodentext', 'konsole', 'stuhl', 'holotisch', 'bildschirmwand',
     'theke', 'werkbank', 'lochwand', 'laserregal', 'warnlampe', 'gasflasche', 'feuerloescher', 'korb', 'container', 'hangartor', 'laufkran',
     'cafetheke', 'hocker', 'sitzecke', 'sofa', 'tisch', 'pflanzwand', 'pflanzkuebel', 'fernrohr', 'infotafel', 'holotafel', 'poster',
-    'medbett', 'medschrank', 'trennwand', 'hochregal', 'kabinentuer', 'bank', 'pinnwand', 'hydroregal', 'reaktor', 'batterieschrank', 'wassertank', 'schmelzofen'];
+    'medbett', 'medschrank', 'trennwand', 'hochregal', 'kabinentuer', 'bank', 'pinnwand', 'hydroregal', 'reaktor', 'batterieschrank', 'wassertank', 'schmelzofen', 'asop'];
 
 // Modelle, die als .glb-Datei kommen können (Ordner Astro/modelle/<id>.glb)
 export const MODELLE = ['test-kiste', 'k1', 'b1', 'mf40'];

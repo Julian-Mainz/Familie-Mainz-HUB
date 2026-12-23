@@ -240,7 +240,7 @@ function takeShip(id) {
 G.buyShip = id => {
     const st = G.state, S = shipDef(id); if (!S || st.credits < S.price || (st.ships || []).includes(id)) { G.sound.deny(); return; }
     st.credits -= S.price; st.ships = [...(st.ships || []), id]; G.sound.cash(); takeShip(id); check();
-    setTimeout(() => G.ui.radio(`Glückwunsch zum ${S.name}! Er steht schon auf Pad ${G.state.shipPad}. Geh raus aufs Pad und steig ein – einlagern und rufen geht an jedem ASOP-Terminal.`, { n: 'Hank', job: 'Werft', id: 'hank' }), 600);
+    setTimeout(() => G.ui.radio(`Glückwunsch zum ${S.name}! Er steht schon auf Pad ${G.state.shipPad}. Geh raus aufs Pad und steig ein – einlagern und rufen geht an jedem Schiffsterminal.`, { n: 'Hank', job: 'Werft', id: 'hank' }), 600);
     G.showShips(SHIPS.indexOf(S));
 };
 G.launchShip = () => {
@@ -317,10 +317,10 @@ function lock() { if (!G.playing) return; const p = canvas.requestPointerLock &&
 document.addEventListener('pointerlockchange', () => {
     const on = document.pointerLockElement === canvas; G.player && (G.player.locked = on);
     if (on) { G.paused = false; $('clicktip').hidden = true; ['pause', 'shop', 'settings', 'help'].forEach(id => $(id).hidden = true); }
-    else if (G.playing && !G.shopOpen && !G.dialogOpen && !G.menuOpen) showPause();
+    else if (G.playing && !G.shopOpen && !G.dialogOpen && !G.menuOpen) { if (G.inside && G.bedienung.ansicht) { G.bedienung.verlassen(); G.paused = true; $('clicktip').hidden = false; } else { G.bedienung.aus(); showPause(); } }   // Esc vor einem Bildschirm: nur zurücktreten
     G.mouse.l = G.mouse.r = false;
 });
-canvas.addEventListener('mousedown', e => { if (!G.playing) return; if (!G.player.locked) { lock(); return; } if (e.button === 0) G.mouse.l = true; if (e.button === 2) G.mouse.r = true; });
+canvas.addEventListener('mousedown', e => { if (!G.playing) return; if (!G.player.locked) { lock(); return; } if (G.inside) { if (e.button === 0 && !G.paused) G.bedienung.klick(); return; } if (e.button === 0) G.mouse.l = true; if (e.button === 2) G.mouse.r = true; });
 addEventListener('mouseup', e => { if (e.button === 0) G.mouse.l = false; if (e.button === 2) G.mouse.r = false; });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => { if (G.playing && G.player.locked && !G.inside && !G.flying) G.tools.cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
@@ -328,37 +328,33 @@ addEventListener('keydown', e => {
     if (!G.playing) return;
     if (G.dialogOpen && ['Escape', 'Enter', 'Space'].includes(e.code)) { $('dialog').hidden = true; G.dialogOpen = false; $('clicktip').hidden = false; return; }   // Meldung immer per Taste schließbar
     if (e.code === 'Escape' && G.shopOpen) { closeShop(); return; }
-    { const n = /^(Digit|Numpad)([1-5])$/.exec(e.code), wahl = G.dialogOpen && !!document.querySelector('#d-box [data-deck]'); if (n && G.inside && (wahl || (!G.dialogOpen && !G.paused)) && G.interior.aufzug.hier()) { deckFahren(AUFZUG.decks[n[2] - 1].etage); return; } }
+    { const n = /^(Digit|Numpad)([1-5])$/.exec(e.code); if (n && G.inside && !G.dialogOpen && !G.paused && G.interior.aufzug.hier()) { G.interior.aufzug.fahren(AUFZUG.decks[n[2] - 1].etage); return; } }
     if (G.paused && !G.shopOpen) return;
     if (e.code === 'KeyE' || (e.code === 'Escape' && G.shopOpen)) {
         if (G.shopOpen) { closeShop(); return; }
-        if (G.inside) { G.interior.interact(); return; }
+        if (G.inside) { if (!e.repeat) G.bedienung.taste(); return; }
         if (G.flying) { if (G.flight.landung) return; const pad = G.flight.canLand(); if (pad) landShip(pad); else G.flight.exitEVA(); return; }
         if (G.flight.canEnter()) { G.flight.enter(); return; }
         if (G.station.inGate(G.camera.position) && G.state.unlocked > 1) { openShop('sektoren', { name: 'Sprungtor', job: 'Sektoren anspringen', tabs: ['sektoren'] }); return; }
         if (G.station.atAirlock(G.player.pos)) { startEnter(); return; }
         G.ui.flash('Händler gibt es in der Station – rein über die Luftschleuse');
     }
-    if (G.inside) return;
+    if (G.inside) { if (e.code === 'KeyF' && !e.repeat) G.bedienung.fRunter(); return; }   // Teil 8: F tippen oder halten
     if (G.flying) { if (e.code === 'KeyN' && G.flight.fuel <= 0) { G.flight.abschleppen(); landShip(null, true); return; } if (e.code === 'KeyV') G.flight.toggleView(); if (e.code === 'KeyF') scan(); if (e.code === 'KeyH' && G.state.up.gate) homeJump(); return; }
     const t = TOOLS.find(x => x.key === e.key); if (t) { if (t.need(G.state)) G.tools.select(t.id); else { G.ui.flash(`${t.name} gibt es in der Werkstatt`); G.sound.deny(); } }
     if (e.code === 'KeyN' && G.akkuLeer()) { G.notruf(); return; }
     if (e.code === 'KeyF') scan();
     if (e.code === 'KeyH') { if (G.state.up.gate) homeJump(); }
 });
-function openShop(tab, vendor) { G.shopOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); G.ui.openShop(tab, vendor); G.mouse.l = G.mouse.r = false; }
+function openShop(tab, vendor) { G.bedienung.aus(); G.shopOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); G.ui.openShop(tab, vendor); G.mouse.l = G.mouse.r = false; }
 function closeShop(noLock) { G.shopOpen = false; $('shop').hidden = true; save(); if (!noLock) { $('clicktip').hidden = false; lock(); } }
-// Teil 7: Deck im Aufzug wählen (Knöpfe oder Tasten 1 bis 5)
-G.aufzugWahl = jetzt => dialog(`<h2>Aufzug</h2><div class="decks">${AUFZUG.decks.map((d, i) => `<button type="button" class="btn deck" data-deck="${d.etage}"${d.etage === jetzt ? ' disabled' : ''}><kbd>${i + 1}</kbd><b>${d.nr} · ${d.name}</b><small>${d.etage === jetzt ? 'Du bist hier' : d.raeume}</small></button>`).join('')}</div><button type="button" class="btn" data-act="ok">Zurück</button>`);
-function deckFahren(etage) { if (G.dialogOpen) { $('dialog').hidden = true; G.dialogOpen = false; $('clicktip').hidden = false; lock(); } G.interior.aufzug.fahren(etage); }
 function showPause() { G.paused = true; $('pause').hidden = false; save(); }
-function dialog(html) { G.dialogOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); $('d-box').innerHTML = html; $('dialog').hidden = false; }
+function dialog(html) { if (G.bedienung) G.bedienung.aus(); G.dialogOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); $('d-box').innerHTML = html; $('dialog').hidden = false; }
 document.body.addEventListener('click', e => {
     const sb = e.target.closest('[data-ship]'); if (sb) { G.showShips(+sb.dataset.ship); return; }
     const bb = e.target.closest('[data-shipbuy]'); if (bb) { G.buyShip(bb.dataset.shipbuy); return; }
     const bu = e.target.closest('[data-shipup]'); if (bu) { const [id, art] = bu.dataset.shipup.split(':'); G.buyShipUp(id, art); return; }
     const bs = e.target.closest('[data-shipsel]'); if (bs) { takeShip(bs.dataset.shipsel); G.showShips(SHIPS.findIndex(x => x.id === bs.dataset.shipsel)); return; }
-    const dk = e.target.closest('[data-deck]'); if (dk) { deckFahren(+dk.dataset.deck); return; }
     const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
     if (a === 'resume') { $('pause').hidden = true; lock(); }
     if (a === 'close') closeShop();
@@ -436,6 +432,7 @@ function betriebTick(dt) {
 }
 function tick(dt) {
     if (G.ankunftLaeuft) return;
+    if (!G.inside && G.bedienung.k + G.bedienung.f > -1) G.bedienung.aus();
     U_TIME.value += dt;
     const st = G.state, run = G.playing && !G.paused;
     if (run && G.inside) {

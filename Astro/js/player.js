@@ -13,7 +13,7 @@ export class Player {
         addEventListener('keyup', e => this.keys.delete(e.code));
         addEventListener('blur', () => this.keys.clear());
         document.addEventListener('mousemove', e => {
-            if (!this.locked) return; const s = 0.0022 * this.set.sens;
+            if (!this.locked || (this.maus && this.maus(e.movementX, e.movementY))) return; const s = 0.0022 * this.set.sens;
             this.yaw -= e.movementX * s; this.pitch -= e.movementY * s * (this.set.invert ? -1 : 1);
             this.pitch = Math.max(-1.53, Math.min(1.53, this.pitch));
         });

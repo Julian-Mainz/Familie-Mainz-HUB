@@ -467,6 +467,14 @@ const BAU = {
         b.schirm(0.6, 0.24, 0, 2.05, 0.16, (c, W, H) => { c.fillStyle = '#0d1520'; c.fillRect(0, 0, W, H); c.fillStyle = '#eaa81b'; c.font = FONT(700, H * 0.5); c.fillText(nummer, W * 0.06, H * 0.5); c.fillStyle = '#cbd5e1'; c.font = FONT(500, H * 0.32); c.fillText(name, W * 0.06, H * 0.88); });
         b.box(-0.8, 0, 0.8, 0.2); return b.fertig();
     },
+    // Schiffsterminal (ASOP): Konsole mit großem Bildschirm; der Inhalt kommt aus js/tafeln.js (userData.asop)
+    asop({ pad = 'C2' }) {
+        const b = new Bau(), licht = leuchtMaterial(0x2ee6c5, 2.2, 0), orange = leuchtMaterial(0xffa22e, 1.8, 0);
+        b.k(1.9, 0.12, 0.5, 0, 0.06, 0.25, 'dunkel'); const hell = eigen('asopHell', () => new THREE.MeshStandardMaterial({ color: 0x8b949e, roughness: 0.42, metalness: 0.15, envMapIntensity: 0.6 })), mittel = eigen('asopMittel', () => new THREE.MeshStandardMaterial({ color: 0x46505b, roughness: 0.42, metalness: 0.15, envMapIntensity: 0.6 }));
+        b.k(1.8, 0.72, 0.4, 0, 0.48, 0.2, mittel, 0.03); for (const s of [-1, 1]) b.k(0.8, 0.3, 0.02, s * 0.43, 0.32, 0.405, hell, 0.01); b.k(1.5, 0.03, 0.02, 0, 0.62, 0.405, licht); for (const s of [-1, 1]) { b.k(0.09, 2.36, 0.24, s * 0.99, 1.18, 0.14, mittel, 0.02); b.k(0.022, 1.1, 0.012, s * 0.99, 1.62, 0.266, orange); }
+        const pult = b.k(1.8, 0.06, 0.36, 0, 0.9, 0.32, mittel, 0.02); pult.rotation.x = 0.35; b.k(1.86, 1.24, 0.1, 0, 1.66, 0.12, 'dunkel', 0.02); b.k(2.07, 0.1, 0.3, 0, 2.33, 0.16, hell, 0.02); b.k(1.7, 0.02, 0.05, 0, 2.275, 0.27, licht);
+        const s = b.flaeche(1.76, 1.1, 0, 1.66, 0.172, 'dunkel'); s.userData.asop = pad; b.box(-1.04, 0, 1.04, 0.52); return b.fertig();
+    },
     // Sitzbank aus Metall mit Polster
     bank({ breite = 2.4 }) { const b = new Bau(); b.k(breite, 0.08, 0.5, 0, 0.45, 0.3, 'polster', 0.03); b.k(breite, 0.5, 0.08, 0, 0.75, 0.08, 'polster', 0.03); for (const sx of [-1, 1]) b.k(0.08, 0.45, 0.45, sx * (breite / 2 - 0.15), 0.22, 0.3, 'rahmen'); b.box(-breite / 2, 0, breite / 2, 0.6); return b.fertig(); },
     // Pinnwand mit Zetteln

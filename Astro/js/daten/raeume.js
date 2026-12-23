@@ -365,10 +365,9 @@ export const PADS = {
     C1: { pos: [-84, 334], groesse: 50 }, C2: { pos: [-80, 266], groesse: 40 },
     D1: { pos: [84, 334], groesse: 50, lang: { laengs: true, versatz: [5, 0] } }, D2: { pos: [74, 274], groesse: 24 },
 };
-const asop = (pad, pos, blick) => ({ teil: 'terminal', pos, blick, text: 'ASOP · PAD ' + pad, zeilen: ['Schiff rufen · starten', 'Schiff einlagern', 'Landehilfe an'] });
+const asop = (pad, pos, blick) => ({ teil: 'asop', pos, blick, pad });   // Schiffsterminal (Teil 8), Bildschirm aus js/tafeln.js
 const asopZone = (pad, pos) => ({ pos, r: 2.2, aktion: 'landefeld', pad });
 const padSchleuse = (pad, grundriss, tuerSeite) => ({ name: 'Schleuse Pad ' + pad, neu: true, grundriss, hoehe: 4, stil: SCHLEUSE_STIL({ A: 0x5b9dff, B: 0x5fe08a, C: 0xffa22e, D: 0x2ee6c5 }[pad[0]]), pad, tuerSeite,
-    zonen: [{ pos: [(grundriss[0] + grundriss[2]) / 2, (grundriss[1] + grundriss[3]) / 2], r: 2.4, text: `Schleuse zu Pad ${pad}`, aktion: 'info', info: `Pad ${pad}: Die Außentür geht auf, wenn du davorstehst. Draußen gilt Schwerkraft, die Luft kommt aus dem Anzug – über den Rand des Pads schwebst du ins All.` }],
     lichter: [[(grundriss[0] + grundriss[2]) / 2, 3.5, (grundriss[1] + grundriss[3]) / 2, 0x9fd8ff, 10, 8]] });
 Object.assign(RAEUME, {
     // Hub: Treppenhaus vom Atrium hinauf zur Galerie, von dort Leitstelle und Aussichtsdeck (Obergeschoss)
