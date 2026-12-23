@@ -20,6 +20,10 @@ MATERIALIEN = {
     'container_blau':   ((0.12, 0.27, 0.42), 0.60, 0.20, None, 0),
     'container_grau':   ((0.50, 0.52, 0.54), 0.60, 0.20, None, 0),
     'container_weiss':  ((0.78, 0.79, 0.76), 0.60, 0.20, None, 0),
+    'container_hell':   ((0.42, 0.46, 0.50), 0.42, 0.25, None, 0),          # Teil 6: glatt, ohne Textur (js/ships.js GLATT)
+    'container_signal': ((0.68, 0.14, 0.015), 0.42, 0.15, None, 0),
+    'container_petrol': ((0.02, 0.17, 0.20), 0.42, 0.20, None, 0),
+    'container_mittel': ((0.17, 0.20, 0.23), 0.42, 0.35, None, 0),
     'warn':           ((0.80, 0.60, 0.10), 0.55, 0.10, None, 0),
     # Teil 6: glatter Lack wie die Außenhaut der Station (keine Textur, js/ships.js GLATT)
     'haut_hell':      ((0.42, 0.46, 0.50), 0.42, 0.25, None, 0),
@@ -234,7 +238,7 @@ class Bau:
         if self.stufe: return
         cu = bpy.data.curves.new('t', 'FONT')
         if fett and os.path.exists(FETT): cu.font = bpy.data.fonts.load(FETT, check_existing=True)          # in Blenders eigener Schrift sieht die 1 wie ein I aus
-        cu.body = text; cu.size = groesse; cu.extrude = 0; cu.resolution_u = 4; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
+        cu.body = text; cu.size = groesse; cu.extrude = 0; cu.resolution_u = 4 if groesse > .5 else 2; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
         ob = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(ob)
         dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
         bpy.data.objects.remove(ob); bpy.data.curves.remove(cu)
