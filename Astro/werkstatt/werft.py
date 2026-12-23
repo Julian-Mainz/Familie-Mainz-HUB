@@ -26,25 +26,6 @@ def breit(z):
         if z0 <= z <= z1: return x0 + (x1 - x0) * (z - z0) / (z1 - z0)
     return 0
 
-# ---------- Schiffe im Bau: Spanten, Längsträger, erste Platten und ein Gerüst ----------
-def rohbau(b, RUMPF, kanten, schritt, platten, dick, versatz=62):
-    if b.stufe: schritt *= 1.6 if b.stufe == 1 else 3; kanten = kanten[::b.stufe]
-    F = S.Form([(z + versatz, r) for z, r in RUMPF]); z0, z1 = RUMPF[0][0] + versatz, RUMPF[-1][0] + versatz; n = len(RUMPF[0][1]); ns = max(2, round((z1 - z0) / schritt)); zz = [z0 + (z1 - z0) * i / ns for i in range(ns + 1)]
-    for z in zz:
-        for k in range(n): b.stab(M, F.punkt(k, z), F.punkt((k + 1) % n, z), dick, 6)
-    for k in kanten:
-        for a, c in zip(zz, zz[1:]): b.stab(D if k % 2 else M, F.punkt(k, a), F.punkt(k, c), dick * .8, 6)
-    for k, a, c, m in platten: S.platte(b, m, F, k, k + 1, a + versatz, c + versatz, dick=.1, luft=.04)
-    return F
-def geruest(b, x, z0, z1, hoch, felder):
-    if b.stufe > 1: return
-    for s in (-1, 1):
-        for i in range(felder + 1):
-            z = z0 + (z1 - z0) * i / felder
-            for q in (x, x + 1.5): b.stab(O if i % 2 else 'metall_blank', (s * q, 0, z), (s * q, hoch, z), .07, 6)
-            for y in range(3, int(hoch) + 1, 3): b.stab('metall_blank', (s * x, y, z), (s * (x + 1.5), y, z), .05, 6)
-        for y in range(3, int(hoch) + 1, 3): b.kasten(C, (1.4, .08, z1 - z0), (s * (x + .75), y, (z0 + z1) / 2), fase=0); b.stab(O, (s * (x + 1.5), y + 1, z0), (s * (x + 1.5), y + 1, z1), .045, 6)
-        for i in range(0, felder, 2): a, c = z0 + (z1 - z0) * i / felder, z0 + (z1 - z0) * (i + 1) / felder; b.stab('metall_blank', (s * (x + 1.5), 0, a), (s * (x + 1.5), hoch, c), .045, 6)
 def kran(b, z, x_, hoch=17, last=9.4):
     if not b.stufe: kranteile(b, z, x_, hoch, last)
     for s in (-1, 1): S.traeger(b, O, (s * 15.6, 0, z), (s * 13.5, hoch, z), (1.2, 1.6), (1.0, 1.2), quer=(0, 0, 1)); b.kasten(D, (2.4, 1.0, 3), (s * 15.6, .5, z), fase=.15)
@@ -88,12 +69,9 @@ def arm(b, i):
     if i == 2:
         for x, z in ((15.2, 59.5), (-15.2, 65)): s = 1 if x > 0 else -1; b.kasten(M, (1.4, .8, 2.6), (x, .4, z), fase=.08); b.kasten('leucht_licht', (.9, .1, 2.0), (x - s * .3, .86, z), (0, 0, s * .5), fase=0)      # Bodenstrahler
         kisten(b, -12.5, 45, 1); kisten(b, 9.8, 47, 5)
-    if i == 3:                           # Wal im Bau: ein riesiges Gerippe
-        rohbau(b, wal.RUMPF, (0, 2, 4, 6, 8, 10, 12, 14), 3.1, [(1, -8, -2, H), (2, -8, 4, H), (3, -5, 4, H), (4, -8, 1, H), (5, -5, 1, H), (0, -8, 7, P), (8, -2, 10, P), (7, 4, 10, H), (6, 7, 13, H), (12, -12, 16, M), (11, -8, 16, M)], .24)
-        for s in (-1, 1): fk = (((s * .8, 8.2, 42), (s * .8, 8.2, 36.6)), ((s * 9.6, 9.2, 36.6), (s * 9.2, 9.2, 33.8)), 1.5, .5, (0, 1, 0)); S.fluegel(b, M, *fk); S.fluegel(b, H, *fk, spanne=(.12, .5), tiefe=(.04, .42), auf=.06)
-        geruest(b, 9.9, 50, 84, 12, 8); kisten(b, -13, 45, 2)
-        for z in (52, 66, 80): b.kasten(D, (9, 1.5, 1.4), (0, .75, z), fase=.12)
-        kran(b, 58, 3.5, 19, 15.4); 
+    if i == 3:                           # Dock für den Wal: Bodenstrahler links und rechts der Fluke
+        for x, z in ((14.6, 54), (-14.6, 54)): s = 1 if x > 0 else -1; b.kasten(M, (1.4, .8, 2.6), (x, .4, z), fase=.08); b.kasten('leucht_licht', (.9, .1, 2.0), (x - s * .3, .86, z), (0, 0, s * .5), fase=0)
+        kisten(b, -13, 45, 2)
     if i == 4:                           # Baudock: Kiel eines neuen Tiers unter Planen, Ersatzteile, zwei Portalkräne
         kran(b, 50, 4); kran(b, 74, -3)
         S.traeger(b, M, (0, 1.6, 46), (0, 1.6, 80), (1.2, .9), quer=(1, 0, 0), fase=.08)

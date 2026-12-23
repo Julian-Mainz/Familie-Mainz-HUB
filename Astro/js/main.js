@@ -29,6 +29,7 @@ import { PadLeben } from './padleben.js';
 import { Wartung } from './wartung.js';
 import { Harpune } from './harpune.js';
 import { Bergung } from './bergung.js';
+import { Walbord } from './walbord.js';
 import { Sonnensturm } from './sturm.js';
 import { Bohrer, Schuerfdrohnen } from './bohrer.js';
 import { Schrott } from './schrott.js';
@@ -101,7 +102,7 @@ function newGame(state) {
     if (state.player) { G.player.pos.fromArray(state.player.p); if (G.station.freistellen(G.player.pos)) state.player.p = G.player.pos.toArray(); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
     G.player.update(0, state); setzeEigenesSchiff(state.bau); G.gfx.gebiet && G.gfx.gebiet(MOND);   // Eigenbau vor dem Hangar anmelden
-    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.bergung = new Bergung(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.bord = new Bord(G); G.werft = new Werft(G); G.station.werft = G.werft; G.gfx.verbinden(G.interior.scene, INNEN_MATRIX, { sichtbar: cam => G.station.raeumeSichtbar(cam, G.interior), wechsel: an => { if (!an) G.station.fensterDurch(false); else if (G.inside) G.station.fensterDurch(true, rid => G.interior.raumNah(rid, 40)); } });   /* Teil 3: innen und außen eine Welt */ G.gfx.lichtWahl = (cam, dt) => G.interior.lichterWaehlen(cam, dt);   /* T3-8: Lampen auf die sichtbaren Lichter */ G.frachter = new Frachter(G); if (G.padleben) G.padleben.group.removeFromParent(); G.padleben = new PadLeben(G); G.wartung = new Wartung(G); G.harpune = G.harpune || new Harpune(G); G.sturm = G.sturm || new Sonnensturm(G); G.bohrer = G.bohrer || new Bohrer(G); G.schuerf = G.schuerf || new Schuerfdrohnen(G); G.asteroiden = new Asteroiden(G); G.erzladung = new Erzladung(G); G.schrott = new Schrott(G); if (G.schaufunde) G.schaufunde.weg(); G.schaufunde = new Schaufunde(G);
+    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.bergung = new Bergung(G); G.walbord = new Walbord(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.bord = new Bord(G); G.werft = new Werft(G); G.station.werft = G.werft; G.gfx.verbinden(G.interior.scene, INNEN_MATRIX, { sichtbar: cam => G.station.raeumeSichtbar(cam, G.interior), wechsel: an => { if (!an) G.station.fensterDurch(false); else if (G.inside) G.station.fensterDurch(true, rid => G.interior.raumNah(rid, 40)); } });   /* Teil 3: innen und außen eine Welt */ G.gfx.lichtWahl = (cam, dt) => G.interior.lichterWaehlen(cam, dt);   /* T3-8: Lampen auf die sichtbaren Lichter */ G.frachter = new Frachter(G); if (G.padleben) G.padleben.group.removeFromParent(); G.padleben = new PadLeben(G); G.wartung = new Wartung(G); G.harpune = G.harpune || new Harpune(G); G.sturm = G.sturm || new Sonnensturm(G); G.bohrer = G.bohrer || new Bohrer(G); G.schuerf = G.schuerf || new Schuerfdrohnen(G); G.asteroiden = new Asteroiden(G); G.erzladung = new Erzladung(G); G.schrott = new Schrott(G); if (G.schaufunde) G.schaufunde.weg(); G.schaufunde = new Schaufunde(G);
     if (state.shipAt === 'hangar' && state.shipPad === undefined) state.shipPad = 'C2';   // Teil 3: alte Stände – das Schiff steht auf Pad C2
     if (state.shipSel && state.shipAt === 'hangar' && state.shipPad && !G.interior.padPasst(state.shipPad, state.shipSel)) state.shipPad = G.interior.freiesPad(state.shipSel);
     if (state.shipSel && state.shipAt === 'hangar') G.interior.setHangarShip(state.shipPad ? state.shipSel : null); else if (state.shipAt === 'space') { if (state.shipPos) { const p = new THREE.Vector3().fromArray(state.shipPos); if (G.station.freistellen(p)) state.shipPos.splice(0, 3, ...p.toArray()); } G.flight.parkFromSave(); }
@@ -260,7 +261,7 @@ function takeShip(id) {
 G.buyShip = id => {
     const st = G.state, S = shipDef(id); if (!S || st.credits < S.price || (st.ships || []).includes(id)) { G.sound.deny(); return; }
     st.credits -= S.price; st.ships = [...(st.ships || []), id]; G.sound.cash(); takeShip(id); check();
-    if (S.haendler === 'biber') { G.werft.biberRede = 3; setTimeout(() => G.ui.radio(`Gute Wahl! Deine ${S.name} steht auf dem Besucherpad, frisch gewachst. Einmal geradeaus durchs Tor. Und füttere sie mit Schrott!`, { n: 'Biber', job: 'Nordstern-Werft', id: 'biber' }), 600); G.showShips(SHIPS.indexOf(S)); return; }
+    if (S.haendler === 'biber') { G.werft.biberRede = 3; setTimeout(() => G.ui.radio(`Gute Wahl! ${id === 'l3' ? 'Deine' : 'Dein'} ${S.name} steht auf dem Besucherpad, frisch gewachst. Einmal geradeaus durchs Tor. Und füttere ${id === 'l3' ? 'sie' : 'ihn'} mit Schrott!`, { n: 'Biber', job: 'Nordstern-Werft', id: 'biber' }), 600); G.showShips(SHIPS.indexOf(S)); return; }
     setTimeout(() => G.ui.radio(`Glückwunsch zum ${S.name}! Er steht schon auf Pad ${G.state.shipPad}. Geh raus aufs Pad und steig ein – einlagern und rufen geht an jedem Schiffsterminal.`, { n: 'Hank', job: 'Werft', id: 'hank' }), 600);
     G.showShips(SHIPS.indexOf(S));
 };
@@ -282,7 +283,7 @@ G.stegEnde = pad => { const w = LANDEPADS.find(x => x.id === pad).weg, n = w.len
 function landShip(pad = G.flight.canLand(), abgeschleppt = false) {
     if (pad === 'WERFT') { G.werft.landen(); return; }
     const st = G.state; pad = pad || G.interior.freiesPad(st.shipSel);
-    const fertig = () => { const v = G.flight.sell(true), t = G.flight.tanken();
+    const fertig = () => { G.walbord.einholen(); const v = G.flight.sell(true), t = G.flight.tanken();
         if (t && t.kosten > 0) setTimeout(() => G.ui.flash(t.voll ? `Vollgetankt: − ${fmt(t.kosten)} ★` : `Nur teilweise getankt (${Math.round(t.stand * 100)} %) – die Kasse ist leer`), 1600);
         else if (t && !t.voll) setTimeout(() => G.ui.flash('Nicht getankt – keine Sternmünzen. Hank schleppt dich notfalls gratis ab.'), 1600);
         G.flying = false; st.flying = false; document.body.classList.remove('flying'); G.flight.holder.visible = false; G.flight.cone.visible = false; G.wrecks.beam(false); G.flight.landung = null;
@@ -360,7 +361,7 @@ addEventListener('keydown', e => {
         G.ui.flash('Händler gibt es in der Station – rein über die Luftschleuse');
     }
     if (G.inside) { if (e.code === 'KeyF' && !e.repeat) G.bedienung.fRunter(); return; }   // Teil 8: F tippen oder halten
-    if (G.flying) { if (e.code === 'KeyN' && G.flight.fuel <= 0) { G.flight.abschleppen(); landShip(null, true); return; } if (e.code === 'KeyB' && !e.repeat) G.bord.aufstehen(); if (e.code === 'KeyV') G.flight.toggleView(); if (e.code === 'KeyF') scan(); if (e.code === 'KeyH' && G.state.up.gate) homeJump(); return; }
+    if (G.flying) { if (e.code === 'KeyN' && G.flight.fuel <= 0) { G.flight.abschleppen(); landShip(null, true); return; } if (e.code === 'KeyB' && !e.repeat) G.bord.aufstehen(); if (e.code === 'KeyV') G.flight.toggleView(); if (e.code === 'KeyG' && !e.repeat) G.walbord.drohnenTaste(); if (e.code === 'KeyR' && !e.repeat) G.walbord.recyclerTaste(); if (e.code === 'KeyF') scan(); if (e.code === 'KeyH' && G.state.up.gate) homeJump(); return; }
     const t = TOOLS.find(x => x.key === e.key); if (t) { if (t.need(G.state)) G.tools.select(t.id); else { G.ui.flash(`${t.name} gibt es in der Werkstatt`); G.sound.deny(); } }
     if (e.code === 'KeyN' && G.akkuLeer()) { G.notruf(); return; }
     if (e.code === 'KeyF') scan();
@@ -488,7 +489,7 @@ function tick(dt) {
     else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 250, 45 + Math.sin(menuT * 2) * 8, Math.sin(menuT) * 250); G.camera.lookAt(0, -35, 0); }
     if (!run && G.playing) droneUpd(dt);
     if (run) betriebTick(dt);
-    G.frachter.update(run ? dt : 0); G.wartung.update(run ? dt : 0); G.bergung.wachen(); G.harpune.update(run ? dt : 0); G.sturm.update(run ? dt : 0); G.bohrer.update(run ? dt : 0); G.schuerf.update(run ? dt : 0); G.schrott.update(run ? dt : 0); G.schaufunde.update(run ? dt : 0); G.asteroiden.update(run ? dt : 0); G.erzladung.update(run ? dt : 0);
+    G.frachter.update(run ? dt : 0); G.wartung.update(run ? dt : 0); G.bergung.wachen(); G.walbord.update(run ? dt : 0); G.harpune.update(run ? dt : 0); G.sturm.update(run ? dt : 0); G.bohrer.update(run ? dt : 0); G.schuerf.update(run ? dt : 0); G.schrott.update(run ? dt : 0); G.schaufunde.update(run ? dt : 0); G.asteroiden.update(run ? dt : 0); G.erzladung.update(run ? dt : 0);
     G.station.kabine.update(dt, G.inside && G.interior.aufzug.aussicht ? G.interior.aufzug.fahrtY : null); G.station.update(dt, st); G.padleben.update(run ? dt : 0); G.werft.leben(run ? dt : 0); G.world.update(G.inside ? G.player.pos : G.camera.position, dt);
 }
 G.step = (sec, h = 1 / 30) => { for (let t = 0; t < sec; t += h) tick(h); };

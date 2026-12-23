@@ -19,7 +19,10 @@ const WERKSTOFF = [
 ];
 export function werkstoff(name, innen = false) { const w = WERKSTOFF.find(q => name.startsWith(q[0])); return w ? (innen && w[2]) || w[1] : null; }
 
-const schicht = s => ({ t: { value: tex(`s-${s[0]}.jpg`, false) }, v: { value: new THREE.Vector4(1 / STRUKTUR[s[0]], s[1], s[2], s[3]) } });
+// Bis das Bild geladen ist, gilt eine neutrale Fläche. Ohne sie wäre das Material so lange fast schwarz
+const NEUTRAL = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); NEUTRAL.needsUpdate = true;
+const bild = t => ({ get value() { return t.image ? t : NEUTRAL; } });
+const schicht = s => ({ t: bild(tex(`s-${s[0]}.jpg`, false)), v: { value: new THREE.Vector4(1 / STRUKTUR[s[0]], s[1], s[2], s[3]) } });
 const KOPF = `
 varying vec3 vFp; varying vec3 vFn; uniform sampler2D tFm, tFo, tFk; uniform vec4 uFm, uFo, uFk; uniform float uMass; uniform float uEigen;
 vec3 fD = vec3(0.); float fZ = 0., fR = 0.;
@@ -60,7 +63,8 @@ export const FlaecheEinfach = mitStruktur(THREE.MeshStandardMaterial), FlaecheLa
 // Material anlegen. o: color, roughness, metalness, env, klarlack; innen = Innenraum (Gebrauchsspuren statt Hüllplatten); mass = Meter je Einheit des Modells
 export function flaeche(name, { color, roughness, metalness, env = 0.9, klarlack = 0, innen = false, mass = 1, vertexColors = true }) {
     const an = klarlack && KLARLACK.an, m = new (an ? FlaecheLack : FlaecheEinfach)({ name, color, roughness, metalness, envMapIntensity: env, vertexColors }); if (an) { m.clearcoat = klarlack; m.clearcoatRoughness = 0.3; }
-    m.struktur = werkstoff(name, innen); m.mass = mass; return m;
+    m.struktur = werkstoff(name, innen); m.mass = mass; for (const q of Object.values(m.struktur || {})) tex(`s-${q[0]}.jpg`, false);         // Bilder gleich laden, nicht erst beim ersten Bild mit diesem Material
+    return m;
 }
 // Lampen nur für die Materialien eines Raums: liste = [{ p: Vector3 in Weltkoordinaten, f: Farbe, s: Stärke, w: Reichweite }]. Lagen dürfen sich ändern (o.p.value)
 export function raumlicht(liste) { return { n: liste.length, p: { value: liste.map(l => l.p) }, f: { value: liste.map(l => { const c = new THREE.Color(l.f); return new THREE.Vector3(c.r, c.g, c.b).multiplyScalar(l.s); }) }, w: { value: liste.map(l => l.w) } }; }
@@ -73,7 +77,7 @@ export class LampenWahl {
     }
 }
 // Lampen eines Innenraums aus dem Modell lesen: Leuchtflächen (leucht_raum, leucht_licht) in Klötzen von feld Metern zusammenfassen, je Klotz eine Lampe etwas unter der Fläche
-export function lampenAus(wurzel, { feld = 1.6, namen = ['leucht_raum', 'leucht_licht'], farbe = 0xfff0dc, staerke = 9, weite = 7 } = {}) {
+export function lampenAus(wurzel, { feld = 1.6, namen = ['leucht_raum', 'leucht_licht'], farbe = 0xfff0dc, staerke = 7.5, weite = 7 } = {}) {
     const K = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m = new THREE.Vector3(); wurzel.updateMatrixWorld(true);
     wurzel.traverse(o => { if (!o.isMesh || !namen.includes(o.material.name)) return; const p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count, i = k => ix ? ix.getX(k) : k;
         for (let k = 0; k < n; k += 3) { a.fromBufferAttribute(p, i(k)).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(p, i(k + 1)).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(p, i(k + 2)).applyMatrix4(o.matrixWorld);

@@ -8,8 +8,8 @@ import { NACHSCHUB, drohnenRate, drohnenEinsatz, teilwertIn } from './daten/schr
 import { ERZ, ERZ_ZONEN, ERZFELD, KISTE, ANZUG_KISTEN, rohpreis, asteroidenPlan, inhalt, wertVon } from './daten/erz.js';
 
 // ---------- Schiffe: Kaufpreis und volle Tankfüllung ----------
-export const SCHIFF_PREIS = { k1: 200000, b1: 700000, mf40: 1200000, l3: 1200000, s8: 4000000 };
-export const TANK_PREIS = { k1: 2500, b1: 9000, mf40: 25000, l3: 8000, s8: 18000 };      // eine volle Tankfüllung (Grundtank)
+export const SCHIFF_PREIS = { k1: 200000, b1: 700000, mf40: 1200000, l3: 1200000, s8: 4000000, w56: 7000000 };
+export const TANK_PREIS = { k1: 2500, b1: 9000, mf40: 25000, l3: 8000, s8: 18000, w56: 40000 };      // eine volle Tankfüllung (Grundtank)
 
 // ---------- Laufende Kosten und Gebühren ----------
 export const PREIS = {

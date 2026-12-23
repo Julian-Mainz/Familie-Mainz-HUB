@@ -72,7 +72,7 @@ Alle Werte stehen in `js/daten/erz.js`. 100 Stück füllen eine Kiste, eine Kist
 | Helium-3 | 90.000 ★ | 40.500 ★ | nur außen, sehr selten |
 
 - Der Rohpreis ist fest (45 % der Barren), der Recycler-Ausbau zählt nur für Schrott.
-- Zu Fuß trägt Astro drei Kisten. Laderaum: K1 5 Kisten, B1 16, MF-40 240, Libelle 12, Skorpion 80 (geteilt mit dem Schrott).
+- Zu Fuß trägt Astro drei Kisten. Laderaum: K1 5 Kisten, B1 16, MF-40 240, Libelle 12, Skorpion 80, Wal 500 (geteilt mit dem Schrott).
 - Bohrer 15.000 / 120.000 / 600.000 ★ (vorher ab 1.500.000), Schürfdrohnen 200.000 / 600.000 / 1.500.000 ★.
 - Bergbau zu Fuß bringt je Stunde etwa 95.000 bis 200.000 ★ mit dem ersten Bohrer und bis 470.000 ★ mit voller Ausrüstung. Er lohnt sich also vor dem ersten Schiff; mit Schiff ist Schrott schneller. Das ändern Raffinerie (T13-4) und Bergbauschiff (T13-5).
 - Eine Schürfdrohne bringt rund 88.000 ★ je Stunde.

@@ -10,6 +10,7 @@ export const SCHIRME = {
     b1: { winde: [[-0.755, -0.405, -0.82], [0.33, 0.24], -0.42, 0.62], lader: [[-0.405, -0.415, -0.965], [0.31, 0.24], -0.42, 0.25], ziel: [[0, -0.415, -1.0], [0.41, 0.27], -0.42, 0], radar: [[0.405, -0.415, -0.965], [0.31, 0.24], -0.42, -0.25], licht: [[0.755, -0.405, -0.82], [0.33, 0.24], -0.42, -0.62] },
     l3: { saug: [[-0.55, -0.43, -0.86], [0.4, 0.25], -0.42, 0.46], radar: [[0, -0.44, -0.97], [0.5, 0.27], -0.42, 0], lader: [[0.55, -0.43, -0.86], [0.4, 0.25], -0.42, -0.46] },
     s8: { harpune: [[-0.765, -0.405, -0.82], [0.34, 0.25], -0.42, 0.62], lader: [[-0.405, -0.415, -0.965], [0.3, 0.24], -0.42, 0.22], ziel: [[0, -0.415, -1.0], [0.42, 0.27], -0.42, 0], radar: [[0.405, -0.415, -0.965], [0.3, 0.24], -0.42, -0.22], bohrer: [[0.765, -0.405, -0.82], [0.34, 0.25], -0.42, -0.62] },
+    w56: { drohnen: [[-0.79, -0.405, -0.83], [0.37, 0.26], -0.42, 0.62], lader: [[-0.415, -0.415, -0.98], [0.3, 0.24], -0.42, 0.22], nav: [[0, -0.415, -1.02], [0.43, 0.27], -0.42, 0], radar: [[0.415, -0.415, -0.98], [0.3, 0.24], -0.42, -0.22], recycler: [[0.79, -0.405, -0.83], [0.37, 0.26], -0.42, -0.62] },
     mf40: { container: [[-0.765, -0.4, -0.815], [0.35, 0.25], -0.42, 0.62], lader: [[-0.405, -0.415, -0.97], [0.29, 0.24], -0.42, 0.2], nav: [[0, -0.415, -1.0], [0.44, 0.27], -0.42, 0], kran: [[0.405, -0.415, -0.97], [0.29, 0.24], -0.42, -0.2], radar: [[0.765, -0.4, -0.815], [0.35, 0.25], -0.42, -0.62] },
 };
 function leinwand(px, w, h) { const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
@@ -25,7 +26,7 @@ export function cockpitBauen(gfx, id, eigen, ersatz) {
     // Schwebeanzeige: beim MF-40 über dem Horizont, darunter liegt das Frachtdeck
     const t = leinwand(768, 0.6, 0.15), holo = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
     holo.position.set(0, id === 'mf40' ? 0.42 : -0.165, -1.12); holo.rotation.x = -0.2; holo.renderOrder = 5; s.add(holo); ck.schirme.holo = t;
-    ladeModell('cp-' + id).then(m => { if (!m) return ersatz(); spielMaterialien(m, id);
+    ladeModell('cp-' + id).then(m => { if (!m) return ersatz(); spielMaterialien(m, id, true);
         m.traverse(o => { if (o.isMesh && o.material.name === 'leucht_kern') ck.teile.duese = o; });
         const bug = m.getObjectByName('BUG'); if (bug && eigen) bug.visible = false; s.add(m); ck.modell = m; });
     return ck;

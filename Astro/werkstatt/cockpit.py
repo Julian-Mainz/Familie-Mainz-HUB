@@ -35,10 +35,10 @@ class Feld:
     def schutz(self, x, y):                                    # Schalter unter Klappe (Warnfarbe)
         self.kasten('warn', (.04, .05, .004), (x, y, .002), fase=.001); self.kasten(O, (.022, .034, .02), (x, y, .012), (-.25, 0, 0), fase=.004)
 
-def balken(b, mat, p, q, breit, dick, fase=.012, dreh=0.0):    # Holm zwischen zwei Punkten, dick zeigt zum Piloten
+def balken(b, mat, p, q, breit, dick, fase=.012, dreh=0.0, seg=2):    # Holm zwischen zwei Punkten, dick zeigt zum Piloten
     p, q = Vector(p), Vector(q); y = (q - p).normalized(); z = -((p + q) / 2).normalized(); x = y.cross(z).normalized(); z = x.cross(y)
     R = Matrix(((x.x, y.x, z.x, 0), (x.y, y.y, z.y, 0), (x.z, y.z, z.z, 0), (0, 0, 0, 1)))
-    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(breit, (q - p).length, dick), verts=bm.verts); b.kanten_fasen(bm, min(fase, dick * .45, breit * .45), segmente=2)
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(breit, (q - p).length, dick), verts=bm.verts); b.kanten_fasen(bm, min(fase, dick * .45, breit * .45), segmente=seg)
     b._rein(mat, bm, Matrix.Translation((p + q) / 2) @ R @ Matrix.Rotation(dreh, 4, 'Y'))
 
 def flaeche(b, mat, pts, dick=.02, fase=.006):                 # ebene Verkleidung aus Eckpunkten, dick nach hinten
@@ -329,12 +329,64 @@ def cp_s8(b, bug):
         K.kasten(O, (.014, .014, .05), (s * .043, .026, .068), (0, s * .5, 0), fase=.004); K.kasten(D, (.026, .018, .032), (s * .056, .026, .1), (0, -s * .3, 0), fase=.006); K.kasten(D, (.007, .007, .004), (s * .014, .036, .057), fase=0)
         for i in range(3): K.kasten(D, (.04, .006, .006), (s * .045, .016, .024 - i * .026), (0, 0, -s * .5), fase=0)
 
-ALLE = {'cp-k1': cp_k1, 'cp-b1': cp_b1, 'cp-mf40': cp_mf40, 'cp-l3': cp_l3, 'cp-s8': cp_s8}
+# ---------- Wal W56: Steuerpult auf dem Podest im Panoramadeck, ringsum die Glaskuppel der Stirn (Rippen aus wal.py), fünf Bildschirme ----------
+W56 = dict(drohnen=((-.79, -.405, -.83), (.37, .26), -.42, .62), lader=((-.415, -.415, -.98), (.3, .24), -.42, .22), nav=((0, -.415, -1.02), (.43, .27), -.42, 0),
+           radar=((.415, -.415, -.98), (.3, .24), -.42, -.22), recycler=((.79, -.405, -.83), (.37, .26), -.42, -.62))
+def cp_w56(b, bug):
+    import wal as W, wal_innen as WI
+    P_ = 'container_petrol'; R = W.FORM; A = Vector(WI.AUGE); q = lambda k, z, ein=.0: (lambda p: Vector((-(p.x - A.x), p.y - A.y, -(p.z - A.z))))(R.punkt(k, z) - R.normale(k, z).normalized() * ein)
+    for name, (p, (w, h), rx, ry) in W56.items():
+        aussen = name in ('drohnen', 'recycler'); F = Feld(b, p, rx, ry); F.kasten(P_ if aussen else H, (w + .08, h + .1, .06), (0, 0, -.055), fase=.022); F.rahmen(w, h, .035, .018)
+        F.kasten(D, (w + .06, .022, .13), (0, h / 2 + .08, -.02), (.22, 0, 0), fase=.01); F.kasten(O if name == 'nav' else T, (w * .9, .003, .003), (0, h / 2 + .066, .043), fase=0)
+        F.kasten(H, (w + .07, .1, .035), (0, -h / 2 - .09, .012), (-.2, 0, 0), fase=.012); G = Feld(b, tuple(F.M @ Vector((0, -h / 2 - .09, .031))), rx - .2, ry); G.kasten(D, (w + .03, .072, .004), fase=.002)
+        if name == 'drohnen': G.tasten(4, -.15, .014, .042, ['leucht_anzeige'] * 4); G.kipp(.045, .012); G.schutz(.095, .008); G.dreh(.15, .01, .013); G.text('DROHNE 1  2  3  4      START  HALT', .011, (0, -.024, .003))
+        elif name == 'recycler': G.tasten(3, -.14, .014, .042, ['leucht_gruen', M, 'leucht_bernstein']); G.dreh(.02, .01, .013); G.dreh(.07, .01, .013); G.schutz(.14, .008); G.text('PRESSE   WALZEN   VERKAUF', .011, (-.01, -.024, .003))
+        elif name == 'nav': G.tasten(5, -.17, .012, .038, [M, 'leucht_anzeige', M, 'leucht_bernstein', M]); [G.dreh(.06 + i * .05, .008, .014) for i in range(3)]; G.text('KURS   LANDEHILFE   MAUL', .011, (0, -.024, .003))
+        else: G.tasten(6, -.11, .012, .038, ['leucht_anzeige', M, M, 'leucht_bernstein', M, M] if name == 'lader' else [M, M, 'leucht_anzeige', M, 'leucht_gruen', M], (.024, .017)); G.text('LADERAUM  KISTEN' if name == 'lader' else 'PEILUNG  REICHWEITE', .011, (0, -.024, .003))
+    # Pultdeck: breiter, heller Bogen mit weicher Kante, dahinter eine Reling mit Lichtband
+    W_ = [i / 12 * 2.3 - 1.15 for i in range(13)]; bogen = lambda a, r, y, z=0.0: Vector((math.sin(a) * r, y, z - math.cos(a) * r)); innen = lambda a: bogen(a, 1.15 + .09 * min(1, abs(a) / .5) + .06 * max(0, abs(a) - .5), -.285)
+    for a, c in zip(W_, W_[1:]):
+        g, h = bogen(a, 1.95, -.36, .1), bogen(c, 1.95, -.36, .1); flaeche(b, M, [innen(a), innen(c), h, g], .04, .004); flaeche(b, H, [g * .9 + Vector((0, -.022, 0)), h * .9 + Vector((0, -.022, 0)), h * .955 + Vector((0, -.0, 0)), g * .955 + Vector((0, -.0, 0))], .03, .004)
+        balken(b, 'polster', g, h, .1, .07, .025); balken(b, T, g * .985 + Vector((0, -.06, 0)), h * .985 + Vector((0, -.06, 0)), .008, .008, 0)
+        flaeche(b, H, [g, h, Vector((h.x, -1.62, h.z)), Vector((g.x, -1.62, g.z))], .04, .006)
+        if abs(a + c) < 1.9: u, v = bogen(a, 1.08, -.6), bogen(c, 1.08, -.6); flaeche(b, D, [u, v, Vector((v.x, -1.0, v.z)), Vector((u.x, -1.0, u.z))], .03, 0)
+    b.kasten(D, (3.36, .02, 2.16), (0, -1.01, -.15), fase=0)                  # Podest unter den Füßen
+    # Glaskuppel: Rippen und Spanten der Stirn
+    Z = W.STIRN
+    for k in range(1, 9):
+        for a, c in zip((17.6, *Z), Z):
+            for i in range(2):
+                u, v = q(k, a + (c - a) * i / 2, .08), q(k, a + (c - a) * (i + 1) / 2, .08); balken(b, H, u, v, .3, .2, .06, seg=1); balken(b, D, u * .975, v * .975, .1, .04, .012, seg=1)
+        for z in Z[:-1]: b.kugel(M, .19, tuple(q(k, z, .08)), seg=12)
+    for z in Z:
+        for k in range(1, 8): balken(b, H, q(k, z, .08), q(k + 1, z, .08), .26, .18, .05, seg=1); (balken(b, 'leucht_licht' if z == Z[1] else T, q(k, z, .24).lerp(q(k + 1, z, .24), .14), q(k, z, .24).lerp(q(k + 1, z, .24), .86), .025, .02, 0) if z in (Z[1], Z[3]) and k != 4 else None)
+    # Boden und Brüstung unter dem Glas (knapp unter dem Boden des Innenraums, im Flug schließen sie die Kuppel nach unten ab)
+    y = 8.36 - A.y; zz = [17.6, *Z]; rand = [Vector((q(k, z).x, y, q(k, z).z)) for k, zs in ((1, zz), (8, zz[::-1])) for z in zs]; flaeche(b, D, rand, .03, 0)
+    for k in (1, 8):
+        for a, c in zip(zz, zz[1:]): u, v = q(k, a), q(k, c); flaeche(b, M, [u, v, Vector((v.x, y, v.z)), Vector((u.x, y, u.z))], .03, 0)
+    for s in (-1, 1):
+        K = Feld(b, (s * .4, -.262, -1.13), -.3, -s * .2); K.kasten(H, (.13, .045, .05), (0, 0, -.02), fase=.008); K.kasten('leucht_anzeige' if s < 0 else 'leucht_bernstein', (.1, .02, .004), (0, .002, .006), fase=0)
+        # Seitenkonsole: links Drohnen, rechts Schub
+        F = Feld(b, (s * .86, -.47, -.42), -math.pi / 2 + .12, 0); F.kasten(H, (.36, .5, .07), (0, 0, -.04), fase=.022); b.kasten(M, (.26, .5, .4), (s * .86, -.77, -.43), fase=.02); F.kasten(P_, (.31, .44, .012), (0, 0, 0), fase=.004); F.kasten(T, (.3, .006, .003), (0, .205, .007), fase=0)
+        F.tasten(4, -.1, -.1, .045, [M, 'leucht_bernstein', M, 'leucht_anzeige']); F.dreh(.1, -.1); F.text('SCHUB' if s > 0 else 'STEUERN', .016, (0, -.15, .007))
+    knueppel(b, -.86, -.45, -.42, -1); schub(b, .86, -.455, -.44)
+    # Dachkonsole schwebt an zwei Armen unter der mittleren Rippe
+    F = Feld(b, (0, .64, -1.34), .62, 0); F.kasten(H, (.72, .15, .06), (0, 0, -.035), fase=.022); F.kasten(D, (.66, .118, .012), (0, 0, 0), fase=.004); F.tasten(7, -.29, .02, .04, [M, 'leucht_anzeige', M, M, 'leucht_gruen', M, M]); F.schutz(.04, .008); F.schutz(.095, .008); [F.kipp(.15 + i * .03, .012, i % 2 == 0) for i in range(3)]; F.dreh(.28, .012); F.text('FAHRWERK   LICHT   BLASLOCH   ANDOCKEN', .012, (0, -.036, .007))
+    for s in (-1, 1): b.stab(D, (s * .32, .68, -1.4), tuple(q(4 if s < 0 else 5, 24.0, .2) * 1.0), .022, 10)
+    # Becher und ein kleiner Wal auf dem Pult
+    C = Feld(b, (1.06, -.262, -1.08), -math.pi / 2, 0); C.rund(P_, .036, .04, .085, seg=20, fase=.004); C.rund(H, .0375, .0385, .02, (0, 0, -.012), seg=20, fase=0); C.rund(D, .035, .035, .002, (0, 0, .0425), seg=20, fase=0)
+    for g, p in (((.034, .01, .012), (.05, 0, .022)), ((.034, .01, .012), (.05, 0, -.018)), ((.01, .01, .05), (.066, 0, .002))): C.kasten(P_, g, p, fase=.003)
+    K = Feld(b, (-1.06, -.262, -1.08), 0, .55)
+    for i, (r, z, dy) in enumerate(((.03, .07, 0), (.036, .045, .002), (.037, .018, .003), (.032, -.01, .002), (.024, -.036, .002), (.014, -.06, .006), (.009, -.08, .012))): K.rund(P_, r * .92, r, .032, (0, .012 + dy, z), (0, 0, 0), 14, .008)
+    K.kasten(H, (.05, .014, .085), (0, -.014, .035), fase=.006); K.kasten(P_, (.075, .007, .024), (0, .028, -.098), (.2, 0, 0), fase=.003)
+    for s in (-1, 1): K.kasten(P_, (.05, .006, .024), (s * .05, -.004, .022), (0, s * .5, -s * .35), fase=.003); K.rund(D, .003, .003, .003, (s * .034, .012, .058), (0, math.pi / 2, 0), 8, 0)
+
+ALLE = {'cp-k1': cp_k1, 'cp-b1': cp_b1, 'cp-mf40': cp_mf40, 'cp-l3': cp_l3, 'cp-s8': cp_s8, 'cp-w56': cp_w56}
 if __name__ == '__main__':
     ziel = sys.argv[sys.argv.index('--') + 1]; nur = os.environ.get('NUR')
     for name, bauen in ALLE.items():
         if nur and nur != name: continue
-        B.leeren(); b, bug = B.Bau('INNEN'), B.Bau('BUG'); bauen(b, bug); fussraum(b); obs = []          # BUG getrennt: der Eigenbau zeigt ihn nicht
+        B.leeren(); b, bug = B.Bau('INNEN'), B.Bau('BUG'); bauen(b, bug); obs = []; name != 'cp-w56' and fussraum(b)          # BUG getrennt: der Eigenbau zeigt ihn nicht
         for t, kachel, weit in ((b, .5, .22), (bug, 2.0, 1.2)):
             if not t.bm: continue
             ob = t.fertig(); B.uv_wie_spiel(ob, kachel); B.ao_backen(ob, proben=int(os.environ.get('AO_PROBEN', '48')), abstand=weit); obs.append(ob)

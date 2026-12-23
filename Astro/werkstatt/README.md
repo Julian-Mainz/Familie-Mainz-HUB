@@ -59,6 +59,6 @@ Das Skript meldet Maße, Dreiecke je Stufe und Anzahl der Materialien. `AO_PROBE
 
 ## Oberflächen
 
-Alle Materialien mit den Namen `haut_`, `container_`, `boden_`, `stoff_`, `polster`, `gummi` und `blech` bekommen auf der Werft ihre Struktur (Paneelfugen, Kratzer, Tränenblech, Gewebe, Leder) aus `js/kern/oberflaeche.js`, berechnet aus der Lage im Modell in Metern. Die Modelle brauchen dafür keine Texturkoordinaten. Welche Struktur ein Name bekommt, steht dort in `WERKSTOFF`; die Bilder erzeugt `tex/erzeugen_flaechen.py`. In begehbaren Schiffen werden die Leuchtflächen `leucht_raum` und `leucht_licht` außerdem zu echten Lampen (`lampenAus`).
+Alle Materialien mit den Namen `haut_`, `container_`, `boden_`, `stoff_`, `polster`, `gummi` und `blech` bekommen im Spiel ihre Struktur (Paneelfugen, Kratzer, Tränenblech, Gewebe, Leder) aus `js/kern/oberflaeche.js`, berechnet aus der Lage im Modell in Metern. Die Modelle brauchen dafür keine Texturkoordinaten. Welche Struktur ein Name bekommt, steht dort in `WERKSTOFF`; die Bilder erzeugt `tex/erzeugen_flaechen.py`. In begehbaren Schiffen werden die Leuchtflächen `leucht_raum` und `leucht_licht` außerdem zu echten Lampen (`lampenAus`).
 
 Zwei Fallen: Flächen, die in der Halle genau auf y = 0 liegen, flackern mit der Außenhülle (Platten auf 0,025 legen). Bei `I.feld` müssen die Ecken so liegen, dass die Normale nach oben zeigt, sonst wird das Licht zu dunkel gebacken.

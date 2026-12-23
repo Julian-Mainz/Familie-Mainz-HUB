@@ -1,3 +1,12 @@
+**Der Wal ist da, und alle Schiffe sehen besser aus (1.70)**
+
+- **Neues Schiff: Wal W56.** 56 Meter lang, 250.000 Teile Laderaum. Er steht auf der Nordstern-Werft in Dock 3 und kostet 7.000.000 ★
+- **Vier eigene Drohnen:** Drück im All **G**, dann fliegen sie los und bringen Schrott in den Laderaum
+- **Recycler an Bord:** Mit **R** verkauft er die Ladung schon unterwegs. Biber behält 10 % Gebühr
+- **Zum Reingehen:** Panoramadeck, Quartier, Laderaum und Drohnendeck. Erst ansehen, dann Probeflug, dann kaufen
+- **Alle Schiffe außen:** Feine Platten, Nieten und Gebrauchsspuren auf dem Lack, auch bei Pelikan und Eigenbau
+- **Alle Schiffe innen:** Die Deckenlampen beleuchten jetzt wirklich den Raum. Boden, Lack, Stoff, Leder und Holz haben echte Oberflächen, und Metall ist nicht mehr schwarz
+
 **Drohnen einteilen und neue Preise (1.69)**
 
 - **Du bestimmst, wo deine Drohnen sammeln:** Bei Hank verteilst du die Sammler auf Rand, Mitte und Kern. Wenn du nichts einstellst, verteilt Hank sie so, dass sie am meisten verdienen
