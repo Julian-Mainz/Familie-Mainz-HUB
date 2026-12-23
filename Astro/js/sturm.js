@@ -25,7 +25,7 @@ export class Sonnensturm {
         if (ph !== this.phase) { this.phase = ph; document.body.classList.toggle('sturm-warn', ph === 'warnung'); }
         const ziel = ph === 'sturm' ? 1 : 0; this.k += (ziel - this.k) * Math.min(1, dt * (ziel ? 1.5 : 0.6));
         document.body.classList.toggle('sturm', this.k > 0.05 && draussen); document.documentElement.style.setProperty('--sturm', (this.k * (draussen ? 1 : 0)).toFixed(3));
-        if (G.gfx && G.gfx.bloom) { if (this.bloomBasis === undefined) this.bloomBasis = G.gfx.bloom.strength; G.gfx.bloom.strength = this.bloomBasis * (1 + this.k * 1.4); }
+        if (G.gfx && G.gfx.bloom) { if (this.bloomBasis === undefined) this.bloomBasis = G.gfx.bloom.strength; G.gfx.bloom.strength = this.bloomBasis * (1 + this.k * 0.25); }
         const sicht = (this.k > 0.02 || schauer) && draussen; this.linien.visible = sicht; if (!sicht || !dt) return;
         this.t += dt; const c = G.camera.position, w = this.k > 0.02 ? this.weg : this.weg2, P = this.pos;
         for (let i = 0; i < N; i++) { const s = this.seed[i], u = ((s[0] * BOX + this.t * TEMPO * (0.7 + (i % 7) * 0.06)) % BOX + BOX) % BOX - BOX / 2;

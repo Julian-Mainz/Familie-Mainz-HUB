@@ -46,10 +46,13 @@ async function smoke() {
         const err = await win.webContents.executeJavaScript('(document.getElementById("err") && !document.getElementById("err").hidden) ? document.getElementById("err").textContent : ""');
         // einmal „Spielen“ drücken und ein paar Sekunden simulieren
         const play = await win.webContents.executeJavaScript('(() => { document.getElementById("b-play").click(); ASTRO.paused = false; ASTRO.player.locked = true; ASTRO.step(2); return ASTRO.state ? "ok" : "kein Spielstand"; })()');
+        // alle Stylesheets da und das HUD sichtbar? Ohne hud.css liegt es hinter dem Spielbild (fehlte in 1.58 bis 1.65)
+        const css = await win.webContents.executeJavaScript(`(() => { const da = [...document.styleSheets].map(s => s.href), weg = [...document.querySelectorAll('link[rel=stylesheet]')].filter(l => !da.includes(l.href)).map(l => l.getAttribute('href')), h = document.getElementById('hud'), c = getComputedStyle(h);
+            return weg.length ? 'fehlt ' + weg.join(', ') : h.hidden || c.display === 'none' || c.position !== 'fixed' ? 'HUD nicht sichtbar' : 'ok'; })()`);
         await new Promise(r => setTimeout(r, 1500));
         const img = await win.webContents.capturePage(); fs.writeFileSync(SMOKE, img.toPNG());
-        out.push(`${ready && !err && play === 'ok' ? 'OK' : 'FEHLER'} geladen=${ready} WebGL=${gl} Spiel=${play} Version=${app.getVersion()}${err ? ' Fehlermeldung=' + err : ''}`);
-        clearTimeout(t); done(ready && !err && play === 'ok' ? 0 : 1);
+        out.push(`${ready && !err && play === 'ok' && css === 'ok' ? 'OK' : 'FEHLER'} geladen=${ready} HUD=${css} WebGL=${gl} Spiel=${play} Version=${app.getVersion()}${err ? ' Fehlermeldung=' + err : ''}`);
+        clearTimeout(t); done(ready && !err && play === 'ok' && css === 'ok' ? 0 : 1);
     } catch (e) { out.push('FEHLER: ' + e.message); clearTimeout(t); done(1); }
 }
 app.whenReady().then(() => {
