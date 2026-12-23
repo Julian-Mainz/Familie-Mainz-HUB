@@ -1,6 +1,6 @@
 // Teil 6 (T6-5): begehbare Schiffe – am Pad über Rampe und Schleuse an Bord, alle Räume zu Fuß erreichbar, starten vom Pilotensitz,
 // im Flug aufstehen (B), durch die Schleuse ins All und zurück, landen und auf der Brücke stehen, Spielstand
-// node Astro/tests/tbord.cjs low [b1|mf40|l3]
+// node Astro/tests/tbord.cjs low [b1|mf40|l3|s8]
 const {start}=require('./kopf.cjs');
 (async()=>{const {p,check,ende,rein,W}=await start(process.argv[2]||'low');await rein();
  const ids=await p.evaluate(async nur=>{const T=window.T=await import('./three.module.min.js'),m=await import('./js/daten/schiffsraeume.js');window.BORD=m.BORD;
@@ -14,7 +14,7 @@ const {start}=require('./kopf.cjs');
  for(const id of ids){
   const D=id.toUpperCase()+': ';
   // 1 Schiff aufs Pad, Rampe frei, Rumpf zu
-  const s1=await p.evaluate(async id=>{const G=ASTRO,I=G.interior,st=G.state;if(st.shipAt==='space')G.flight.setShip(null);st.ships=['k1','b1','mf40','l3'];st.shipSel=id;st.shipAt='hangar';st.shipPad='C1';I.setHangarShip(id,'C1');const da=await warte(()=>G.bord.geparkt());I.setHangarShip(id,'C1');const da2=!!await G.bord.laden(id);
+  const s1=await p.evaluate(async id=>{const G=ASTRO,I=G.interior,st=G.state;if(st.shipAt==='space')G.flight.setShip(null);st.ships=['k1','b1','mf40','l3','s8'];st.shipSel=id;st.shipAt='hangar';st.shipPad='C1';I.setHangarShip(id,'C1');const da=await warte(()=>G.bord.geparkt());I.setHangarShip(id,'C1');const da2=!!await G.bord.laden(id);
    const [x,z]=G.stegEnde('C1');G.inside=true;I.betreten(x,z);G.step(.1);const d=BORD[id],f=d.rampe.fuss,K=d.kammer;const q=lok(...K.mitte),zu=I.free(q.x,q.z);steh(f[0]-1.2,f[1]);blick(...K.mitte);G.step(.05);
    const rumpf=d.aussen.every(([a,b,c,e])=>{const m=lok((a+c)/2,(b+e)/2);return !I.free(m.x,m.z);}),weg=[];for(let k=0;k<=10;k++){const m=lok(f[0]-1.2+(1.2)*k/10,f[1]);weg.push(I.free(m.x,m.z));}
    return {da,da2,zu,rumpf,weg:weg.every(Boolean),near:I.near&&I.near.label};},id);

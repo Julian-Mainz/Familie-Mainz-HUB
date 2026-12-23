@@ -90,14 +90,8 @@ def arm(b, i):
     if i == 0: kisten(b, 9.5, 41, 3)
     if i == 1:
         for s in (-1, 1): b.kasten(M, (1.4, .8, 2.6), (s * 13.2, .4, 52), fase=.08); b.kasten('leucht_licht', (.9, .1, 2.0), (s * 12.9, .86, 52), (0, 0, s * .5), fase=0)      # Bodenstrahler
-    if i == 2:                           # Skorpion im Bau
-        F = rohbau(b, skorpion.RUMPF, (0, 1, 2, 3, 4, 5, 6, 7, 8, 9), 2.4, [(2, -10, -5, H), (3, -10, -2.6, H), (4, -7.6, -2.6, H), (5, -10, -5, H), (6, -10, -7.6, P), (2, 0, 4.6, H), (7, -5, 2, P), (1, -5, -.2, P), (8, -8, 6, M), (0, -8, 6, M), (3, 4.7, 7, O)], .17)
-        pk = [Vector(p) + Vector((0, 0, 62)) for p in ((0, 6.2, -11.4), (0, 8.6, -15.2), (0, 11.6, -16.0), (0, 14.2, -13.6), (0, 15.4, -9.6))]
-        for j, (a, c) in enumerate(zip(pk, pk[1:])): S.traeger(b, D, a, c, (1.3, 1.1), (1.1, .9)); b.zylinder(O, .8, .8, 1.9, a, (0, PI / 2, 0), 22, fase=.05); (S.traeger(b, H, a.lerp(c, .15), a.lerp(c, .85), (2.2, 1.8), (2.0, 1.6), fase=.15) if j < 2 else None)
-        geruest(b, 7.4, 52, 72, 9, 5)
-        for s in (-1, 1):                # die Scheren warten vor dem Bug auf Böcken
-            p = Vector((s * 4.6, 2.2, 82)); b.kasten(M, (2.4, 1.2, .5), (s * 4.6, .6, 80.6), fase=.06); b.kasten(M, (2.4, 1.2, .5), (s * 4.6, .6, 84.2), fase=.06); S.traeger(b, H, p + Vector((0, 0, -2)), p + Vector((0, 0, 1.6)), (1.9, 1.5), (2.2, 1.7), fase=.2)
-            for r in (-1, 1): q = p + Vector((r * 1.3, 0, 3.4)); S.traeger(b, P if s > 0 else H, p + Vector((r * .7, 0, 1.6)), q, (.7, 1.1), fase=.12); S.traeger(b, O, q, p + Vector((r * .3, 0, 5.6)), (.7, 1.1), (.2, .4), fase=.1)
+    if i == 2:
+        for x, z in ((15.2, 59.5), (-15.2, 65)): s = 1 if x > 0 else -1; b.kasten(M, (1.4, .8, 2.6), (x, .4, z), fase=.08); b.kasten('leucht_licht', (.9, .1, 2.0), (x - s * .3, .86, z), (0, 0, s * .5), fase=0)      # Bodenstrahler
         kisten(b, -12.5, 45, 1); kisten(b, 9.8, 47, 5)
     if i == 3:                           # Wal im Bau: ein riesiges Gerippe
         rohbau(b, wal.RUMPF, (0, 2, 4, 6, 8, 10, 12, 14), 3.1, [(1, -8, -2, H), (2, -8, 4, H), (3, -5, 4, H), (4, -8, 1, H), (5, -5, 1, H), (0, -8, 7, P), (8, -2, 10, P), (7, 4, 10, H), (6, 7, 13, H), (12, -12, 16, M), (11, -8, 16, M)], .24)

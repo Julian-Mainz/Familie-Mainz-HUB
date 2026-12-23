@@ -283,7 +283,53 @@ def fussraum(b):                                              # dunkler Fußraum
     b.kasten('innen', (3.0, .03, 1.6), (0, -.98, -.6), fase=0); b.kasten('innen', (3.0, .7, .03), (0, -.66, -1.22), fase=0)
     for s in (-1, 1): b.kasten('innen', (.03, .7, 1.3), (s * 1.3, -.72, -.6), fase=0)
 
-ALLE = {'cp-k1': cp_k1, 'cp-b1': cp_b1, 'cp-mf40': cp_mf40, 'cp-l3': cp_l3}
+# ---------- Bergungsschiff Skorpion S8 (Teil 12): Brücke hinter sechs Scheiben, fünf Bildschirme, vor der Scheibe das echte Schiff mit Bohrer und Schere ----------
+# gleiche Zahlen wie SCHIRME.s8 in js/cockpit.js
+S8 = dict(harpune=((-.765, -.405, -.82), (.34, .25), -.42, .62), lader=((-.405, -.415, -.965), (.3, .24), -.42, .22), ziel=((0, -.415, -1.0), (.42, .27), -.42, 0),
+          radar=((.405, -.415, -.965), (.3, .24), -.42, -.22), bohrer=((.765, -.405, -.82), (.34, .25), -.42, -.62))
+def cp_s8(b, bug):
+    import skorpion as K8, skorpion_innen as KI
+    P_ = 'container_petrol'; R = S.Form(K8.BRUECKE); A = Vector(KI.AUGE); q = lambda k, z, ein=.1: (lambda p: Vector((-(p.x - A.x), p.y - A.y, -(p.z - A.z))))(R.punkt(k, z) - R.normale(k, z).normalized() * ein)
+    for name, (p, (w, h), rx, ry) in S8.items():
+        F = Feld(b, p, rx, ry); F.kasten(P_ if name in ('harpune', 'bohrer') else M, (w + .06, h + .09, .06), (0, 0, -.055), fase=.016); F.rahmen(w, h, .035, .018)
+        F.kasten(D, (w + .05, .022, .12), (0, h / 2 + .08, -.02), (.22, 0, 0), fase=.01); F.kasten(O if name == 'ziel' else T, (w * .9, .003, .003), (0, h / 2 + .066, .038), fase=0)
+        F.kasten(H, (w + .06, .1, .035), (0, -h / 2 - .09, .012), (-.2, 0, 0), fase=.01); G = Feld(b, tuple(F.M @ Vector((0, -h / 2 - .09, .031))), rx - .2, ry); G.kasten(D, (w + .02, .072, .004), fase=.002)
+        if name in ('harpune', 'bohrer'): G.tasten(3, -.13, .014, .036, [M, 'leucht_anzeige', M]); G.schutz(.0, .008); [G.kipp(.055 + i * .03, .012, i == 0) for i in range(2)]; G.dreh(.14, .01, .013); G.text('SEIL  WINDE  SCHUSS' if name == 'harpune' else 'DREHZAHL  VORSCHUB', .011, (-.02, -.024, .003))
+        elif name == 'ziel': G.tasten(5, -.17, .012, .038, [M, 'leucht_anzeige', M, 'leucht_bernstein', M]); G.dreh(.06, .008, .014); G.dreh(.11, .008, .014); G.dreh(.16, .008, .014); G.text('SCHNEIDLASER   SAUGDÜSE', .011, (0, -.024, .003))
+        else: G.tasten(6, -.11, .012, .038, ['leucht_anzeige', M, M, 'leucht_bernstein', M, M] if name == 'lader' else [M, M, 'leucht_anzeige', M, 'leucht_gruen', M], (.024, .017)); G.text('LADERAUM  PRESSE' if name == 'lader' else 'PEILUNG  REICHWEITE', .011, (0, -.024, .003))
+    # Pultdeck bis unter die Scheiben
+    flaeche(b, D, [(-1.02, -.285, -.86), (-.58, -.285, -1.09), (.58, -.285, -1.09), (1.02, -.285, -.86), (2.05, -.42, -.95), (2.1, -.44, -1.5), (1.5, -.37, -1.7), (-1.5, -.37, -1.7), (-2.1, -.44, -1.5), (-2.05, -.42, -.95)], .04, .012)
+    flaeche(b, 'polster', [(-.5, -.27, -1.13), (.5, -.27, -1.13), (.62, -.322, -1.52), (-.62, -.322, -1.52)], .05, .02); flaeche(b, H, [(-1.4, -.325, -1.58), (1.4, -.325, -1.58), (1.44, -.345, -1.69), (-1.44, -.345, -1.69)], .04, .012); b.kasten(T, (2.6, .006, .006), (0, -.313, -1.58), fase=0)
+    # Fensterrahmen genau hinter den Pfosten der Brücke: sechs Augen
+    for k in range(2, 8):
+        for z0, z1 in ((8.4, 9.8), (9.8, 11.3)):
+            a, c = q(k, z0), q(k, z1); balken(b, H, a, c, .13, .09, .025); balken(b, D, a * .96, c * .96, .06, .03, .01)
+        for i in range(6): b.kugel('metall_blank', .008, tuple(q(k, 8.5 + i * .23) * .945), seg=8)
+        b.kugel(H, .075, tuple(q(k, 9.8)), seg=12)
+    balken(b, H, q(4, 9.8), q(5, 9.8), .16, .11, .03); balken(b, T, q(4, 9.8) * .95 + Vector((-.06, 0, 0)), q(5, 9.8) * .95 + Vector((.06, 0, 0)), .008, .008, 0)
+    for k in range(2, 7): balken(b, D, q(k, 8.44, .13), q(k + 1, 8.44, .13), .14, .08, .02); (balken(b, 'leucht_licht' if k in (2, 6) else T, q(k, 8.5, .19).lerp(q(k + 1, 8.5, .19), .12), q(k, 8.5, .19).lerp(q(k + 1, 8.5, .19), .88), .01, .01, 0) if k != 4 else None)
+    for s in (-1, 1):
+        k = 7 if s > 0 else 2; a, c = q(k, 8.45, .16), q(k, 10.6, .16); balken(b, 'polster', a + Vector((0, -.05, 0)), c + Vector((0, -.05, 0)), .13, .1, .03)
+        # Haltegriff am vorderen Pfosten
+        k = 3 if s < 0 else 6; g, h = q(k, 9.3) * .9, q(k, 8.9) * .9; b.stab(O, g, h, .015, 10); [b.stab(D, v, v * 1.08, .013, 8) for v in (g, h)]
+        L = Feld(b, (s * .86, -.312, -1.24), -math.pi / 2 + .1, 0); L.kasten(H, (.32, .3, .014), fase=.006); [L.kasten(D, (.28, .014, .02), (0, -.12 + i * .034, .001), fase=0) for i in range(8)]
+        K = Feld(b, (s * .37, -.262, -1.1), -.3, -s * .2); K.kasten(H, (.13, .045, .05), (0, 0, -.02), fase=.008); K.kasten('leucht_anzeige' if s < 0 else 'leucht_bernstein', (.1, .02, .004), (0, .002, .006), fase=0)
+        # Seitenkonsole mit Knüppel
+        F = Feld(b, (s * .84, -.47, -.42), -math.pi / 2 + .12, 0); F.kasten(H, (.34, .46, .06), (0, 0, -.035), fase=.016); F.kasten(D, (.3, .42, .012), (0, 0, 0), fase=.004); F.kasten('warn', (.3, .014, .003), (0, .2, .007), fase=0)
+        F.tasten(4, -.1, -.1, .045, [M, 'leucht_bernstein', M, 'leucht_anzeige']); F.dreh(.1, -.1); F.text('SCHERE' if s > 0 else 'BOHRER', .016, (0, -.15, .007)); knueppel(b, s * .72, -.45, -.56, s)
+    # Dachkonsole hängt am Querholm
+    F = Feld(b, (0, .6, -1.3), .62, 0); F.kasten(M, (.62, .15, .06), (0, 0, -.035), fase=.018); F.kasten(D, (.58, .118, .012), (0, 0, 0), fase=.004); F.tasten(6, -.25, .02, .04, [M, 'leucht_anzeige', M, M, 'leucht_gruen', M]); F.schutz(.03, .008); F.schutz(.085, .008); [F.kipp(.13 + i * .03, .012, i % 2 == 0) for i in range(3)]; F.dreh(.25, .012); F.text('FAHRWERK   LICHT   HARPUNE   ANDOCKEN', .012, (0, -.036, .007))
+    # Becher und der kleine Skorpion auf dem Pult
+    C = Feld(b, (-1.0, -.262, -1.06), -math.pi / 2, 0); C.rund(P_, .036, .04, .085, seg=20, fase=.004); C.rund(O, .0375, .0385, .02, (0, 0, -.012), seg=20, fase=0); C.rund(D, .035, .035, .002, (0, 0, .0425), seg=20, fase=0)
+    for g, p in (((.034, .01, .012), (-.05, 0, .022)), ((.034, .01, .012), (-.05, 0, -.018)), ((.01, .01, .05), (-.066, 0, .002))): C.kasten(P_, g, p, fase=.003)
+    K = Feld(b, (1.02, -.3, -1.06), 0, -.6)
+    for i in range(4): K.kasten(O, (.062 - i * .007, .028, .032), (0, .024, .04 - i * .03), fase=.008)
+    for i, (y, z) in enumerate(((.036, -.075), (.066, -.092), (.096, -.084), (.112, -.058), (.108, -.03))): K.kasten(O if i < 4 else D, (.022 - i * .002, .024, .026), (0, y, z), (.5 * i, 0, 0), fase=.005)
+    for s in (-1, 1):
+        K.kasten(O, (.014, .014, .05), (s * .043, .026, .068), (0, s * .5, 0), fase=.004); K.kasten(D, (.026, .018, .032), (s * .056, .026, .1), (0, -s * .3, 0), fase=.006); K.kasten(D, (.007, .007, .004), (s * .014, .036, .057), fase=0)
+        for i in range(3): K.kasten(D, (.04, .006, .006), (s * .045, .016, .024 - i * .026), (0, 0, -s * .5), fase=0)
+
+ALLE = {'cp-k1': cp_k1, 'cp-b1': cp_b1, 'cp-mf40': cp_mf40, 'cp-l3': cp_l3, 'cp-s8': cp_s8}
 if __name__ == '__main__':
     ziel = sys.argv[sys.argv.index('--') + 1]; nur = os.environ.get('NUR')
     for name, bauen in ALLE.items():

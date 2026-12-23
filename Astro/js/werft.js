@@ -21,14 +21,14 @@ const imKasten = (r, x, z) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
 
 export const WERFT_ORT = M;
 // Punkt über dem Pad, auf dem man landen soll (Zielmarke)
-export const padUeberWerft = G => { const [x, z] = ausArm(G.werft.probe ? 1 : 0, 0, 62); return V(x, 9, z).add(M); };
+export const padUeberWerft = G => { const [x, z] = ausArm(G.werft.probe ? G.werft.probe.arm : 0, 0, 62); return V(x, 9, z).add(M); };
 
 export class Werft {
     constructor(G) {
         this.G = G; this.an = false; this.t = 0; this.pos = V(); this.vel = V(); this.vy = 0; this.stufe = 0; this.bob = 0; this.schritt = 0; this.near = null; this.tafeln = []; this.schiffe = {}; this.fahrt = null; this.probe = null; this.koerper = KOERPER.slice();
         const g = this.group = new THREE.Group(); g.name = 'nordstern-werft'; g.position.copy(M); G.scene.add(g); this.nahTeile = new THREE.Group(); this.nahTeile.visible = false; g.add(this.nahTeile); g.updateMatrixWorld(true);
         this.laden(); this.torvorhaenge(); this.funken(); DOCKS.forEach(d => this.tafelBauen(d));
-        this.schiffe[1] = this.schiffStellen(1, 'l3');
+        for (const d of DOCKS) if (d.schiff) this.schiffe[d.arm] = this.schiffStellen(d.arm, d.schiff);
     }
     // ---------- Modelle ----------
     laden() {
@@ -67,7 +67,7 @@ export class Werft {
     schiffStellen(arm, id) {
         const L = this.G.shipDef(id).kollision, laenge = L ? L.laenge : 12, z = PAD_Z(laenge), g = new THREE.Group(), huelle = buildShip(id), [x, zz] = ausArm(arm, 0, z); g.position.set(x, SCHIFF_Y, zz); g.rotation.y = armWinkel(arm); g.add(huelle); this.nahTeile.add(g); g.updateMatrixWorld(true);
         if (id === 'eigen') { const bb = new THREE.Box3().setFromObject(huelle); huelle.position.y -= bb.min.y - M.y - SCHIFF_Y; }
-        const r = (L ? L.radius : 4) * 0.85; return { arm, id, g, huelle, z, laenge, koerper: [arm, -r, 0, z - laenge / 2, r, (L ? L.radius : 4) * 1.3, z + laenge / 2] };
+        const r = (L ? L.radius : 4) * 0.85; return { arm, id, g, huelle, z, laenge, koerper: [arm, -r, 0, z - laenge / 2, r, this.G.shipDef(id).hoehe || (L ? L.radius : 4) * 1.3, z + laenge / 2] };
     }
     // eigenes Schiff auf dem Besucherpad zeigen (shipAt = 'werft')
     eigenesZeigen() {
@@ -91,7 +91,7 @@ export class Werft {
                 x.fillStyle = FARBE.grund; x.fillRect(0, 0, T.W, T.H); x.fillStyle = FARBE.feld; x.fillRect(0, 0, T.W, 118); x.fillStyle = FARBE.tuerkis; x.fillRect(0, 114, T.W, 4); x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = FARBE.text; x.font = FONT(700, 74); x.fillText(def ? def.name.toUpperCase() : d.titel, 40, 62);
                 x.textAlign = 'right'; x.fillStyle = d.stand ? FARBE.orange : FARBE.tuerkis; x.font = FONT(700, 40); x.fillText(d.stand || (d.arm ? 'AUSSTELLUNG' : 'NORDSTERN-WERFT'), T.W - 40, 64); x.textAlign = 'left';
                 if (!d.arm) { const st = G.state, da = st.shipAt === 'werft' && G.shipDef(st.shipSel); x.fillStyle = FARBE.text; x.font = FONT(700, 60); x.fillText(da ? da.name : 'Pad ist frei', 60, 240); x.fillStyle = FARBE.matt; x.font = FONT(500, 42); (da ? ['Dein Schiff ist betankt und startklar.', 'Einsteigen: über die Rampe oder direkt am Rumpf.'] : ['Lande hier mit deinem Schiff.', 'Die Landehilfe übernimmt ab 60 Metern.']).forEach((t, i) => x.fillText(t, 60, 330 + i * 60)); x.fillStyle = FARBE.tuerkis; x.font = FONT(600, 42); x.fillText('Geradeaus durch das Tor: Biber und seine Tierschiffe', 60, 560); return; }
-                if (!def) { tierBild(x, d.tier, 860, 390, 300, 'rgba(46,230,197,.85)'); x.fillStyle = FARBE.text; d.bau.forEach((t, i) => { x.font = FONT(i ? 500 : 700, i ? 38 : 48); passend(x, t, 50, 210 + i * 78, 620, i ? 500 : 700, i ? 38 : 48); }); x.fillStyle = FARBE.orange; x.fillRect(50, 600, 1100, 14); x.fillStyle = FARBE.feld2; x.fillRect(50 + 1100 * (d.arm === 2 ? 0.6 : 0.35), 600, 1100 * (d.arm === 2 ? 0.4 : 0.65), 14); x.fillStyle = FARBE.matt; x.font = FONT(500, 36); x.fillText('Biber baut noch. Schau später wieder vorbei.', 50, 660); return; }
+                if (!def) { tierBild(x, d.tier, 860, 390, 300, 'rgba(46,230,197,.85)'); x.fillStyle = FARBE.text; d.bau.forEach((t, i) => { x.font = FONT(i ? 500 : 700, i ? 38 : 48); passend(x, t, 50, 210 + i * 78, 620, i ? 500 : 700, i ? 38 : 48); }); x.fillStyle = FARBE.orange; x.fillRect(50, 600, 1100, 14); x.fillStyle = FARBE.feld2; x.fillRect(50 + 1100 * 0.6, 600, 1100 * 0.4, 14); x.fillStyle = FARBE.matt; x.font = FONT(500, 36); x.fillText('Biber baut noch. Schau später wieder vorbei.', 50, 660); return; }
                 const b = schiffBild(G.interior, d.schiff); eckig(x, 40, 140, 700, 290, 16); x.fillStyle = '#0d1e22'; x.fill(); if (b) { x.save(); x.clip(); x.drawImage(b.c, 20, 145, 740, 292); x.restore(); } tierBild(x, d.tier, 950, 250, 100, 'rgba(46,230,197,.9)');
                 const alt = G.state.shipSel !== d.schiff && G.shipDef(G.state.shipSel); if (alt) { x.fillStyle = FARBE.matt; x.font = FONT(600, 22); x.fillText('ZUM VERGLEICH', 770, 372); x.fillStyle = FARBE.text; passend(x, `${alt.name}: ${fmt(alt.cargo)} Teile · ${alt.speed} m/s`, 770, 406, 390, 600, 28); }
                 def.specs.forEach(([a, w], i) => { const X = 40 + (i % 3) * 380, Y = 446 + Math.floor(i / 3) * 66; x.fillStyle = FARBE.feld; x.fillRect(X, Y, 368, 58); x.fillStyle = FARBE.matt; x.font = FONT(600, 20); x.fillText(a.toUpperCase(), X + 14, Y + 17); x.fillStyle = FARBE.text; passend(x, w, X + 14, Y + 41, 344, 700, 27); });
@@ -143,9 +143,9 @@ export class Werft {
     // ---------- Landen und Starten mit dem eigenen Schiff ----------
     padPunkt(y = 10) { return V(0, y, 62).add(M); }
     nah(p, r) { return p.distanceTo(M) < r; }
-    kannLanden() { const F = this.G.flight, a = this.probe ? 1 : 0, [x, z] = ausArm(a, 0, 62); return F.holder.position.distanceTo(_p.set(x, 8, z).add(M)) < 48 + F.radius; }
+    kannLanden() { const F = this.G.flight, a = this.probe ? this.probe.arm : 0, [x, z] = ausArm(a, 0, 62); return F.holder.position.distanceTo(_p.set(x, 8, z).add(M)) < 48 + F.radius; }
     landen() {
-        const G = this.G, F = G.flight, st = G.state, probe = this.probe, arm = probe ? 1 : 0, id = F.id, s = this.schiffStellen(arm, id), ziel = s.g.position.clone().add(M); s.g.removeFromParent(); ziel.y += F.H / 2;
+        const G = this.G, F = G.flight, st = G.state, probe = this.probe, arm = probe ? probe.arm : 0, id = F.id, s = this.schiffStellen(arm, id), ziel = s.g.position.clone().add(M); s.g.removeFromParent(); ziel.y += F.H / 2;
         F.landehilfe(ziel, armWinkel(arm) + Math.PI, () => { if (probe) { this.probeEnde(true); return; } this.angelegt(s); }); G.ui.flash('Landehilfe: Anflug auf die Nordstern-Werft'); G.sound.tone(660, 0.15, 'sine', 0.1, 1.2, 0.2);
     }
     angelegt(s) {
@@ -161,16 +161,16 @@ export class Werft {
     starten() { const st = this.G.state; if (st.shipAt !== 'werft') return; this.abheben(0, st.shipSel); st.shipAt = 'space'; st.stat.shipFlights = (st.stat.shipFlights || 0) + 1; this.eigenesZeigen(); this.G.save(); }
     // ---------- Probeflug ----------
     probeStart(id) {
-        const G = this.G, st = G.state; if (this.probe || !this.fremd(id)) return; G.save(); this.probe = { id, t: PROBE_ZEIT, cargo: st.cargo, fuel: (st.shipFuel || {})[id], fluege: st.stat.shipFlights, gemeldet: false }; st.cargo = { n: 0, value: 0 }; (st.shipFuel || (st.shipFuel = {}))[id] = 1;
-        const s = this.abheben(1, id); s.g.visible = false; G.ui.radio('Drei Minuten, sie gehört dir. Links Klick saugt, F scannt. Bring sie heil zurück, dann reden wir über den Preis!', WER); G.ui.flash('Probeflug läuft: 3 Minuten', true);
+        const G = this.G, st = G.state, dock = DOCKS.find(d => d.schiff === id); if (this.probe || !dock || !this.fremd(id)) return; G.save(); this.probe = { id, arm: dock.arm, dock: dock.dock, t: PROBE_ZEIT, cargo: st.cargo, fuel: (st.shipFuel || {})[id], fluege: st.stat.shipFlights, gemeldet: false }; st.cargo = { n: 0, value: 0 }; (st.shipFuel || (st.shipFuel = {}))[id] = 1;
+        const s = this.abheben(dock.arm, id); s.g.visible = false; G.ui.radio('Drei Minuten, dann reden wir über den Preis! ' + dock.probe + ' Und bring mir das Schiff heil zurück!', WER); G.ui.flash('Probeflug läuft: 3 Minuten', true);
     }
     probeTick(dt) {
         const q = this.probe, G = this.G; if (!q || q.ende) return; q.t -= dt; if (q.t < 30 && !q.gemeldet) { q.gemeldet = true; G.ui.flash('Probeflug: noch 30 Sekunden'); } if (q.t <= 0) { q.ende = true; document.getElementById('fade').classList.add('on'); setTimeout(() => { this.probeEnde(false); document.getElementById('fade').classList.remove('on'); }, 600); }
     }
     probeEnde(gelandet) {
         const G = this.G, st = G.state, F = G.flight, q = this.probe; if (!q) return; if (G.bord.an) G.bord.verlassen(); const c = st.cargo; let v = 0; if (c.n) v = F.sell(true) || 0; if (c.n) { c.n = 0; c.value = 0; }
-        this.probe = null; st.cargo = q.cargo; if (q.fuel == null) delete st.shipFuel[q.id]; else st.shipFuel[q.id] = q.fuel; F.landung = null; F.holder.visible = false; F.cone.visible = false; G.wrecks.beam(false); const s = this.schiffe[1]; s.g.visible = true; st.stat.probeflug = (st.stat.probeflug || 0) + 1; this.betreten(...this.amSchiff(s)); this.blickAuf(s); G.tools.select(st.tool);
-        G.ui.radio(gelandet ? `Sauber gelandet! Und? ${v ? `Deine ${fmt(v)} ★ vom Sammeln darfst du behalten.` : 'Fliegt sich wie von selbst, oder?'}` : 'Zeit ist um, ich hab sie per Fernsteuerung reingeholt. Na, wie war’s?', WER); G.save();
+        this.probe = null; st.cargo = q.cargo; if (q.fuel == null) delete st.shipFuel[q.id]; else st.shipFuel[q.id] = q.fuel; F.landung = null; F.holder.visible = false; F.cone.visible = false; G.wrecks.beam(false); const s = this.schiffe[q.arm]; s.g.visible = true; st.stat.probeflug = (st.stat.probeflug || 0) + 1; this.betreten(...this.amSchiff(s)); this.blickAuf(s); G.tools.select(st.tool);
+        G.ui.radio(gelandet ? `Sauber gelandet! Und? ${v ? `Deine ${fmt(v)} ★ vom Sammeln darfst du behalten.` : 'Fliegt sich wie von selbst, oder?'}` : 'Zeit ist um, ich hab dich per Fernsteuerung reingeholt. Na, wie war’s?', WER); G.save();
     }
     // ---------- Fähre ----------
     faehre(hin) {
@@ -197,7 +197,7 @@ export class Werft {
     // ---------- Biber ----------
     reden() {
         const G = this.G, st = G.state; this.biberRede = 2.5; G.sound.voice(0.95, 6); st.stat.biber = (st.stat.biber || 0) + 1; const S = SHIPS.filter(s => s.haendler === 'biber');
-        const spruch = st.stat.biber === 1 ? 'Moin! Ich bin Biber. Die Natur baut seit Millionen Jahren die besten Maschinen. Ich schau nur ab.' : pick(['Eine Libelle steht in der Luft still und ist im nächsten Moment weg. Genau das wollte ich.', 'Der Skorpion wird was fürs Grobe. Die Scheren sind schon da, der Schwanz macht noch Ärger.', 'Weißt du, wie ein Wal frisst? Maul auf, durch die Wolke, fertig. So ein Schiff braucht der Orbit.', 'Fass ruhig alles an. Nur nicht meinen Schwanz, der ist frisch poliert.']);
+        const spruch = st.stat.biber === 1 ? 'Moin! Ich bin Biber. Die Natur baut seit Millionen Jahren die besten Maschinen. Ich schau nur ab.' : pick(['Eine Libelle steht in der Luft still und ist im nächsten Moment weg. Genau das wollte ich.', 'Der Skorpion ist fertig! Eine Schere, ein Bohrer und im Schwanz eine Harpune. Der Schwanz hat mich drei Nächte gekostet.', 'Zerleg mal einen Funksatelliten mit dem Skorpion. Du bleibst einfach sitzen und hältst die Maustaste.', 'Beim Wal hängt schon der halbe Rumpf in den Spanten. Nur das Maul macht noch Ärger.', 'Weißt du, wie ein Wal frisst? Maul auf, durch die Wolke, fertig. So ein Schiff braucht der Orbit.', 'Fass ruhig alles an. Nur nicht meinen Schwanz, der ist frisch poliert.']);
         G.dialog(`<div class="ship-dlg"><small style="color:var(--mut)">Biber · Nordstern-Werft</small><h2 style="margin:0">Schiffe nach Tieren gebaut</h2><p style="margin:0">„${spruch}“</p><div class="ship-tabs">${S.map(s => `<button type="button" class="btn pri" data-ship="${SHIPS.indexOf(s)}" style="font-size:15px;padding:9px 12px;text-align:center">${s.name}</button>`).join('')}${DOCKS.filter(d => d.bau).map(d => `<button type="button" class="btn" disabled style="opacity:.55;cursor:default;font-size:15px;padding:9px 12px;text-align:center">${d.titel[0] + d.titel.slice(1).toLowerCase()} · im Bau</button>`).join('')}</div>${meineSchiffe(G)}<button type="button" class="btn pri" data-act="ok">Bis später, Biber</button></div>`);
     }
     // ---------- Jedes Bild auf der Werft ----------

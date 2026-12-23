@@ -42,7 +42,8 @@ Das Skript meldet Maße, Dreiecke je Stufe und Anzahl der Materialien. `AO_PROBE
 | `mf40.py` | Müllfrachter MF-40 (56 × 16,4 × 11,2 m), Teil 6: eigener Entwurf „Güterzug“ |
 | `nordstern.py` | Teil 12: gemeinsame Bausteine der Nordstern-Werft und ihrer Schiffe (Triebwerksgondel, Panzer, Ringe) |
 | `libelle.py`, `libelle_innen.py` | Libelle L3 (17 × 16,9 × 5,3 m) außen (`l3.glb`) und innen (`si-l3.glb`), Cockpit in `cockpit.py` (`cp-l3`) |
-| `skorpion.py`, `wal.py` | Rümpfe der nächsten beiden Tierschiffe. In 1.64 stehen sie als Rohbau in den Docks und als kleine Modelle in der Halle |
+| `skorpion.py`, `skorpion_innen.py` | Skorpion S8 (38 × 19,1 × 16 m) außen (`s8.glb`) und innen (`si-s8.glb`), Cockpit in `cockpit.py` (`cp-s8`). Bewegliche Teile `BOHRER`, `SCHERE_A`, `SCHERE_B`, `SPEER`: Die Gelenke (`GELENK`) stehen mit denselben Zahlen unter `bergung` in `js/ships.js`, bewegt werden sie von `js/bergung.js` |
+| `wal.py` | Rumpf des nächsten Tierschiffs. Steht als Rohbau in Dock 3 und als kleines Modell in der Halle |
 | `werft.py` | Nordstern-Werft: `NUR=A` → `werft.glb` (außen, drei Stufen), `NUR=HB` → `werft-halle.glb` (Kuppelhalle und Biber). Maße für Laufwege und Kollision stehen noch einmal in `js/daten/werft.js` |
 | `pelikan.py` | Versorgungsfrachter VF-2 „Pelikan“ (25 × 9 × 7 m), Teil 6: eigener Entwurf → `vf2.glb` |
 | `bauteile.py` | Teil 6: die 12 Bauteile der Werkstatt für Eigenbauten → `bauteile.glb`. Zelle 2 m, Lichtlinie auf y = 0, `<teil>_LOD0…2`; `js/ships.js` fasst sie zum Schiff zusammen |

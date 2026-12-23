@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (13)
+
+### Astro räumt auf 1.65: Skorpion S8, der Berger (Teil 12, Schritt T12-4)
+- Neues Schiff Skorpion S8 auf der Nordstern-Werft (Dock 2, 38 m, 4.000.000 ★, 40.000 Teile, 80 m/s, Saugdüse 450, Laser 8.000). Kaufen, Ansehen und Probeflug wie bei der Libelle.
+- Bergungswerkzeuge vom Pilotensitz (js/bergung.js): Die rechte Maustaste wählt selbst. Funksatellit: Harpune aus dem Schwanz (150 m). Mondbrocken: Bohrer am linken Arm (rund 20 m). Sonst: Schneidlaser aus der Schere. Kein Strom aus dem Anzug, Halten nimmt gleich das nächste Stück.
+- Begehbar: Schleuse, Laderaum mit Harpunenwinde, Werkstatt mit Küche und Sitzecke, Treppe, Brücke mit Koje. Neues Cockpit mit Anzeigen für Harpune und Bohrer.
+- Die Baustelle in Dock 2 ist weg, Biber hat neue Sprüche, in der Kuppelhalle steht das fertige Modell.
+- Sitz und Saugpunkt eines Schiffs werden neu gemessen, sobald die Modelldatei geladen ist.
+- Geänderte Dateien: Astro/js/bergung.js (neu), Astro/js/main.js, Astro/js/shipfly.js, Astro/js/ships.js, Astro/js/cockpit.js, Astro/js/ui.js, Astro/js/werft.js, Astro/js/wirtschaft.js, Astro/js/daten/schiffsraeume.js, Astro/js/daten/werft.js, Astro/js/kern/asset.js, Astro/js/kern/vertrag.js, Astro/modelle/s8.glb, si-s8.glb, cp-s8.glb (alle neu), Astro/modelle/werft.glb, werft-halle.glb, Astro/werkstatt/skorpion.py, skorpion_innen.py (neu), cockpit.py, werft.py, README.md, Astro/tests/tbergung.cjs (neu), twerft.cjs, tbord.cjs, tschiffe.cjs, tmodelle.cjs, README.md, Astro/index.html, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (12)
 
 ### Astro räumt auf 1.64: Nordstern-Werft mit Händler Biber und Libelle L3 (Teil 12, Schritte T12-1 bis T12-3)
