@@ -6,7 +6,7 @@ import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { ORT, ARM, armWinkel, HALLE, TORE, TOR_HALB, FAEHRDOCK, RUND, FEST, GELAENDER, KOERPER, DOCKS, TAFEL, PAD_Z, SCHWEISSEN } from './daten/werft.js';
 import { BORD } from './daten/schiffsraeume.js';
 import { ladeModell } from './kern/asset.js';
-import { raumlicht } from './kern/oberflaeche.js';
+import { raumlicht, LampenWahl } from './kern/oberflaeche.js';
 import { buildShip, spielMaterialien, eigenLicht, SHIPS } from './ships.js';
 import { Tafel, FARBE, FONT, knopfMalen, eckig, passend, schiffBild } from './tafeln.js';
 import { pendelschiff } from './padleben.js';
@@ -45,11 +45,7 @@ export class Werft {
         const H = [], D = [], hin = (L, x, y, z, f, s, w) => L.push({ p: V(x, y, z).add(M), f, s, w }); for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; hin(H, Math.sin(a) * 7.2, 10.2, Math.cos(a) * 7.2, i % 2 ? 0xffe3c0 : 0xe6f0ff, 170, 34); } hin(H, 0, 3.3, 0, 0xffd9ae, 7, 9);
         for (let i = 0; i < 5; i++) { const [a, b] = ausArm(i, 0, 7); hin(D, a, 10.2, b, 0xffe9d0, 130, 34); for (const [x, z] of MASTEN) for (const q of [-1, 1]) { const [u, v] = ausArm(i, q * x, z); hin(D, u, 5.7, v, 0xffecd2, 140, 22); } }
         for (const g of TORE) { const w = g * Math.PI / 180; for (const r of [18.6, 24.4]) hin(D, Math.sin(w) * r, 3.9, Math.cos(w) * r, 0xeaf2ff, 45, 12); }
-        this.hallenLicht = raumlicht(H); const n = this.G.settings && this.G.settings.quality === 'low' ? 4 : LAMPEN; this.lampen = D.map(l => { const c = new THREE.Color(l.f); return { ...l, v: V(c.r, c.g, c.b).multiplyScalar(l.s), d: 0 }; }); this.deckLicht = raumlicht(D.slice(0, n).map(l => ({ ...l, p: l.p.clone() })));
-    }
-    lampenWaehlen() {
-        const L = this.lampen, q = this.deckLicht, c = this.G.camera.position; for (const l of L) l.d = Math.max(0, l.p.distanceTo(c) - l.w); L.sort((a, b) => a.d - b.d); const grenze = L[q.n].d;
-        for (let i = 0; i < q.n; i++) { q.p.value[i].copy(L[i].p); q.f.value[i].copy(L[i].v).multiplyScalar(Math.min(1, (grenze - L[i].d) / 6 + (grenze ? 0 : 1))); q.w.value[i] = L[i].w; }
+        this.hallenLicht = raumlicht(H); this.lampen = new LampenWahl(D, this.G.settings && this.G.settings.quality === 'low' ? 4 : LAMPEN); this.deckLicht = this.lampen.licht;
     }
     // Materialien der Werft: eigenes Exemplar, etwas eingebackenes Licht, die Lampen, ruhigere Leuchtlinien
     einrichten(o, { eigen, licht }) {
@@ -247,7 +243,7 @@ export class Werft {
     schilder() { const L = this.orte().filter(o => Math.hypot(this.pos.x - o.x, this.pos.z - o.z) < o.r + 0.8).map(o => ({ text: o.label, act: o.act, p: (o.vor ? V(this.pos.x, 0, this.pos.z).setLength(o.vor).setY(o.y) : V(o.x, o.y, o.z)).add(M) })); if (this.near && this.near.x === undefined) L.push({ text: this.near.label, act: this.near.act, p: null }); return L; }
     // ---------- Jedes Bild, auch aus der Ferne ----------
     leben(dt) {
-        const G = this.G; this.t += dt; const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.hinweisFunk(dt); if (!nah) return; this.lampenWaehlen(); if (d < 170) this.spiegeln();
+        const G = this.G; this.t += dt; const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.hinweisFunk(dt); if (!nah) return; this.lampen.waehle(this.G.camera.position); if (d < 170) this.spiegeln();
         this.vorhangT.offset.y = this.t * 0.11; this.vorhangT.offset.x = Math.sin(this.t * 0.7) * 0.05; const C = this.funkenFarbe; for (let i = 0; i < C.count; i++) { const an = Math.sin(this.t * 0.6 + i * 2.1) > 0 && Math.random() > 0.35 ? 0.5 + Math.random() * 1.6 : 0; C.setXYZ(i, an, an, an); } C.needsUpdate = true;
         const b = this.biber; if (!b) return; this.holoLaden(); this.holo.rotation.y = this.t * 0.35; this.holoMat.opacity = 0.17 + 0.03 * Math.sin(this.t * 3) + (Math.random() < 0.02 ? 0.1 : 0);
         const T = this.biberTeile, x = G.camera.position.x - M.x, z = G.camera.position.z - M.z, weit = Math.hypot(x, z), hin = Math.atan2(x, z), wrap = q => Math.atan2(Math.sin(q), Math.cos(q)), soll = this.an && weit < 19 ? hin : Math.sin(this.t * 0.13) * 2.4, dreh = wrap(soll - this.biberGier); this.biberGier += Math.sign(dreh) * Math.min(Math.abs(dreh), dt * 1.5); b.rotation.y = this.biberGier; b.position.x = Math.sin(this.biberGier) * 1.35; b.position.z = Math.cos(this.biberGier) * 1.35; b.position.y = 0.1 + Math.abs(dreh) * 0.04 * Math.abs(Math.sin(this.t * 9)) * (Math.abs(dreh) > 0.05 ? 1 : 0);

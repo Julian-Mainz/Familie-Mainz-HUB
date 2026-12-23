@@ -8,11 +8,11 @@ import { tex, KLARLACK } from '../gfx.js';
 // Strukturen: [Datei, Meter je Kachel]
 export const STRUKTUR = { platte: 4.8, lack: 0.75, gebrauch: 2, deck: 2.4, boden: 2.4, guss: 1.5, buerste: 1, stoff: 0.2, leder: 0.4, gummi: 0.32, zelle: 1.2 };
 // Schicht = [Struktur, Tiefe der Neigung, Farbe, Rauheit]; m = große Schicht, o = dasselbe für Flächen, die nach oben zeigen, k = kleine Schicht für die Nähe
-const LACK_AUSSEN = { m: ['platte', 1, 1.1, 0.55], k: ['lack', 0.4, 0.5, 0.5] }, LACK_INNEN = { m: ['gebrauch', 0.6, 0.7, 0.8], k: ['lack', 0.4, 0.5, 0.5] };
-const GUSS = { m: ['guss', 0.7, 1.1, 0.7], k: ['lack', 0.3, 0.4, 0.4] }, STOFF = { m: ['gebrauch', 0.5, 0.5, 0.2], k: ['stoff', 0.8, 1, 0.1] };
+const LACK_AUSSEN = { m: ['platte', 1, 1.1, 0.55], k: ['lack', 0.4, 0.5, 0.5] }, LACK_INNEN = { m: ['gebrauch', 0.32, 0.8, 1], o: ['boden', 0.6, 0.9, 1], k: ['lack', 0.22, 0.5, 0.5] };
+const GUSS_INNEN = { m: ['guss', 0.4, 1.1, 0.8], k: ['lack', 0.2, 0.4, 0.4] }, GUSS = { m: ['guss', 0.7, 1.1, 0.7], k: ['lack', 0.3, 0.4, 0.4] }, STOFF = { m: ['gebrauch', 0.5, 0.5, 0.2], k: ['stoff', 0.8, 1, 0.1] };
 // Werkstoff je Materialname (Anfang des Namens genügt): außen und innen. Farbe, Rauheit, Metall und Klarlack stehen in js/ships.js (GLATT) oder in der Modelldatei
 const WERKSTOFF = [
-    ['haut_dunkel', GUSS, GUSS], ['haut_solar', { m: ['zelle', 0.6, 1, 0.6] }], ['haut_braun', LACK_INNEN], ['haut_', LACK_AUSSEN, LACK_INNEN], ['container_', LACK_AUSSEN, LACK_INNEN], ['innen', GUSS, GUSS],
+    ['haut_dunkel', GUSS, GUSS_INNEN], ['haut_solar', { m: ['zelle', 0.6, 1, 0.6] }], ['haut_braun', LACK_INNEN], ['haut_', LACK_AUSSEN, LACK_INNEN], ['container_', LACK_AUSSEN, LACK_INNEN], ['innen', GUSS, GUSS_INNEN], ['metall_', null, { m: ['buerste', 0.5, 0.8, 0.8], k: ['lack', 0.2, 0.3, 0.4] }],
     ['boden_deck', { m: ['platte', 0.8, 0.7, 0.4], o: ['deck', 0.75, 1, 0.8], k: ['lack', 0.3, 0.4, 0.3] }], ['boden_', { m: ['boden', 0.6, 0.9, 0.9], k: ['lack', 0.2, 0.3, 0.3] }],
     ['stoff_holz', { m: ['gebrauch', 0.5, 0.6, 0.6], k: ['buerste', 0.8, 1.1, 0.3] }], ['stoff_gruen', null], ['stoff_moos', null], ['stoff_', STOFF], ['polster', { m: ['gebrauch', 0.5, 0.6, 0.5], k: ['leder', 0.9, 0.9, 0.5] }],
     ['gummi', { m: ['gebrauch', 0.4, 0.8, 0.4], k: ['gummi', 0.8, 0.9, 0.4] }], ['blech', { m: ['buerste', 0.5, 0.9, 0.7], k: ['lack', 0.2, 0.3, 0.4] }],
@@ -64,3 +64,19 @@ export function flaeche(name, { color, roughness, metalness, env = 0.9, klarlack
 }
 // Lampen nur für die Materialien eines Raums: liste = [{ p: Vector3 in Weltkoordinaten, f: Farbe, s: Stärke, w: Reichweite }]. Lagen dürfen sich ändern (o.p.value)
 export function raumlicht(liste) { return { n: liste.length, p: { value: liste.map(l => l.p) }, f: { value: liste.map(l => { const c = new THREE.Color(l.f); return new THREE.Vector3(c.r, c.g, c.b).multiplyScalar(l.s); }) }, w: { value: liste.map(l => l.w) } }; }
+// Aus einer langen Lampenliste zählen immer die n nächsten, die letzte blendet weich aus. licht gehört in Material.lampen, waehle(pos) läuft je Bild
+export class LampenWahl {
+    constructor(liste, n = 8) { this.n = Math.min(n, liste.length); this.alle = liste.map(l => { const c = new THREE.Color(l.f); return { p: l.p, w: l.w, v: new THREE.Vector3(c.r, c.g, c.b).multiplyScalar(l.s), d: 0 }; }); this.licht = raumlicht(liste.slice(0, this.n).map(l => ({ ...l, p: l.p.clone() }))); }
+    waehle(pos, weich = 6) {
+        const L = this.alle, q = this.licht, n = this.n; for (const l of L) l.d = Math.max(0, l.p.distanceTo(pos) - l.w); L.sort((a, b) => a.d - b.d); const grenze = n < L.length ? L[n].d : 0;
+        for (let i = 0; i < n; i++) { q.p.value[i].copy(L[i].p); q.f.value[i].copy(L[i].v).multiplyScalar(n < L.length && grenze ? Math.min(1, (grenze - L[i].d) / weich) : 1); q.w.value[i] = L[i].w; }
+    }
+}
+// Lampen eines Innenraums aus dem Modell lesen: Leuchtflächen (leucht_raum, leucht_licht) in Klötzen von feld Metern zusammenfassen, je Klotz eine Lampe etwas unter der Fläche
+export function lampenAus(wurzel, { feld = 1.6, namen = ['leucht_raum', 'leucht_licht'], farbe = 0xfff0dc, staerke = 9, weite = 7 } = {}) {
+    const K = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m = new THREE.Vector3(); wurzel.updateMatrixWorld(true);
+    wurzel.traverse(o => { if (!o.isMesh || !namen.includes(o.material.name)) return; const p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count, i = k => ix ? ix.getX(k) : k;
+        for (let k = 0; k < n; k += 3) { a.fromBufferAttribute(p, i(k)).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(p, i(k + 1)).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(p, i(k + 2)).applyMatrix4(o.matrixWorld);
+            m.copy(a).add(b).add(c).divideScalar(3); const f = b.sub(a).cross(c.sub(a)).length() / 4, id = [m.x, m.y, m.z].map(v => Math.floor(v / feld)).join(); const q = K.get(id) || { p: new THREE.Vector3(), f: 0 }; q.p.addScaledVector(m, f); q.f += f; K.set(id, q); } });
+    return [...K.values()].filter(q => q.f > 0.004).map(q => ({ p: q.p.divideScalar(q.f).add(new THREE.Vector3(0, -0.22, 0)), f: farbe, s: staerke * Math.min(1.3, Math.max(0.25, Math.sqrt(q.f * 2.2))), w: weite }));
+}

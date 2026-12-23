@@ -7,6 +7,7 @@ import * as THREE from '../three.module.min.js';
 import { BORD } from './daten/schiffsraeume.js';
 import { ladeModell } from './kern/asset.js';
 import { spielMaterialien } from './ships.js';
+import { LampenWahl, lampenAus } from './kern/oberflaeche.js';
 import { SUN_DIR } from './gfx.js';
 import { INNEN_DREHUNG } from './station.js';
 
@@ -30,16 +31,19 @@ export class Bord {
     }
     bauen(id, D, m) {
         const G = this.G; spielMaterialien(m, id, true); const env = G.interior.scene.environment, g = new THREE.Group(), stat = new THREE.Group(); g.name = 'bord-' + id; g.add(stat); stat.add(m);
-        m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = false; const mt = o.material; if (mt.envMapIntensity !== undefined && !mt.name.startsWith('leucht')) { mt.envMapIntensity = 0.45; if (env) mt.envMap = env; if (mt.clearcoat) mt.clearcoat = 0.12; }
+        m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = false; const mt = o.material; if (mt.envMapIntensity !== undefined && !mt.name.startsWith('leucht')) { mt.envMapIntensity = 0.6; if (env) mt.envMap = env; if (mt.clearcoat) mt.clearcoat = 0.2; }
             if (GLUT[mt.name]) mt.emissiveIntensity = GLUT[mt.name]; if (mt.name === 'leucht_tuerkis') mt.emissive.setHex(0x14c8b4); });
         const R = { g, tueren: [], stufen: [] };
+        // Die Leuchten an der Decke sind echte Lampen: Glanzlichter und Schatten in Fugen, Naht und Lack. Das weiche Licht im Raum steckt weiter in den Eckfarben
+        const lampen = lampenAus(m), flaechen = new Set(); m.traverse(o => { if (o.isMesh && o.material.isFlaeche) flaechen.add(o.material); });
+        if (lampen.length) { R.lampen = new LampenWahl(lampen, G.settings.quality === 'low' ? 3 : 8); flaechen.forEach(mt => { mt.lampen = R.lampen.licht; mt.needsUpdate = true; }); }
         for (const t of D.tueren) { const h = new THREE.Group(); h.position.set(...t.pos); h.rotation.y = t.dreh; g.add(h); const F = ['A', 'B'].map((k, i) => { const o = m.getObjectByName(`TUER_${t.name}_${k}`); if (o) { h.add(o); o.userData.weg = (i ? 1 : -1) * (t.breite / 2 - 0.03); } return o; }); R.tueren.push({ t, F, auf: 0 }); }
         // Schrottwürfel: zwei Formen, als Instanzen; gezeigt werden so viele, wie der Laderaum voll ist
         R.wuerfel = []; if (D.wuerfel) for (const i of [0, 1]) { const o = m.getObjectByName('WUERFEL_' + i); if (!o) continue; o.removeFromParent(); const plaetze = D.wuerfel.map((p, k) => [p, k]).filter(([, k]) => (k + (k >> 2)) % 2 === i);
             o.traverse(q => { if (!q.isMesh) return; const im = new THREE.InstancedMesh(q.geometry, q.material, plaetze.length); im.frustumCulled = false; plaetze.forEach(([p, k], n) => im.setMatrixAt(n, _m.compose(_v.set(...p), _q.setFromAxisAngle(_s.set(0, 1, 0), D.wuerfelFest ? 0 : (k * 7 % 4) * Math.PI / 2 + ((k * 13) % 7 - 3) * 0.012), _s.set(1, 1, 1)))); im.instanceMatrix.needsUpdate = true; im.count = 0; g.add(im); R.wuerfel.push({ im, nr: plaetze.map(([, k]) => k) }); }); }
         R.decks = D.decks ? D.decks.map(k => ({ o: m.getObjectByName(k.objekt), sicht: k.sicht })).filter(k => k.o) : [];         // große Schiffe: nur das Deck zeichnen, das man sehen kann
         // Schiffskoordinaten → Cockpit-Rahmen (Auge im Ursprung, Bug nach −z)
-        g.rotation.y = Math.PI; g.position.set(...D.auge).multiplyScalar(-1).applyQuaternion(HALB); g.visible = false; R.schirmPlatz = D.schirme; return R;
+        g.rotation.y = Math.PI; g.position.set(...D.auge).multiplyScalar(-1).applyQuaternion(HALB); g.visible = false; R.schirmPlatz = D.schirme; g.updateMatrixWorld(true); if (R.lampen) R.lampen.alle.forEach(l => l.p.applyMatrix4(g.matrix)); return R;
     }
     // in die (evtl. neu gebaute) Cockpit-Szene einhängen, Bildschirme mit den Bildern des Cockpits
     einhaengen(R) {
@@ -168,7 +172,7 @@ export class Bord {
         B.position.copy(auge).sub(_v.set(...D.auge)).applyQuaternion(HALB); B.quaternion.copy(HALB).multiply(qs); if (B.fov !== cam.fov || B.aspect !== cam.aspect) { B.fov = cam.fov; B.aspect = cam.aspect; B.updateProjectionMatrix(); } const wq = new THREE.Quaternion(), wp = auge.clone().applyMatrix4(m); m.decompose(new THREE.Vector3(), wq, new THREE.Vector3()); cam.position.copy(wp); cam.quaternion.copy(wq).multiply(qs); cam.updateMatrixWorld(); cam.getWorldDirection(P.dir);
         // Türen öffnen, wenn man davorsteht
         const R = this.R; if (R) { this.einhaengen(R); if (!R.g.visible) R.g.visible = true; for (const k of R.decks) k.o.visible = k.sicht(this.pos.y, this.pos.z); this.fuellen(); for (const T of R.tueren) { const t = T.t, soll = Math.hypot(this.pos.x - t.pos[0], this.pos.z - t.pos[2]) < t.r && Math.abs(this.pos.y - t.pos[1]) < 1.2 ? 1 : 0; if (soll !== T.soll) { if (T.soll !== undefined) G.sound.noise(0.35, 520, 0.09, 'lowpass', 2); T.soll = soll; } T.auf += Math.max(-dt / 0.35, Math.min(dt / 0.35, soll - T.auf)); T.F.forEach(o => { if (o) o.position.x = o.userData.weg * weich(T.auf); }); } }
-        this.beleuchten(dt, wq); G.flight.drawDash(false);
+        if (R && R.lampen) R.lampen.waehle(B.position, 2); this.beleuchten(dt, wq); G.flight.drawDash(false);
         // Was ist in der Nähe?
         this.near = null; let best = 1e9; for (const p of D.punkte) { const T = this.TUN[p.tun], d = Math.hypot(this.pos.x - p.pos[0], this.pos.z - p.pos[1]); if (d > p.r || d / p.r > best || Math.abs(this.pos.y - p.y) > 1) continue; const text = T.text(); if (!text) continue; best = d / p.r; this.near = { label: text, act: T.f, p }; }
         if (this.blende > 0) { this.blende = Math.max(0, this.blende - dt / 1.4); const e = document.getElementById('fade'); if (e) e.classList.toggle('on', this.blende > 0.35); }
@@ -177,7 +181,7 @@ export class Bord {
     // Licht der Cockpit-Szene für den Rundgang: neutrale Grundhelligkeit (die Räume haben ihr Licht in den Eckfarben), Sonne nur dort, wo Fenster sind
     beleuchten(dt, wq) {
         const ck = this.G.flight.ck; if (!ck || !ck.himmel) return; if (!this.himmelAlt) this.himmelAlt = [ck.himmel.color.clone(), ck.himmel.groundColor.clone(), ck.himmel.intensity, ck.sun.intensity];
-        this.licht += (this.sonneSoll() - this.licht) * Math.min(1, dt * 3); ck.himmel.color.setHex(0xe6e9ee); ck.himmel.groundColor.setHex(0xb4b7bc); ck.himmel.intensity = 3.0; ck.sun.intensity = 1.2 * this.licht;
+        this.licht += (this.sonneSoll() - this.licht) * Math.min(1, dt * 3); ck.himmel.color.setHex(0xe6e9ee); ck.himmel.groundColor.setHex(0xb4b7bc); ck.himmel.intensity = this.R && this.R.lampen ? 2.9 : 3.0; ck.sun.intensity = 1.2 * this.licht;
         const d = _v.copy(SUN_DIR); if (!this.imAll && !this.werft) d.applyQuaternion(_q.copy(INNEN_DREHUNG).invert()); d.applyQuaternion(_q.copy(wq).invert()).applyQuaternion(HALB); ck.sun.position.copy(d).multiplyScalar(5);
     }
     // Schilder zum Anklicken (F halten): alle Punkte in Reichweite, in der Welt der Kamera
