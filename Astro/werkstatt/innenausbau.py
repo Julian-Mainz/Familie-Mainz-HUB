@@ -197,13 +197,17 @@ def handlauf(b, punkte, r=.022, stuetzen=None, mat='metall_blank'):
     for p in punkte: b.kugel(mat, r, tuple(p), seg=10)
     for p, q in stuetzen or []: b.stab(D, p, q, r * .8, 8)
 
+def kissen(b, mat, g, pos=(0, 0, 0), rot=(0, 0, 0), rund=.5, seg=22):      # weiches Polster: bauchiger Quader ohne harte Kanten, Mitte in pos
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=seg // 2, radius=1)
+    for v in bm.verts: v.co = Vector([math.copysign(abs(c) ** rund, c) * w / 2 for c, w in zip((v.co.x, v.co.z, -v.co.y), g)])
+    b._rein(mat, bm, b.matrix(pos, rot))
 # ---------- Einrichtung (im eigenen Rahmen: Rückseite z = 0, Vorderseite +z, Mitte x = 0, Boden y = 0) ----------
 def koje(b, lang=2.05, tief=.86, etagen=(.42, 1.72), hoehe=2.5):
     for s in (-1, 1): b.kasten(H, (.07, hoehe, tief), (s * (lang / 2 + .035), hoehe / 2, tief / 2), fase=.02); b.kasten(T, (.012, hoehe - .5, .012), (s * (lang / 2 + .035), hoehe / 2, tief + .004), fase=0)
     b.kasten(H, (lang, .06, tief), (0, hoehe - .03, tief / 2), fase=.015)
     for i, y in enumerate(etagen):
         b.kasten(M, (lang, .1, tief), (0, y - .1, tief / 2), fase=.015); b.kasten(O, (lang - .1, .03, .012), (0, y - .1, tief + .002), fase=0)
-        b.kasten('stoff_grau', (lang - .06, .15, tief - .06), (0, y + .025, tief / 2), fase=.045); b.kasten('stoff_petrol', (lang * .62, .05, tief - .02), (-lang * .17, y + .11, tief / 2 + .01), fase=.02); b.kasten('stoff_sand', (.36, .12, tief * .62), (lang / 2 - .26, y + .16, tief / 2), (0, 0, .1), fase=.05)
+        b.kasten('stoff_grau', (lang - .06, .15, tief - .06), (0, y + .025, tief / 2), fase=.045); b.kasten('stoff_petrol', (lang * .62, .05, tief - .02), (-lang * .17, y + .11, tief / 2 + .01), fase=.02); kissen(b, 'stoff_sand', (.38, .15, tief * .66), (lang / 2 - .26, y + .165, tief / 2), (0, 0, .1))
         b.kasten('stoff_grau', (.32, .055, tief - .015), (lang * .1, y + .125, tief / 2 + .01), fase=.02)
         flaeche(b, 'stoff_grau', [(-lang / 2, y + .1, .01), (lang / 2, y + .1, .01), (lang / 2, y + 1.0, .01), (-lang / 2, y + 1.0, .01)])
         b.kasten(D, (.3, .1, .06), (lang / 2 - .3, y + .78, .04), fase=.015); b.kasten('leucht_raum', (.24, .03, .012), (lang / 2 - .3, y + .75, .072), fase=0); b.lampe((lang / 2 - .3, y + .66, .24), WARM, .16, 1.5)
