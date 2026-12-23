@@ -1,3 +1,11 @@
+**Die Nordstern-Werft in neuem Glanz (1.68)**
+
+- **Viel mehr Details:** Bodenplatten mit Fugen und Tränenblech, Kabelkanäle, Wandtafeln, Gitter, Leuchtfeuer und echte Technik an Kränen und Toren. Die Werft ist jetzt so fein gebaut wie Depot-01
+- **Echte Oberflächen:** Lack, Metall, Holz und Leder haben feine Kratzer und Gebrauchsspuren und glänzen im Licht
+- **Neues Licht:** Leuchter in der Kuppelhalle, Lampenmasten an den Docks. Der Hallenboden spiegelt sie
+- **Biber** steht an einem neuen Tresen, mit Pflanzen und Bänken drumherum
+- Am Aufbau, an den Wegen und an den Preisen ändert sich nichts
+
 **Kein Durchfallen mehr an der Luke (1.67.1)**
 
 - **Der Boden hält:** Beim Öffnen und Schließen der Luke fällst du nicht mehr durch den Schleusenboden. Das gilt für Libelle, Skorpion, B1 und MF-40, auf der Nordstern-Werft und in Depot-01
