@@ -1,3 +1,10 @@
+**Kein Durchfallen mehr an der Luke (1.67.1)**
+
+- **Der Boden hält:** Beim Öffnen und Schließen der Luke fällst du nicht mehr durch den Schleusenboden. Das gilt für Libelle, Skorpion, B1 und MF-40, auf der Nordstern-Werft und in Depot-01
+- **Rampe:** Du gehst erst hinaus, wenn sie liegt. Stehst du beim Öffnen darunter, schiebt sie dich sanft nach vorne weg
+- **Bett in der Libelle:** Das Flackern an der Wand ist weg. Dahinter ist jetzt durchgehend Polster, mit Regal, Bildschirm und Lampe
+- Auch die Küche der Libelle und ein Lüftungsgitter im MF-40 sind aufgeräumt
+
 **Ab zum Mond: das große Schrottfeld (1.67)**
 
 - **Depot-01 steht jetzt fest am Mond.** Die Reisekarte ist weg, der Antrieb am Bauch der Station ist nur noch zum Anschauen
