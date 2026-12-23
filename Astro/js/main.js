@@ -223,8 +223,8 @@ function shipButton(S) {
 // Ausbaustufen eines eigenen Schiffs (Tank, Laderaum, Saugdüse) – im Schiffsdialog bei Luxx
 function ausbauListe(S) {
     const st = G.state; if (!(st.ships || []).includes(S.id)) return '';
-    return `<div class="ship-up"><b style="font-family:var(--head);letter-spacing:1px">AUSBAU</b>${SCHIFF_AUSBAU.map(a => { const lv = ausbauStufe(st, S.id, a.id), max = a.preis.length, p = lv < max ? Math.round(S.price * a.preis[lv]) : 0, can = lv < max && st.credits >= p;
-        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px"><span>${a.name} <small style="color:var(--mut)">${a.wirkung} · Stufe ${lv}/${max}</small></span>${lv >= max ? '<small style="color:#4ade80">voll ausgebaut</small>' : `<button type="button" class="btn${can ? ' pri' : ''}" data-shipup="${S.id}:${a.id}" style="font-size:14px;padding:6px 10px"${can ? '' : ' disabled'}>${fmt(p)} ★</button>`}</div>`; }).join('')}</div>`;
+    return `<div class="ship-up"><b style="font-family:var(--head)">Ausbau</b>${SCHIFF_AUSBAU.map(a => { const lv = ausbauStufe(st, S.id, a.id), max = a.preis.length, p = lv < max ? Math.round(S.price * a.preis[lv]) : 0, can = lv < max && st.credits >= p;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px"><span>${a.name} <small style="color:var(--mut)">${a.wirkung} · Stufe ${lv}/${max}</small></span>${lv >= max ? '<small style="color:var(--ok)">voll ausgebaut</small>' : `<button type="button" class="btn${can ? ' pri' : ''}" data-shipup="${S.id}:${a.id}" style="font-size:14px;padding:6px 10px"${can ? '' : ' disabled'}>${fmt(p)} ★</button>`}</div>`; }).join('')}</div>`;
 }
 G.buyShipUp = (id, art) => {
     const st = G.state, S = shipDef(id), a = SCHIFF_AUSBAU.find(x => x.id === art); if (!S || !a || !(st.ships || []).includes(id)) return;
@@ -278,7 +278,7 @@ function landShip(pad = G.flight.canLand(), abgeschleppt = false) {
 G.showShips = k => {
     const st = G.state; st.stat.showroom = Math.max(1, st.stat.showroom || 0); const r = G.interior.robots.luxx; if (r) r.talk(2);
     const i = k < 0 ? 0 : k, S = SHIPS[i];
-    dialog(`<div class="ship-dlg"><small style="color:var(--mut);letter-spacing:1.5px;text-transform:uppercase">Luxx · Schiffe</small><h2 style="margin:0">${S.name}</h2>
+    dialog(`<div class="ship-dlg"><small style="color:var(--mut)">Luxx · Schiffe</small><h2 style="margin:0">${S.name}</h2>
         <div class="ship-tabs">${SHIPS.map((x, j) => `<button type="button" class="btn${j === i ? ' pri' : ''}" data-ship="${j}" style="font-size:15px;padding:9px 12px;text-align:center">${x.name.split(' ')[0]}</button>`).join('')}</div>
         <p style="margin:0">${S.text}</p><table>${S.specs.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
         <div class="price">${fmt(S.price)} ★</div><p class="ship-kosten">Volle Tankfüllung ${fmt(TANK_PREIS[S.id])} ★ · Abschleppen ${fmt(schleppGebuehr(S.id))} ★</p>${shipButton(S)}${ausbauListe(S)}

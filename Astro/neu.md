@@ -1,3 +1,9 @@
+**Neue Menüs und Läden (1.59)**
+
+- **Startbildschirm, Pause, Läden, Reisekarte und Werkstatt** haben jetzt denselben Look wie das neue HUD und die Bildschirme der Station
+- Was du dir leisten kannst, erkennst du am **türkisen Knopf**, jetzt auch bei „Station ausbauen“
+- **Einstellungen** passen ohne Scrollen auf den Bildschirm, die **Steuerung** steht in zwei Spalten
+
 **Neues HUD (1.58)**
 
 - **Neue Anzeigen** im Look der Station: Türkis und Graphit, Orange für Aktives, Rot nur bei Gefahr
