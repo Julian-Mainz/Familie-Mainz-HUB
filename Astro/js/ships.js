@@ -252,7 +252,7 @@ export function spielMaterialien(g, id, innen = false) {
             else if (GLATT[n]) neu = glattLack(n, { innen });
             else if (n.startsWith('leucht_')) { neu = mt.clone(); neu.vertexColors = false; neu.toneMapped = true; neu.emissiveIntensity = LEUCHT[n.slice(7)] ?? 2.5; neu.color.setHex(0x050505); }
             else if (n.startsWith('glas')) { neu = new THREE.MeshStandardMaterial({ name: n, color: 0x0b1626, metalness: 0.6, roughness: 0.05, envMapIntensity: 2.2, transparent: true, opacity: 0.42, depthWrite: false, emissive: 0x1a3550, emissiveIntensity: 0.25 }); }
-            else if (werkstoff(n)) neu = flaeche(n, { color: mt.color, roughness: mt.roughness, metalness: mt.metalness, env: 0.6, innen });
+            else if (werkstoff(n)) { neu = flaeche(n, { color: mt.color, roughness: mt.roughness, metalness: mt.metalness, env: 0.6, innen }); neu.side = mt.side; }
             else { neu = mt.clone(); neu.vertexColors = true; }
             return (cache[n] = neu); });
         if (o.material.length === 1) o.material = o.material[0];
