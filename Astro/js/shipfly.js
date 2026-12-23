@@ -4,7 +4,7 @@
 // Je Schiff ein eigenes Cockpit nach den Konzeptbildern 28–30, Treibstoff (Tank), Ausbaustufen und Kollisionskapsel.
 import * as THREE from '../three.module.min.js';
 import { schleppGebuehr as schleppPreis, tankKosten } from './wirtschaft.js';
-import { SHIPS, buildShip, SCHIFF_AUSBAU, ausbauStufe, schiffDef, EIGEN, DUESEN } from './ships.js';
+import { SHIPS, buildShip, SCHIFF_AUSBAU, ausbauStufe, schiffDef, EIGEN, DUESEN, strahlBauen, strahlSetzen } from './ships.js';
 import { cockpitBauen, SCHIRME } from './cockpit.js';
 const EIGEN_TEILE = () => EIGEN.teile;
 import { KINDS, UP } from './data.js';
@@ -58,13 +58,9 @@ export class Flight {
     }
     // Triebwerksglühen: leuchtende Düsenflächen und Strahl. Wird neu gesammelt, wenn die Modelldatei das Code-Modell ablöst.
     gluehen() {
-        const m = this.model; this.glowQuelle = m.userData.quelle; this.glows = []; this.strahlen = [];
+        const m = this.model; this.glowQuelle = m.userData.quelle; this.glows = [];
         m.traverse(o => { if (!o.isMesh || o.userData.strahl) return; const mt = o.material; if (mt.name === 'leucht_duese' || (mt.emissive && mt.emissive.getHex() === 0x7cc4ff)) { o.material = mt.clone(); this.glows.push(o.material); } });
-        for (const [x, y, z, r] of DUESEN[this.id] || []) for (const [k, farbe] of [[1, 0x2f7fd0], [0.55, 0xa8dcff]]) {
-            const g = new THREE.CylinderGeometry(r * k, r * k * 0.12, 1, 20, 6, true).translate(0, -0.5, 0).rotateX(Math.PI / 2), c = new THREE.Color(farbe), P = g.attributes.position, F = new Float32Array(P.count * 3);
-            for (let i = 0; i < P.count; i++) { const a = Math.pow(Math.max(0, 1 + P.getZ(i)), 1.8); F[i * 3] = c.r * a; F[i * 3 + 1] = c.g * a; F[i * 3 + 2] = c.b * a; }      // zum Ende hin dunkel = durchsichtig (additiv)
-            g.setAttribute('color', new THREE.BufferAttribute(F, 3));
-            const s = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); s.position.set(x, y, z); s.userData.strahl = r * 9 * k; s.castShadow = false; m.add(s); this.strahlen.push(s); }
+        this.strahlen = strahlBauen(m, m.userData.duesen || DUESEN[this.id]);
     }
     // ---------- Cockpits (eigene kleine Szene je Schiff, wird über die Welt gezeichnet) – nach Bild 28 (K1), 29 (B1), 30 (MF-40) ----------
     useCockpit(id) { if (!this.cockpits[id]) this.cockpits[id] = this.buildCockpit(id); const c = this.cockpits[id]; this.cs = c.scene; this.ck = c; this.G._vm = null; }
@@ -155,7 +151,7 @@ export class Flight {
         draw('bauplan', (c, W, H) => { const T = EIGEN_TEILE() || [], d = this.def; bg(c, W, H, ((d && d.name) || 'Eigenbau').toUpperCase().slice(0, 18), '#22d3ee'); if (!T.length) return;
             const xs = T.map(t => t[1]), zs = T.map(t => t[3]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), z = Math.min(W * 0.9 / (x1 - x0 + 1), H * 0.66 / (z1 - z0 + 1)), ox = W / 2 - (x0 + x1 + 1) / 2 * z, oy = H * 0.24 + (H * 0.68 - (z1 - z0 + 1) * z) / 2 - z0 * z;
             const oben = new Map(); T.forEach(t => { const k = t[1] + ',' + t[3]; if (!oben.has(k) || oben.get(k)[2] < t[2]) oben.set(k, t); });
-            const farbe = { cockpit: '#e4e5e0', rumpf: '#7a8590', keil: '#9aa3ad', triebwerk: '#7cc4ff', tank: '#b34d22', container: '#2a5578', duese: '#00ff66', laser: '#ff8a2a', greifer: '#eaa81b', solar: '#1d4ed8', licht: '#fff4dd', schild: '#a78bfa' };
+            const farbe = { cockpit: '#e4e5e0', rumpf: '#7a8590', keil: '#9aa3ad', triebwerk: '#7cc4ff', tank: '#d9681c', container: '#1f7d86', duese: '#67e8f9', laser: '#ff8a2a', greifer: '#cf5f18', solar: '#1d4ed8', licht: '#fff4dd', schild: '#a78bfa' };
             for (const t of oben.values()) { c.fillStyle = farbe[t[0]] || '#64748b'; c.fillRect(ox + t[1] * z + 1, oy + t[3] * z + 1, z - 2, z - 2); if (t[0] === 'triebwerk') { c.fillStyle = `rgba(124,196,255,${0.25 + (this.boost ? 0.6 : 0.3) * (G.player.vel.length() > 1 ? 1 : 0.3)})`; c.fillRect(ox + t[1] * z + z * 0.25, oy + (t[3] + 1) * z, z * 0.5, z * 0.6); } }
             c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.09); c.fillText(`${T.length} TEILE · TANK ${Math.round(fu * 100)} %`, W * 0.05, H * 0.95); });
         draw('winde', (c, W, H) => { bg(c, W, H, 'WINDE / TETHER', '#eaa81b'); c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.13); c.fillText('SEILZUG 340 kN', W * 0.06, H * 0.42); c.font = FONT(500, H * 0.11); c.fillStyle = '#94a3b8'; c.fillText('STATUS: STRAFF', W * 0.06, H * 0.62);
@@ -243,7 +239,7 @@ export class Flight {
         const ol = P.pos.length(); if (ol > 2600) P.pos.multiplyScalar(2600 / ol);
         this.holder.position.copy(P.pos);
         this.glows.forEach(m => m.emissiveIntensity = 1 + this.thrust * 7); if (this.glowQuelle !== this.model.userData.quelle) this.gluehen();
-        { const f = 0.94 + Math.random() * 0.12; for (const s of this.strahlen) { s.visible = this.thrust > 0.1; s.material.opacity = Math.min(0.6, this.thrust * 0.7); s.scale.z = s.userData.strahl * (0.15 + this.thrust) * f; } }
+        strahlSetzen(this.strahlen, this.thrust);
         G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0.04 + this.thrust * 0.12, 0.2);
         // Kamera
         const cam = G.camera; this.holder.updateMatrixWorld(true);

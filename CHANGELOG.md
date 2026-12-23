@@ -14,6 +14,16 @@ Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 - Die Anzeigen wachsen mit dem Fenster, dazu neuer Regler „Größe der Anzeigen“ (70 bis 140 %).
 - Geänderte Dateien: Astro/hud.css (neu), Astro/style.css, Astro/index.html, Astro/js/ui.js, Astro/js/main.js, Astro/neu.md, Astro/exe/package.json, Astro/tests/tanzeige.cjs, Astro/tests/tbetrieb.cjs, Astro/tests/README.md, CHANGELOG.md
 - Firestore-Regeln: keine Änderung
+## 23.12.2026 (5)
+
+### Astro räumt auf 1.57: Neuer Frachter „Pelikan“ und neue Bauteile (Teil 6, Schritt T6-4)
+- Versorgungsfrachter VF-2 „Pelikan“ komplett neu nach eigenem Entwurf (neue Datei Astro/modelle/vf2.glb): langer Schnabel mit Kanzel, Kehlsack als Frachtraum mit sechs Wechselcontainern, vier Schwebetriebwerke an kurzen Flügeln, V-Leitwerk, Landebeine. 25 × 9 × 7 m, die 22 m breiten Solarflügel entfallen.
+- Der Pelikan steht jetzt auf Pad B1, vorher schwebte er 3 m darüber. Beim Anflug richtet er sich waagerecht aus, beim Abflug hebt er erst ab und wendet dann, dazu Triebwerksstrahl. Lieferzeiten bleiben gleich.
+- Alle 12 Bauteile der Werkstatt neu (neue Datei Astro/modelle/bauteile.glb, wird erst bei Bedarf geladen): heller Rumpf mit durchlaufender Lichtlinie, flache Kanzel, Triebwerk, Tank, Container, Saugdüse, Laser-Turm, Greifarm, Solarflügel, Schild-Generator, Scheinwerfer. Raster, Werte und Preise bleiben gleich, vorhandene Eigenbauten bekommen den Look automatisch.
+- Eigenbauten haben jetzt drei Detailstufen, verdeckte Flächen zwischen Blöcken fallen weg, jedes Triebwerk hat einen Strahl.
+- Fehler behoben: Ein Schiff, dessen Modelldatei später lud als andere, konnte beim alten Ersatzmodell bleiben.
+- Test „Stationsbetrieb“ angepasst: Er prüft jetzt, dass der Frachter mit den Landebeinen auf dem Pad steht.
+- Geänderte Dateien: Astro/js/ships.js, Astro/js/shipfly.js, Astro/js/frachter.js, Astro/js/tafeln.js, Astro/js/bau/werkstatt.js, Astro/js/daten/bauteile.js, Astro/js/kern/asset.js, Astro/modelle/vf2.glb (neu), Astro/modelle/bauteile.glb (neu), Astro/werkstatt/pelikan.py (neu), Astro/werkstatt/bauteile.py (neu), Astro/werkstatt/bausteine.py, Astro/werkstatt/README.md, Astro/tests/tmodelle.cjs, Astro/tests/tbetrieb.cjs, Astro/exe/package.json, Astro/index.html, Astro/neu.md
 
 ## 23.12.2026 (4)
 

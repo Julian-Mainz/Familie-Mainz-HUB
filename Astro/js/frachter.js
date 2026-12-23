@@ -2,12 +2,13 @@
 // Teil 3: der Frachter landet auf Pad B1 und fliegt wieder weg (von innen durch die Fenster zu sehen); die Kisten stapeln sich im Frachtlager auf dem Betriebsdeck.
 // Der Ablauf selbst (Zeiten, Kisten) steckt in daten/betrieb.js – hier wird nur gezeigt, was der Spielstand sagt.
 import * as THREE from '../three.module.min.js';
-import { frachterModell } from './ships.js';
+import { frachterModell, DUESEN, strahlBauen, strahlSetzen } from './ships.js';
 import { FRACHT_DOCK, FRACHT_AUS } from './station.js';
 import { BESTELLUNG, FRACHT } from './daten/betrieb.js';
 import { FRACHTPLATZ } from './daten/raeume.js';
 
 const V = () => new THREE.Vector3();
+const V3Q = r => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), r);           // Drehung: Bug (+z) in diese waagerechte Richtung
 const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 // Frachtlager: 2 × 5 Plätze, bis zu vier Kisten hoch (mit Lagermodul bis 36 Kisten)
 export const LAGERPLATZ = FRACHTPLATZ;                       // Teil 3: im Frachtlager (Betriebsdeck)
@@ -26,9 +27,10 @@ export class Frachter {
     constructor(G) {
         this.G = G;
         // außen
-        this.aussen = frachterModell(); this.aussen.visible = false; G.scene.add(this.aussen);
+        this.aussen = frachterModell(); this.aussen.visible = false; G.scene.add(this.aussen); this.strahlen = []; this.quelle = '';
         this.out = FRACHT_AUS.clone(); const side = V().crossVectors(new THREE.Vector3(0, 1, 0), this.out).normalize();
-        this.dock = FRACHT_DOCK.clone();                                   // Teil 3: landet auf Pad B1 (von innen durch die Fenster zu sehen)
+        this.dock = FRACHT_DOCK.clone(); this.dock.y -= 3.12;               // Teil 3: landet auf Pad B1 (von innen durch die Fenster zu sehen), seit T6-4 steht er dort auf seinen Landebeinen
+        this.eben = V().set(-this.out.x, 0, -this.out.z).normalize(); this.qPad = V3Q(this.eben); this.qFlug = new THREE.Quaternion();   // Lage auf dem Pad: waagerecht, Bug zur Station
         this.fern = this.dock.clone().addScaledVector(this.out, 1400).addScaledVector(side, 500).add(new THREE.Vector3(0, 220, 0));
         this.weg = this.dock.clone().addScaledVector(this.out, 1600).addScaledVector(side, -400).add(new THREE.Vector3(0, 300, 0));
         // innen: Kisten im Frachtlager
@@ -44,10 +46,14 @@ export class Frachter {
         const st = this.G.state, b = st.betrieb, f = b && b.flug; this.blink += dt;
         // ---- außen ----
         const A = this.aussen;
-        if (f && f.phase === 'anflug' && f.t < 60) { const k = ease(1 - f.t / 60), p = this.fern.clone().lerp(this.dock, k); A.position.copy(p); A.lookAt(this.dock.clone().addScaledVector(this.out, -40)); A.visible = true; }
-        else if (f && f.phase === 'angedockt') { A.position.copy(this.dock); A.lookAt(this.dock.clone().add(V().set(-this.out.x, 0, -this.out.z).normalize().multiplyScalar(40))); A.position.y += Math.sin(this.blink * 0.6) * 0.15; A.visible = true; }
-        else if (f && f.phase === 'abflug') { const k = ease(1 - f.t / FRACHT.abflug) ** 1.6; A.position.copy(this.dock).lerp(this.weg, k); A.lookAt(this.weg); A.visible = true; }
+        if (f && f.phase === 'anflug' && f.t < 60) { const k = ease(1 - f.t / 60); A.position.copy(this.fern).lerp(this.dock, k); A.lookAt(this.dock.clone().addScaledVector(this.out, -40)); A.quaternion.slerp(this.qPad, ease((k - 0.8) / 0.18)); A.visible = true; }   // kurz vor dem Pad waagerecht ausrichten
+        else if (f && f.phase === 'angedockt') { A.position.copy(this.dock); A.quaternion.copy(this.qPad); A.visible = true; }
+        else if (f && f.phase === 'abflug') { const u = 1 - f.t / FRACHT.abflug, k = ease(u) ** 1.6; A.position.copy(this.dock).lerp(this.weg, k); A.position.y += 12 * ease(u / 0.2);      // abheben, wenden, wegfliegen
+            A.lookAt(this.weg); this.qFlug.copy(A.quaternion); A.quaternion.copy(this.qPad).slerp(this.qFlug, ease((u - 0.08) / 0.3)); A.visible = true; }
         else A.visible = false;
+        // Triebwerksstrahl: beim Abflug voll, beim Anflug schwächer werdend, am Pad aus (neu bauen, wenn die Modelldatei das Code-Modell ablöst)
+        if (A.visible && A.userData.quelle === 'glb') { if (this.quelle !== 'glb') { this.quelle = 'glb'; this.strahlen = strahlBauen(A, DUESEN.vf2); }
+            strahlSetzen(this.strahlen, f.phase === 'abflug' ? 1 : f.phase === 'anflug' ? Math.min(0.7, f.t / 40) : 0); }
         // ---- Kisten im Frachtlager ----
         const key = b ? BESTELLUNG.map(x => b.lager[x.id]).join(',') : '';
         if (key !== this.lagerKey) { this.lagerKey = key; this.kistenBauen(b); }

@@ -52,8 +52,8 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
  const anf=await p.evaluate(async()=>{const G=ASTRO,b=G.state.betrieb,m=await import('./js/station.js');for(let i=0;i<125;i++)G.step(1);G.ui.t=1;G.ui.hud(1);const fern=G.frachter.lage();
   return {vis:!!fern,abst:fern?Math.round(fern.distanceTo(m.FRACHT_DOCK)):-1,t:Math.round(b.flug.t),hud:document.getElementById('h-station').innerText};});
  check(anf.vis&&anf.abst>100&&/Frachter kommt in 0:5/.test(anf.hud),'Frachter im Anflug sichtbar, Anzeige zählt runter '+JSON.stringify(anf));
- const dock=await p.evaluate(async()=>{const G=ASTRO,b=G.state.betrieb,m=await import('./js/station.js');for(let i=0;i<60;i++)G.step(1);const pos=G.frachter.lage();return {phase:b.flug.phase,abst:pos?Math.round(pos.distanceTo(m.FRACHT_DOCK)):-1,aussen:G.frachter.aussen.visible};});
- check(dock.phase==='angedockt'&&dock.abst<1&&dock.aussen,'Frachter ist auf Pad B1 gelandet '+JSON.stringify(dock));
+ const dock=await p.evaluate(async()=>{const G=ASTRO,b=G.state.betrieb,m=await import('./js/station.js');for(let i=0;i<60;i++)G.step(1);const pos=G.frachter.lage();return {phase:b.flug.phase,abst:pos?Math.round(Math.hypot(pos.x-m.FRACHT_DOCK.x,pos.z-m.FRACHT_DOCK.z)):-1,tief:pos?+(m.FRACHT_DOCK.y-pos.y).toFixed(2):-1,strahl:G.frachter.strahlen.some(s=>s.visible),aussen:G.frachter.aussen.visible};});
+ check(dock.phase==='angedockt'&&dock.abst>=0&&dock.abst<1&&dock.tief>3&&dock.tief<3.2&&!dock.strahl&&dock.aussen,'Frachter steht auf Pad B1 (Landebeine am Boden, Strahl aus) '+JSON.stringify(dock));
  if(SHOTS){await p.evaluate(async()=>{const THREE=await import('./three.module.min.js');const G=ASTRO,F=G.frachter,P=F.aussen.position,cam=new THREE.PerspectiveCamera(50,960/540,0.5,20000);
    cam.position.copy(P).addScaledVector(F.out,60).add(new THREE.Vector3(0,22,0)).addScaledVector(new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),F.out),-55);cam.lookAt(P.clone().addScaledVector(F.out,-30));
    document.querySelectorAll('body > *:not(canvas)').forEach(e=>e.style.visibility='hidden');G.gfx.renderer.render(G.scene,cam);});
