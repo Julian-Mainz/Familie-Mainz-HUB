@@ -13,6 +13,9 @@ B.MATERIALIEN.update({
     'stoff_petrol': ((0.030, 0.150, 0.165), 0.92, 0.0, None, 0),
     'stoff_grau':   ((0.200, 0.215, 0.235), 0.95, 0.0, None, 0),
     'stoff_sand':   ((0.420, 0.360, 0.290), 0.95, 0.0, None, 0),
+    'stoff_gruen':  ((0.050, 0.230, 0.070), 0.90, 0.0, None, 0),
+    'stoff_moos':   ((0.130, 0.300, 0.080), 0.90, 0.0, None, 0),
+    'stoff_holz':   ((0.170, 0.092, 0.050), 0.70, 0.0, None, 0),
     'leucht_raum':  ((0.0, 0.0, 0.0), 1.0, 0.0, (1.0, 0.95, 0.88), 2.4),
 })
 WARM, KALT, TUERKIS, BERNSTEIN = (1.0, .82, .62), (.86, .94, 1.0), (.35, 1.0, .95), (1.0, .68, .32)
@@ -28,7 +31,8 @@ class Innen(B.Bau):
 
 # ---------- Flächen ----------
 def _punkt(P, u, v): return P[0].lerp(P[1], u).lerp(P[3].lerp(P[2], u), v)
-def _nach(P): return (P[1] - P[0]).cross(P[3] - P[0]).normalized()
+def _nach(P):                                                               # Normale; läuft das Feld in einer Ecke spitz zu, zählen die Diagonalen
+    n = (P[1] - P[0]).cross(P[3] - P[0]); return (n if n.length > 1e-5 else (P[2] - P[0]).cross(P[3] - P[1])).normalized()
 # Wandfeld: Vieleck aus vier Ecken (unten links, unten rechts, oben rechts, oben links, vom Raum aus gesehen), steht um dick vor
 def feld(b, mat, P, dick=.03, luft=.01, fase=.012, raster=.45, hoch=0.0):
     P = [Vector(p) for p in P]; n = _nach(P); w = ((P[1] - P[0]).length + (P[2] - P[3]).length) / 2; h = ((P[3] - P[0]).length + (P[2] - P[1]).length) / 2
@@ -64,7 +68,7 @@ def rund_an(b, mat, L, r, h, p=(0, 0, 0), rot=(0, 0, 0), seg=16, r2=None, fase=0
 def punkt_an(b, mat, L, r, p, seg=8):                                    # Schraubenkopf: nur eine kleine Scheibe
     bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=True, segments=seg, radius=r); b._rein(mat, bm, L @ b.matrix(p))
 def text_an(b, mat, L, t, g, p=(0, 0, 0)):
-    N = L.to_3x3(); R = b.R; b.R = None
+    N = L.to_3x3(); R = getattr(b, 'R', None); b.R = None
     q = L @ Vector(p); n, x = N.col[2], N.col[0]
     if R is not None: q = R @ q; n = R.to_3x3() @ n; x = R.to_3x3() @ x
     b.schrift(mat, t, g, tuple(q), tuple(n), tuple(x), dicke=.0015, fett=True); b.R = R

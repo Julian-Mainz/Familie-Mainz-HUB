@@ -2,6 +2,15 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (17)
+
+### Astro räumt auf 1.68: Nordstern-Werft mit feinen Teilen, echten Oberflächen und Lampenlicht (Teil 12)
+- Die Werft hatte glatte Farbflächen ohne Struktur und kein Lampenlicht. Jetzt hat sie die Teilung und den Detailgrad von Depot-01: Bodenplatten mit Fugen und Tränenblech, Kabelkanäle, Wandtafeln, Gitter, Landezeichen, Masten, Leuchtfeuer, Tore, Hallenboden, Tresen, Pflanzen und Bänke. Aufbau, Wege und Hindernisse sind gleich geblieben.
+- Neue Oberflächen (js/kern/oberflaeche.js): Fugen, Kratzer, Tränenblech, Stoff, Leder, Gummi und Guss rechnet der Shader aus der Lage im Modell. Sie gelten vorerst nur für die Werft, die Schiffe sehen aus wie bisher.
+- Lampen: Leuchterring in der Kuppelhalle, Masten an den Docks, Leuchten über den Toren. Sie beleuchten nur die Werft, draußen zählen die nächsten acht (niedrige Grafik: vier). Der Hallenboden spiegelt die Halle.
+- Geänderte Dateien: Astro/js/kern/oberflaeche.js (neu), Astro/js/werft.js, Astro/js/ships.js, Astro/tex/s-*.jpg (neu), Astro/tex/erzeugen_flaechen.py (neu), Astro/modelle/werft.glb, Astro/modelle/werft-halle.glb, Astro/werkstatt/werftteile.py (neu), Astro/werkstatt/werft.py, Astro/werkstatt/innenausbau.py, Astro/werkstatt/README.md, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (16)
 
 ### Astro räumt auf 1.67.1: Kein Durchfallen mehr an der Schiffsluke, Bett in der Libelle flackert nicht mehr
