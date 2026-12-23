@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (1)
+
+### Astro räumt auf 1.53: Neuer Kehrfix K1 (Teil 6, Schritt T6-1)
+- Kehrfix K1 außen komplett neu nach eigenem Entwurf: flacher Keilrumpf aus dunklem Kern und hellen Platten, breites Saugmaul zwischen zwei Magnetzangen, gepfeilte Flügel, kantige Triebwerke, Tropfenkanzel, türkise Lichtlinien. Maße, Werte, Preis und Kollision bleiben gleich.
+- Cockpit des K1 neu aus der Modell-Werkstatt (neue Dateien Astro/werkstatt/cockpit.py, Astro/modelle/cp-k1.glb, Astro/js/cockpit.js): Kanzelholme, Pult mit Schaltern, Schubhebel, Steuerknüppel, Dachkonsole, Schwebeanzeige mit Tempo, Kurs und Tank, Blick auf den echten Bug. Der Eigenbau nutzt dasselbe Cockpit mit seinem Bauplan, ohne K1-Bug.
+- Bildschirme in allen Cockpits mit neuer, schärferer Optik.
+- Triebwerksstrahl beim K1. Fehler behoben: Die Düsen der Schiffe aus Modelldateien leuchteten beim Gasgeben nicht heller.
+- Fehler behoben: Rotes und grünes Positionslicht am K1 waren vertauscht (links ist rot).
+- Neue Bausteine für Schiffsrümpfe in Astro/werkstatt/schiffbau.py. tmodelle prüft Cockpit, Strahl und Eigenbau.
+- Geänderte Dateien: Astro/js/cockpit.js (neu), Astro/js/ships.js, Astro/js/shipfly.js, Astro/js/kern/asset.js, Astro/modelle/k1.glb, Astro/modelle/cp-k1.glb (neu), Astro/werkstatt/schiffbau.py (neu), Astro/werkstatt/cockpit.py (neu), Astro/werkstatt/k1.py, Astro/werkstatt/bausteine.py, Astro/werkstatt/README.md, Astro/tests/tmodelle.cjs, Astro/exe/package.json, Astro/index.html, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 22.12.2026 (8)
 
 ### Astro räumt auf 1.52: Neue Anbauten (Teil 5, Schritt T5-2)
