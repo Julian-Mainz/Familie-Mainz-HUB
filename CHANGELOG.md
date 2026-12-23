@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (18)
+
+### Astro räumt auf 1.69: Drohnen einteilen, Drohnenbericht und neue Preise (Teil 13, Schritt T13-2)
+- Hank: Sammler mit − und + auf Rand, Mitte und Kern verteilen, alle in eine Zone schicken oder Hank verteilen lassen (bestmöglich). Neue Drohnen werden gleich eingeteilt. Eine in 1.67 gewählte Zone bleibt.
+- Bericht bei Hank: Verdienst heute, letzte sieben Tage und insgesamt, je Zone, Greifer und Anteil ohne Spiel. „Willkommen zurück“ zeigt den Verdienst je Zone.
+- Sammler bekommen in jeder Zone höchstens 40 % des Nachschubs (vorher 25 % und nur in einer Zone).
+- Preise: Sammler, Ladung und Antrieb zusammen 1,73 statt 3,2 Mio. ★. Schild-Generator, Strahlungsschild und Harpune ab Stufe 2 billiger, Anzug-Akku Stufe 2 bis 4 teurer, Tagesaufträge zahlen mehr, Schrott in der Mitte ist wertvoller. Schiffspreise unverändert. Tabelle in Astro/konzept/WIRTSCHAFT.md.
+- Spielstand bleibt Version 9, neue Felder droneZonen und drohnenBuch. Neuer Test tdrohnen.
+- Geänderte Dateien: Astro/js/data.js, Astro/js/daten/betrieb.js, Astro/js/daten/gebiete.js, Astro/js/daten/schrott.js, Astro/js/drones.js, Astro/js/main.js, Astro/js/save.js, Astro/js/schrott.js, Astro/js/ui.js, Astro/js/wirtschaft.js, Astro/style.css, Astro/konzept/WIRTSCHAFT.md, Astro/tests/tdrohnen.cjs (neu), Astro/tests/README.md, Astro/tests/tbetrieb.mjs, Astro/tests/tfeld.cjs, Astro/tests/tschaufunde.cjs, Astro/tests/twirtschaft.mjs, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (17)
 
 ### Astro räumt auf 1.68: Nordstern-Werft mit feinen Teilen, echten Oberflächen und Lampenlicht (Teil 12)

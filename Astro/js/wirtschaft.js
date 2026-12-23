@@ -4,7 +4,7 @@
 // Keine Abhängigkeit von three.js, damit Node die Datei direkt laden kann.
 import { KINDS, SECTORS, UP, MISSIONS, WRECK_TYPES, EXTRA_WRACKS, wreckHp } from './data.js';
 import { MODULE } from './daten/betrieb.js';
-import { NACHSCHUB, drohnenRate, drohnenZone } from './daten/schrott.js';
+import { NACHSCHUB, drohnenRate, drohnenEinsatz, teilwertIn } from './daten/schrott.js';
 import { ERZ, ERZ_ZONEN, ERZFELD, KISTE, ANZUG_KISTEN, rohpreis, asteroidenPlan, inhalt, wertVon } from './daten/erz.js';
 
 // ---------- Schiffe: Kaufpreis und volle Tankfüllung ----------
@@ -26,8 +26,7 @@ export const schleppGebuehr = id => Math.round((SCHIFF_PREIS[id] || 0) * PREIS.s
 export const tankKosten = (id, anteil, tankFaktor = 1) => Math.ceil((TANK_PREIS[id] || 0) * Math.max(0, anteil) * tankFaktor);
 
 // ---------- Durchrechnung ----------
-// Durchschnittswert eines Teils in einer Zone (Gold ohne Kescher nur ein Viertel – gerechnet wird vorsichtig mit zerkratztem Gold)
-export const teilwertIn = z => { const W = KINDS.reduce((a, k) => a + z.gewichte[k.id], 0); return KINDS.reduce((a, k) => a + z.gewichte[k.id] / W * k.value * (k.id === 'gold' ? 0.25 : 1), 0); };
+export { teilwertIn };
 export const TEILWERT = teilwertIn(SECTORS[0]);
 
 // Einkaufsliste eines typischen Spielers, der Reihe nach: [Art, id, Stufe]. up = Ausrüstung und Drohnen, modul = Station ausbauen (ab dem ersten Schiff)
@@ -63,8 +62,8 @@ function leistung(st, s) {
     // zu Fuß: Hin- und Rückflug mit Boost, dann Saugen (oder Kescher ~2 Stück/s), Abgabe 8 s
     const sammel = Math.max(2, v('vac') * 0.7 + (st.up.beam ? v('beam') * 0.3 : 0)), bag = v('bag');
     // mit Rucksack-Teleporter entfällt der Heimweg (10 % Gebühr), der Hinweg zählt nur alle paar Füllungen
-    // Der Anzug-Akku muss für die ganze Runde reichen: notfalls ohne Boost, sonst ist die Zone noch zu weit weg
-    const tele = st.up.tele > 0, akku = v('akku') * 0.9, runde = boost => { const jet = v('jet') * (boost ? 1.7 : 1), flug = weg / jet, je = boost ? 2.4 : 0.8;
+    // Der Anzug-Akku muss für die ganze Runde reichen, mit einem Viertel Reserve: notfalls ohne Boost, sonst ist die Zone noch zu weit weg
+    const tele = st.up.tele > 0, akku = v('akku') * 0.75, runde = boost => { const jet = v('jet') * (boost ? 1.7 : 1), flug = weg / jet, je = boost ? 2.4 : 0.8;
         return { stueck: bag, zeit: (tele ? flug / 6 : flug) + bag / sammel + (tele ? 2 : 8), energie: (tele ? flug / 6 : flug) * je + bag / sammel * (st.up.vac ? 1.5 : 0.15), reicht: flug * (tele ? 0.6 : 1) * je + bag / sammel * (st.up.vac ? 1.5 : 0.15) <= akku }; };
     let fuss = runde(true); if (!fuss.reicht) fuss = runde(false); if (!fuss.reicht) fuss.stueck *= 0.01;
     const energie = fuss.energie;
@@ -87,7 +86,7 @@ export function bergbau(st, zone) {
     const energie = brocken * 12 / bohr + (rein / jet * (tor ? 1 : 2) + arbeit * .2) * 2.4, laden = Math.max(0, energie / (v('akku') * .9) - 1) * (rein / jet * 2 + 12), zeit = hin + arbeit + heim + laden + 6; return { rate: brocken * wert / zeit, zeit, wert: brocken * wert, stueck: menge, energie };
 }
 // eine Schürfdrohne: eine Kiste je Flug aus dem vorderen und mittleren Teil
-export const schuerfRate = () => { const w = [0, 1].reduce((a, z) => { const g = Object.entries(ERZ_ZONEN[z].gewichte); return a + g.reduce((s, [id, n]) => s + n * rohpreis(id), 0) / g.reduce((s, x) => s + x[1], 0) / 2; }, 0); return w / (2 * 2050 / 60 + 9 * 16 + 5); };
+export const schuerfRate = () => { const w = [0, 1].reduce((a, z) => { const g = Object.entries(ERZ_ZONEN[z].gewichte); return a + g.reduce((s, [id, n]) => s + n * rohpreis(id), 0) / g.reduce((s, x) => s + x[1], 0) / 2; }, 0); return w / (2 * 2050 / 60 + 9 * 8 + 5); };
 
 // Unterhalt der Station je Stunde Spielzeit (Lieferungen von Ersatzteilen, Filtern, Nahrung) – Schätzung
 export const UNTERHALT = 20000;
@@ -95,21 +94,22 @@ export const UNTERHALT = 20000;
 // Mit dem Bohrer geht es ins Asteroidenfeld, wenn das gerade mehr bringt als Schrott (und für die ersten Kisten, die der Auftrag verlangt).
 // Das Feld füllt sich dabei auf, die Drohnen sammeln mit, Aufträge zahlen aus, gekauft wird der Reihe nach nach SPIELPLAN.
 export function durchrechnen(stunden = 24) {
-    const st = { credits: 0, up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), schiffe: [], ausbau: {}, mod: {}, total: 0, droneTarget: -1 }, stat = { caught: 0, sold: 0, wrecks: 0, shipFlights: 0, riesen: 0, zone: SECTORS.map(() => 0) };
+    const st = { credits: 0, up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), schiffe: [], ausbau: {}, mod: {}, total: 0, droneTarget: -1, droneZonen: null }, stat = { caught: 0, sold: 0, wrecks: 0, shipFlights: 0, riesen: 0, zone: SECTORS.map(() => 0) };
     const voll = SECTORS.map(s => s.count), hp = SECTORS.map(s => { const lv = (s.wracks.stufen[0] + s.wracks.stufen[1]) / 2, fest = (s.wracks.fest || []).filter(Boolean), schnitt = WRECK_TYPES.reduce((a, t) => a + t.hp, 0) / WRECK_TYPES.length;
         return fest.filter(id => !EXTRA_WRACKS[id].riesig).reduce((a, id) => a + wreckHp(lv, EXTRA_WRACKS[id]), 0) + (s.wracks.anzahl - fest.length) * wreckHp(lv, { hp: schnitt }); }), wrackDa = hp.slice();
     const kaeufe = [], stundenZeilen = [], missionen = [], offen = SPIELPLAN.slice(), erzVoll = ERZ_ZONEN.map((_, k) => asteroidenPlan().filter(a => a.zone === k).reduce((a, x) => a + wertVon(inhalt(x)), 0)), erzDa = erzVoll.slice(), arten = new Set(), sum = { teile: 0, wracks: 0, erz: 0, drohnen: 0, auftraege: 0, laufend: 0 }; let z = null, fertig = null;
     for (let min = 1; min <= stunden * 60; min++) {
         const rec = UP.rec.vals[st.up.rec];
         SECTORS.forEach((s, i) => { voll[i] = Math.min(s.count, voll[i] + s.count * 60 / NACHSCHUB.dauer); wrackDa[i] = Math.min(hp[i], wrackDa[i] + hp[i] * 60 / NACHSCHUB.wrack); });
+        const ziel = { rand500: 0, mitte500: 1, kern1000: 2 }[(MISSIONS[missionen.length] || {}).id];   // schickt der laufende Auftrag in eine Zone, arbeitet der Spieler dort
         // beste Zone: Wert der Teile (dünn besetzte Zonen gehen langsamer) und der Wracks
         const las = UP.laser.vals[st.up.laser] * (st.schiffe.length ? 1.5 : 1) * 60 * WRACK_ZEIT * WRACK_TREFF;
-        const wahl = SECTORS.map((s, i) => { const L = leistung(st, s), n = Math.min(voll[i], L.rate * 60 * (las ? 1 - WRACK_ZEIT : 1) * Math.min(1, 0.25 + voll[i] / s.count)), h = Math.min(wrackDa[i], las), teile = n * s.per * teilwertIn(s) * rec, wracks = h * 1.2 * 1.3 * rec; return { i, n, h, teile, wracks, kosten: n * L.kosten, netto: teile + wracks - n * L.kosten, schiff: L.schiff }; }).sort((a, b) => b.netto - a.netto)[0];
+        const wahl = SECTORS.map((s, i) => { const L = leistung(st, s), n = Math.min(voll[i], L.rate * 60 * (las ? 1 - WRACK_ZEIT : 1) * Math.min(1, 0.25 + voll[i] / s.count)), h = Math.min(wrackDa[i], las), teile = n * s.per * teilwertIn(s) * rec, wracks = h * 1.2 * 1.3 * rec; return { i, n, h, teile, wracks, kosten: n * L.kosten, netto: teile + wracks - n * L.kosten, schiff: L.schiff }; }).sort((a, b) => (b.i === ziel) - (a.i === ziel) || b.netto - a.netto)[0];
         erzVoll.forEach((v, k) => { erzDa[k] = Math.min(v, erzDa[k] + v * 60 / ERZFELD.nachwachsen); });
         const gang = erzDa.map((v, k) => { const B = bergbau(st, k); return { k, v: k === 2 && !st.up.strahl ? 0 : Math.min(v, B.rate * 60 * Math.min(1, .4 + v / erzVoll[k])), stueck: B.zeit ? B.stueck / B.zeit * 60 : 0 }; }).sort((a, b) => b.v - a.v)[0], mussErz = st.up.bohr && ((stat.erzVerkauft || 0) < 100 || (st.up.bohr > 1 && !arten.has('titan'))), graebt = gang.v > wahl.netto || (mussErz && gang.v > 0);
         if (graebt) { erzDa[gang.k] -= gang.v; stat.erzVerkauft = (stat.erzVerkauft || 0) + gang.stueck; arten.add('eisen'); if (gang.k) arten.add('titan'); Object.assign(wahl, { n: 0, h: 0, teile: 0, wracks: 0, kosten: 0, netto: gang.v, schiff: false }); }
         const i = wahl.i, s = SECTORS[i]; voll[i] -= wahl.n; wrackDa[i] -= wahl.h;
-        const di = drohnenZone(st), dn = Math.min(voll[di] * SECTORS[di].per, drohnenRate(st, di) * 60), dv = dn * teilwertIn(SECTORS[di]) * rec; voll[di] -= dn / SECTORS[di].per;
+        let dn = 0, dv = 0; drohnenEinsatz(st).forEach((k, j) => { const m = Math.min(voll[j] * SECTORS[j].per, drohnenRate(st, j, k) * 60); dn += m; dv += m * teilwertIn(SECTORS[j], 1) * rec; voll[j] -= m / SECTORS[j].per; });
         const erzD = Math.min(erzDa[0] + erzDa[1], UP.schuerf.vals[st.up.schuerf] * schuerfRate() * 60); erzDa[1] -= erzD / 2; erzDa[0] -= erzD / 2; const miete = st.schiffe.length ? 8 * 40 * 0.7 - UNTERHALT / 60 : 0;
         st.credits += wahl.netto + dv + erzD + miete; st.total += wahl.n * s.per + dn; stat.caught += wahl.n; stat.sold += wahl.n; stat.zone[i] += wahl.n * s.per; if (wahl.h) stat.wrecks += wahl.h / (hp[i] / s.wracks.anzahl); if (wahl.schiff) stat.shipFlights++; if (st.up.harp && min % 30 === 0) stat.riesen++;
         const sicht = { up: st.up, total: st.total, stat, ships: st.schiffe, found: min >= 30 ? [0] : [], betrieb: st.schiffe.length ? { mod: st.mod } : null, erzArten: [...arten], schauFunde: st.schiffe.length && st.total > 60000 ? ['wettersat'] : [] };

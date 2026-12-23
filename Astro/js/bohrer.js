@@ -9,7 +9,7 @@ import { DOCK } from './station.js';
 import { drohnenModell } from './wartung.js';
 import { ERZ, KISTE, leer, stueckIn, wertVon } from './daten/erz.js';
 
-export const BOHR = { zeit: 4, dick: 0.12, drohneZeit: 14, drohneTempo: 60 };
+export const BOHR = { zeit: 4, dick: 0.12, drohneZeit: 6, drohneTempo: 60 };
 const V = () => new THREE.Vector3(), fmt = n => Math.round(n).toLocaleString('de-DE');
 
 export class Bohrer {

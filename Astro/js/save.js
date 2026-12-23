@@ -3,6 +3,7 @@ import { SAVE_KEY, SECTORS, UPGRADES, UP, MISSIONS } from './data.js';
 import { SPIELSTAND_VERSION, SCHIFFE_ALT } from './kern/vertrag.js';
 import { sauberBetrieb, kapazitaet } from './daten/betrieb.js';
 import { ALTE_GEBIETE, ANTRIEB_PREISE } from './daten/gebiete.js';
+import { sauberBuch } from './daten/schrott.js';
 
 export const SICHERUNG = SAVE_KEY + '-sicherung';                            // Kopie des Spielstands vor der Umwandlung auf Version 9 (nur auf diesem Gerät)
 
@@ -51,7 +52,7 @@ export function umwandeln(o) {
 
 export function fresh() {
     return { v: SPIELSTAND_VERSION, credits: 0, total: 0, unlocked: SECTORS.length, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), sec: SECTORS.map(() => ({ a: '', b: '', done: 0, cur: 0 })),
-        found: [], mission: 99, missionen: [], ach: [], stat: { caught: 0, sold: 0, gold: 0, earned: 0, bestNade: 0, playMs: 0, drone: 0, inside: 0, showroom: 0, wrecks: 0, boomKill: 0, shipFlights: 0, zone: SECTORS.map(() => 0) }, droneTarget: -1, charges: 0, wrecks: [], inside: null, ships: [], shipSel: null, shipAt: 'hangar', shipPos: null, flying: false, cargo: { n: 0, value: 0 }, erz: { an: {}, schiff: {} }, erzfeld: { s: [], w: {} }, erzArten: [], shipUp: {}, shipFuel: {}, akku: null, funde: [], wreckOpen: [], stromOffen: 0, bau: null,
+        found: [], mission: 99, missionen: [], ach: [], stat: { caught: 0, sold: 0, gold: 0, earned: 0, bestNade: 0, playMs: 0, drone: 0, inside: 0, showroom: 0, wrecks: 0, boomKill: 0, shipFlights: 0, zone: SECTORS.map(() => 0) }, droneTarget: -1, droneZonen: null, drohnenBuch: null, charges: 0, wrecks: [], inside: null, ships: [], shipSel: null, shipAt: 'hangar', shipPos: null, flying: false, cargo: { n: 0, value: 0 }, erz: { an: {}, schiff: {} }, erzfeld: { s: [], w: {} }, erzArten: [], shipUp: {}, shipFuel: {}, akku: null, funde: [], wreckOpen: [], stromOffen: 0, bau: null,
         player: null, bag: { n: 0, value: 0, k: [0, 0, 0, 0, 0, 0] }, o2: null, betrieb: null, wreckRep: [], wreckStuecke: {}, wrackZeit: {}, tool: 'net', started: Date.now(), lastSave: 0, intro: false, finished: false };
 }
 // Alten Spielstand vor der Umwandlung beiseitelegen. Die erste Kopie bleibt für immer, eine spätere andere kommt daneben. Gibt zurück, ob es geklappt hat.
@@ -66,7 +67,7 @@ export function load() {
         // neuere Spielstände (aus einer späteren Version) werden mit allen Feldern übernommen, nichts geht verloren
         const s = fresh(); Object.assign(s, o); s.up = Object.assign(fresh().up, o.up || {}); s.stat = Object.assign(fresh().stat, o.stat || {});
         s.sec = SECTORS.map((_, i) => Object.assign({ a: '', b: '', done: 0, cur: 0 }, (o.sec || [])[i] || {})); s.unlocked = SECTORS.length; s.stat.zone = SECTORS.map((_, i) => +(s.stat.zone || [])[i] || 0); s.missionen = Array.isArray(o.missionen) ? o.missionen : []; s.found = Array.isArray(o.found) ? o.found : []; s.ach = Array.isArray(o.ach) ? o.ach : []; s.wrecks = Array.isArray(o.wrecks) ? o.wrecks : []; s.ships = Array.isArray(o.ships) ? o.ships : []; s.cargo = Object.assign({ n: 0, value: 0 }, o.cargo || {}); s.funde = Array.isArray(o.funde) ? o.funde : []; if (!s.bau || !Array.isArray(s.bau.teile)) { s.bau = null; s.ships = (s.ships || []).filter(x => x !== 'eigen'); if (s.shipSel === 'eigen') s.shipSel = null; } s.wreckOpen = Array.isArray(o.wreckOpen) ? o.wreckOpen : []; delete s.vorher;
-        antriebErstatten(s); s.betrieb = sauberBetrieb(s.betrieb); s.wreckRep = Array.isArray(o.wreckRep) ? o.wreckRep : []; for (const k of ['wreckStuecke', 'wrackZeit']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};   // (Antrieb: falls eine ältere Version dazwischen gespielt hat)
+        s.drohnenBuch = sauberBuch(s.drohnenBuch); if (!Array.isArray(s.droneZonen)) s.droneZonen = null; antriebErstatten(s); s.betrieb = sauberBetrieb(s.betrieb); s.wreckRep = Array.isArray(o.wreckRep) ? o.wreckRep : []; for (const k of ['wreckStuecke', 'wrackZeit']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};   // (Antrieb: falls eine ältere Version dazwischen gespielt hat)
         return s;
     } catch (e) { return null; }
 }

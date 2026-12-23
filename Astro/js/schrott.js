@@ -4,7 +4,7 @@
 // Ein Meteoritenschauer zieht 20 s Streifen über den Himmel und schlägt 1 bis 3 Schäden. Dazu die Tagesaufträge (Logik in daten/schrott.js).
 import * as THREE from '../three.module.min.js';
 import { KINDS, WRECK_TYPES, wreckReward } from './data.js';
-import { schrottSchritt, nachschubMenge, drohnenRate, drohnenZone, DROHNEN, NACHSCHUB, EREIGNIS, tagPruefen, tagSchritt, heute, auftragTitel } from './daten/schrott.js';
+import { schrottSchritt, nachschubMenge, drohnenRate, drohnenEinsatz, DROHNEN, NACHSCHUB, EREIGNIS, tagPruefen, tagSchritt, heute, auftragTitel } from './daten/schrott.js';
 import { neuerSchaden, SCHAEDEN } from './daten/betrieb.js';
 import { EINSCHLAG } from './station.js';
 
@@ -24,13 +24,15 @@ export class Schrott {
         wahl.forEach(i => s.zurueck(i)); s.lodDirty = true; this.G.state.sec[s.def.i].done = s.done; return wahl.length;
     }
     nachschub(sek = NACHSCHUB.takt, meide) { let n = 0; this.G.world.sectors.forEach(s => { if (s.built) n += this.zurueck(s, nachschubMenge(s.n, s.n - s.left, sek), null, meide); }); return n; }
-    // Was passiert ist, während das Spiel zu war: Das Feld füllt sich auf, die Sammler arbeiten halb so schnell (höchstens 8 Stunden). Gibt { parts, value, sec } der Drohnen zurück oder null
+    // Was passiert ist, während das Spiel zu war: Das Feld füllt sich auf, die Sammler arbeiten halb so schnell (höchstens 8 Stunden). Gibt { parts, value, zonen: [{ parts, value }], sec } der Drohnen zurück oder null
     nachholen(sek) {
-        const G = this.G, st = G.state, W = G.world; if (!(sek >= 60)) return null; const drohnen = Math.min(sek, DROHNEN.hoechstens), stueck = 600, i = drohnenZone(st), s = W.sectors[i]; let parts = 0, value = 0, rest = 0;
-        for (let t = 0; t < drohnen; t += stueck) { const dt = Math.min(stueck, drohnen - t); this.nachschub(dt); rest += drohnenRate(st, i) * DROHNEN.offline * dt / s.def.per;
-            const n = Math.floor(rest); if (n > 0) { const got = s.takeRun(n, j => { value += KINDS[s.kind[j]].value * s.def.per; }); parts += got * s.def.per; rest -= n; } }
+        const G = this.G, st = G.state, W = G.world; if (!(sek >= 60)) return null; const drohnen = Math.min(sek, DROHNEN.hoechstens), stueck = 600, zonen = W.sectors.map(() => ({ parts: 0, value: 0, rest: 0 })), einsatz = drohnenEinsatz(st);
+        for (let t = 0; t < drohnen; t += stueck) { const dt = Math.min(stueck, drohnen - t); this.nachschub(dt);
+            W.sectors.forEach((s, i) => { const z = zonen[i]; z.rest += drohnenRate(st, i, einsatz[i]) * DROHNEN.offline * dt / s.def.per;
+                const n = Math.floor(z.rest); if (n > 0) { const got = s.takeRun(n, j => { z.value += KINDS[s.kind[j]].value * s.def.per; }); z.parts += got * s.def.per; z.rest -= n; } }); }
         if (sek > drohnen) this.nachschub(Math.min(NACHSCHUB.dauer, sek - drohnen));
-        st.sec[i].done = s.done; return parts ? { parts, value, sec: drohnen } : null;
+        W.sectors.forEach((s, i) => { st.sec[i].done = s.done; }); const parts = zonen.reduce((a, z) => a + z.parts, 0);
+        return parts ? { parts, value: zonen.reduce((a, z) => a + z.value, 0), zonen, sec: drohnen } : null;
     }
     // Zwei Satelliten krachen zusammen: frisches, dichtes Trümmerfeld und drei Segmente, in einer Zone, in der Astro schon etwas ausrichten kann
     kollision() {

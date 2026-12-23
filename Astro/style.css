@@ -142,6 +142,14 @@ body.werkstatt #hud { display: none; }
 .bt-menge button { width: 30px; height: 30px; border: 0; background: var(--feld2); color: var(--txt); font-size: 18px; cursor: pointer; } .bt-menge button:hover:not(:disabled) { background: var(--feld3); color: var(--acc); } .bt-menge button:disabled { opacity: .3; cursor: default; }
 .bt-fracht .buy { margin-top: 12px; width: 100%; } .bt-fracht .val b { color: var(--txt); } .bt-fracht .val b.pos { color: var(--ok); }
 
+/* Teil 13: Drohnen einteilen und Bericht bei Hank */
+.dr-plan { display: block; } .dr-plan .ch { flex-wrap: wrap; margin-bottom: 10px; } .dr-plan p { margin-top: 10px; } .dr-plan p b.neg { color: var(--bad); }
+.dr-wahl { display: flex; gap: 4px; margin-left: auto; } .dr-wahl .tgl { padding: 8px 12px; border: 0; background: var(--feld2); clip-path: var(--ecke); color: var(--mut); font-family: var(--head); font-size: 14px; font-weight: 600; cursor: pointer; } .dr-wahl .tgl.on { background: var(--wahl); color: var(--acc); }
+.dr-plan .bt-tab td:last-child { width: 1%; text-align: right; } .dr-plan .bt-tab .tgl { background: var(--feld2); color: var(--txt); } .dr-plan .bt-tab .tgl:disabled { opacity: .3; cursor: default; } .dr-plan tr.zu td { color: var(--mut); }
+.dz { font-family: var(--head); font-size: 15px; font-weight: 600; } .dz::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; background: var(--c); }
+.dr-zahlen { margin-bottom: 12px; grid-template-columns: repeat(3, 1fr); } .dr-bericht { margin-bottom: 12px; grid-template-columns: 1.15fr 1fr; } .dr-bericht .card { display: block; } .dr-bericht h4 { margin-bottom: 10px; } .dr-bericht th { padding: 0 6px 6px; font-size: 12px; font-weight: 400; color: var(--mut); text-align: right; } .dr-bericht th:first-child { text-align: left; } .dr-bericht td:nth-child(n+2) { font-family: var(--head); text-align: right; white-space: nowrap; }
+.dr-tage { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; gap: 9px 12px; align-items: center; font-size: 13px; color: var(--mut); } .dr-tage b { font-family: var(--head); font-size: 14px; color: var(--txt); text-align: right; } .dr-tage .bar i { background: var(--cyan); }
+
 /* Teil 2: Station ausbauen */
 .bt-pips { display: flex; gap: 4px; margin-left: auto; } .bt-pips i { width: 14px; height: 6px; background: var(--feld3); } .bt-pips i.on { background: var(--cyan); }
 .bt-modul .val { font-size: 15px; } .bt-modul p b { color: var(--txt); font-weight: 600; } .bt-modul .bt-info { color: var(--mut); font-size: 13px; } 
