@@ -2,6 +2,16 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (16)
+
+### Astro räumt auf 1.67.1: Kein Durchfallen mehr an der Schiffsluke, Bett in der Libelle flackert nicht mehr
+- Ursache: Der Boden der Schleusenkammer trug nur, solange die Luke mehr als 60 % offen war. Beim Schließen fiel Astro rund eine Sekunde lang durch. Jetzt trägt er immer, solange Astro in der Kammer steht (alle begehbaren Schiffe, Depot-01 und Nordstern-Werft).
+- Aussteigen erst, wenn die Rampe liegt. Unter der ausfahrenden Rampe wird Astro nach vorne weggeschoben. Oben in der Kammer und auf der Rampe bleibt man nicht mehr am Rand hängen. Die Augenhöhe springt beim Wechsel an Bord nicht mehr.
+- Libelle: Die Rückwand der Koje lag genau in der Bordwand. Koje und Küche richten sich jetzt nach der schrägen Wand, Deckenlichter sitzen frei, Dosen stecken nicht mehr in der Kaffeemaschine. MF-40: schiefes Lüftungsgitter entfernt.
+- Neuer Test tluke (Luke Bild für Bild bei jedem begehbaren Schiff) und Prüfskript werkstatt/flackern.py (sucht Flächen in derselben Ebene).
+- Geänderte Dateien: Astro/js/bord.js, Astro/js/interior.js, Astro/js/werft.js, Astro/modelle/si-l3.glb, Astro/modelle/si-mf40.glb, Astro/werkstatt/innenausbau.py, Astro/werkstatt/libelle_innen.py, Astro/werkstatt/mf40_innen.py, Astro/werkstatt/flackern.py (neu), Astro/tests/tluke.cjs (neu), Astro/tests/README.md, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (15)
 
 ### Astro räumt auf 1.67: Fester Ort am Mond und ein großes Schrottfeld (Teil 13, Schritt T13-1)
