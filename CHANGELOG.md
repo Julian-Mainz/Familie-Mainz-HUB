@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (6)
+
+### Astro räumt auf 1.58: Neues HUD (Teil 9, Schritt T9-1)
+- Alle Anzeigen im Spiel neu im Look der Stationsbildschirme (Graphit, Türkis, Orange, Rot nur bei Gefahr). Die Regeln dafür stehen jetzt in einer eigenen Datei hud.css.
+- Jede Lage zeigt nur das Nötige: Im Cockpit fällt weg, was die Bildschirme dort schon zeigen (im Eigenbau bleibt das Radar). In der Station verschwinden leerer Rucksack, voller Akku und voller Sauerstoff. Draußen erscheinen Stationswerte erst unter 25 %.
+- Tank als eigener Balken in der Außenansicht des Schiffs, Tastenhinweise im Schiff blenden sich nach rund 15 Sekunden aus.
+- Roter Bildrand bei wenig Sauerstoff, leerem Akku oder leerem Tank.
+- Zielmarken: Pfeile am Rand liegen auf einem Oval um die Bildmitte und nie unter den Anzeigen oder über dem Cockpit-Pult. Bei zu dichten Marken behält nur die nähere ihren Text.
+- Radar schärfer, mit Blickfeld und farbiger Legende. Werkzeugleiste kleiner, der Name steht nur über dem gewählten Werkzeug.
+- Die Anzeigen wachsen mit dem Fenster, dazu neuer Regler „Größe der Anzeigen“ (70 bis 140 %).
+- Geänderte Dateien: Astro/hud.css (neu), Astro/style.css, Astro/index.html, Astro/js/ui.js, Astro/js/main.js, Astro/neu.md, Astro/exe/package.json, Astro/tests/tanzeige.cjs, Astro/tests/tbetrieb.cjs, Astro/tests/README.md, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (4)
 
 ### Astro räumt auf 1.56: Bedienung mit Knöpfen (Teil 8) und kompakte Station (Teil 7, Schritte T7-1 bis T7-3)

@@ -62,4 +62,16 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
    G.gfx.setViewModel(F.cs,F.cc);G.gfx.showViewModel(true);document.querySelectorAll('body > *:not(canvas)').forEach(e=>e.style.visibility='hidden');G.gfx.update(0.016,3);G.gfx.render();});
   await p.screenshot({path:'/home/claude/t/zst/s8-cockpit.png'});
  }
+ // Teil 9: jede Lage zeigt nur das Nötige, Marken bleiben frei, Größe einstellbar
+ const lage=await p.evaluate(async()=>{const G=ASTRO,F=G.flight,st=G.state,da=s=>{const e=document.querySelector(s);return !!e&&e.getClientRects().length>0;},V=G.player.pos.constructor;
+  const hud=()=>{G.ui.t=1;G.ui.hud(1);if(!G.inside)G.ui.drawMarkers();};document.getElementById('hud').hidden=false;if(G.flying)F.exitEVA();G.inside=false;document.body.classList.remove('inside','flying');
+  st.o2=1;st.akku=G.akkuMax();hud();const eva=[da('.akku'),da('#radar'),da('#hotbar'),da('.kompass'),da('#h-tankbox')];
+  F.setShip(null);F.setShip('k1');F.place(G.player.pos.clone().add(new V(0,30,0)),0,0);F.board();F.fuel=.1;F.view='aussen';hud();const aussen=[da('#h-tankbox'),da('#radar'),da('.akku'),document.getElementById('h-tankbox').classList.contains('low')];
+  F.view='cockpit';hud();const cockpit=[da('#h-tankbox'),da('#radar'),da('.kompass'),da('#h-mission')];const H=innerHeight,tief=[...document.querySelectorAll('#markers .mk')].filter(e=>e.style.display!=='none'&&parseFloat(e.style.top)>H*.58).length;
+  F.view='aussen';F.exitEVA();const g0=G.ui.hz;G.settings.hud=1.4;G.ui.groesse();const g1=G.ui.hz;G.settings.hud=1;G.ui.groesse();
+  st.o2=.1;hud();const rot=document.getElementById('hud').classList.contains('gefahr');st.o2=1;hud();const ruhig=!document.getElementById('hud').classList.contains('gefahr');
+  G.inside=true;document.body.classList.add('inside');const n=st.bag.n;st.bag.n=0;hud();const innen=[da('.akku'),da('.bag'),da('#radar'),da('#h-mission')];st.bag.n=n;G.inside=false;document.body.classList.remove('inside');
+  return {eva,aussen,cockpit,tief,mal:+(g1/g0).toFixed(2),rot,ruhig,innen};});
+ const J=JSON.stringify;check(J(lage.eva)==='[true,true,true,true,false]'&&J(lage.aussen)==='[true,true,false,true]'&&J(lage.cockpit)==='[false,false,false,true]'&&J(lage.innen)==='[false,false,false,true]','HUD zeigt je Lage nur das Nötige '+J(lage));
+ check(lage.tief===0&&lage.mal===1.4&&lage.rot&&lage.ruhig,'Marken nicht über dem Pult, Größe einstellbar, roter Rand bei wenig Sauerstoff');
  await ende();})();

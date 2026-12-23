@@ -101,7 +101,9 @@ export class UI {
         $('h-money').textContent = fmt(st.credits); $('h-baglbl').textContent = fly ? 'Laderaum' : 'Rucksack';
         $('h-bag').textContent = `${fmt(bn)} / ${fmt(cap)}`; $('h-bagbar').style.width = Math.min(100, bn / cap * 100) + '%';
         document.querySelector('.bag').classList.toggle('full', bn >= cap); $('shipbar').hidden = !fly;
-        document.body.classList.toggle('cockpit', !!fly && G.flight.view === 'cockpit' && !!(G.flight.ck && G.flight.ck.schirme.holo)); document.body.classList.toggle('mitradar', !!fly && G.flight.id === 'eigen');   // Ersatz-Cockpit ohne Schwebeanzeige: alles zeigen, Eigenbau hat kein Radar an Bord document.querySelector('.bag').classList.toggle('leerlauf', !bn);
+        // Ersatz-Cockpit ohne Schwebeanzeige: alles zeigen, Eigenbau hat kein Radar an Bord
+        document.body.classList.toggle('cockpit', !!fly && G.flight.view === 'cockpit' && !!(G.flight.ck && G.flight.ck.schirme.holo)); document.body.classList.toggle('mitradar', !!fly && G.flight.id === 'eigen');
+        document.querySelector('.bag').classList.toggle('leerlauf', !bn);
         { const tb = $('h-tankbox'), f = G.flight.fuel; tb.hidden = !fly; if (fly) { $('h-tank').textContent = Math.round(f * 100) + ' %'; $('h-tankbar').style.width = f * 100 + '%'; tb.classList.toggle('low', f < 0.2); } }
         // Bild 27: Wert im Rucksack, Warnung kurz vor voll, Kompass mit Richtung zur Station
         const wert = (fly ? (st.cargo ? st.cargo.value : 0) : st.bag.value) * UP.rec.vals[st.up.rec]; $('h-bagwert').textContent = `Wert ≈ ${fmt(wert)} ★`;
