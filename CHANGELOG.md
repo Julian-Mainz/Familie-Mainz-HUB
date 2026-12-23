@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (11)
+
+### Astro räumt auf 1.63: Begehbare Schiffe B1 und MF-40 (Teil 6, Schritt T6-5)
+- Bergungsschlepper B1 und Müllfrachter MF-40 haben eine Luke mit ausfahrender Rampe und Schleusenkammer in der rechten Flanke. Dahinter liegt der ganze Innenraum: B1 mit Laderaum, Kabine, Treppe und Brücke, MF-40 mit Eingangshalle, Mannschaftsdeck, Ladegang, Maschinenraum und Brücke.
+- Im Flug vom Pilotensitz aufstehen (Taste B), das Schiff hält die Position. Durch die Schleuse ins All und zurück. Nach dem Landen steht Astro auf der Brücke. Der schnelle Weg (am Schiff F: einsteigen und starten) bleibt, die Notleiter führt direkt aufs Pad.
+- An Bord: Anzug laden, ausruhen und speichern, Kaffee, Bildschirme mit den echten Werten des Cockpits. Schrottwürfel (B1) und Leuchten an den 24 Ladeklappen (MF-40) zeigen den Füllstand.
+- Neue Technik für alle weiteren Schiffe: js/bord.js, Daten je Schiff in js/daten/schiffsraeume.js, Baukasten werkstatt/innenausbau.py und einstieg.py. Das Licht der Räume ist in die Eckfarben gerechnet.
+- Modelldateien von B1 und MF-40 sind kleiner (8-Bit-Normalen und Eckfarben), die Innenräume laden erst, wenn das Schiff am Pad steht oder fliegt.
+- Kollision am Pad: Der Rumpf ist jetzt aus mehreren Kästen statt einer großen Hüllbox, man kommt näher heran.
+- Geänderte Dateien: Astro/js/bord.js (neu), Astro/js/daten/schiffsraeume.js (neu), Astro/js/main.js, Astro/js/interior.js, Astro/js/bedienung.js, Astro/js/ui.js, Astro/js/gfx.js, Astro/js/ships.js, Astro/js/kern/asset.js, Astro/modelle/si-b1.glb (neu), Astro/modelle/si-mf40.glb (neu), Astro/modelle/b1.glb, Astro/modelle/mf40.glb, Astro/werkstatt/innenausbau.py (neu), Astro/werkstatt/einstieg.py (neu), Astro/werkstatt/b1_innen.py (neu), Astro/werkstatt/mf40_innen.py (neu), Astro/werkstatt/b1.py, Astro/werkstatt/mf40.py, Astro/werkstatt/bausteine.py, Astro/werkstatt/README.md, Astro/tests/tbord.cjs (neu), Astro/tests/tmodelle.cjs, Astro/tests/README.md, Astro/index.html, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (9)
 
 ### Astro räumt auf 1.61: Schrott und Wracks ganz neu (Teil 11)

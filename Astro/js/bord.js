@@ -11,7 +11,7 @@ import { SUN_DIR } from './gfx.js';
 import { INNEN_DREHUNG } from './station.js';
 
 const AUGE = 1.62, RADIUS = 0.3, STUFE = 0.45, HALB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
-const GLUT = { leucht_tuerkis: 1.35, leucht_bernstein: 1.6, leucht_anzeige: 1.1 };                                                // Leuchtlinien so hell, dass die Farbe erhalten bleibt
+const GLUT = { leucht_tuerkis: 1.35, leucht_bernstein: 1.6, leucht_anzeige: 1.1, leucht_kern: 1.2 };                                                // Leuchtlinien so hell, dass die Farbe erhalten bleibt
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _m = new THREE.Matrix4();
 const weich = k => k * k * (3 - 2 * k), imFeld = (r, x, z) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
 
@@ -36,7 +36,7 @@ export class Bord {
         for (const t of D.tueren) { const h = new THREE.Group(); h.position.set(...t.pos); h.rotation.y = t.dreh; g.add(h); const F = ['A', 'B'].map((k, i) => { const o = m.getObjectByName(`TUER_${t.name}_${k}`); if (o) { h.add(o); o.userData.weg = (i ? 1 : -1) * (t.breite / 2 - 0.03); } return o; }); R.tueren.push({ t, F, auf: 0 }); }
         // Schrottwürfel: zwei Formen, als Instanzen; gezeigt werden so viele, wie der Laderaum voll ist
         R.wuerfel = []; if (D.wuerfel) for (const i of [0, 1]) { const o = m.getObjectByName('WUERFEL_' + i); if (!o) continue; o.removeFromParent(); const plaetze = D.wuerfel.map((p, k) => [p, k]).filter(([, k]) => (k + (k >> 2)) % 2 === i);
-            o.traverse(q => { if (!q.isMesh) return; const im = new THREE.InstancedMesh(q.geometry, q.material, plaetze.length); im.frustumCulled = false; plaetze.forEach(([p, k], n) => im.setMatrixAt(n, _m.compose(_v.set(...p), _q.setFromAxisAngle(_s.set(0, 1, 0), (k * 7 % 4) * Math.PI / 2 + ((k * 13) % 7 - 3) * 0.012), _s.set(1, 1, 1)))); im.instanceMatrix.needsUpdate = true; im.count = 0; g.add(im); R.wuerfel.push({ im, nr: plaetze.map(([, k]) => k) }); }); }
+            o.traverse(q => { if (!q.isMesh) return; const im = new THREE.InstancedMesh(q.geometry, q.material, plaetze.length); im.frustumCulled = false; plaetze.forEach(([p, k], n) => im.setMatrixAt(n, _m.compose(_v.set(...p), _q.setFromAxisAngle(_s.set(0, 1, 0), D.wuerfelFest ? 0 : (k * 7 % 4) * Math.PI / 2 + ((k * 13) % 7 - 3) * 0.012), _s.set(1, 1, 1)))); im.instanceMatrix.needsUpdate = true; im.count = 0; g.add(im); R.wuerfel.push({ im, nr: plaetze.map(([, k]) => k) }); }); }
         // Schiffskoordinaten → Cockpit-Rahmen (Auge im Ursprung, Bug nach −z)
         g.rotation.y = Math.PI; g.position.set(...D.auge).multiplyScalar(-1).applyQuaternion(HALB); g.visible = false; R.schirmPlatz = D.schirme; return R;
     }
@@ -44,7 +44,7 @@ export class Bord {
     einhaengen(R) {
         const ck = this.G.flight.ck; if (!ck || R.g.parent === ck.scene) return; ck.scene.add(R.g); (R.schirme || []).forEach(o => o.removeFromParent()); R.schirme = [];
         for (const [name, pos, dreh, p, [w, h], neig] of R.schirmPlatz) { const t = ck.schirme[name]; if (!t) continue; const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t })); o.rotation.set(neig, dreh, 0, 'YXZ'); o.position.set(...p).applyAxisAngle(_v.set(0, 1, 0), dreh).add(_s.set(...pos)); R.g.add(o); R.schirme.push(o); }
-        ck.scene.traverse(o => { if (o.isHemisphereLight) ck.himmel = o; });
+        ck.scene.traverse(o => { if (o.isHemisphereLight) ck.himmel = o; else if (o.isMesh && o.material.name === 'innen') o.material.color.setHex(0x12161b); });   // Fußraum des Cockpits dunkel: Man sieht ihn jetzt von hinten
     }
     // ---------- Wo steht das Schiff? ----------
     // Modell (Rahmen der Werkstatt) des geparkten oder des fliegenden Schiffs; null, solange die Datei noch lädt
@@ -65,9 +65,9 @@ export class Bord {
     kollision(koll, m, id) { const D = BORD[id]; if (!D) return false; koll.uebernehmen(D.aussen.map(([x0, z0, x1, z1]) => ({ art: 'box', x0, z0, x1, z1 })), m.position.x, m.position.z, m.rotation.y, 'schiff'); this._von = null; return true; }
     // Klappe und Rampe eines Modells auf den Stand auf (0 zu … 1 offen) stellen
     einstiegStellen(m, D, auf) {
-        const L = m.getObjectByName('LUKE'), R = m.getObjectByName('RAMPE'), K = m.getObjectByName('KAMMER'), dreh = (o, [x, y], a, dx = 0) => { o.rotation.z = a; o.position.set(x - (x * Math.cos(a) - y * Math.sin(a)) + dx, y - (x * Math.sin(a) + y * Math.cos(a)), 0); };
+        const L = m.getObjectByName('LUKE'), R = m.getObjectByName('RAMPE'), K = m.getObjectByName('KAMMER'), dreh = (o, [x, y], a, dx = 0) => { o.rotation.z = a; o.position.set(x - (x * Math.cos(a) - y * Math.sin(a)) + dx * Math.cos(a), y - (x * Math.sin(a) + y * Math.cos(a)) + dx * Math.sin(a), 0); };
         if (L) dreh(L, D.luke.angel, D.luke.winkel * weich(Math.min(1, auf / 0.55))); if (K) K.visible = auf > 0;
-        if (R) { const s = weich(Math.max(0, Math.min(1, (auf - 0.3) / 0.4))), k = weich(Math.max(0, Math.min(1, (auf - 0.65) / 0.35))); R.visible = auf > 0.3; dreh(R, D.rampe.gelenk, D.rampe.winkel * k, (1 - s) * D.rampe.laenge); }
+        if (R) { const s = weich(Math.max(0, Math.min(1, (auf - 0.3) / 0.4))), k = weich(Math.max(0, Math.min(1, (auf - 0.7) / 0.3))); R.visible = auf > 0.3; dreh(R, D.rampe.gelenk, D.rampe.winkel * k, -s * D.rampe.laenge); }
     }
     klappe(auf) { if (this.aufWill === (auf ? 1 : 0)) return; this.aufWill = auf ? 1 : 0; const S = this.G.sound; S.hiss && S.hiss(1.4); S.door(); }
     // jedes Bild, solange Astro auf der Station oder am Pad ist
@@ -93,8 +93,8 @@ export class Bord {
         const y = this.boden(x, z, 99) ?? D.kammer.y; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.stufe = 0; this.fuellen(true); this.huelleZeigen(D.huelle); if (!imAll) { this.steg = { ...I.save() }; I.draussen = null; I.vel.set(0, 0, 0); } this.licht = this.sonneSoll();
         G.inside = true; document.body.classList.add('inside'); G.mouse.l = G.mouse.r = false; G.gfx.bord = true; const st = G.state; st.stat.bord = (st.stat.bord || 0) + 1; if (st.stat.bord === 1) setTimeout(() => G.ui.flash(`An Bord: ${G.shipDef(id).name}`, true), 200); this.update(0);
     }
-    huelleZeigen(an) { const q = this.imAll ? this.G.flight.holder : this.G.interior.hangarShip; q.visible = an !== false; }
-    verlassen() { const R = this.R; if (R) R.g.visible = false; this.huelleZeigen(true); this.an = false; this.near = null; this.G.gfx.bord = false; const ck = this.G.flight.ck; if (ck && ck.himmel && this.himmelAlt) { ck.himmel.color.copy(this.himmelAlt[0]); ck.himmel.groundColor.copy(this.himmelAlt[1]); ck.himmel.intensity = this.himmelAlt[2]; ck.sun.intensity = this.himmelAlt[3]; this.himmelAlt = null; } this.G._vm = null; }
+    huelleZeigen(an) { const q = this.imAll ? this.G.flight.holder : this.G.interior.hangarShip; q.visible = an !== false; const f = q.getObjectByName('FENSTERLICHT'); if (f) f.visible = !this.an; }   // Licht hinter den Scheiben nur von außen
+    verlassen() { const R = this.R; if (R) R.g.visible = false; this.an = false; this.huelleZeigen(true); this.near = null; this.G.gfx.bord = false; const ck = this.G.flight.ck; if (ck && ck.himmel && this.himmelAlt) { ck.himmel.color.copy(this.himmelAlt[0]); ck.himmel.groundColor.copy(this.himmelAlt[1]); ck.himmel.intensity = this.himmelAlt[2]; ck.sun.intensity = this.himmelAlt[3]; this.himmelAlt = null; } this.G._vm = null; }
     get R() { return this._R && this._Rid === this.id ? this._R : (this.innen[this.id] && this.innen[this.id].then(r => { this._R = r; this._Rid = this.id; }), null); }
     // im Flug vom Sitz aufstehen: das Schiff hält die Position
     aufstehen() {
@@ -116,7 +116,7 @@ export class Bord {
     };
     hinsetzen() {
         const G = this.G, F = G.flight, st = G.state; if (!this.imAll && st.betrieb && st.betrieb.reise) { G.ui.flash('Start gesperrt – die Station ist auf Reise'); G.sound.deny(); return; }
-        const imAll = this.imAll; this.verlassen(); G.inside = false; document.body.classList.remove('inside'); F.view = 'cockpit'; F.camInit = false; if (imAll) { G.player.pos.copy(F.holder.position); G.player.vel.set(0, 0, 0); F.board(); G.sound.tone(520, 0.12, 'sine', 0.1, 1.5, 0.2); G.save(); } else { this.auf = this.aufWill = 0; G.einsteigen(); }
+        const imAll = this.imAll, D = this.D; if (D.blende) { const e = document.getElementById('fade'); e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 260); } this.verlassen(); G.inside = false; document.body.classList.remove('inside'); F.view = 'cockpit'; F.camInit = false; if (imAll) { G.player.pos.copy(F.holder.position); G.player.vel.set(0, 0, 0); F.board(); G.sound.tone(520, 0.12, 'sine', 0.1, 1.5, 0.2); G.save(); } else { this.auf = this.aufWill = 0; G.einsteigen(); }
     }
     // Schleuse am Pad: Klappe auf, Astro steht wieder in der Station-Welt in der Kammer
     hinaus() {

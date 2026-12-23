@@ -61,6 +61,8 @@ def rund_an(b, mat, L, r, h, p=(0, 0, 0), rot=(0, 0, 0), seg=16, r2=None, fase=0
     bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=h)
     if fase: b.kanten_fasen(bm, fase, 40)
     b._rein(mat, bm, L @ b.matrix(p, rot))
+def punkt_an(b, mat, L, r, p, seg=8):                                    # Schraubenkopf: nur eine kleine Scheibe
+    bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=True, segments=seg, radius=r); b._rein(mat, bm, L @ b.matrix(p))
 def text_an(b, mat, L, t, g, p=(0, 0, 0)):
     N = L.to_3x3(); R = b.R; b.R = None
     q = L @ Vector(p); n, x = N.col[2], N.col[0]
@@ -78,7 +80,7 @@ def wandfeld(b, art, P, rnd):
         if k < .55: v = rnd.choice((-.22, .2)); kasten_an(b, D, L, (w - .07, .008, .003), (0, h * v, 0), fase=0)
         if k > .35 and w > .7: u = rnd.choice((-.28, .26)); kasten_an(b, D, L, (.008, h * .42, .003), (w * u, h * .22, 0), fase=0)
         for sx in (-1, 1):
-            for sy in (-1, 1): rund_an(b, 'metall_blank', L, .011, .005, (sx * (w / 2 - .06), sy * (h / 2 - .06), .001), seg=8)
+            for sy in (-1, 1): punkt_an(b, 'metall_blank', L, .011, (sx * (w / 2 - .06), sy * (h / 2 - .06), .003))
         if k > .72 and w > .6 and h > .5: kasten_an(b, M, L, (.2, .14, .012), (w * .2, -h * .22, .004), fase=.004); kasten_an(b, 'leucht_bernstein', L, (.04, .012, .004), (w * .2 - .06, -h * .22 + .04, .012), fase=0)
     elif art == 'l':                                                      # Lüftung
         feld(b, H, P); L = lage(P, .5, .5, .03); bw, bh = w * .62, h * .5; kasten_an(b, D, L, (bw, bh, .012), fase=0); n = max(3, int(bh / .07))
@@ -209,14 +211,14 @@ def koje(b, lang=2.05, tief=.86, etagen=(.42, 1.72), hoehe=2.5):
         for dx in (-.16, .16): b.stab('metall_blank', (x + dx, .05, tief + .06), (x + dx, etagen[1] + .3, tief + .06), .018, 10)
         for i in range(5): b.stab('metall_blank', (x - .16, .32 + i * .3, tief + .06), (x + .16, .32 + i * .3, tief + .06), .015, 8)
     b.kasten(D, (lang - .1, .24, .02), (0, .17, tief - .1), fase=0); [b.kasten(M, (lang / 2 - .1, .2, .03), (s * lang / 4, .17, tief - .08), fase=.01) or b.kasten('metall_blank', (.16, .02, .02), (s * lang / 4, .22, tief - .055), fase=.005) for s in (-1, 1)]
-def kueche(b, w=1.6, tief=.6, ober=1.45):
+def kueche(b, w=1.6, tief=.6, ober=1.45, schrank=True):                    # schrank=False: ohne Oberschränke (unter Fenstern)
     b.kasten(D, (w, .1, tief - .08), (0, .05, tief / 2 - .04), fase=0); n = max(2, round(w / .52)); q = w / n
     b.kasten(D, (w, .8, tief - .04), (0, .5, tief / 2 - .02), fase=0)
     for i in range(n): x = -w / 2 + (i + .5) * q; b.kasten(H if i % 2 == 0 else M, (q - .012, .76, .03), (x, .49, tief - .03), fase=.01); b.kasten('metall_blank', (q * .5, .018, .03), (x, .8, tief - .005), fase=.006)
     b.kasten(M, (w + .02, .045, tief + .03), (0, .92, tief / 2), fase=.012); b.kasten('metall_blank', (.42, .012, .32), (-w * .24, .945, tief / 2), fase=.004); b.kasten(D, (.36, .012, .26), (-w * .24, .95, tief / 2), fase=0); b.stab('metall_blank', (-w * .24, .94, .1), (-w * .24, 1.18, .1), .014, 8); b.stab('metall_blank', (-w * .24, 1.18, .1), (-w * .24, 1.15, .26), .012, 8)
     flaeche(b, M, [(-w / 2, .94, .012), (w / 2, .94, .012), (w / 2, ober, .012), (-w / 2, ober, .012)], raster=.3); b.kasten('leucht_raum', (w - .1, .014, .03), (0, ober - .012, .28), fase=0); [b.lampe((x * w, ober - .1, .36), WARM, .2, 1.6) for x in (-.25, .25)]
-    b.kasten(D, (w, .52, .33), (0, ober + .26, .165), fase=0)
-    for i in range(n): x = -w / 2 + (i + .5) * q; b.kasten(H if i != 1 else O, (q - .012, .5, .03), (x, ober + .26, .34), fase=.01); b.kasten(D, (.1, .02, .02), (x, ober + .06, .36), fase=.004)
+    if schrank: b.kasten(D, (w, .52, .33), (0, ober + .26, .165), fase=0)
+    for i in range(n if schrank else 0): x = -w / 2 + (i + .5) * q; b.kasten(H if i != 1 else O, (q - .012, .5, .03), (x, ober + .26, .34), fase=.01); b.kasten(D, (.1, .02, .02), (x, ober + .06, .36), fase=.004)
     x = w * .22                                                           # Kaffeemaschine mit zwei Bechern
     b.kasten(D, (.3, .34, .26), (x, 1.11, .2), fase=.03); b.kasten(M, (.26, .07, .12), (x, 1.24, .35), fase=.015); b.kasten('leucht_gruen', (.05, .015, .004), (x - .07, 1.25, .412), fase=0); b.kasten('leucht_anzeige', (.08, .03, .004), (x + .05, 1.25, .412), fase=0); b.kasten('metall_blank', (.24, .015, .14), (x, .955, .37), fase=.004)
     for dx, m in ((-.05, O), (.06, H)): b.zylinder(m, .034, .038, .085, (x + dx, 1.005, .37), (-math.pi / 2, 0, 0), 16, fase=.004)
@@ -292,3 +294,32 @@ def licht_backen(ob, lampen, umgebung=(.2, .215, .235), proben=20, abstand=.7, h
                 for i in range(3): E[i] += g * f[i] * (.55 + .45 * ao)
             c = cache[key] = tuple(1 - math.exp(-e * hell * 1.25) for e in E) + (1.0,)
         ca.data[l.index].color = c
+
+# ---------- Schleuse ----------
+# Wand quer zur Schiffsachse x (Blick auf sie aus Richtung seite) mit Türöffnung (z0, z1, Oberkante)
+def wand_x(b, x, seite, z0, z1, y0, y1, tuer, rnd, arten=('g', 'g')):
+    def q(a, c, u, o): return [(x, u, c), (x, u, a), (x, o, a), (x, o, c)] if seite > 0 else [(x, u, a), (x, u, c), (x, o, c), (x, o, a)]
+    for a, c, u, o in ((z0, tuer[0], y0, y1), (tuer[1], z1, y0, y1), (tuer[0], tuer[1], tuer[2], y1)):
+        if c - a > .06 and o - u > .06: flaeche(b, D, q(a, c, u, o), hoch=-.025); wandfeld(b, arten[0], q(a, c, u, o), rnd)
+# Kammer hinter der Luke in der rechten Flanke: x0 außen, x1 innere Wand, aussen = Reichweite der Seitenwände bis zur Schiffshaut (unten, oben).
+# Steht im Außenmodell und im Innenmodell; fest = innere Tür als geschlossenes Teil einbauen
+def kammer(b, fest, x0, x1, z0, z1, y0, y1, aussen):
+    rnd = random.Random(5); zm, xm = (z0 + z1) / 2, (x0 + x1) / 2; P = [(x1, y1, z0), (x1, y1, z1), (aussen[0], y1, z1), (aussen[0], y1, z0)]
+    b.kasten(D, (x1 - x0 + .1, .1, z1 - z0), (xm + .05, y0 - .06, zm), fase=0)
+    for i in range(2): za, zb = z0 + (z1 - z0) * i / 2, z0 + (z1 - z0) * (i + 1) / 2; feld(b, M, [(x1, y0, za), (x0, y0, za), (x0, y0, zb), (x1, y0, zb)], hoch=-.03)
+    for i in range(9): b.kasten('gummi', (.05, .01, 1.3), (x0 + .16 + i * .17, y0 + .002, zm), fase=0)
+    b.kasten('warn', (.12, .012, z1 - z0 - .04), (x0 + .07, y0 + .004, zm), fase=0)
+    for z, s in ((z0, 1), (z1, -1)):
+        for ya, yb, art, xa in ((y0, y0 + 1, 'm', aussen[0]), (y0 + 1, y1, 'g', aussen[1])):
+            a, c = (xa, x1) if s > 0 else (x1, xa); Q = [(a, ya, z), (c, ya, z), (c, yb, z), (a, yb, z)]; flaeche(b, D, Q, hoch=-.03); wandfeld(b, art, Q, rnd)
+        b.kasten(T, (1.3, .025, .012), (xm - .05, y0 + 1, z + s * .036), fase=0)
+        b.stab('warn', (x0 + .25, y0 + .95, z + s * .1), (x0 + .25, y0 + 1.55, z + s * .1), .018, 10); [b.stab(D, (x0 + .25, y0 + y, z), (x0 + .25, y0 + y, z + s * .1), .014, 8) for y in (.95, 1.55)]
+    flaeche(b, D, P, hoch=.02); feld(b, M, P)
+    b.kasten('leucht_raum', (.9, .012, .16), (xm + .15, y1 - .036, zm), fase=0); b.lampe((xm + .15, y1 - .15, zm), KALT, .75, 2.6)
+    wand_x(b, x1, -1, z0, z1, y0, y1, (zm - .5, zm + .5, y0 + 2.05), rnd)
+    b.kasten(D, (.05, .3, .2), (x1 - .07, y0 + 1.25, z1 - .1), fase=.012); b.kasten('leucht_bernstein', (.012, .06, .1), (x1 - .098, y0 + 1.32, z1 - .1), fase=0); b.kasten('leucht_gruen', (.012, .03, .1), (x1 - .098, y0 + 1.22, z1 - .1), fase=0)
+    if not fest:                                                          # von innen: geschlossene Luke (außen ist sie ein eigenes, bewegliches Objekt)
+        for ya, yb, m in ((y0, y0 + .62, M), (y0 + .62, y0 + 1.5, H), (y0 + 1.5, y1, M)): P = [(x0, ya, z1), (x0, ya, z0), (x0, yb, z0), (x0, yb, z1)]; flaeche(b, D, P, hoch=-.03); feld(b, m, P, dick=.05, fase=.018)
+        b.kasten(O, (.06, .1, z1 - z0 - .3), (x0 + .08, y0 + 1.05, zm), fase=.014); b.kasten(T, (.012, .02, z1 - z0 - .3), (x0 + .056, y0 + 1.22, zm), fase=0); L = Matrix.Translation(Vector((x0 + .053, y0 + 1.72, zm))) @ Matrix.Rotation(math.pi / 2, 4, 'Y'); text_an(b, 'leucht_bernstein', L, 'AUSSENLUKE', .1)
+        for s in (-1, 1): b.kasten('warn', (.02, y1 - y0 - .1, .08), (x0 + .055, (y0 + y1) / 2, zm + s * ((z1 - z0) / 2 - .06)), fase=0)
+    if fest: b.rahmen((x1 + .05, y0, zm), math.pi / 2); [tuerfluegel(b, 1.0, 2.05, s) for s in (-1, 1)]; b.rahmen(); tuerrahmen(b, (x1 + .05, y0, zm), 1.0, 2.05, math.pi / 2, .1, O)

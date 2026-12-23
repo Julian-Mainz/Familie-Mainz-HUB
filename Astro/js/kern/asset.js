@@ -16,7 +16,7 @@ export const MODELLE = {
     'bauteile': { datei: 'modelle/bauteile.glb', roh: true },                                                                  // T6-4: Teile der Werkstatt für eigene Schiffe
     'wracks': { datei: 'modelle/wracks.glb', roh: true }, 'schrott': { datei: 'modelle/schrott.glb', roh: true },             // Teil 11: Wracks, Segmente und Kleinteile (js/truemmer.js)
     'cp-k1': { datei: 'modelle/cp-k1.glb', roh: true }, 'cp-b1': { datei: 'modelle/cp-b1.glb', roh: true }, 'cp-mf40': { datei: 'modelle/cp-mf40.glb', roh: true },   // Teil 6: Cockpit von innen (js/cockpit.js)
-    'si-b1': { datei: 'modelle/si-b1.glb', roh: true },                                                                        // T6-5: Schiffsinnenräume (js/bord.js)
+    'si-b1': { datei: 'modelle/si-b1.glb', roh: true }, 'si-mf40': { datei: 'modelle/si-mf40.glb', roh: true },                                                                        // T6-5: Schiffsinnenräume (js/bord.js)
     // T4-5: Bauteile der Station (roh: schon im richtigen Rahmen gebaut, nicht verschieben oder skalieren)
     'st-kran': { datei: 'modelle/st-kran.glb', roh: true }, 'st-antenne': { datei: 'modelle/st-antenne.glb', roh: true }, 'st-triebwerk': { datei: 'modelle/st-triebwerk.glb', roh: true },
     'st-knoten': { datei: 'modelle/st-knoten.glb', roh: true }, 'st-modul': { datei: 'modelle/st-modul.glb', roh: true },

@@ -1,6 +1,6 @@
 // Teil 4: Schiffe aus der Modell-Werkstatt (T4-1 K1, T4-2 B1, T4-3 MF-40). Lädt die .glb, prüft Detailstufen, Maße, Materialien, Größe und den Tausch im Spiel.
 const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
-const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8,28],tri:[20000,60000],mb:4.5},mf40:{mass:[16.4,11.2,56],tri:[25000,70000],mb:5.5}};
+const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8,28],tri:[20000,60000],mb:4},mf40:{mass:[16.4,11.2,56],tri:[25000,70000],mb:4.5}};
 (async()=>{const {p,check,ende,rein}=await start(Q);
  for(const id of Object.keys(SOLL)){const S0=SOLL[id];
  const r=await p.evaluate(async(id)=>{const T=await import('./three.module.min.js'),S=await import('./js/ships.js');

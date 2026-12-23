@@ -21,30 +21,8 @@ HECK = spiegeln([(2.35, HD), (2.95, 3.0), (2.8, 3.8), (2.0, 4.6), (.8, 4.6)])
 BRUECKE = spiegeln([(2.25, BD), (2.38, 4.85), (2.02, 6.0), (1.5, 6.42), (.55, 6.42)])
 
 # Schleusenkammer: steht im Außenmodell (b1.py) und hier; fest = innere Tür als geschlossenes Teil einbauen
-def kammer(b, fest):
-    x0, x1, z0, z1, yo = -3.95, -2.35, .42, 2.08, 4.25; rnd = random.Random(5)
-    b.kasten(D, (x1 - x0 + .1, .1, z1 - z0), ((x0 + x1) / 2 + .05, HD - .06, (z0 + z1) / 2), fase=0)
-    for i in range(2): za, zb = z0 + (z1 - z0) * i / 2, z0 + (z1 - z0) * (i + 1) / 2; feld(b, M, [(x1, HD, za), (x0, HD, za), (x0, HD, zb), (x1, HD, zb)], hoch=-.03)
-    for i in range(9): b.kasten('gummi', (.05, .01, 1.3), (x0 + .16 + i * .17, HD + .002, 1.25), fase=0)
-    b.kasten('warn', (.12, .012, z1 - z0 - .04), (x0 + .07, HD + .004, 1.25), fase=0)
-    for z, s in ((z0, 1), (z1, -1)):
-        for y0, y1, art in ((HD, 3.0, 'm'), (3.0, yo, 'g')):
-            a, c = ((-4.35 if y0 < 3 else -4.6), x1) if s > 0 else (x1, (-4.35 if y0 < 3 else -4.6)); P = [(a, y0, z), (c, y0, z), (c, y1, z), (a, y1, z)]
-            flaeche(b, D, P, hoch=-.03); wandfeld(b, art, P, rnd)
-        b.kasten(T, (1.3, .025, .012), (-3.2, 3.0, z + s * .036), fase=0)
-        b.stab('warn', (-3.7, 2.95, z + s * .1), (-3.7, 3.55, z + s * .1), .018, 10); [b.stab(D, (-3.7, y, z), (-3.7, y, z + s * .1), .014, 8) for y in (2.95, 3.55)]
-    P = [(x1, yo, z0), (x1, yo, z1), (-4.35, yo, z1), (-4.35, yo, z0)]; flaeche(b, D, P, hoch=.02); feld(b, M, P)
-    b.kasten('leucht_raum', (.9, .012, .16), (-3.0, yo - .036, 1.25), fase=0); b.lampe((-3.0, yo - .15, 1.25), KALT, .75, 2.6)
-    wand_x(b, x1, -1, z0, z1, HD, yo, (.75, 1.75, HD + 2.05), rnd)
-    b.kasten(D, (.05, .3, .2), (-2.42, 3.25, 1.98), fase=.012); b.kasten('leucht_bernstein', (.012, .06, .1), (-2.448, 3.32, 1.98), fase=0); b.kasten('leucht_gruen', (.012, .03, .1), (-2.448, 3.22, 1.98), fase=0)
-    if fest:
-        b.rahmen((-2.3, HD, 1.25), PI / 2); [I.tuerfluegel(b, 1.0, 2.05, s) for s in (-1, 1)]; b.rahmen(); I.tuerrahmen(b, (-2.3, HD, 1.25), 1.0, 2.05, PI / 2, .1, O)
-
-# Wand quer zur Schiffsachse x (Blick auf sie aus Richtung seite) mit Türöffnung (z0, z1, Oberkante)
-def wand_x(b, x, seite, z0, z1, y0, y1, tuer, rnd, arten=('g', 'g')):
-    def q(a, c, u, o): return [(x, u, c), (x, u, a), (x, o, a), (x, o, c)] if seite > 0 else [(x, u, a), (x, u, c), (x, o, c), (x, o, a)]
-    for a, c, u, o in ((z0, tuer[0], y0, y1), (tuer[1], z1, y0, y1), (tuer[0], tuer[1], tuer[2], y1)):
-        if c - a > .06 and o - u > .06: flaeche(b, D, q(a, c, u, o), hoch=-.025); wandfeld(b, arten[0], q(a, c, u, o), rnd)
+KAMMER = dict(x0=-3.95, x1=-2.35, z0=.42, z1=2.08, y0=HD, y1=4.25, aussen=(-4.35, -4.6))
+def kammer(b, fest): I.kammer(b, fest, **KAMMER)
 
 def innen(b):
     rnd = random.Random(3)
@@ -75,7 +53,7 @@ def innen(b):
     I.spant(b, L(-2.06), licht=None); I.spant(b, L(.35), kanten=(0, 1, 2, 3, 4, 5)); I.boden(b, -3.0, 3.0, -2.2, 2.2, HD, 1.2)
     for z in (-.95, 1.2): I.deckenlicht(b, 0, 4.75, z, .5, 1.3, WARM, 1.9, 4.5)
     for P in ([(-2.25, HD, .35), (-2.95, HD, .35), (-3.5, 3.05, .35), (-2.25, 3.05, .35)], [(-2.25, 3.05, .35), (-3.5, 3.05, .35), (-3.3, 3.95, .35), (-2.25, 4.75, .35)]): flaeche(b, D, P, hoch=-.03); feld(b, H, P)
-    wand_x(b, -2.25, 1, .35, 2.15, HD, 4.75, (.75, 1.75, HD + 2.05), rnd); I.tuerrahmen(b, (-2.3, HD, 1.25), 1.0, 2.05, PI / 2, .1, O)
+    I.wand_x(b, -2.25, 1, .35, 2.15, HD, 4.75, (.75, 1.75, HD + 2.05), rnd); I.tuerrahmen(b, (-2.3, HD, 1.25), 1.0, 2.05, PI / 2, .1, O)
     L_ = Matrix.Translation(Vector((-2.2, 4.42, 1.25))) @ Matrix.Rotation(PI / 2, 4, 'Y'); I.kasten_an(b, D, L_, (1.1, .18, .05), fase=.012); I.text_an(b, 'leucht_bernstein', L_, 'SCHLEUSE', .11, (0, 0, .028)); kammer(b, False)
     b.rahmen((3.22, HD, -1.03), -PI / 2); I.koje(b); b.rahmen((3.12, HD, 1.22), -PI / 2); I.kueche(b, 1.62, .62)
     b.rahmen((-3.18, HD, -1.5), PI / 2); I.anzugplatz(b, 1.05); b.rahmen((-3.05, HD, -.32), PI / 2); I.bank_tisch(b, 1.15); b.rahmen()
@@ -126,4 +104,4 @@ if __name__ == '__main__':
     b = I.Innen('INNEN'); innen(b); teile = [b, *(tuer('LADERAUM', 1.3, 2.15, s) for s in (-1, 1)), *(tuer('SCHLEUSE', 1.0, 2.05, s) for s in (-1, 1))]
     for i in range(2): w = I.Innen('WUERFEL_%d' % i); I.wuerfel(w, .72, i + 4); w.lampe((-1.5, 2.2, .3), KALT, 1.6, 4); teile.append(w)
     for t in teile: lampen = t.lampen; ob = t.fertig(); B.uv_wie_spiel(ob, 1.0); I.licht_backen(ob, lampen, proben=pr); obs.append(ob); print(ob.name, 'DREIECKE', B.dreiecke(ob), 'MATERIALIEN', len(ob.data.materials))
-    B.exportieren(os.path.abspath(ziel), obs); print('FERTIG', ziel, os.path.getsize(ziel) // 1024, 'KB')
+    B.exportieren(os.path.abspath(ziel), obs, True); print('FERTIG', ziel, os.path.getsize(ziel) // 1024, 'KB')
