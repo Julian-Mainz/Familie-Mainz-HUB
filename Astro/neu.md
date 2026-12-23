@@ -1,3 +1,11 @@
+**Neuer Frachter „Pelikan“ und neue Bauteile (1.57)**
+
+- Der **Versorgungsfrachter „Pelikan“** ist komplett neu: langer **Schnabel mit Kanzel**, dicker **Kehlsack als Frachtraum**, sechs bunte Container in den Seiten und vier Schwebetriebwerke
+- Er **landet jetzt richtig**: Er steht auf seinen Landebeinen auf Pad B1, hebt senkrecht ab, wendet und fliegt mit **Triebwerksstrahl** davon
+- Alle **12 Bauteile in der Werkstatt** sind neu, von der Kanzel bis zum Greifarm. Die **Lichtlinie läuft von Block zu Block durch**, so sieht dein Eigenbau aus wie aus einem Guss
+- Auch dein **eigenes Schiff** hat jetzt einen Triebwerksstrahl, einen für jedes Triebwerk
+- Deine **fertigen Eigenbauten** bekommen den neuen Look von selbst, Werte und Preise bleiben gleich
+
 **Bedienen mit Knöpfen und kompakte Station (1.56)**
 
 - **Halte F** und ein Mauszeiger erscheint: Knöpfe, Türen, Leute und Schiffe einfach **anklicken**. Kurz **F** tippen nimmt sofort das, was vor dir ist

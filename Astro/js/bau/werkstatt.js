@@ -3,7 +3,7 @@
 // Bezahlt wird beim Bauen: neue Teile voll, abgebaute Teile geben die Hälfte zurück.
 import * as THREE from '../../three.module.min.js';
 import { BAUTEILE, TEIL, ZELLE, RASTER, VORLAGEN, imRaster, schiffWerte, pruefeBau, umbauKosten, sauber, MAX_TEILE, DREHBAR, spiegelDrehung } from '../daten/bauteile.js';
-import { teilModell, setzeEigenesSchiff } from '../ships.js';
+import { teilModell, bauteileBereit, setzeEigenesSchiff } from '../ships.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => Math.round(n).toLocaleString('de-DE');
@@ -50,7 +50,7 @@ export class Werkstatt {
     oeffnen() {
         const G = this.G, st = G.state; this.szene(); this.offen = true; G.bauOffen = true; G.paused = true; G.dialogOpen = true; document.exitPointerLock && document.exitPointerLock(); G.mouse.l = G.mouse.r = false;
         this.teile = sauber(st.bau && st.bau.teile); this.name = (st.bau && st.bau.name) || 'Eigenbau'; this.verlauf = []; this.ebene = 0;
-        this.el.hidden = false; document.body.classList.add('werkstatt'); this.katalog(); this.neuAufbauen(); G.sound.click && G.sound.click();
+        this.el.hidden = false; document.body.classList.add('werkstatt'); this.katalog(); this.neuAufbauen(); bauteileBereit().then(da => { if (da && this.offen) { this.vorschauK = null; this.neuAufbauen(); } }); G.sound.click && G.sound.click();
     }
     schliessen() { this.offen = false; this.G.bauOffen = false; this.el.hidden = true; document.body.classList.remove('werkstatt'); this.G.dialogOpen = false; this.G.save(); if (this.G.playing) { $('clicktip').hidden = false; this.G.lock(); } }
     // ---------- Bearbeiten ----------
