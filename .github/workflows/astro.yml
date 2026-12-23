@@ -36,7 +36,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path app | Out-Null
-          Copy-Item ../index.html, ../style.css, ../three.module.min.js, ../icon.png app/
+          Copy-Item ../index.html, ../*.css, ../three.module.min.js, ../icon.png app/
           Copy-Item ../js -Destination app/js -Recurse
           Copy-Item ../vendor -Destination app/vendor -Recurse
           New-Item -ItemType Directory -Force -Path app/tex | Out-Null

@@ -130,15 +130,15 @@ export class Station {
             warn: pbr('warn', { repeat: 1, env: 0.5 }), gold: pbr('folie', { repeat: 2, color: 0xdcae55, env: 1.3 }), paneel: pbr('paneel', { repeat: 1, ao: true, color: 0xc9ccc6, env: 0.8 }), gitter: pbr('gitter', { repeat: 1, color: 0x7a8088, env: 0.7 }),
             glas: new THREE.MeshStandardMaterial({ color: 0x0a1020, metalness: 0.9, roughness: 0.05, emissive: 0x8fb0e0, emissiveIntensity: 0.5, envMapIntensity: 1.5 }),
             innen: new THREE.MeshStandardMaterial({ color: 0x353b42, metalness: 0.4, roughness: 0.7 }),
-            gruen: new THREE.MeshStandardMaterial({ color: 0x0b2a14, emissive: 0x4ade80, emissiveIntensity: 3 }), weisslicht: new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xfff2d6, emissiveIntensity: 3 }),
+            gruen: new THREE.MeshStandardMaterial({ color: 0x0b2a14, emissive: 0x4ade80, emissiveIntensity: 3 }), weisslicht: new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xfff2d6, emissiveIntensity: 1.9 }),
             lager: new THREE.MeshStandardMaterial({ color: 0x02121a, emissive: 0x38bdf8, emissiveIntensity: 2.2 }), rot: new THREE.MeshStandardMaterial({ color: 0x1a0505, emissive: 0xef4444, emissiveIntensity: 2.5 }),
             bernstein: new THREE.MeshStandardMaterial({ color: 0x1a1005, emissive: 0xf59e0b, emissiveIntensity: 2.6 }), padRing: new THREE.MeshStandardMaterial({ color: 0x021416, emissive: 0x2dd4bf, emissiveIntensity: 2.2 }),
             schlund: new THREE.MeshStandardMaterial({ color: 0x050302, emissive: 0xff7a1a, emissiveIntensity: 0.08, roughness: 0.9 }),
         };
-        { const glatt = (color, roughness, metalness) => new THREE.MeshStandardMaterial({ color, roughness, metalness, envMapIntensity: 0.7 }); M.hautHell = glatt(0xa9b0b7, 0.5, 0.25); M.hautMittel = glatt(0x727b85, 0.45, 0.35); M.rumpfZ = glatt(0x272d34, 0.5, 0.5); M.spant = glatt(0x3a424c, 0.4, 0.6); M.signal = glatt(0xd9691e, 0.45, 0.15); M.rumpf = glatt(0xa4abb2, 0.5, 0.25); M.rumpfD = glatt(0x5f6872, 0.45, 0.4); }   // T5-1/T5-2: glatte Außenhaut statt Fliesentextur
+        { const glatt = (color, roughness, metalness) => new THREE.MeshStandardMaterial({ color, roughness, metalness, envMapIntensity: 0.7 }); M.hautHell = glatt(0x949ba3, 0.72, 0.15); M.hautMittel = glatt(0x6b747e, 0.66, 0.25); M.rumpfZ = glatt(0x272d34, 0.5, 0.5); M.spant = glatt(0x3a424c, 0.4, 0.6); M.signal = glatt(0xd9691e, 0.45, 0.15); M.rumpf = glatt(0x9097a0, 0.72, 0.15); M.rumpfD = glatt(0x5f6872, 0.72, 0.2); }   // T5-1/T5-2: glatte Außenhaut statt Fliesentextur; seit 1.65.1 matter, sonst blendet der Sonnenglanz auf Pad-Rand und Wänden
          M.zylInnen = new THREE.MeshBasicMaterial({ color: 0x0b0d10 });   // Innenseite des Zylinders dunkel: durch Spalten zwischen den Räumen sieht man nur Schwarz wie früher
         // T4-5: die beiden folgenden Materialien standen bis 1.40 versehentlich im Kommentar oben (Teile in rumpfD waren dadurch weiß und unbeleuchtet)
-        M.fensterZ = new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0xffd9a0, emissiveIntensity: 1.3, roughness: 0.3, metalness: 0.4 });
+        M.fensterZ = new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0xffd9a0, emissiveIntensity: 0.95, roughness: 0.3, metalness: 0.4 });
         M.gelb = pbr('lack', { repeat: 2, ao: true, color: 0xeaa81b, env: 0.8 }); M.anthrazit = pbr('metall', { repeat: 2, color: 0x2b3036, env: 0.9 });
         M.cBlau = pbr('container', { ao: true, color: 0x2a5578, env: 0.7 }); M.cOrange = pbr('container', { ao: true, color: 0xc0582a, env: 0.7 }); M.cGrau = pbr('container', { ao: true, color: 0x9aa0a6, env: 0.7 }); M.cWeiss = pbr('container', { ao: true, color: 0xd8dad3, env: 0.7 });
         M.gruen.emissive.setHex(0x00ff66);
