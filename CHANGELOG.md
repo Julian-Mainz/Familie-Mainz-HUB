@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 22.12.2026 (8)
+
+### Astro räumt auf 1.52: Neue Anbauten (Teil 5, Schritt T5-2)
+- Alle Räume, die aus dem Hauptzylinder ragen, haben außen Platten, Eckpfosten, Dachränder mit Kollision, Lichtlinien, kleine Fenster und gemalte Lichtflecken für die Nachtseite (neue Datei Astro/js/anbauten.js). Schauraumdach mit Leitungsgraben und der Kennung „01“, Lounges mit neuer Dachkanzel.
+- Rumpf von Ring, Triebwerk und Modulen ohne Fliesentextur, kräftige Fensterrahmen mit schlanken Pfosten.
+- Pad-Türen und Luftschleuse neu: Türflügel, Rahmen, Leuchtschild, Geländer mit Knieleiste und Lichtlinie statt leuchtender Pfostenfüße.
+- Fehler behoben: Die Stirnseiten des Zylinders ragten als schwarzer Keil in die Gänge C und D vor den Lounges. Die Außenhülle wird jetzt genau an der Raumgrenze abgeschnitten (neue Datei Astro/js/kern/schneiden.js), tkollision prüft das für alle Räume.
+- Fehler behoben: Geländer quer vor der Tür zu Pad C2, flimmernde Wandstreifen an Raumecken, zu grelle Lampe über den Pad-Türen. Das Sortierrad berührt Lounge D nicht mehr.
+- Leistung: Atrium 298 (vorher 300), Quartier 411 (vorher 413), Werkstatt 223 (vorher 225) Zeichenaufrufe (Grenzen 450, 450, 350).
+- Geänderte Dateien: Astro/js/anbauten.js (neu), Astro/js/kern/schneiden.js (neu), Astro/js/station.js, Astro/js/aussenhuelle.js, Astro/tests/tkollision.cjs, Astro/exe/package.json, Astro/index.html, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 22.12.2026 (7)
 
 ### Astro räumt auf 1.51: Neue Außenhaut (Teil 5, Schritt T5-1)

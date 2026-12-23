@@ -9,11 +9,11 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 const P = (x, a, s, r) => V(x, Z.y + r * Math.cos(a * D), Z.z + s * r * Math.sin(a * D)), N = (a, s) => V(0, Math.cos(a * D), s * Math.sin(a * D));
 export const SPANTEN = Array.from({ length: 11 }, (_, i) => -107 + i * 21.4);
 export const PLATTE = 0.42, SPANT = 0.95;                                  // so hoch stehen Platten und Spanten über der Grundschale
-export const RAD = { x: [109.35, 111.1], r: [17.6, 27.6] };              // Sortierrad: Dicke und Radien (Lounge D liegt innen im freien Kreis)
+export const RAD = { x: [109.35, 111.1], r: [20.2, 27.6] };              // Sortierrad: Dicke und Radien (Lounge D liegt mit Dachrand innen im freien Kreis, Ecke bei 19,7)
 const FELD = [-20.1, 62.9, 46.2, 65];                                           // ruhiges Feld für den Schriftzug (Süden): x0, x1, a0, a1
 
 // sammelt Dreiecke, jede Fläche mit eigener Normale
-class Flaechen {
+export class Flaechen {
     constructor() { this.p = []; this.n = []; this.u = []; }
     vier(a, b, c, d, na, nb = na, nc = na, nd = na) {
         const g = V(0, 0, 0).crossVectors(b.clone().sub(a), c.clone().sub(a)); const L = g.dot(na) < 0 ? [[a, na], [c, nc], [b, nb], [a, na], [d, nd], [c, nc]] : [[a, na], [b, nb], [c, nc], [a, na], [c, nc], [d, nd]];
@@ -69,16 +69,16 @@ export function zylinderHaut(put, lage, rnd) {
     // ruhiges Feld für den Schriftzug: große helle Platten
     for (let x = FELD[0]; x < FELD[1] - 1; x += (FELD[1] - FELD[0]) / 6) for (const [a, b] of [[FELD[2], 55], [55.15, FELD[3]]]) setze('hautHell', x + 0.05, x + (FELD[1] - FELD[0]) / 6 - 0.05, a, b, -1, PLATTE);
     // Stirnseiten: Sektorplatten um den Gang herum, im Osten zwischen Rad und Achse
-    for (const [xw, d] of [[Z.x[0] + 0.3, -1], [Z.x[1] - 0.3, 1]]) for (const [r0, r1, n] of [[9.4, 16.6, 12], [17, 23, 18], [23.3, 29, 24]]) { if (d > 0 && r0 > 16) continue;
+    for (const [xw, d] of [[Z.x[0] + 0.3, -1], [Z.x[1] - 0.3, 1]]) for (const [r0, r1, n] of d > 0 ? [[9.4, 16.6, 12]] : [[9.4, 16.6, 12], [17, 23, 18], [23.3, 29, 24]]) {
         for (let k = 0; k < n; k++) { const w0 = k * 360 / n + 0.5, w1 = (k + 1) * 360 / n - 0.5, ecke = [w0, (w0 + w1) / 2, w1].some(w => [r0, (r0 + r1) / 2, r1].some(r => { const y = Z.y + r * Math.sin(w * D), z = Z.z + r * Math.cos(w * D); return Math.abs(z) < 15 && y > -2.5 && y < 9; })); if (ecke) continue;
             f(rnd() < 0.6 ? 'hautHell' : 'hautMittel').sektor(xw, xw + d * 0.4, r0, r1, w0, w1); if (rnd() < 0.3) f('anthrazit').sektor(xw + d * 0.35, xw + d * 0.5, (r0 + r1) / 2 - 0.6, (r0 + r1) / 2 + 0.6, w0 + 6, w1 - 6); } }
     for (const [k, q] of Object.entries(F)) if (q.p.length) put(k, q.geo());
 }
 
 // Scheinwerferkegel, auf die Haut gemalt (additiv, ein Körper): je Feld einer unter dem Graben, damit die Nachtseite nicht schwarz ist
-export function lichtkegel(lage) {
+export function lichtkegel(lage, dazu = []) {   // dazu: Lichtflecken der Anbauten (gleiches Bild, ein Körper)
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), v = g.createRadialGradient(64, 16, 2, 64, 36, 84); v.addColorStop(0, 'rgb(255,238,212)'); v.addColorStop(0.35, 'rgb(112,98,78)'); v.addColorStop(1, 'rgb(0,0,0)'); g.fillStyle = v; g.fillRect(0, 0, 128, 128);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const L = [];
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const L = [...dazu];
     for (const s of [1, -1]) for (let i = 0; i < SPANTEN.length - 1; i++) for (const [a0, b] of [[30, 26], [84, 26]]) { const xm = (SPANTEN[i] + SPANTEN[i + 1]) / 2; if (lage(xm - 4, xm + 4, a0 + 1, a0 + b * 0.5, s)) continue;
         const w = new THREE.PlaneGeometry(18, 1, 1, 9).toNonIndexed(), p = w.attributes.position; for (let k = 0; k < p.count; k++) { const q = P(xm + p.getX(k), a0 + (0.5 - p.getY(k)) * b, s, Z.r + PLATTE + 0.2); p.setXYZ(k, q.x, q.y, q.z); } L.push(w); }
     const o = new THREE.Mesh(mergeGeometries(L, false), new THREE.MeshBasicMaterial({ map: t, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.22, side: THREE.DoubleSide })); o.name = 'lichtkegel'; o.renderOrder = 3; return o;
@@ -89,7 +89,7 @@ export function sortierrad(M) {
     const F = {}, f = k => F[k] || (F[k] = new Flaechen()), [x0, x1] = RAD.x, [r0, r1] = RAD.r;
     f('spant').sektor(x0, x1, r1 - 1.5, r1, 0, 360); f('spant').sektor(x0, x1, r0, r0 + 1.2, 0, 360); f('padRing').sektor(x1, x1 + 0.06, r1 - 0.85, r1 - 0.65, 0, 360); f('padRing').sektor(x1, x1 + 0.06, r0 + 0.5, r0 + 0.65, 0, 360);
     for (let k = 0; k < 12; k++) { const w = k * 30; f('anthrazit').sektor(x0 + 0.2, x1 - 0.1, r0 + 1.2, r1 - 1.5, w - 1.1, w + 1.1); f(k % 3 === 0 ? 'signal' : k % 3 === 1 ? 'hautHell' : 'hautMittel').sektor(x0 + 0.3, x1 - 0.5, r0 + 1.7, r1 - 2.1, w + 3, w + 27);
-        for (let q = 0; q < 3; q++) f('anthrazit').sektor(x1 - 0.55, x1 - 0.35, r0 + 3 + q * 1.5, r0 + 3.5 + q * 1.5, w + 7, w + 23); f('weisslicht').sektor(x1, x1 + 0.1, r1 - 0.95, r1 - 0.5, w + 14.2, w + 15.8); }
+        for (let q = 0; q < 3; q++) f('anthrazit').sektor(x1 - 0.55, x1 - 0.35, r0 + 2.4 + q * 1.05, r0 + 2.8 + q * 1.05, w + 7, w + 23); f('weisslicht').sektor(x1, x1 + 0.1, r1 - 0.95, r1 - 0.5, w + 14.2, w + 15.8); }
     const G = new THREE.Group(); G.name = 'sortierrad'; G.position.set(0, Z.y, Z.z);
     for (const [k, q] of Object.entries(F)) { const o = new THREE.Mesh(q.geo().translate(0, -Z.y, -Z.z), M[k]); o.castShadow = !['padRing', 'weisslicht'].includes(k); o.receiveShadow = true; G.add(o); }
     return G;
