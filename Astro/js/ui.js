@@ -340,7 +340,7 @@ if (!onScreen) { const dx = x - mx, dy = y - my, s = 1 / Math.max(1e-6, Math.hyp
                 if (st.up.drones && s.left > 0) acts += `<button type="button" class="tgl${tgt === s ? ' on' : ''}" data-target="${i}">${tgt === s ? 'Drohnen hier' : 'Drohnen hierhin'}</button>`;
             } else if (next) {
                 const ok = this.canUnlock(i), can = ok && st.credits >= d.cost;
-                acts = `<button type="button" class="buy" data-unlock="${i}"${can ? '' : ' disabled'} style="width:auto${can ? ';background:var(--acc);color:#111827;border-color:var(--acc)' : ''}"><span>Freischalten</span><span class="c">${coin}${fmt(d.cost)}</span></button>`;
+                acts = `<button type="button" class="buy${can ? ' kann' : ''}" data-unlock="${i}"${can ? '' : ' disabled'}><span>Freischalten</span><span class="c">${coin}${fmt(d.cost)}</span></button>`;
             }
             const meta = open ? `${fmt(s.done * d.per)} von ${fmt(d.parts)} Teilen · ${Math.floor(pct * 100)} % sauber${st.found.includes(i) ? ' · ⭐ gefunden' : ''}${d.per > 1 ? ` · Klumpen zählen ${d.per}-fach` : ''}`
                 : next ? (this.canUnlock(i) ? `${fmt(d.parts)} Teile warten` : `Erst Sektor ${i} zu ${UNLOCK_PCT * 100} % aufräumen (jetzt ${Math.floor((W.sectors[i - 1].built ? W.sectors[i - 1].done / W.sectors[i - 1].n : 0) * 100)} %)`) : 'gesperrt';

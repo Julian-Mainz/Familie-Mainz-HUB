@@ -2,6 +2,15 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (7)
+
+### Astro räumt auf 1.59: Menüs und Läden im neuen Look (Teil 9, Schritt T9-2)
+- Startbildschirm, Pause, Einstellungen, Steuerung, Läden, Schiffsdialog und Werkstatt in Graphit und Türkis, Orange für Geld. Warnstreifen und gelbe Flächen sind weg.
+- Zustände (gewählt, hier, läuft, erledigt) zeigen sich über die Fläche statt über Rahmen. Bezahlbare Module sind bei „Station ausbauen“ am türkisen Knopf zu erkennen.
+- Einstellungen: Name, Regler und Wert in einer Zeile. Steuerung: Tasten in zwei Spalten. Startbild: Titel und Menü an den Rändern, die Station bleibt frei zu sehen.
+- Geänderte Dateien: Astro/style.css, Astro/index.html, Astro/js/ui.js, Astro/js/main.js, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (6)
 
 ### Astro räumt auf 1.58: Neues HUD (Teil 9, Schritt T9-1)
