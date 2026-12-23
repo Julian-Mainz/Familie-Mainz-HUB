@@ -72,7 +72,7 @@ export class Bedienung {
         for (const T of this.tafeln()) { if (T.fern) T.fern.visible = T.fern.position.distanceToSquared(o) < (this.G.interior.draussen ? 3600 : 25); if (T.druck && (T.druckT -= dt) <= 0) T.druck = null; if (T.netze.some(m => { const q = m.userData.ort || (m.userData.ort = new THREE.Vector3().setFromMatrixPosition((m.updateWorldMatrix(true, false), m.matrixWorld))); return Math.abs(q.y - auge.y - 1.5) < 3 && q.distanceToSquared(o) < NAH * NAH; })) T.zeichnen(); }
         if (this.aktiv) this.schilder(cam); document.body.classList.toggle('zielt', !this.aktiv && !!best);
     }
-    tafeln() { return this.I.bedienTafeln || []; }
+    tafeln() { return this.G.bord.an ? [] : this.I.bedienTafeln || []; }   // an Bord eines Schiffs gibt es nur Schilder (js/bord.js)
     ueberSetzen(h) {
         const id = h && h.knopf ? h.knopf.id : null, vor = this.ueber; if (vor && vor.T !== (h && h.T)) vor.T.ueber = null;
         if (h) { if (id && id !== h.T.ueber && h.knopf.an !== false && this.aktiv) this.G.sound.tone(2100, 0.025, 'sine', 0.018, 1, 0); h.T.ueber = id; } this.ueber = h;
@@ -85,7 +85,7 @@ export class Bedienung {
     }
     // ---------- Schilder zum Anklicken (F halten): Händler, eigenes Schiff, Geräte ohne Tafel im Bild ----------
     schilder(cam) {
-        const I = this.I, L = []; if (!this.ansicht) {
+        const I = this.I, L = []; if (this.G.bord.an) L.push(...this.G.bord.schilder()); else if (!this.ansicht) {
             for (const z of I.inter) { if (!z.label || Math.abs((z.y || 0) - I.pos.y) > 2.6 || Math.hypot(I.pos.x - z.x, I.pos.z - z.z) > z.r + 0.8) continue; const T = this.tafelZu(z), a = T ? null : this.figurZu(z); if (T && this.imBild(T, cam)) continue; L.push({ text: z.label, act: z.act, p: a }); }
             if (I.near && !I.inter.includes(I.near)) L.push({ text: I.near.label, act: I.near.act, p: I.schiffMitte ? _p.set(I.schiffMitte.x, 2.4, I.schiffMitte.z).clone() : null }); }
         const key = L.map(c => c.text).join('|'); if (key !== this.chipKey) { this.chipKey = key; this.leiste.replaceChildren(...L.map(c => { const b = document.createElement('div'); b.className = 'chip'; b.textContent = c.text; return b; })); }

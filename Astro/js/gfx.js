@@ -273,13 +273,13 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
         if (this.innenScene && this.lichtWahl && (this.inside || zweitAn)) this.lichtWahl(this.inside ? this.camera : this.cam2, dt);   // T3-8: Lampen drinnen auf die sichtbaren Lichter
         this.zweitAn = zweitAn; if (this.zweitPass) { this.zweitPass.enabled = zweitAn; this.nearPass.clearDepth = !zweitAn; }
         // T4-4: drinnen glühen nur Lampen und Bildschirme; helle, beleuchtete Wände lagen über der Schwelle und verschleierten den ganzen Raum
-        if (this.bloom) { const ziel = this.inside && !this.imFreien ? 2.0 : 0.95, b = this.bloom; const sprung = this.bloomDrin !== !!this.inside; this.bloomDrin = !!this.inside; b.threshold += (ziel - b.threshold) * (sprung ? 1 : Math.min(1, dt * 3)); }
+        if (this.bloom) { const ziel = this.bord ? 1.15 : this.inside && !this.imFreien ? 2.0 : 0.95, b = this.bloom; const drin = !!(this.inside || this.bord), sprung = this.bloomDrin !== drin; this.bloomDrin = drin; b.threshold += (ziel - b.threshold) * (sprung ? 1 : Math.min(1, dt * 3)); }
         this.belichtung(dt); this.farCam.position.copy(cam.position); this.farCam.quaternion.copy(cam.quaternion);
         this.earthU.uTime.value = t; this.earth.rotation.y += dt * 0.0006; this.clouds.rotation.y += dt * 0.00068;
         this.sun.position.copy(cam.position).addScaledVector(SUN_DIR, 300); this.sun.target.position.copy(cam.position);
         // Sonne verdeckt (Erde)? → Blendung aus
         const ro = cam.position.clone().sub(this.erdeC || EARTH_C), b = ro.dot(SUN_DIR), c = ro.lengthSq() - (this.erdeR || EARTH_R) ** 2 * 1.02, hidden = b < 0 && b * b - c > 0;
-        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.farCam.quaternion), sp = SUN_DIR.clone().multiplyScalar(40000).add(this.farCam.position).project(this.farCam), on = !this.inside && !hidden && fwd.dot(SUN_DIR) > 0.2 && Math.abs(sp.x) < 1.3 && Math.abs(sp.y) < 1.3;
+        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.farCam.quaternion), sp = SUN_DIR.clone().multiplyScalar(40000).add(this.farCam.position).project(this.farCam), on = !this.inside && !this.bord && !hidden && fwd.dot(SUN_DIR) > 0.2 && Math.abs(sp.x) < 1.3 && Math.abs(sp.y) < 1.3;
         const fade = on ? Math.max(0, 1 - Math.hypot(sp.x, sp.y) / 1.6) : 0; this.sunVisible = !hidden;
         const imSchatten = this.sonneK !== undefined && this.sonneK < 0.5;
         this.sunCore.visible = this.sunHalo.visible = this.sunRays.visible = !hidden && !imSchatten; this.sunRays.material.rotation += dt * 0.01; if (imSchatten) this.flares.forEach(m => { m.visible = false; });

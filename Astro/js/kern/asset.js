@@ -15,6 +15,7 @@ export const MODELLE = {
     'vf2': { datei: 'modelle/vf2.glb', groesse: [9, 7, 25], vorwaerts: '+z', kollision: 'box' },                            // T6-4: Versorgungsfrachter „Pelikan“
     'bauteile': { datei: 'modelle/bauteile.glb', roh: true },                                                                  // T6-4: Teile der Werkstatt für eigene Schiffe
     'cp-k1': { datei: 'modelle/cp-k1.glb', roh: true }, 'cp-b1': { datei: 'modelle/cp-b1.glb', roh: true }, 'cp-mf40': { datei: 'modelle/cp-mf40.glb', roh: true },   // Teil 6: Cockpit von innen (js/cockpit.js)
+    'si-b1': { datei: 'modelle/si-b1.glb', roh: true },                                                                        // T6-5: Schiffsinnenräume (js/bord.js)
     // T4-5: Bauteile der Station (roh: schon im richtigen Rahmen gebaut, nicht verschieben oder skalieren)
     'st-kran': { datei: 'modelle/st-kran.glb', roh: true }, 'st-antenne': { datei: 'modelle/st-antenne.glb', roh: true }, 'st-triebwerk': { datei: 'modelle/st-triebwerk.glb', roh: true },
     'st-knoten': { datei: 'modelle/st-knoten.glb', roh: true }, 'st-modul': { datei: 'modelle/st-modul.glb', roh: true },

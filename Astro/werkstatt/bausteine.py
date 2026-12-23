@@ -60,6 +60,7 @@ class Bau:
     """Sammelt Teile je Material in einem bmesh (Spiel-Achsen)."""
     def __init__(self, name, stufe=0):
         self.name = name; self.bm = {}; self.stufe = stufe
+        self.loch = self.nur = None                 # Quader (x0, x1, y0, y1, z0, z1): loch schneidet ihn aus allen Teilen heraus, nur behält allein ihn (Luken der begehbaren Schiffe)
 
     def _weg(self, mat, groesse):                  # Teil auf dieser Stufe weglassen?
         if self.stufe == 0: return False
@@ -75,8 +76,21 @@ class Bau:
     # ein fertiges Teil-bmesh mit Matrix in das Material-bmesh übernehmen
     def _rein(self, mat, teil, M=None):
         if M is not None: bmesh.ops.transform(teil, matrix=M, verts=teil.verts)
+        if (self.loch or self.nur) and not self._schneiden(teil): teil.free(); return
         me = bpy.data.meshes.new('tmp'); teil.to_mesh(me); teil.free()
         self._ziel(mat).from_mesh(me); bpy.data.meshes.remove(me)
+
+    # Teil am Quader auftrennen; gibt False zurück, wenn nichts übrig bleibt
+    def _schneiden(self, bm):
+        q = self.loch or self.nur; mn = [min(v.co[i] for v in bm.verts) for i in range(3)]; mx = [max(v.co[i] for v in bm.verts) for i in range(3)]
+        if any(mx[i] <= q[2 * i] or mn[i] >= q[2 * i + 1] for i in range(3)): return bool(self.loch)
+        for i in range(3):
+            for w in q[2 * i:2 * i + 2]:
+                if not mn[i] < w < mx[i]: continue
+                nah = [f for f in bm.faces if all(max(v.co[j] for v in f.verts) > q[2 * j] and min(v.co[j] for v in f.verts) < q[2 * j + 1] for j in range(3))]
+                if nah: bmesh.ops.bisect_plane(bm, geom=list({v for f in nah for v in f.verts}) + list({e for f in nah for e in f.edges}) + nah, dist=1e-5, plane_co=[w if j == i else 0 for j in range(3)], plane_no=[1 if j == i else 0 for j in range(3)])
+        innen = lambda f: all(q[2 * j] < f.calc_center_median()[j] < q[2 * j + 1] for j in range(3))
+        weg = [f for f in bm.faces if innen(f) == bool(self.loch)]; bmesh.ops.delete(bm, geom=weg, context='FACES'); return len(bm.faces) > 0
 
     @staticmethod
     def matrix(pos=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):

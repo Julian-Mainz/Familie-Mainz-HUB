@@ -6,7 +6,7 @@
 import sys, os, math
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bausteine as B, schiffbau as S
+import bausteine as B, schiffbau as S, innenausbau as I, b1_innen
 from mathutils import Vector
 
 H, M, D, O, T = 'haut_hell', 'haut_mittel', 'haut_dunkel', 'haut_signal', 'leucht_tuerkis'
@@ -217,14 +217,47 @@ def bauen(b):
     b.kasten(M, (3.4, 1.7, .14), (0, 3.75, -6.95), fase=.05); b.kasten(D, (.1, 1.6, .2), (0, 3.75, -6.98), fase=.02)
     for s in (-1, 1): b.kasten('warn', (.18, 1.7, .18), (s * 1.62, 3.75, -6.97), fase=.02); b.kasten('leucht_bernstein', (.3, .1, .06), (s * 1.0, 4.75, -6.98), fase=0)
 
+# ---------- Einstieg (T6-5): Luke, Kammer und Rampe sind eigene Objekte, js/bord.js bewegt sie ----------
+LUKE = b1_innen.LUKE                                             # Ausschnitt in der rechten Flanke (zeigt am Pad zum Steg)
+LINIE = [(-3.42, 1.62), (-4.72, 2.62), (-4.74, 3.27), (-3.95, 4.36)]   # Außenkante der Flanke an der Luke
+def leiste(b, mat, z, breit, hoch, auf):                          # Leiste entlang der Flanke
+    for (x0, y0), (x1, y1) in zip(LINIE, LINIE[1:]):
+        w = math.atan2(y1 - y0, x1 - x0); n = (math.sin(w), -math.cos(w)); n = n if n[0] < 0 else (-n[0], -n[1])
+        b.kasten(mat, (math.hypot(x1 - x0, y1 - y0) + .03, hoch, breit), ((x0 + x1) / 2 + n[0] * auf, (y0 + y1) / 2 + n[1] * auf, z), (0, 0, w), fase=.015)
+def aussen(b):
+    b.loch = LUKE; bauen(b); b.loch = None
+    if b.stufe < 2:
+        for z, s in ((LUKE[4], -1), (LUKE[5], 1)): leiste(b, O, z + s * .07, .1, .1, .1); leiste(b, T, z + s * .15, .025, .05, .12)
+        b.kasten(O, (.16, .1, 1.86), (-3.98, 4.36, 1.25), (0, 0, .8), fase=.02); b.kasten('leucht_licht', (.05, .05, 1.2), (-4.07, 4.42, 1.25), (0, 0, .8), fase=0)
+def luke():
+    b = B.Bau('LUKE'); b.nur = LUKE; bauen(b); b.nur = None; zm, zw = (LUKE[4] + LUKE[5]) / 2, LUKE[5] - LUKE[4]
+    for i, ((x0, y0), (x1, y1)) in enumerate(zip(LINIE, LINIE[1:])):   # Innenverkleidung
+        w = math.atan2(y1 - y0, x1 - x0); b.kasten((M, H, M)[i], (math.hypot(x1 - x0, y1 - y0) - .2, .05, zw - .08), ((x0 + x1) / 2 + .32, (y0 + y1) / 2, zm), (0, 0, w), fase=.012)
+    b.kasten(O, (.05, .1, zw - .3), (-4.33, 2.95, zm), fase=.012); b.kasten(T, (.012, .02, zw - .3), (-4.3, 3.08, zm), fase=0)
+    for z in (LUKE[4] + .14, LUKE[5] - .14): b.stab('metall_blank', (-4.3, 2.75, z), (-3.9, 4.0, z), .035, 10)
+    return b
+def rampe():
+    b = B.Bau('RAMPE'); x1, x0, y = -3.93, -8.08, 1.94; m = (x0 + x1) / 2; L = x1 - x0; zm = 1.25
+    b.kasten(D, (L, .09, 1.5), (m, y - .055, zm), fase=.02)
+    for s in (-1, 1): b.kasten(O, (L, .13, .07), (m, y - .045, zm + s * .74), fase=.02); b.kasten(T, (L - .3, .014, .02), (m, y + .024, zm + s * .74), fase=0)
+    n = 6
+    for i in range(n): b.kasten(M, (L / n - .03, .02, 1.36), (x0 + (i + .5) * L / n, y - .008, zm), fase=.005)
+    for i in range(24): b.kasten('gummi', (.05, .012, 1.2), (x0 + .2 + i * (L - .3) / 24, y + .006, zm), fase=0)
+    b.kasten('warn', (.16, .012, 1.36), (x0 + .1, y + .008, zm), fase=0); b.zylinder('metall_blank', .05, .05, 1.5, (x1, y - .05, zm), seg=14)
+    return b
+
 if __name__ == '__main__':
     ziel = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'b1.glb'
-    B.leeren()
-    lod0, lod1, lod2 = B.stufen_bauen('B1', bauen, abstand=2.0, proben=int(os.environ.get('AO_PROBEN', '48')))
+    proben = int(os.environ.get('AO_PROBEN', '48')); B.leeren()
+    lod0, lod1, lod2 = B.stufen_bauen('B1', aussen, abstand=2.0, proben=proben)
     ob = lod0
     bb = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
     mn = [min(v[i] for v in bb) for i in range(3)]; mx = [max(v[i] for v in bb) for i in range(3)]
     print('MASSE Spiel x=%.2f..%.2f y=%.2f..%.2f z=%.2f..%.2f' % (mn[0], mx[0], mn[2], mx[2], -mx[1], -mn[1]))
     print('DREIECKE', B.dreiecke(ob), B.dreiecke(lod1), B.dreiecke(lod2), 'MATERIALIEN', len(ob.data.materials))
-    B.exportieren(os.path.abspath(ziel), [ob, lod1, lod2])
+    extra = []
+    for t in (luke(), rampe()): q = t.fertig(); B.uv_wie_spiel(q); B.ao_backen(q, proben=proben // 2, abstand=1.0); extra.append(q)
+    k = I.Innen('KAMMER'); b1_innen.kammer(k, True); q = k.fertig(); B.uv_wie_spiel(q, 1.0); I.licht_backen(q, k.lampen, proben=proben // 2); extra.append(q)
+    for q in extra: print(q.name, B.dreiecke(q))
+    B.exportieren(os.path.abspath(ziel), [ob, lod1, lod2, *extra])
     print('FERTIG', ziel)
