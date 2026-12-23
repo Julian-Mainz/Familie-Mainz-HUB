@@ -37,6 +37,7 @@ export class Bord {
         // Schrottwürfel: zwei Formen, als Instanzen; gezeigt werden so viele, wie der Laderaum voll ist
         R.wuerfel = []; if (D.wuerfel) for (const i of [0, 1]) { const o = m.getObjectByName('WUERFEL_' + i); if (!o) continue; o.removeFromParent(); const plaetze = D.wuerfel.map((p, k) => [p, k]).filter(([, k]) => (k + (k >> 2)) % 2 === i);
             o.traverse(q => { if (!q.isMesh) return; const im = new THREE.InstancedMesh(q.geometry, q.material, plaetze.length); im.frustumCulled = false; plaetze.forEach(([p, k], n) => im.setMatrixAt(n, _m.compose(_v.set(...p), _q.setFromAxisAngle(_s.set(0, 1, 0), D.wuerfelFest ? 0 : (k * 7 % 4) * Math.PI / 2 + ((k * 13) % 7 - 3) * 0.012), _s.set(1, 1, 1)))); im.instanceMatrix.needsUpdate = true; im.count = 0; g.add(im); R.wuerfel.push({ im, nr: plaetze.map(([, k]) => k) }); }); }
+        R.decks = D.decks ? D.decks.map(k => ({ o: m.getObjectByName(k.objekt), sicht: k.sicht })).filter(k => k.o) : [];         // große Schiffe: nur das Deck zeichnen, das man sehen kann
         // Schiffskoordinaten → Cockpit-Rahmen (Auge im Ursprung, Bug nach −z)
         g.rotation.y = Math.PI; g.position.set(...D.auge).multiplyScalar(-1).applyQuaternion(HALB); g.visible = false; R.schirmPlatz = D.schirme; return R;
     }
@@ -97,7 +98,7 @@ export class Bord {
         const G = this.G, F = G.flight, I = G.interior, D = BORD[id]; if (this.an) return; this.laden(id).then(R => { if (R && this.an && this.id === id) { this.einhaengen(R); R.g.visible = true; } });
         if (F.id !== id) F.setShip(id); if (!imAll) F.holder.visible = false; this.id = id; this.imAll = imAll; this.an = true; const m = this.matrix(); m.decompose(_v, _q, _s);
         if (blick != null) { G.player.yaw = blick; G.player.pitch = -0.04; } else { _e.setFromQuaternion(_q, 'YXZ'); G.player.yaw -= _e.y; }
-        const y = this.boden(x, z, 99) ?? D.kammer.y; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.stufe = 0; this.fuellen(true); this.huelleZeigen(D.huelle); if (!imAll) { if (this.werft) this.werft.vel.set(0, 0, 0); else this.steg = { ...I.save() }; I.draussen = null; I.vel.set(0, 0, 0); } this.licht = this.sonneSoll();
+        const y = imFeld(D.kammer.r, x, z) ? D.kammer.y : this.boden(x, z, 99) ?? D.kammer.y; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.stufe = 0; this.fuellen(true); this.huelleZeigen(D.huelle); if (!imAll) { if (this.werft) this.werft.vel.set(0, 0, 0); else this.steg = { ...I.save() }; I.draussen = null; I.vel.set(0, 0, 0); } this.licht = this.sonneSoll();
         G.inside = true; document.body.classList.add('inside'); G.mouse.l = G.mouse.r = false; G.gfx.bord = true; const st = G.state; st.stat.bord = (st.stat.bord || 0) + 1; if (st.stat.bord === 1) setTimeout(() => G.ui.flash(`An Bord: ${G.shipDef(id).name}`, true), 200); this.update(0);
     }
     huelleZeigen(an) { const s = !this.imAll && this.werft && this.werft.schiffNah(), q = this.imAll ? this.G.flight.holder : s ? s.g : this.G.interior.hangarShip; q.visible = an !== false; const f = q.getObjectByName('FENSTERLICHT'); if (f) f.visible = !this.an; }   // Licht hinter den Scheiben nur von außen
@@ -119,6 +120,9 @@ export class Bord {
         koje: { text: () => this.fremd ? null : 'Kurz ausruhen und speichern', f: () => { this.blende = 1; this.G.sound.tone(180, 0.9, 'sine', 0.06, 0.7, 0.4); const st = this.G.state; st.dosis = Math.max(0, (st.dosis || 0) - 0.25); setTimeout(() => { this.G.save(); this.G.ui.flash('Ausgeruht – Spielstand gesichert', true); }, 700); } },
         kaffee: { text: () => 'Kaffee machen', f: () => { const S = this.G.sound; S.noise(1.6, 900, 0.05, 'bandpass'); setTimeout(() => S.tone(1320, 0.12, 'sine', 0.06, 1, 0.2), 1600); setTimeout(() => this.G.ui.flash('Frischer Kaffee. Schmeckt nach Weltraum.', true), 1700); } },
         anzug: { text: () => { const st = this.G.state; return (st.o2 ?? 1) > 0.995 && this.G.akkuAnteil() > 0.995 ? 'Anzug ist voll geladen' : 'Anzug laden: Sauerstoff und Akku'; }, f: () => { const G = this.G; G.state.o2 = 1; G.laden(G.akkuMax(), true); G.sound.hiss && G.sound.hiss(0.8); G.ui.flash('Anzug voll: Sauerstoff und Akku', true); } },
+        // Wal: Recycler im Laderaum und Leitstand der vier Drohnen (js/walbord.js)
+        recycler: { text: () => this.fremd ? null : this.G.walbord.recyceln ? 'Recycler abschalten' : 'Recycler einschalten: verkauft die Ladung (10 % Gebühr)', f: () => this.G.walbord.recyclerTaste() },
+        drohnen: { text: () => !this.imAll ? null : this.G.walbord.los ? 'Drohnen zurückrufen' : 'Vier Drohnen losschicken', f: () => this.G.walbord.drohnenTaste() },
         luke: { text: () => this.imAll ? 'Aussteigen ins All' : 'Luke öffnen', f: () => this.imAll ? this.insAll() : this.hinaus() },
     };
     hinsetzen() {
@@ -163,7 +167,7 @@ export class Bord {
         const auge = _s.set(this.pos.x, this.pos.y + AUGE + this.stufe + (G.settings.bob ? Math.sin(this.bob) * 0.03 : 0), this.pos.z), qs = cam.quaternion.clone(), m = this.matrix(), B = this.cam;
         B.position.copy(auge).sub(_v.set(...D.auge)).applyQuaternion(HALB); B.quaternion.copy(HALB).multiply(qs); if (B.fov !== cam.fov || B.aspect !== cam.aspect) { B.fov = cam.fov; B.aspect = cam.aspect; B.updateProjectionMatrix(); } const wq = new THREE.Quaternion(), wp = auge.clone().applyMatrix4(m); m.decompose(new THREE.Vector3(), wq, new THREE.Vector3()); cam.position.copy(wp); cam.quaternion.copy(wq).multiply(qs); cam.updateMatrixWorld(); cam.getWorldDirection(P.dir);
         // Türen öffnen, wenn man davorsteht
-        const R = this.R; if (R) { this.einhaengen(R); if (!R.g.visible) R.g.visible = true; this.fuellen(); for (const T of R.tueren) { const t = T.t, soll = Math.hypot(this.pos.x - t.pos[0], this.pos.z - t.pos[2]) < t.r && Math.abs(this.pos.y - t.pos[1]) < 1.2 ? 1 : 0; if (soll !== T.soll) { if (T.soll !== undefined) G.sound.noise(0.35, 520, 0.09, 'lowpass', 2); T.soll = soll; } T.auf += Math.max(-dt / 0.35, Math.min(dt / 0.35, soll - T.auf)); T.F.forEach(o => { if (o) o.position.x = o.userData.weg * weich(T.auf); }); } }
+        const R = this.R; if (R) { this.einhaengen(R); if (!R.g.visible) R.g.visible = true; for (const k of R.decks) k.o.visible = k.sicht(this.pos.y, this.pos.z); this.fuellen(); for (const T of R.tueren) { const t = T.t, soll = Math.hypot(this.pos.x - t.pos[0], this.pos.z - t.pos[2]) < t.r && Math.abs(this.pos.y - t.pos[1]) < 1.2 ? 1 : 0; if (soll !== T.soll) { if (T.soll !== undefined) G.sound.noise(0.35, 520, 0.09, 'lowpass', 2); T.soll = soll; } T.auf += Math.max(-dt / 0.35, Math.min(dt / 0.35, soll - T.auf)); T.F.forEach(o => { if (o) o.position.x = o.userData.weg * weich(T.auf); }); } }
         this.beleuchten(dt, wq); G.flight.drawDash(false);
         // Was ist in der Nähe?
         this.near = null; let best = 1e9; for (const p of D.punkte) { const T = this.TUN[p.tun], d = Math.hypot(this.pos.x - p.pos[0], this.pos.z - p.pos[1]); if (d > p.r || d / p.r > best || Math.abs(this.pos.y - p.y) > 1) continue; const text = T.text(); if (!text) continue; best = d / p.r; this.near = { label: text, act: T.f, p }; }

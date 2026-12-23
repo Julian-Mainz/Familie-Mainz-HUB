@@ -387,7 +387,8 @@ export class Interior {
             (r.ebenen || []).forEach(e => this.ebeneBauen(rid, e));
             (r.treppen || []).forEach(t => { const o = setze(this.scene, null, 'treppe', { breite: t.breite, stufen: t.stufen, stufeH: t.stufeH || 0.3, stufeT: t.stufeT || 0.45, ...(t.m ? { m: t.m, kanteM: t.kanteM || 'warn' } : {}) }, t.pos[0], 0, t.pos[1], t.blick || 0); buendel(o);
                 o.updateMatrixWorld(true); const inv = o.matrixWorld.clone().invert(), v = new THREE.Vector3(), f = o.userData.hoehe;
-                this.hoeheFuer(rid, (x, z) => { v.set(x, 0, z).applyMatrix4(inv); return f(v.x, v.z); }, !!(r.deckenloch || r.bodenloch));
+                // hinter der letzten Stufe ist Schluss, sonst reicht die Höhe des oberen Podests als unsichtbare Wand bis hinaus auf Pad C1
+                this.hoeheFuer(rid, (x, z) => { v.set(x, 0, z).applyMatrix4(inv); return v.z > t.stufen * (t.stufeT || 0.45) + 0.6 ? null : f(v.x, v.z); }, !!(r.deckenloch || r.bodenloch));
                 // Handläufe halten seitlich (sonst bleibt man an der Wand hängen oder läuft neben die Treppe); unten bleibt der Antritt frei
                 { const L = t.stufen * (t.stufeT || 0.45); for (const sx of [-0.06, t.breite + 0.06]) { const a = v.set(sx, 0, 0.2).applyMatrix4(o.matrixWorld).clone(), b = v.set(sx, 0, L).applyMatrix4(o.matrixWorld).clone(); this.koll.kapsel(a.x, a.z, b.x, b.z, 0.06, 'treppe'); } }
                 // Seitenwangen der Treppe

@@ -6,6 +6,7 @@ import * as THREE from '../three.module.min.js';
 import { schleppGebuehr as schleppPreis, tankKosten } from './wirtschaft.js';
 import { SHIPS, buildShip, SCHIFF_AUSBAU, ausbauStufe, schiffDef, EIGEN, DUESEN, strahlBauen, strahlSetzen } from './ships.js';
 import { cockpitBauen, SCHIRME } from './cockpit.js';
+import { WAL, ZUSTAND as WAL_ZUSTAND } from './walbord.js';
 const EIGEN_TEILE = () => EIGEN.teile;
 import { KINDS, UP } from './data.js';
 import { DOCK, DOCK_AUS, PORTS, AIRLOCK } from './station.js';
@@ -168,7 +169,7 @@ export class Flight {
         draw('container', (c, W, H) => { bg(c, W, H, 'CONTAINERBELEGUNG', '#38bdf8'); const voll = Math.round(f * 24);
             for (let i = 0; i < 24; i++) { const x = W * 0.05 + (i % 8) * W * 0.112, y = H * 0.26 + Math.floor(i / 8) * H * 0.2; c.fillStyle = i < voll ? ['#1c3d5a', '#b34d22', '#2f5fa8'][i % 3] : '#1e293b'; c.fillRect(x, y, W * 0.1, H * 0.16); }
             c.fillStyle = '#e2e8f0'; c.font = FONT(600, H * 0.1); c.fillText(`${Math.floor(cg.n).toLocaleString('de-DE')} / ${this.cap.toLocaleString('de-DE')} TEILE`, W * 0.05, H * 0.94); });
-        draw('nav', (c, W, H) => { bg(c, W, H, 'NAVIGATION MF-40', '#67e8f9'); c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.3); c.fillText(sp, W * 0.06, H * 0.58); c.font = FONT(500, H * 0.11); c.fillStyle = '#94a3b8'; c.fillText('m/s', W * 0.06 + c.measureText(String(sp)).width * 2.9, H * 0.58);
+        draw('nav', (c, W, H) => { bg(c, W, H, 'NAVIGATION ' + this.def.name.split(' ').pop(), '#67e8f9'); c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.3); c.fillText(sp, W * 0.06, H * 0.58); c.font = FONT(500, H * 0.11); c.fillStyle = '#94a3b8'; c.fillText('m/s', W * 0.06 + c.measureText(String(sp)).width * 2.9, H * 0.58);
             c.fillText(`DEPOT-01: ${Math.round(G.player.pos.distanceTo(AIRLOCK))} m`, W * 0.5, H * 0.45, W * 0.45); c.fillStyle = tankFarbe; c.fillText(`TANK ${Math.round(fu * 100)} %`, W * 0.5, H * 0.65); bar(c, W * 0.06, H * 0.8, W * 0.88, H * 0.07, fu, tankFarbe); });
         // Skorpion: Stand der Harpune im Schwanz und des Bohrers am Arm (js/bergung.js)
         const B = G.bergung, Z = B && B.ziel, wieWeit = (art, weit) => Z && Z.art === art ? `${Z.d <= weit ? 'ZIEL' : 'ZU WEIT'} ${Math.round(Z.d)} m` : 'KEIN ZIEL';
@@ -178,6 +179,14 @@ export class Flight {
         draw('bohrer', (c, W, H) => { bg(c, W, H, 'BOHRER', '#2ee6c5'); const cx = W * 0.24, cy = H * 0.56, r = H * 0.22; c.strokeStyle = '#1e293b'; c.lineWidth = 9; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); c.strokeStyle = '#2ee6c5'; c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, B.fort)); c.stroke();
             c.strokeStyle = B.aktiv ? '#e2e8f0' : '#64748b'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { const a = B.dreh + i * Math.PI * 2 / 3; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * r * 0.75, cy + Math.sin(a) * r * 0.75); c.stroke(); }
             c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.13); c.fillText(B.aktiv ? `${Math.round(B.fort * 100)} %` : B.vor > 0 ? 'FÄHRT AUS' : 'BEREIT', W * 0.47, H * 0.52, W * 0.5); c.fillStyle = Z && Z.art === 'bohrer' ? '#4ade80' : '#94a3b8'; c.font = FONT(600, H * 0.09); c.fillText(wieWeit('bohrer', 21), W * 0.47, H * 0.7, W * 0.5); });
+        // Wal: Leitstand der vier Schiffsdrohnen und Recycler im Laderaum (js/walbord.js)
+        const WB = G.walbord;
+        draw('drohnen', (c, W, H) => { bg(c, W, H, 'SCHIFFSDROHNEN', '#2ee6c5'); const D = WB.drohnen; for (let i = 0; i < 4; i++) { const d = D[i], weg = d && d.st !== 'ruht', x = W * (0.05 + (i % 2) * 0.47), y = H * (0.26 + (i >> 1) * 0.3), w = W * 0.43, h = H * 0.27; c.fillStyle = weg ? 'rgba(46,230,197,.14)' : 'rgba(100,116,139,.14)'; c.fillRect(x, y, w, h); c.fillStyle = weg ? '#2ee6c5' : '#64748b'; c.font = FONT(700, H * 0.17); c.fillText(i + 1, x + w * 0.05, y + h * 0.66);
+                c.font = FONT(600, H * 0.085); c.fillStyle = weg ? '#e2e8f0' : '#94a3b8'; c.fillText(d ? WAL_ZUSTAND[d.st] : 'AN BORD', x + w * 0.24, y + h * 0.42, w * 0.72); bar(c, x + w * 0.24, y + h * 0.62, w * 0.7, h * 0.14, d ? d.load / WAL.last : 0, '#2ee6c5'); }
+            c.fillStyle = WB.los ? '#4ade80' : '#94a3b8'; c.font = FONT(600, H * 0.085); c.fillText(WB.los ? 'SAMMELN RUND UMS SCHIFF' : WB.draussen ? 'KOMMEN ZURÜCK' : 'BEREIT // TASTE G', W * 0.05, H * 0.94, W * 0.9); });
+        draw('recycler', (c, W, H) => { bg(c, W, H, 'RECYCLER AN BORD', '#f97316'); const an = WB.recyceln, cx = W * 0.2, cy = H * 0.55, r = H * 0.17; for (const s of [-1, 1]) { c.strokeStyle = an ? '#f97316' : '#475569'; c.lineWidth = 5; c.beginPath(); for (let k = 0; k <= 16; k++) { const a = k / 16 * Math.PI * 2 + s * WB.dreh * 2.4 + (s > 0 ? 0.2 : 0), q = r * (k % 2 ? 0.62 : 0.78), x = cx + s * r * 0.7 + Math.cos(a) * q, y = cy + Math.sin(a) * q; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+            c.fillStyle = an ? '#4ade80' : '#94a3b8'; c.font = FONT(700, H * 0.13); c.fillText(an ? (cg.n ? 'VERKAUFT' : 'WARTET') : 'AUS', W * 0.42, H * 0.41, W * 0.54); c.fillStyle = '#e2e8f0'; c.font = FONT(600, H * 0.1); c.fillText(`+ ${Math.floor(WB.gesamt.v).toLocaleString('de-DE')} ★`, W * 0.42, H * 0.57, W * 0.54);
+            c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.085); c.fillText(`${Math.floor(WB.gesamt.n).toLocaleString('de-DE')} TEILE`, W * 0.42, H * 0.7, W * 0.54); bar(c, W * 0.05, H * 0.77, W * 0.9, H * 0.06, f, '#f97316'); c.fillText(`${Math.round((this.def.recycler || 0) * 100)} % GEBÜHR // ${an ? 'LÄUFT' : 'TASTE R'}`, W * 0.05, H * 0.94, W * 0.9); });
         draw('kran', (c, W, H) => { bg(c, W, H, 'BORDKRAN', '#eaa81b'); c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.12); c.fillText('BEREIT · LAST 0 t', W * 0.06, H * 0.55); });
         const sb = document.getElementById('fuel'); if (sb) { sb.textContent = `Tank ${Math.round(fu * 100)} %`; sb.classList.toggle('low', fu < 0.2); }
     }
