@@ -34,6 +34,12 @@ export function pbr(name, o = {}) {
     return m;
 }
 
+// Deckel fürs Glühen: Sonnenglanz auf Lack und Platten ist hundertmal heller als eine Lampe und legte sonst einen weißen Schleier über die halbe Station
+const BLOOM_DECKEL = 2.5;   // heller zählt fürs Glühen nichts (Lampen liegen bei 2 bis 5)
+export function gluehDeckel(m) {
+    m.uniforms.uDeckel = { value: BLOOM_DECKEL };
+    m.fragmentShader = m.fragmentShader.replace('void main()', 'uniform float uDeckel;\nvoid main()').replace('gl_FragColor = mix( outputColor, texel, alpha );', 'gl_FragColor = mix( outputColor, vec4( texel.rgb * min( 1., uDeckel / max( v, 1e-4 ) ), texel.a ), alpha );');
+}
 const LOGV = ''; // (ferne Szene hat eine eigene Kamera mit großem Sichtbereich – keine logarithmische Tiefe nötig)
 
 export class Gfx {
@@ -208,7 +214,8 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
         if (this.q === 'high') { this.aoPass = new AOPass(this, size.x, size.y); c.addPass(this.aoPass); }   // T4-4: Umgebungsverdeckung nur auf „Hoch“
         this.vmPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()); this.vmPass.clear = false; this.vmPass.clearDepth = true; c.addPass(this.vmPass);
         const fp = this.flarePass = new RenderPass(this.flareScene, this.flareCam); fp.clear = false; fp.clearDepth = true; c.addPass(fp);
-        this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.4, 0.5, 0.95); c.addPass(this.bloom);   // Schwelle wechselt drinnen/draußen (update)
+        this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.3, 0.5, 1.15); c.addPass(this.bloom);   // Schwelle wechselt drinnen/draußen (update)
+        gluehDeckel(this.bloom.materialHighPassFilter);
         c.addPass(new OutputPass());
     }
     // Drinnen: eigene Szene; durch die Fenster sieht man die echte Außenwelt (T3-3 „Eine Welt“)
@@ -273,7 +280,7 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
         if (this.innenScene && this.lichtWahl && (this.inside || zweitAn)) this.lichtWahl(this.inside ? this.camera : this.cam2, dt);   // T3-8: Lampen drinnen auf die sichtbaren Lichter
         this.zweitAn = zweitAn; if (this.zweitPass) { this.zweitPass.enabled = zweitAn; this.nearPass.clearDepth = !zweitAn; }
         // T4-4: drinnen glühen nur Lampen und Bildschirme; helle, beleuchtete Wände lagen über der Schwelle und verschleierten den ganzen Raum
-        if (this.bloom) { const ziel = this.bord ? 1.15 : this.inside && !this.imFreien ? 2.0 : 0.95, b = this.bloom; const drin = !!(this.inside || this.bord), sprung = this.bloomDrin !== drin; this.bloomDrin = drin; b.threshold += (ziel - b.threshold) * (sprung ? 1 : Math.min(1, dt * 3)); }
+        if (this.bloom) { const ziel = this.bord ? 1.15 : this.inside && !this.imFreien ? 2.0 : 1.15, b = this.bloom; const drin = !!(this.inside || this.bord), sprung = this.bloomDrin !== drin; this.bloomDrin = drin; b.threshold += (ziel - b.threshold) * (sprung ? 1 : Math.min(1, dt * 3)); }
         this.belichtung(dt); this.farCam.position.copy(cam.position); this.farCam.quaternion.copy(cam.quaternion);
         this.earthU.uTime.value = t; this.earth.rotation.y += dt * 0.0006; this.clouds.rotation.y += dt * 0.00068;
         this.sun.position.copy(cam.position).addScaledVector(SUN_DIR, 300); this.sun.target.position.copy(cam.position);
