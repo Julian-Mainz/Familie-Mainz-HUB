@@ -50,6 +50,8 @@ const mitStruktur = Basis => class extends Basis {
             ein('color_fragment', 'fRechnen(); diffuseColor.rgb *= clamp(1. + fZ, .25, 1.7);'); ein('roughnessmap_fragment', 'roughnessFactor = clamp(roughnessFactor + fR, .08, 1.);'); ein('normal_fragment_maps', 'normal = normalize(normal + normalize(normalMatrix[0]) * fD.x * faceDirection + normalize(normalMatrix[1]) * fD.y * faceDirection + normalize(normalMatrix[2]) * fD.z * faceDirection);'); }
         ein('emissivemap_fragment', 'totalEmissiveRadiance += diffuseColor.rgb * uEigen;');
         if (L) { Object.assign(s.uniforms, { uLp: L.p, uLf: L.f, uLw: L.w }); ein('lights_fragment_begin', LAMPEN_LICHT(L.n)); }
+        // Glanzlichter von Sonne und Lampen weich begrenzen: glatte Böden sollen glänzen, aber nicht als weiße Fläche ausbrennen
+        ein('lights_fragment_end', 'reflectedLight.directSpecular /= 1. + max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)) / 0.9;');
         s.fragmentShader = f.replace('#include <common>', `#include <common>\n${KLARLACK.an ? '#define FL_NAH\n' : ''}${S ? 'uniform mat3 normalMatrix;' + KOPF : 'uniform float uEigen;'}${L ? LAMPEN(L.n) : ''}`);
     }
 };

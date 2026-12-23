@@ -1,7 +1,7 @@
 # Astro räumt auf – Modell-Werkstatt, Teil 12: feine Teile der Nordstern-Werft (Decksplatten, Roste, Kisten, Wandtafeln, Masten, Tore, Hallenwand).
 # Maßstab: Fugen alle 1 bis 2,5 m, Kleinteile an jeder Fläche, Lichtlinien 2 bis 7 cm breit. Farben stehen hier, die Struktur rechnet js/kern/oberflaeche.js
 # nach dem Materialnamen (boden_deck = Tränenblech, boden_halle = geschliffener Kunststein).
-import math, random
+import bmesh, math, random
 from mathutils import Matrix, Vector
 import bausteine as B, innenausbau as I
 from nordstern import *
@@ -12,6 +12,15 @@ B.MATERIALIEN.update({DB: ((.150, .165, .180), .60, .30, None, 0), DD: ((.070, .
 
 def setzen(b, t, L, farben=None):
     for m, bm in t.bm.items(): b._rein((farben or {}).get(m, m), bm, L)
+# Platte, von der man nur die Oberseite sieht: Deckfläche mit Fase ringsum, ohne Unterseite (10 statt 44 Dreiecke)
+def platte(b, m, w, l, x, z, oben=.02, fase=.016):
+    if b.stufe: b.kasten(m, (w, .07, l), (x, oben - .035, z), fase=0); return
+    bm = bmesh.new(); V = [[bm.verts.new((x + sx * (w / 2 - e), oben - e * 1.5, z + sz * (l / 2 - e))) for sx, sz in ((-1, -1), (-1, 1), (1, 1), (1, -1))] for e in (fase, 0)]
+    for v in V[1]: v.co.y = oben - fase * 1.2
+    for v in V[0]: v.co.y = oben
+    bm.faces.new(V[0])
+    for i in range(4): j = (i + 1) % 4; bm.faces.new((V[1][i], V[1][j], V[0][j], V[0][i]))
+    b._rein(m, bm)
 def an_wand(x, y, z, dreh): return Matrix.Translation(Vector((x, y, z))) @ Matrix.Rotation(dreh, 4, 'Y')
 
 # Wandtafel für eine senkrechte Fläche: Felder mit Fuge, Schrauben, dazu l = Lüftung, k = Klappe, r = Rillen. L = Lage (z zeigt aus der Wand), w × h = Größe
@@ -21,12 +30,12 @@ def wandtafel(b, L, w, h, m=H, art='g', dick=.05):
         y = -h / 2 + (i + .5) * hh; I.kasten_an(b, m, L, (w - .03, hh - .03, dick), (0, y, dick / 2), fase=.018 if not b.stufe else 0)
         if b.stufe: continue
         for sx in (-1, 1):
-            for sy in (-1, 1): I.rund_an(b, W, L, .016, .012, (sx * (w / 2 - .075), y + sy * (hh / 2 - .075), dick + .004), seg=8)
+            for sy in (-1, 1): I.punkt_an(b, W, L, .017, (sx * (w / 2 - .075), y + sy * (hh / 2 - .075), dick + .003), 6)
         if art == 'l' and i == n - 1:
-            I.kasten_an(b, D, L, (w * .6, hh * .5, .012), (0, y, dick), fase=.004); k = max(3, int(hh * .5 / .075))
+            I.kasten_an(b, D, L, (w * .6, hh * .5, .012), (0, y, dick), fase=0); k = max(3, int(hh * .5 / .075))
             for j in range(k): I.kasten_an(b, M, L, (w * .6 - .05, .042, .01), (0, y - hh * .25 + (j + .5) * hh * .5 / k, dick + .014), (-.6, 0, 0), fase=0)
         elif art == 'k' and i == 0:
-            I.kasten_an(b, M, L, (min(.5, w * .5), min(.4, hh * .5), .022), (0, y, dick + .006), fase=.01); I.kasten_an(b, W, L, (.13, .02, .02), (0, y + .05, dick + .026), fase=.006); I.kasten_an(b, O, L, (.05, .02, .01), (min(.18, w * .18), y - .1, dick + .02), fase=0)
+            I.kasten_an(b, M, L, (min(.5, w * .5), min(.4, hh * .5), .022), (0, y, dick + .006), fase=0); I.kasten_an(b, W, L, (.13, .02, .02), (0, y + .05, dick + .026), fase=0); I.kasten_an(b, O, L, (.05, .02, .01), (min(.18, w * .18), y - .1, dick + .02), fase=0)
         elif art == 'r' and i == n // 2: [I.kasten_an(b, D, L, (w - .22, .018, .006), (0, y + v, dick), fase=0) for v in (-.12, .0, .12)]
 
 # ---------- Kisten ----------
@@ -46,11 +55,11 @@ def kiste(b, m, g, pos, dreh=0.0):
                 E = Matrix.Rotation(R + e, 4, 'Y') @ Matrix.Translation(Vector((0, 0, tief / 2 - .05))); n = max(2, round((q - .4) / .3))
                 for i in range(n):
                     u = -q / 2 + .2 + (i + .5) * (q - .4) / n
-                    if abs(u) > .25: I.kasten_an(t, m, E, (.1, y * .56, .05), (u, y * .5 + .02, .005), fase=.02)
-                I.kasten_an(t, D, E, (.34, .1, .03), (0, y * .7, .012), fase=.012); t.stab(W, E @ Vector((-.12, y * .7, .05)), E @ Vector((.12, y * .7, .05)), .014, 8)
-                I.kasten_an(t, H, E, (.38, .2, .012), (0, y * .42, .012), fase=.004); I.text_an(t, D, E, 'NW ' + nr, .085, (0, y * .42, .019))
-                for u in (-.32, .32): I.kasten_an(t, W, E, (.09, .15, .04), (u * q, y - .14, .055), fase=.012); I.kasten_an(t, O, E, (.05, .05, .02), (u * q, y - .17, .078), fase=.006)
-        t.kasten(D, (x - .34, .02, z - .34), (0, y - .045, 0), fase=.006); t.kasten('warn', (x * .5, .008, .08), (0, y - .034, z * .3), fase=0)
+                    if abs(u) > .25: I.kasten_an(t, m, E, (.1, y * .56, .05), (u, y * .5 + .02, .005), fase=0)
+                I.kasten_an(t, D, E, (.34, .1, .03), (0, y * .7, .012), fase=0); t.stab(W, E @ Vector((-.12, y * .7, .05)), E @ Vector((.12, y * .7, .05)), .014, 8)
+                I.kasten_an(t, H, E, (.38, .2, .012), (0, y * .42, .012), fase=0); I.text_an(t, D, E, 'NW ' + nr, .085, (0, y * .42, .019))
+                for u in (-.32, .32): I.kasten_an(t, W, E, (.09, .15, .04), (u * q, y - .14, .055), fase=0); I.kasten_an(t, O, E, (.05, .05, .02), (u * q, y - .17, .078), fase=0)
+        t.kasten(D, (x - .34, .02, z - .34), (0, y - .045, 0), fase=0); t.kasten('warn', (x * .5, .008, .08), (0, y - .034, z * .3), fase=0)
     setzen(b, t, Matrix.Translation(Vector(pos)) @ Matrix.Rotation(dreh, 4, 'Y'))
 def kisten(b, x, z, seed):
     if b.stufe > 1: return
@@ -58,14 +67,14 @@ def kisten(b, x, z, seed):
     for i in range(4): w = r.uniform(1.15, 1.7); kiste(b, [P, O, H, 'container_mittel'][(i + seed) % 4], (w, w * .78, w), (x + (i % 2) * 2.1, 0 if i < 3 else 1.3, z + (i // 2) * 2.2 - (2.2 if i == 3 else 0)), r.uniform(-.12, .12))
 
 # ---------- Deck ----------
-def leitlinie(b, m, x, z, lang, breit=.07): b.kasten(D, (breit + .12, .03, lang + .12), (x, .018, z), fase=.008); b.kasten(m, (breit, .008, lang), (x, .036, z), fase=0)
+def leitlinie(b, m, x, z, lang, breit=.07): b.kasten(D, (breit + .12, .03, lang + .12), (x, .018, z), fase=0); b.kasten(m, (breit, .008, lang), (x, .036, z), fase=0)
 def kantenlicht(b, p):                                                     # flache Leuchte mit Schutzbügeln
     if b.stufe: b.kasten('leucht_bernstein', (.3, .1, .5), p + Vector((0, .05, 0)), fase=0); return
     b.kasten(D, (.34, .09, .62), p + Vector((0, .045, 0)), fase=.03); b.kasten('leucht_bernstein', (.14, .05, .4), p + Vector((0, .1, 0)), fase=0)
     for q in (-.13, .13): b.stab(W, p + Vector((-.13, .15, q)), p + Vector((.13, .15, q)), .012, 6)
 def rost(b, x, z, w, l):                                                   # Gitterrost über einem Schacht
-    b.kasten('gummi', (w, .02, l), (x, -.03, z), fase=0); n = int(l / .12)
-    for s in (-1, 1): b.kasten(W, (.05, .05, l), (x + s * (w / 2 - .025), .005, z), fase=.008)
+    b.kasten('gummi', (w, .02, l), (x, -.03, z), fase=0); n = int(l / .15)
+    for s in (-1, 1): b.kasten(W, (.05, .05, l), (x + s * (w / 2 - .025), .005, z), fase=0)
     for i in range(n): b.kasten(M, (w - .1, .035, .028), (x, .005, z - l / 2 + (i + .5) * l / n), fase=0)
 def decksplatten(b, breit, frei):                                          # breit(z) = halbe Breite des Arms, frei(x, z) = hier darf ein Rost liegen
     rnd = random.Random(12); z = 25.6; dz = 2.55 if not b.stufe else 5.1; k = 0
@@ -74,15 +83,15 @@ def decksplatten(b, breit, frei):                                          # bre
         for j in range(n):
             x, m = -w + (j + .5) * L, z + dz / 2; t = rnd.random()
             if not b.stufe and t < .085 and abs(x) > 2 and frei(x, m): rost(b, x, m, L - .05, dz - .05); continue
-            b.kasten(DD if (j * 5 + k * 3) % 7 == 0 else DB, (L - .05, .07, dz - .05), (x, -.015, m), fase=.014)
+            platte(b, DD if (j * 5 + k * 3) % 7 == 0 else DB, L - .05, dz - .05, x, m)
             if b.stufe: continue
-            if .1 < t < .2 and abs(x) > 1.5: b.kasten(M, (.9, .02, .7), (x, .022, m), fase=.008); [b.kasten(W, (.16, .016, .05), (x + q, .036, m), fase=.005) for q in (-.3, .3)]       # Wartungsklappe
+            if .1 < t < .2 and abs(x) > 1.5: b.kasten(M, (.9, .02, .7), (x, .022, m), fase=0); [b.kasten(W, (.16, .016, .05), (x + q, .036, m), fase=0) for q in (-.3, .3)]       # Wartungsklappe
             elif t > .93: b.zylinder(D, .13, .13, .02, (x + L * .3, .024, m), LIEGE, 14); b.ring(W, .08, .016, (x + L * .3, .036, m), LIEGE, 14, 6)                                    # Zurröse
         z += dz; k += 1
 def kabelkanal(b, a, c, s):                                                # Leitungen innen an der Deckkante, a → c = Kante, s = Seite
-    w = (c - a).normalized(); e = Vector((-s * .5, 0, 0)); L = (c - a).length; k = int(L / 1.6)
-    for q, m, r in ((0, W, .05), (.13, O, .03), (.22, M, .04)): p = e + Vector((-s * q, .07, 0)); b.stab(m, a + p + w * .3, c + p - w * .3, r, 8)
-    for i in range(k): b.kasten(D, (.42, .06, .09), a + w * (i + .5) * L / k + e + Vector((-s * .11, .09, 0)), fase=.012)
+    w = (c - a).normalized(); e = Vector((-s * .5, 0, 0)); L = (c - a).length; k = int(L / 2.4)
+    for q, m, r in ((0, W, .05), (.13, O, .03), (.22, M, .04)): p = e + Vector((-s * q, .07, 0)); b.stab(m, a + p + w * .3, c + p - w * .3, r, 6)
+    for i in range(k): b.kasten(D, (.42, .06, .09), a + w * (i + .5) * L / k + e + Vector((-s * .11, .09, 0)), fase=0)
 def padzeichen(b):                                                         # Landekreuz, Haltelinien, Poller mit Bügel
     for a in range(4): g = a * PI / 2 + PI / 4; b.kasten(H, (.18, .012, 3.2), (math.sin(g) * 11.6, .028, 62 + math.cos(g) * 11.6), (0, g, 0), fase=0); b.kasten(H, (1.3, .012, .18), (math.sin(g) * 10, .028, 62 + math.cos(g) * 10), (0, g, 0), fase=0)
     b.drehkoerper(H, [(12.7, 0), (12.8, 0), (12.8, .012), (12.7, .012)], (0, .022, 62), LIEGE, 90)
@@ -122,12 +131,12 @@ def tor(b, text):
         b.kasten('leucht_licht', (.03, .05, 2.5), (s * 2.66, 3.38, 21.4), fase=0)
         if b.stufe: continue
         b.stab(W, (s * 2.6, 1.0, 20.2), (s * 2.6, 1.0, 22.6), .028, 10); [b.stab(D, (s * 2.6, 1.0, z), (s * 2.68, 1.0, z), .02, 6) for z in (20.4, 21.4, 22.4)]
-        for z, e in ((23.06, 1), (19.74, -1)): b.kasten(D, (.24, .34, .06), (s * 3.13, 1.35, z), fase=.015); b.kasten('leucht_anzeige', (.17, .1, .01), (s * 3.13, 1.43, z + e * .032), fase=0); [b.kasten(M, (.04, .04, .02), (s * 3.13 + (i % 3 - 1) * .055, 1.32 - (i // 3) * .055, z + e * .032), fase=.006) for i in range(6)]
-    b.kasten(D, (8.4, 1.9, 3.2), (0, 4.65, 21.4), fase=.25); b.kasten(M, (8.8, .42, 3.6), (0, 5.6, 21.4), fase=.12); [b.kasten(O, (8.5, .08, .05), (0, 5.6, 21.4 + e * 1.8), fase=.012) for e in (-1, 1)]
+        for z, e in ((23.06, 1), (19.74, -1)): b.kasten(D, (.24, .34, .06), (s * 3.13, 1.35, z), fase=.015); b.kasten('leucht_anzeige', (.17, .1, .01), (s * 3.13, 1.43, z + e * .032), fase=0); [b.kasten(M, (.04, .04, .02), (s * 3.13 + (i % 3 - 1) * .055, 1.32 - (i // 3) * .055, z + e * .032), fase=0) for i in range(6)]
+    b.kasten(D, (8.4, 1.9, 3.2), (0, 4.65, 21.4), fase=.25); b.kasten(M, (8.8, .42, 3.6), (0, 5.6, 21.4), fase=.12); [b.kasten(O, (8.5, .08, .05), (0, 5.6, 21.4 + e * 1.8), fase=0) for e in (-1, 1)]
     if not b.stufe:
         for x in (-2.6, 0, 2.6): b.kasten(H, (1.9, .2, 2.0), (x, 5.86, 21.4), fase=.05); [b.kasten(D, (1.5, .03, .12), (x, 5.965, 20.8 + i * .3), fase=0) for i in range(5)]
         for z, e in ((23.0, 1), (19.8, -1)):                              # Schildkasten mit zwei Strahlern, daneben Lüftung
-            b.kasten(M, (6.3, 1.0, .07), (0, 4.45, z), fase=.03); b.kasten(D, (6.0, .82, .03), (0, 4.45, z + e * .035), fase=.01)
+            b.kasten(M, (6.3, 1.0, .07), (0, 4.45, z), fase=.03); b.kasten(D, (6.0, .82, .03), (0, 4.45, z + e * .035), fase=0)
             for q in (-3.72, 3.72): wandtafel(b, an_wand(q, 4.6, z, 0 if e > 0 else PI), .86, 1.3, H, 'l')
             for q in (-2.2, 2.2): b.kasten(D, (.7, .1, .3), (q, 5.12, z + e * .18), fase=.03); b.kasten('leucht_licht', (.6, .02, .14), (q, 5.065, z + e * .2), fase=0)
     b.kasten(T, (5.4, .035, .04), (0, 3.74, 23.02), fase=0); b.kasten(T, (5.4, .035, .04), (0, 3.74, 19.78), fase=0); b.kasten('gummi', (5.2, .03, 3.0), (0, .015, 21.4), fase=0)
@@ -144,4 +153,4 @@ def wandring(b):                                                           # Taf
     n = 60 if not b.stufe else 30; v = lambda r, i: Vector((math.sin(2 * PI * i / n) * r, -.02, math.cos(2 * PI * i / n) * r))
     b.drehkoerper(D, [(21.0, -.02), (25.0, -.02), (25.0, -.4), (21.0, -.4)], (0, 0, 0), LIEGE, 72)
     for j in range(n):
-        for r0, r1 in ((21.6, 23.25), (23.3, 24.95)): I.feld(b, DD if (j * 7) % 11 == 0 else DB, [v(r0, j), v(r0, j + 1), v(r1, j + 1), v(r1, j)][::1], dick=.03, luft=.025, fase=.01, raster=4)
+        for r0, r1 in ((21.6, 23.25), (23.3, 24.95)): I.feld(b, DD if (j * 7) % 11 == 0 else DB, [v(r0, j), v(r0, j + 1), v(r1, j + 1), v(r1, j)][::1], dick=.03, luft=.025, fase=0, raster=4)
