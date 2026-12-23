@@ -153,4 +153,72 @@ def wandring(b):                                                           # Taf
     n = 60 if not b.stufe else 30; v = lambda r, i: Vector((math.sin(2 * PI * i / n) * r, -.02, math.cos(2 * PI * i / n) * r))
     b.drehkoerper(D, [(21.0, -.02), (25.0, -.02), (25.0, -.4), (21.0, -.4)], (0, 0, 0), LIEGE, 72)
     for j in range(n):
-        for r0, r1 in ((21.6, 23.25), (23.3, 24.95)): I.feld(b, DD if (j * 7) % 11 == 0 else DB, [v(r0, j), v(r0, j + 1), v(r1, j + 1), v(r1, j)][::1], dick=.03, luft=.025, fase=0, raster=4)
+        for r0, r1 in ((21.6, 23.25), (23.3, 24.95)): I.feld(b, DD if (j * 7) % 11 == 0 else DB, [v(r0, j + 1), v(r0, j), v(r1, j), v(r1, j + 1)], dick=.03, luft=.025, fase=.01, raster=4, hoch=.015)
+
+# ---------- Halle: Boden, Tresen, Pflanzen, Bänke, Leuchter ----------
+def kreis(r, a, y=0.0): return Vector((math.sin(a) * r, y, math.cos(a) * r))
+def hallenboden(b, tore):                                                  # Platten rund 1,3 × 1,5 m, dunkle Wege zu den Toren, heller Ring in der Mitte
+    r = 3.7; k = 0
+    while r < 20.5:
+        r1 = min(20.55, r + 1.3); r1 = 20.55 if 20.55 - r1 < .6 else r1; n = 12 * max(1, round(2 * PI * (r + r1) / 2 / 1.5 / 12))
+        for i in range(n):
+            a0, a1 = 2 * PI * i / n, 2 * PI * (i + 1) / n; g = math.degrees((a0 + a1) / 2); weg = min(abs((g - t + 180) % 360 - 180) for t in tore) * PI / 180 * r < 1.5
+            m = FC if 12.2 < r + .1 and r1 < 14.2 and not weg else FB if weg or (i * 7 + k * 5) % 13 == 0 else FA
+            I.feld(b, m, [kreis(r, a1), kreis(r, a0), kreis(r1, a0), kreis(r1, a1)], dick=.03, luft=.012, fase=.006, raster=1.7, hoch=-.03)
+        r = r1; k += 1
+    for r_, w in ((4.6, .05), (13.9, .06)): b.drehkoerper(D, [(r_ - w - .05, .0), (r_ + w + .05, .0), (r_ + w + .05, .006), (r_ - w - .05, .006)], (0, 0, 0), LIEGE, 90); b.drehkoerper(T, [(r_ - w / 2, .006), (r_ + w / 2, .006), (r_ + w / 2, .01), (r_ - w / 2, .01)], (0, 0, 0), LIEGE, 90)
+    for g in tore:
+        a = math.radians(g)
+        for r_ in (6.2, 8.2, 10.2, 12.0, 15.6, 17.4): b.kasten(D, (.16, .01, 1.1), kreis(r_, a, .006), (0, a, 0), fase=0); b.kasten(T if g != 36 else 'leucht_bernstein', (.06, .008, 1.0), kreis(r_, a, .012), (0, a, 0), fase=0)
+        for s in (-1, 1): b.kasten(W, (.03, .008, 13.6), kreis(12.2, a, .004) + Vector((math.cos(a), 0, -math.sin(a))) * s * 1.62, (0, a, 0), fase=0)      # Messingleisten neben den Wegen
+def tresen(b):
+    n = 24; w = 2 * PI * 3.1 / n
+    for i in range(n):
+        g = 360 * (i + .5) / n
+        if abs(g - 180) < 22: continue
+        a = math.radians(g); V = Matrix.Translation(kreis(3.4, a, .56)) @ Matrix.Rotation(a, 4, 'Y'); quer = Vector((math.cos(a), 0, -math.sin(a)))
+        b.kasten(D, (w * 1.09, .94, .46), kreis(3.15, a, .49), (0, a, 0), fase=.02); m = [P, H, H][i % 3]; k = w * 1.09
+        I.kasten_an(b, m, V, (k - .02, .6, .05), (0, 0, 0), fase=.02); I.kasten_an(b, D, V, (k - .2, .4, .008), (0, 0, .024), fase=0); I.kasten_an(b, 'stoff_holz' if i % 3 else m, V, (k - .23, .37, .02), (0, 0, .026), fase=.008)
+        for sx in (-1, 1): [I.punkt_an(b, W, V, .011, (sx * (k / 2 - .055), sy * .245, .027), 8) for sy in (-1, 1)]
+        I.kasten_an(b, T, V, (k, .018, .02), (0, .35, .01), fase=0); I.kasten_an(b, M, V, (k, .12, .04), (0, -.46, -.02), fase=.01)
+        b.kasten(D, (w * 1.18, .05, .84), kreis(3.12, a, .99), (0, a, 0), fase=.015); b.kasten('stoff_holz', (w * 1.15, .035, .78), kreis(3.12, a, 1.03), (0, a, 0), fase=.012); b.kasten(W, (w * 1.2, .05, .025), kreis(3.535, a, 1.02), (0, a, 0), fase=.008)
+        b.stab(W, kreis(3.56, a, .17) - quer * k * .54, kreis(3.56, a, .17) + quer * k * .54, .022, 10); b.stab(D, kreis(3.4, a, .17), kreis(3.56, a, .17), .014, 6)
+        if i % 4 == 1: L = Matrix.Translation(kreis(2.86, a, 1.27)) @ Matrix.Rotation(a + PI, 4, 'Y') @ Matrix.Rotation(-.25, 4, 'X'); I.kasten_an(b, D, L, (.52, .34, .03), fase=.012); I.kasten_an(b, 'leucht_anzeige', L, (.47, .29, .006), (0, 0, .015), fase=0); b.stab(W, kreis(2.9, a, 1.05), kreis(2.9, a, 1.2), .018, 8); b.kasten(M, (.2, .02, .16), kreis(2.95, a, 1.06), (0, a, 0), fase=.006); b.kasten(M, (.38, .018, .13), kreis(2.8, a, 1.056), (0, a, 0), fase=.006)
+    # Was auf dem Tresen steht: Becher, Bauplan-Rollen, Werkzeugkasten, Holzklötze, Klingel
+    auf = lambda g, r=3.15, y=1.048: kreis(r, math.radians(g), y)
+    for g, m in ((18, O), (100, P), (262, H)): p = auf(g); b.zylinder(m, .042, .038, .1, p + Vector((0, .05, 0)), LIEGE, 18, fase=.004); b.zylinder(D, .035, .035, .004, p + Vector((0, .1, 0)), LIEGE, 14); b.ring(m, .028, .007, p + Vector((.052, .05, 0)), (0, 0, 0), 14, 6)
+    for j, g in enumerate((40, 41.5, 43)): a = math.radians(g + 45); b.stab(H, auf(g) + Vector((-math.sin(a) * .22, .03, -math.cos(a) * .22)), auf(g) + Vector((math.sin(a) * .22, .03, math.cos(a) * .22)), .026, 14)
+    p = auf(318); b.kasten(O, (.42, .18, .2), p + Vector((0, .1, 0)), (0, 5.5, 0), fase=.02); b.kasten(D, (.43, .02, .21), p + Vector((0, .15, 0)), (0, 5.5, 0), fase=.004); b.ring(W, .07, .012, p + Vector((0, .2, 0)), (0, 5.5, 0), 18, 8)
+    for x, y, z, d in ((0, 0, 0, .3), (.13, 0, .05, 1.1), (.05, .1, .03, .6)): b.kasten('stoff_holz', (.11, .1, .11), auf(292) + Vector((x, y + .05, z)), (0, d, 0), fase=.008)
+    p = auf(8, 3.35); b.zylinder(D, .05, .055, .015, p + Vector((0, .008, 0)), LIEGE, 20); b.kugel(W, .042, p + Vector((0, .015, 0)), True, 18); b.zylinder(O, .008, .008, .02, p + Vector((0, .062, 0)), LIEGE, 8)
+    b.zylinder(M, 1.15, 1.25, .1, (0, .05, 0), LIEGE, 48, fase=.03); b.ring(T, 1.1, .012, (0, .1, 0), LIEGE, 48, 6); b.zylinder(D, .9, .9, .02, (0, .105, 0), LIEGE, 40); [b.zylinder(W, .02, .02, .012, kreis(1.0, j * PI / 6, .104), LIEGE, 8) for j in range(12)]
+# Blatt mit Schwung: steigt auf, neigt sich nach außen, in der Mitte gefaltet
+def blatt(b, m, p, a, lang, breit, steil, fall):
+    bm = bmesh.new(); n = 7; q = Vector(p); w = steil; R = Vector((math.cos(a), 0, -math.sin(a))); reihen = []
+    for i in range(n + 1):
+        t = i / n; vor = Vector((math.sin(a) * math.cos(w), math.sin(w), math.cos(a) * math.cos(w))); hoch = R.cross(vor); hoch = hoch if hoch.y > 0 else -hoch; k = breit * (max(0, math.sin(PI * min(1, .08 + t * .92))) ** .75) * .5 + .004
+        reihen.append([bm.verts.new(q + R * s * k + hoch * abs(s) * k * .35) for s in (-1, 0, 1)]); q = q + vor * lang / n; w -= fall / n
+    for u, v in zip(reihen, reihen[1:]):
+        for j in (0, 1): bm.faces.new((u[j], u[j + 1], v[j + 1], v[j]))
+    b._rein(m, bm)
+def beet(b, c, rnd):                                                       # rundes Beet: Rand mit Fugen und Lichtlinie, Erde, große Blätter, Farn, Steine
+    b.drehkoerper(H, [(1.5, .0), (1.72, .1), (1.75, .46), (1.72, .5), (1.5, .5), (1.46, .46), (1.45, .2), (.1, .2)], c, LIEGE, 48); b.drehkoerper(D, [(1.42, .0), (1.6, .0), (1.6, .06), (1.42, .06)], c, LIEGE, 40); b.drehkoerper('erde', [(1.46, .4), (1.0, .45), (.5, .49), (.02, .5)], c, LIEGE, 36); b.ring(T, 1.7, .012, tuple(c + Vector((0, .075, 0))), LIEGE, 60, 6)
+    for j in range(12): a = j * PI / 6; b.kasten(D, (.02, .4, .012), c + kreis(1.742, a, .29), (0, a, 0), fase=0)
+    for j in range(16): a, r = rnd.random() * 6.28, .3 + rnd.random() * 1.0; s = .05 + rnd.random() * .07; b.kugel(M, s, c + kreis(r, a, .46), seg=8, scale=(1.3, .7, 1))
+    for j in range(6):                                                     # große Pflanzen
+        p = c + kreis(.12 + .17 * j, j * 2.4, .44)
+        for k in range(6): a = j * 1.1 + k * 1.05 + rnd.random() * .5; blatt(b, 'blatt' if (j + k) % 3 else 'blatt_hell', p, a, 1.15 + rnd.random() * .75, .2 + rnd.random() * .1, 1.45 - rnd.random() * .3, .9 + rnd.random() * .9)
+    for j in range(13):                                                    # Farn und Gras am Rand
+        p = c + kreis(1.12 + rnd.random() * .18, j * .4833 + rnd.random() * .2, .42)
+        for k in range(9): blatt(b, 'blatt_hell' if j % 2 else 'blatt', p, k * .698 + rnd.random() * .4, .32 + rnd.random() * .22, .045, 1.25, 1.4 + rnd.random() * .6)
+def bank(b, c, a):                                                         # gebogene Bank am Beet: Gestell, Holzleiste, Polster mit Naht und Knopf
+    for j in range(10):
+        g = a + PI + (j - 4.5) * .3; L = Matrix.Translation(c + kreis(2.35, g)) @ Matrix.Rotation(g, 4, 'Y'); m = 'stoff_petrol' if j % 3 else 'stoff_sand'
+        I.kasten_an(b, D, L, (.7, .1, .4), (0, .05, 0), fase=.015); I.kasten_an(b, M, L, (.735, .2, .54), (0, .22, 0), fase=.015); I.kasten_an(b, 'stoff_holz', L, (.72, .07, .02), (0, .27, .275), fase=.006); I.kasten_an(b, T, L, (.7, .012, .012), (0, .115, .262), fase=0)
+        I.kasten_an(b, m, L, (.715, .13, .58), (0, .395, 0), fase=.045); I.kasten_an(b, D, L, (.722, .008, .586), (0, .385, 0), fase=0); I.rund_an(b, m, L, .022, .012, (0, .461, 0), (PI / 2, 0, 0), 12)
+def leuchter(b):                                                           # Ring mit fünf Strahlen: Segmente mit Fuge, Halter, Kühlrippen, Seile
+    b.ring(H, 7.0, .2, (0, 10.62, 0), LIEGE, 80, 10); b.ring('leucht_licht', 7.0, .075, (0, 10.45, 0), LIEGE, 80, 6)
+    for j in range(20): a = j * PI / 10; b.kasten(D, (.1, .46, .5), kreis(7, a, 10.62), (0, a, 0), fase=.03); b.kasten(M, (1.3, .06, .26), kreis(7, a + PI / 20, 10.83), (0, a + PI / 20, 0), fase=.015)
+    for i in range(5):
+        a = 2 * PI * i / 5; b.stab(W, kreis(7, a, 10.8), kreis(3.6, a, 17.9), .035, 8); b.kasten(H, (.46, .14, 3.9), kreis(9.2, a, 10.6), (0, a, 0), fase=.03); b.kasten('leucht_licht', (.18, .05, 3.6), kreis(9.2, a, 10.51), (0, a, 0), fase=0); b.kasten(D, (.5, .2, .1), kreis(7.35, a, 10.6), (0, a, 0), fase=.02); b.kasten(D, (.5, .2, .1), kreis(11.1, a, 10.6), (0, a, 0), fase=.02)
+B.MATERIALIEN.update({'erde': ((.035, .026, .02), .95, 0, None, 0), 'blatt': ((.03, .125, .045), .5, 0, None, 0), 'blatt_hell': ((.075, .21, .06), .5, 0, None, 0)})

@@ -132,31 +132,16 @@ def bauen(b):
 def halle(b):
     q = lambda r, a, y=0.0: Vector((math.sin(a) * r, y, math.cos(a) * r)); rnd = random.Random(4)
     b.drehkoerper(D, [(.1, -.03), (21.2, -.03), (21.2, -.3), (.1, -.3)], (0, 0, 0), LIEGE, 72)
-    ringe = [(4.6, 7.2, 20), (7.2, 10.2, 30), (10.2, 13.4, 40), (13.4, 16.8, 50), (16.8, 20.55, 60)]
-    for j, (r0, r1, n) in enumerate(ringe):                              # Boden: Platten im Kreis, dazwischen ein Lichtring
-        for i in range(n):
-            a0, a1 = 2 * PI * i / n, 2 * PI * (i + 1) / n; I.feld(b, [M, C, M, D, C][(i * 7 + j * 3) % 5] if j != 2 else (H if i % 4 else P), [q(r0, a0), q(r0, a1), q(r1, a1), q(r1, a0)][::1], dick=.03, luft=.02, fase=.012, raster=1.1, hoch=-.03)
-    b.drehkoerper(C, [(.1, 0), (4.6, 0), (4.6, -.03), (.1, -.03)], (0, 0, 0), LIEGE, 48)
-    b.drehkoerper(T, [(13.36, .004), (13.44, .004), (13.44, .0), (13.36, .0)], (0, .002, 0), LIEGE, 90); b.drehkoerper(T, [(4.56, .004), (4.64, .004), (4.64, 0), (4.56, 0)], (0, .002, 0), LIEGE, 60)
-    for g in TORE: a = math.radians(g); [b.kasten(T if g != 36 else 'leucht_bernstein', (.14, .012, 1.0), q(r, a, .006), (0, a, 0), fase=0) for r in (6.2, 8.2, 10.2, 12.0, 15.0, 17.0, 18.8)]
+    hallenboden(b, TORE)
+    b.drehkoerper(FB, [(.1, 0), (3.7, 0), (3.7, -.03), (.1, -.03)], (0, 0, 0), LIEGE, 48)
     # Tresen: Ring mit Öffnung nach hinten (zwischen Arm 2 und 3, Richtung 180°), Platte, Lichtkante, Projektor in der Mitte
-    n = 24
-    for i in range(n):
-        g = 360 * (i + .5) / n
-        if abs(g - 180) < 22: continue
-        a = math.radians(g); w = 2 * PI * 3.1 / n
-        b.kasten([P, H, H][i % 3], (w * 1.11, .94, .5), q(3.15, a, .49), (0, a, 0), fase=.03); b.kasten(D, (w * 1.18, .08, .86), q(3.12, a, 1.02), (0, a, 0), fase=.02); b.kasten(T, (w * 1.06, .03, .02), q(3.41, a, .9), (0, a, 0), fase=0); b.kasten(O, (w * 1.08, .07, .03), q(3.41, a, .12), (0, a, 0), fase=0)
-        if i % 4 == 1: b.kasten(D, (.5, .34, .05), q(2.86, a, 1.24), (-.25, a, 0), fase=.015); b.kasten('leucht_anzeige', (.44, .28, .01), q(2.83, a, 1.245), (-.25, a, 0), fase=0)
-    b.zylinder(M, 1.15, 1.25, .1, (0, .05, 0), LIEGE, 36, fase=.03); b.ring(T, 1.1, .02, (0, .1, 0), LIEGE, 40, 6)
-    # Werkzeug und Bauklötze auf dem Tresen
-    for g, m in ((22, O), (27, H), (31, P)): a = math.radians(g); b.kasten(m, (.2, .16, .2), q(3.15, a, 1.14), (0, a + g, 0), fase=.02)
+    tresen(b)
     # Projektor: sechs Arme halten den Ring, in dem das Schiff schwebt
     for i in range(6): a = 2 * PI * (i + .5) / 6; b.stab(M, q(3.15, a, 1.05) if i not in (2, 3) else q(3.3, a, 0), q(3.6, a, 3.3), .06, 10); b.stab(M, q(3.6, a, 3.3), q(3.0, a, 3.7), .06, 10)
     b.ring(H, 3.0, .14, (0, 3.72, 0), LIEGE, 48, 10); b.ring(T, 2.84, .04, (0, 3.74, 0), LIEGE, 48, 6); b.ring(D, 3.0, .15, (0, 3.6, 0), LIEGE, 48, 8)
     for g in (0, 72, 288): a = math.radians(g); L = Matrix.Translation(q(3.34, a, 3.18)) @ Matrix.Rotation(a, 4, 'Y'); I.kasten_an(b, D, L, (3.4, .62, .1), fase=.03); I.text_an(b, 'leucht_licht', L, 'BIBERS TIERSCHIFFE', .24, (0, .08, .056)); I.text_an(b, 'leucht_tuerkis', L, 'NACH DER NATUR GEBAUT', .11, (0, -.17, .056))
     # Leuchter unter der Kuppel: Ring mit fünf Strahlen
-    b.ring(H, 7.0, .22, (0, 10.6, 0), LIEGE, 60, 8); b.ring('leucht_licht', 7.0, .1, (0, 10.42, 0), LIEGE, 60, 6)
-    for i in range(5): a = 2 * PI * i / 5; b.stab(M, q(7, a, 10.7), q(3.6, a, 17.9), .07, 8); b.kasten('leucht_licht', (.3, .08, 3.6), q(9.2, a, 10.5), (0, a, 0), fase=0); b.kasten(H, (.5, .12, 3.9), q(9.2, a, 10.6), (0, a, 0), fase=.03)
+    leuchter(b)
     b.lampe((0, 9.2, 0), WARM, 7.5, 16)
     for i in range(10): a = 2 * PI * i / 10; b.lampe(q(8.5, a, 9.4), WARM if i % 2 else KALT, 5.2, 13)
     for i in range(6): a = 2 * PI * i / 6; b.lampe(q(1.7, a, 3.2), WARM, .5, 3.0)
@@ -164,12 +149,7 @@ def halle(b):
     for g in TORE: a = math.radians(g); b.lampe(q(18.6, a, 3.4), KALT, .8, 5)
     # Sitzgruppen mit Pflanzen zwischen den Armen (nicht am Fährtor), runde Bank mit Blick zu den Docks
     for i in range(1, 5):
-        a = math.radians(72 * i + 36); c = q(13.2, a); b.drehkoerper(H, [(1.5, 0), (1.75, .1), (1.75, .5), (1.45, .5), (1.45, .2), (.1, .2)], c, LIEGE, 32); b.drehkoerper(D, [(1.45, .4), (.05, .42)], c, LIEGE, 28); b.ring(T, 1.72, .02, tuple(c + Vector((0, .06, 0))), LIEGE, 40, 6)
-        for j in range(9):
-            w = j * 2.4; r = .2 + .13 * j; p = c + Vector((math.sin(w) * r, .4, math.cos(w) * r)); h = 1.5 - .1 * j + rnd.random() * .4
-            for k in range(5): v = w + k * 1.257; e = p + Vector((math.sin(v) * .42, h, math.cos(v) * .42)); m_ = p + Vector((math.sin(v) * .12, h * .7, math.cos(v) * .12)); b.stab('blatt', p, m_, .028, 5); S.fluegel(b, 'blatt', (m_, m_ + Vector((math.cos(v) * .16, 0, -math.sin(v) * .16))), (e, e + Vector((math.cos(v) * .03, 0, -math.sin(v) * .03))), .02, .01, (math.sin(v), .6, math.cos(v)))
-        for j in range(10):
-            g = a + PI + (j - 4.5) * .3; p = c + Vector((math.sin(g) * 2.35, 0, math.cos(g) * 2.35)); b.kasten(M, (.74, .3, .56), p + Vector((0, .2, 0)), (0, g, 0), fase=.03); b.kasten('stoff_petrol' if j % 3 else 'stoff_sand', (.7, .14, .6), p + Vector((0, .42, 0)), (0, g, 0), fase=.05)
+        a = math.radians(72 * i + 36); c = q(13.2, a); beet(b, c, rnd); bank(b, c, a)
         b.lampe(tuple(c + Vector((0, 3.4, 0))), WARM, 1.2, 5)
     # Drei Sockel mit kleinen Modellen der Tierschiffe neben den Toren der Docks
     farben = {'glas_kanzel': 'leucht_anzeige', 'leucht_kern': T, 'leucht_duese': T, 'leucht_rot': T, 'leucht_gruen': T, 'warn': O, 'metall_blank': M, 'metall_dunkel': D, 'haut_solar': P, 'rumpf_grau': M, 'leucht_licht': 'leucht_anzeige'}
@@ -177,7 +157,7 @@ def halle(b):
         a = math.radians(g - 17); c = q(16.2, a); b.drehkoerper(H, [(.1, .95), (.95, .95), (1.0, .9), (.8, .12), (1.0, 0), (.1, 0)], c, LIEGE, 30); b.ring(T, .97, .018, tuple(c + Vector((0, .93, 0))), LIEGE, 36, 6); b.stab(M, c + Vector((0, .9, 0)), c + Vector((0, 1.3, 0)), .05, 8)
         t = B.Bau('t', 1); bau(t); setzen(b, t, Matrix.Translation(c + Vector((0, 1.22, 0))) @ Matrix.Rotation(a + PI + .5, 4, 'Y') @ Matrix.Scale(k, 4), farben)
         L = Matrix.Translation(c + Vector((-math.sin(a) * .93, .66, -math.cos(a) * .93))) @ Matrix.Rotation(a + PI, 4, 'Y') @ Matrix.Rotation(-.12, 4, 'X'); I.kasten_an(b, D, L, (.9, .22, .03), fase=.01); I.text_an(b, 'leucht_tuerkis', L, name, .12, (0, 0, .017)); b.lampe(tuple(c + Vector((0, 3.0, 0))), KALT, .8, 3.2)
-B.MATERIALIEN['blatt'] = ((.03, .13, .05), .7, 0, None, 0)
+
 
 # ---------- Biber: Werftroboter mit Bauhelm, Nagezähnen und Plattschwanz ----------
 BR, BL = 'haut_braun', 'container_hell'
@@ -190,11 +170,20 @@ def biber():
     b.ring(O, .4, .035, (0, .42, 0), LIEGE, 36, 8); b.kasten(P, (.36, .24, .06), (0, .82, .32), (-.18, 0, 0), fase=.02); b.kasten(BL, (.2, .1, .02), (0, .83, .357), (-.18, 0, 0), fase=.006); L = Matrix.Translation(Vector((0, .83, .369))) @ Matrix.Rotation(-.18, 4, 'X'); I.text_an(b, D, L, 'BIBER', .045)
     for s in (-1, 1): b.stab(P, (s * .15, .92, .29), (s * .17, 1.05, .1), .026, 8); b.kugel(O, .025, (s * .15, .92, .305), seg=10); b.zylinder(D, .11, .11, .1, (s * .33, .93, 0), (0, PI / 2, 0), 20, fase=.02)
     for w, m in ((.9, H), (1.3, M), (-1.1, H)): b.kasten(m, (.1, .18, .06), (math.sin(w) * .42, .36, math.cos(w) * .42), (0, w, 0), fase=.015)
+    for y, r_ in ((.3, .322), (.56, .4), (.86, .351), (1.0, .271)): b.ring(D, r_, .005, (0, y, 0), LIEGE, 40, 6)                    # Nähte
+    for j in range(10): a = (j + .5) * PI / 5; b.kugel('metall_blank', .011, (math.sin(a) * .392, .64, math.cos(a) * .392), seg=8)
+    b.kasten('metall_blank', (.11, .085, .02), (0, .42, .428), fase=.012); b.kasten(D, (.07, .045, .012), (0, .42, .438), fase=.006)                                    # Gürtelschnalle
+    for w in (.5, -.5, 2.2, -2.0): n = Vector((math.sin(w), 0, math.cos(w))); b.kasten('polster', (.13, .13, .06), n * .43 + Vector((0, .36, 0)), (0, w, 0), fase=.02); b.kasten('polster', (.135, .05, .068), n * .432 + Vector((0, .41, 0)), (0, w, 0), fase=.012); b.kugel('metall_blank', .009, n * .467 + Vector((0, .4, 0)), seg=8)
+    for s in (-1, 1): b.ring('metall_blank', .112, .008, (s * .37, .93, 0), (0, PI / 2, 0), 24, 6); b.ring('gummi', .108, .016, (s * .19, .12, 0), LIEGE, 20, 8); b.ring('gummi', .104, .014, (s * .19, .17, 0), LIEGE, 20, 8); b.ring('gummi', .101, .014, (s * .19, .215, 0), LIEGE, 20, 8)
+    b.kasten(D, (.3, .3, .1), (0, .72, -.35), (.12, 0, 0), fase=.03); [b.kasten(M, (.24, .02, .02), (0, .63 + j * .045, -.408 + j * .006), fase=.006) for j in range(5)]; b.kasten(T, (.05, .02, .01), (.08, .85, -.385), fase=0)       # Rückenkasten mit Lüftung
     b = neu('BIBER_KOPF')                                                # Ursprung im Hals
     b.kugel(BR, .33, (0, .24, 0), seg=30, scale=(1.05, .92, 1)); b.kugel(BL, .19, (0, .13, .25), seg=24, scale=(1.15, .8, .85)); b.kugel(D, .062, (0, .23, .405), seg=16, scale=(1.25, .8, .8)); b.kasten(D, (.16, .03, .03), (0, .055, .39), fase=.01)
     for s in (-1, 1):
         b.kasten('zahn', (.062, .13, .028), (s * .034, -.005, .402), fase=.01); b.kugel(D, .085, (s * .14, .31, .255), seg=18, scale=(1, 1.1, .6)); b.kugel(T, .05, (s * .14, .315, .3), seg=16, scale=(1, 1.1, .6)); b.kasten(BR, (.15, .035, .05), (s * .145, .425, .275), (0, 0, s * .22), fase=.012)
         b.kugel(BR, .085, (s * .29, .44, -.02), seg=16, scale=(.6, 1, 1)); b.kugel(D, .05, (s * .325, .44, .0), seg=12, scale=(.6, 1, 1)); [b.stab('metall_blank', (s * .15, .13 + j * .03, .36), (s * .4, .1 + j * .07, .36), .005, 5) for j in range(3)]
+    for s in (-1, 1): b.ring('metall_blank', .062, .009, (s * .14, .314, .318), (0, 0, 0), 24, 8); b.kugel('leucht_licht', .011, (s * .14 + .018, .34, .336), seg=8); b.kugel('metall_blank', .014, (s * .335, .2, .06), seg=10); b.stab(D, (s * .2, .05, .28), (s * .29, .25, .2), .004, 5)
+    b.ring(D, .342, .004, (0, .24, 0), LIEGE, 44, 6); b.ring('polster', .315, .014, (0, .385, .0), LIEGE, 36, 8); [b.kugel('metall_blank', .009, (s * .31 * math.sin(w), .43, -.02 + .31 * math.cos(w)), seg=8) for s in (-1, 1) for w in (.7, 1.57, 2.4)]
+    for x in (-.11, .11): b.stab(D, (x, .655, -.2), (x, .655, .16), .006, 6)
     b.kugel(O, .3, (0, .4, -.02), True, 28); b.zylinder(O, .36, .345, .03, (0, .405, .02), LIEGE, 32, fase=.01); b.kasten(O, (.07, .05, .5), (0, .685, -.02), fase=.02); b.zylinder(D, .055, .055, .08, (0, .52, .28), seg=16, fase=.01); b.zylinder('leucht_licht', .042, .042, .01, (0, .52, .325), seg=16); b.ring(D, .12, .05, (0, .01, 0), LIEGE, 20, 8)
     b = neu('BIBER_SCHWANZ')                                             # Ursprung an der Hüfte, liegt nach hinten (−z)
     b.zylinder(D, .09, .11, .16, (0, 0, -.06), seg=16); b.kugel(BR, 1, (0, 0, -.52), seg=30, scale=(.25, .045, .42))
@@ -202,6 +191,8 @@ def biber():
     for j in range(-5, 6): z = j * .07; h = .24 * math.sqrt(max(0, 1 - (z / .42) ** 2)); b.stab(D, (-h * .9, .04 * math.sqrt(max(.05, 1 - (z / .42) ** 2)), -.52 + z), (h * .9, .04 * math.sqrt(max(.05, 1 - (z / .42) ** 2)), -.52 + z), .006, 5)
     for s, name in ((1, 'L'), (-1, 'R')):                                # Arme: Ursprung in der Schulter, hängen nach unten
         b = neu('BIBER_ARM_' + name); b.kugel(BR, .1, (0, 0, 0), seg=18); b.stab(BR, (0, -.03, 0), (s * .05, -.26, .03), .065, 14); b.kugel(D, .07, (s * .05, -.27, .03), seg=16); b.stab(M, (s * .05, -.28, .04), (s * .02, -.42, .19), .055, 14); b.zylinder(O, .075, .075, .05, (s * .024, -.4, .17), (PI / 4 + .4, 0, 0), 16, fase=.01); b.kugel(D, .068, (s * .015, -.45, .23), seg=14)
+        for y, x in ((-.09, .017), (-.17, .032)): b.ring(D, .067, .004, (s * x, y, .01), (PI / 2, 0, 0), 20, 6)
+        b.kugel('metall_blank', .022, (s * .1, 0, 0), seg=12); b.ring('gummi', .058, .01, (s * .043, -.31, .075), (PI / 4 + .4, 0, 0), 18, 8); [b.stab(D, (s * .015 + q, -.46, .27), (s * .015 + q, -.5, .3), .018, 8) for q in (-.04, 0, .04)]
         if s < 0: b.stab('metall_blank', (-.015, -.45, .2), (-.015, -.3, .52), .02, 8); b.ring('metall_blank', .055, .02, (-.015, -.275, .57), (.4, 0, 0), 14, 6)
         else: b.kasten(D, (.26, .02, .34), (-.02, -.4, .36), (.35, 0, 0), fase=.008); b.kasten('leucht_anzeige', (.22, .004, .28), (-.02, -.387, .364), (.35, 0, 0), fase=0)
     return teile
