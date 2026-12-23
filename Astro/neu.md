@@ -1,3 +1,10 @@
+**Die Station blendet nicht mehr (1.65.1)**
+
+- **Kein weißer Schleier mehr:** Im Sonnensturm haben Lampen, Fenster und Pad-Ränder alles überstrahlt. Jetzt bleibt die Station gut zu sehen
+- Lampen, Fenster und Leuchtstreifen glühen draußen **ruhiger**
+- Die Außenwände und Pad-Ränder sind **matter** und spiegeln die Sonne nicht mehr so grell
+- **HUD wieder da:** Im Windows-Programm lagen die Anzeigen unsichtbar hinter dem Spielbild
+
 **Der Skorpion ist fertig (1.65)**
 
 - **Neues Schiff: Skorpion S8.** 38 Meter lang, 40.000 Teile Laderaum, 80 m/s. Er steht auf der Nordstern-Werft in Dock 2 und kostet 4.000.000 ★
