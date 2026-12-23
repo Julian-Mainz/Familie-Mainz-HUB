@@ -43,26 +43,15 @@ export const FLAECHEN = LANDEPADS.flatMap(P => {
     return out;
 });
 
-// Teil 3 (T3-9 „Außen nach Vorlage“): Hauptzylinder liegend längs der Streben C und D (Achse in x), darin Hub, Werkstatt, Drohnenbucht, Annahme und die Gänge.
-// Räume, die durch die Hülle stoßen (Schauraum, Leitstelle, Aussichtsdeck, Kabinen, Streben A und B), schauen als Module heraus; die Hülle ist dort offen.
-export const ZYLINDER = { x: [-109, 109], y: 6, z: 4, r: 30, kragen: [-104, -66, -30, 104], segA: 120, segX: 1.5 };
-// Abgabeports: auf der Südseite des Zylinders in Höhe der Achse, zeigen hinaus (−z); portZ = Außenfläche
-export const HALLE = { ports: [60, 73.5, 87, 100.5], portY: 6, portZ: ZYLINDER.z - ZYLINDER.r + 0.6, portR: 0.82 };
+export const ZYLINDER = { x: [-109, 109], y: 6, z: 4, r: 30 };   // nur noch für aussenhuelle.js (Platten-Werkzeug)
+// Teil 7: stehender Turm (Profil in js/turmhuelle.js). Abgabeports: Winkel um die Hochachse (−90 = Süden), Höhe; schrift = Winkel des Schriftzugs
+export const HALLE = { winkel: [256, 272, 288, 304], portY: -33.4, portR: 0.82, schrift: [170, 238] };
 export const STATION = {
-    // großer flacher Ring unter der Achse (Kastenprofil), Knotenblöcke, Andockmodule außen, Speichen zum Zylinder
-    ring: { mitte: [0, -20, ZYLINDER.z], r: 118, quer: [8, 6], knoten: 8, module: [1, 3, 5, 7] },
-    speichen: [[-60, 1], [-60, -1], [60, 1], [60, -1]],          // x, Seite (+1 Norden, −1 Süden)
-    // Triebwerksblock am Westende über der Lounge C: Gehäuse, vier Düsen nach −x
-    triebwerk: { box: [-131, 10, -17, -109, 37, 25], duesen: [[17, -6], [17, 14], [30, -6], [30, 14]], r: 5.2 },
-    dachdeck: { x: [[-100, -17], [17, 100]], z: [-7, 15], y: 36.4 },     // Deck oben auf dem Zylinder (Container, Kräne, Antenne)
-    solarmasten: [{ p: [-42, 37, 4], dir: [0, 1, 0], laenge: 86 }, { p: [0, -24, 0], dir: [0, -1, 0], laenge: 86 }],   // Gittermasten oben und unten
-    fluegelJeMast: 3,                                              // 2 × 3 = 6 Doppelflügel
-    kraene: [[-74, 4, 0.6], [44, 9, 2.6], [84, -2, -0.9]],          // auf dem Dachdeck: x, z, Ausrichtung
-    luke: [-14, -10, 14, 10],                                      // Öffnung im Zylinder über dem Glasdach des Atriums (x0, z0, x1, z1)
+    ring: { r: 86, y: -8, quer: [8, 6] },                                    // Tragring unter den Pads, 8 Knoten (je Pad einer), 4 Speichen
+    antenne: [-16, -24], kraene: [[25, -14, 2.3], [-27, -5, -1.9]], dach: 14.6,
 };
-
 // Teile, die gebaut sein müssen (Prüfung im Test: alle vorhanden, Anzahl stimmt)
 export const BAUPLAN = {
-    hauptzylinder: 1, hub: 1, ring: 1, ringknoten: 8, andockmodul: 4, speiche: 4, triebwerk: 1, duese: 4, strebe: 4, lounge: 4, padschleuse: 8, steg: 8, landepad: 8, oberlicht: 1, dachdeck: 1,
-    abgabeport: 4, luftschleuse: 1, solarmast: 2, solarfluegel: 6, kran: 3, schriftzug: 1, antenne: 1, frachtdeck: 1,
+    turm: 1, hub: 1, ring: 1, ringknoten: 8, speiche: 4, antrieb: 1, strebe: 4, lounge: 4, padschleuse: 8, steg: 8, landepad: 8, oberlicht: 1, luxxfront: 1,
+    abgabeport: 4, luftschleuse: 1, solararm: 4, kran: 2, schriftzug: 1, antenne: 1,
 };

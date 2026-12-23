@@ -1,5 +1,5 @@
 // Teil 2, Schritt T2-2: Versorgungsfrachter VF-2 „Pelikan“ und Frachtlager.
-// Teil 3: der Frachter landet auf Pad B1 und fliegt wieder weg (von innen durch die Fenster zu sehen); die Kisten stapeln sich im Frachtlager in Strebe B.
+// Teil 3: der Frachter landet auf Pad B1 und fliegt wieder weg (von innen durch die Fenster zu sehen); die Kisten stapeln sich im Frachtlager auf dem Betriebsdeck.
 // Der Ablauf selbst (Zeiten, Kisten) steckt in daten/betrieb.js – hier wird nur gezeigt, was der Spielstand sagt.
 import * as THREE from '../three.module.min.js';
 import { frachterModell, DUESEN, strahlBauen, strahlSetzen } from './ships.js';
@@ -10,8 +10,8 @@ import { FRACHTPLATZ } from './daten/raeume.js';
 const V = () => new THREE.Vector3();
 const V3Q = r => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), r);           // Drehung: Bug (+z) in diese waagerechte Richtung
 const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
-// Frachtlager im Hangar: 2 × 5 Plätze zwischen Treppe und Kraftfeld, bis zu vier Kisten hoch (mit Lagermodul bis 36 Kisten)
-export const LAGERPLATZ = FRACHTPLATZ;                       // Teil 3: im Frachtlager (Strebe B)
+// Frachtlager: 2 × 5 Plätze, bis zu vier Kisten hoch (mit Lagermodul bis 36 Kisten)
+export const LAGERPLATZ = FRACHTPLATZ;                       // Teil 3: im Frachtlager (Betriebsdeck)
 
 function kistenMat(x) {
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), col = '#' + x.farbe.toString(16).padStart(6, '0');
@@ -33,9 +33,10 @@ export class Frachter {
         this.eben = V().set(-this.out.x, 0, -this.out.z).normalize(); this.qPad = V3Q(this.eben); this.qFlug = new THREE.Quaternion();   // Lage auf dem Pad: waagerecht, Bug zur Station
         this.fern = this.dock.clone().addScaledVector(this.out, 1400).addScaledVector(side, 500).add(new THREE.Vector3(0, 220, 0));
         this.weg = this.dock.clone().addScaledVector(this.out, 1600).addScaledVector(side, -400).add(new THREE.Vector3(0, 300, 0));
-        // innen: Frachter hinter dem Kraftfeld und Kisten im Frachtlager
+        // innen: Kisten im Frachtlager
         const I = G.interior;
-        this.kisten = new THREE.Group(); I.scene.add(this.kisten); this.mats = Object.fromEntries(BESTELLUNG.map(x => [x.id, kistenMat(x)]));
+        this.kisten = new THREE.Group(); I.raumGruppen.frachtlager.add(this.kisten);   // Raumgruppe = Bodenhöhe des Betriebsdecks
+        this.mats = Object.fromEntries(BESTELLUNG.map(x => [x.id, kistenMat(x)]));
         this.geo = new THREE.BoxGeometry(LAGERPLATZ.kiste, LAGERPLATZ.kiste, LAGERPLATZ.kiste); this.lagerKey = '';
         this.blink = 0;
     }
@@ -59,11 +60,11 @@ export class Frachter {
     }
     kistenBauen(b) {
         const I = this.G.interior, hatte = this.kisten.children.length; this.kisten.clear(); I.koll.entfernen('fracht'); if (!b) { if (hatte) I.buildGrid(); return; }
-        const liste = []; BESTELLUNG.forEach(x => { for (let i = 0; i < b.lager[x.id]; i++) liste.push(x.id); });
+        I.aktRaum = 'frachtlager'; const liste = []; BESTELLUNG.forEach(x => { for (let i = 0; i < b.lager[x.id]; i++) liste.push(x.id); });
         const K = LAGERPLATZ.kiste, plaetze = []; for (const z of LAGERPLATZ.z) for (const x of LAGERPLATZ.x) plaetze.push([x, z]);
         liste.slice(0, plaetze.length * 4).forEach((id, i) => { const [x, z] = plaetze[i % plaetze.length], lage = Math.floor(i / plaetze.length);
             const m = new THREE.Mesh(this.geo, this.mats[id]); m.position.set(x, K / 2 + lage * K + 0.01, z); m.rotation.y = ((i * 37) % 7 - 3) * 0.02; m.castShadow = m.receiveShadow = true; m.userData.kiste = id; this.kisten.add(m);
             if (lage === 0) I.koll.box(x - K / 2 - 0.1, z - K / 2 - 0.1, x + K / 2 + 0.1, z + K / 2 + 0.1, 'fracht'); });
-        I.buildGrid();                                   // Laufraster neu: man läuft nicht durch die Kisten
+        I.aktRaum = null; I.buildGrid();                 // Laufraster neu: man läuft nicht durch die Kisten
     }
 }

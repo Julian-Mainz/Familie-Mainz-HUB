@@ -19,7 +19,7 @@ import { UI, fmt } from './ui.js';
 import { Sound } from './audio.js';
 import * as Save from './save.js';
 import { pruefe as pruefeVertrag } from './kern/vertrag.js';
-import { RAEUME, TUEREN } from './daten/raeume.js';
+import { RAEUME, TUEREN, AUFZUG } from './daten/raeume.js';
 import { schritt as betriebSchritt, laeuft, recyclerFaktor, raffinerieAbzweig, sturmAktiv } from './daten/betrieb.js';
 import { Frachter } from './frachter.js';
 import { Wartung } from './wartung.js';
@@ -85,12 +85,13 @@ function newGame(state) {
     sektorenLaden(state);
     G.station = new Station(G.scene, G.settings.quality);
     G.player = new Player(G.camera, $('c'), G.settings);
-    if (state.player) { G.player.pos.fromArray(state.player.p); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
+    if (state.player) { G.player.pos.fromArray(state.player.p); if (G.station.freistellen(G.player.pos)) state.player.p = G.player.pos.toArray(); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
     G.player.update(0, state); setzeEigenesSchiff(state.bau); G.gfx.gebiet && G.gfx.gebiet(gebietVon(state));   // Eigenbau vor dem Hangar anmelden
     G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.gfx.verbinden(G.interior.scene, INNEN_MATRIX, { sichtbar: cam => G.station.raeumeSichtbar(cam, G.interior), wechsel: an => { if (!an) G.station.fensterDurch(false); else if (G.inside) G.station.fensterDurch(true, rid => G.interior.raumNah(rid, 40)); } });   /* Teil 3: innen und außen eine Welt */ G.gfx.lichtWahl = (cam, dt) => G.interior.lichterWaehlen(cam, dt);   /* T3-8: Lampen auf die sichtbaren Lichter */ G.frachter = new Frachter(G); G.wartung = new Wartung(G); G.harpune = G.harpune || new Harpune(G); G.sturm = G.sturm || new Sonnensturm(G); G.bohrer = G.bohrer || new Bohrer(G); G.schuerf = G.schuerf || new Schuerfdrohnen(G); G.schrott = new Schrott(G); if (G.schaufunde) G.schaufunde.weg(); G.schaufunde = new Schaufunde(G); G.gebietFaktor = gebietVon(state).faktor || 1;
     if (state.shipAt === 'hangar' && state.shipPad === undefined) state.shipPad = 'C2';   // Teil 3: alte Stände – das Schiff steht auf Pad C2
-    if (state.shipSel && state.shipAt === 'hangar') G.interior.setHangarShip(state.shipPad ? state.shipSel : null); else if (state.shipAt === 'space') G.flight.parkFromSave();
+    if (state.shipSel && state.shipAt === 'hangar' && state.shipPad && !G.interior.padPasst(state.shipPad, state.shipSel)) state.shipPad = G.interior.freiesPad(state.shipSel);
+    if (state.shipSel && state.shipAt === 'hangar') G.interior.setHangarShip(state.shipPad ? state.shipSel : null); else if (state.shipAt === 'space') { if (state.shipPos) { const p = new THREE.Vector3().fromArray(state.shipPos); if (G.station.freistellen(p)) state.shipPos.splice(0, 3, ...p.toArray()); } G.flight.parkFromSave(); }
     G.world.update(G.camera.position, 0); G.drones.sync();
     // Offline-Arbeit der Drohnen
     const off = state.lastSave ? G.drones.offline((Date.now() - state.lastSave) / 1000) : null;
@@ -240,7 +241,7 @@ function takeShip(id) {
 G.buyShip = id => {
     const st = G.state, S = shipDef(id); if (!S || st.credits < S.price || (st.ships || []).includes(id)) { G.sound.deny(); return; }
     st.credits -= S.price; st.ships = [...(st.ships || []), id]; G.sound.cash(); takeShip(id); check();
-    setTimeout(() => G.ui.radio(`Glückwunsch zum ${S.name}! Er steht schon auf Pad ${G.state.shipPad}. Geh raus aufs Pad und steig ein – einlagern und rufen geht an jedem ASOP-Terminal.`, { n: 'Hank', job: 'Werft', id: 'hank' }), 600);
+    setTimeout(() => G.ui.radio(`Glückwunsch zum ${S.name}! Er steht schon auf Pad ${G.state.shipPad}. Geh raus aufs Pad und steig ein – einlagern und rufen geht an jedem Schiffsterminal.`, { n: 'Hank', job: 'Werft', id: 'hank' }), 600);
     G.showShips(SHIPS.indexOf(S));
 };
 G.launchShip = () => {
@@ -317,10 +318,10 @@ function lock() { if (!G.playing) return; const p = canvas.requestPointerLock &&
 document.addEventListener('pointerlockchange', () => {
     const on = document.pointerLockElement === canvas; G.player && (G.player.locked = on);
     if (on) { G.paused = false; $('clicktip').hidden = true; ['pause', 'shop', 'settings', 'help'].forEach(id => $(id).hidden = true); }
-    else if (G.playing && !G.shopOpen && !G.dialogOpen && !G.menuOpen) showPause();
+    else if (G.playing && !G.shopOpen && !G.dialogOpen && !G.menuOpen) { if (G.inside && G.bedienung.ansicht) { G.bedienung.verlassen(); G.paused = true; $('clicktip').hidden = false; } else { G.bedienung.aus(); showPause(); } }   // Esc vor einem Bildschirm: nur zurücktreten
     G.mouse.l = G.mouse.r = false;
 });
-canvas.addEventListener('mousedown', e => { if (!G.playing) return; if (!G.player.locked) { lock(); return; } if (e.button === 0) G.mouse.l = true; if (e.button === 2) G.mouse.r = true; });
+canvas.addEventListener('mousedown', e => { if (!G.playing) return; if (!G.player.locked) { lock(); return; } if (G.inside) { if (e.button === 0 && !G.paused) G.bedienung.klick(); return; } if (e.button === 0) G.mouse.l = true; if (e.button === 2) G.mouse.r = true; });
 addEventListener('mouseup', e => { if (e.button === 0) G.mouse.l = false; if (e.button === 2) G.mouse.r = false; });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => { if (G.playing && G.player.locked && !G.inside && !G.flying) G.tools.cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
@@ -328,27 +329,28 @@ addEventListener('keydown', e => {
     if (!G.playing) return;
     if (G.dialogOpen && ['Escape', 'Enter', 'Space'].includes(e.code)) { $('dialog').hidden = true; G.dialogOpen = false; $('clicktip').hidden = false; return; }   // Meldung immer per Taste schließbar
     if (e.code === 'Escape' && G.shopOpen) { closeShop(); return; }
+    { const n = /^(Digit|Numpad)([1-5])$/.exec(e.code); if (n && G.inside && !G.dialogOpen && !G.paused && G.interior.aufzug.hier()) { G.interior.aufzug.fahren(AUFZUG.decks[n[2] - 1].etage); return; } }
     if (G.paused && !G.shopOpen) return;
     if (e.code === 'KeyE' || (e.code === 'Escape' && G.shopOpen)) {
         if (G.shopOpen) { closeShop(); return; }
-        if (G.inside) { G.interior.interact(); return; }
+        if (G.inside) { if (!e.repeat) G.bedienung.taste(); return; }
         if (G.flying) { if (G.flight.landung) return; const pad = G.flight.canLand(); if (pad) landShip(pad); else G.flight.exitEVA(); return; }
         if (G.flight.canEnter()) { G.flight.enter(); return; }
         if (G.station.inGate(G.camera.position) && G.state.unlocked > 1) { openShop('sektoren', { name: 'Sprungtor', job: 'Sektoren anspringen', tabs: ['sektoren'] }); return; }
         if (G.station.atAirlock(G.player.pos)) { startEnter(); return; }
         G.ui.flash('Händler gibt es in der Station – rein über die Luftschleuse');
     }
-    if (G.inside) return;
+    if (G.inside) { if (e.code === 'KeyF' && !e.repeat) G.bedienung.fRunter(); return; }   // Teil 8: F tippen oder halten
     if (G.flying) { if (e.code === 'KeyN' && G.flight.fuel <= 0) { G.flight.abschleppen(); landShip(null, true); return; } if (e.code === 'KeyV') G.flight.toggleView(); if (e.code === 'KeyF') scan(); if (e.code === 'KeyH' && G.state.up.gate) homeJump(); return; }
     const t = TOOLS.find(x => x.key === e.key); if (t) { if (t.need(G.state)) G.tools.select(t.id); else { G.ui.flash(`${t.name} gibt es in der Werkstatt`); G.sound.deny(); } }
     if (e.code === 'KeyN' && G.akkuLeer()) { G.notruf(); return; }
     if (e.code === 'KeyF') scan();
     if (e.code === 'KeyH') { if (G.state.up.gate) homeJump(); }
 });
-function openShop(tab, vendor) { G.shopOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); G.ui.openShop(tab, vendor); G.mouse.l = G.mouse.r = false; }
+function openShop(tab, vendor) { G.bedienung.aus(); G.shopOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); G.ui.openShop(tab, vendor); G.mouse.l = G.mouse.r = false; }
 function closeShop(noLock) { G.shopOpen = false; $('shop').hidden = true; save(); if (!noLock) { $('clicktip').hidden = false; lock(); } }
 function showPause() { G.paused = true; $('pause').hidden = false; save(); }
-function dialog(html) { G.dialogOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); $('d-box').innerHTML = html; $('dialog').hidden = false; }
+function dialog(html) { if (G.bedienung) G.bedienung.aus(); G.dialogOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); $('d-box').innerHTML = html; $('dialog').hidden = false; }
 document.body.addEventListener('click', e => {
     const sb = e.target.closest('[data-ship]'); if (sb) { G.showShips(+sb.dataset.ship); return; }
     const bb = e.target.closest('[data-shipbuy]'); if (bb) { G.buyShip(bb.dataset.shipbuy); return; }
@@ -431,6 +433,7 @@ function betriebTick(dt) {
 }
 function tick(dt) {
     if (G.ankunftLaeuft) return;
+    if (!G.inside && G.bedienung.k + G.bedienung.f > -1) G.bedienung.aus();
     U_TIME.value += dt;
     const st = G.state, run = G.playing && !G.paused;
     if (run && G.inside) {

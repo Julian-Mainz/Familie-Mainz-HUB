@@ -64,12 +64,12 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
  check(robo.flug===null&&robo.n>=240&&robo.lager===1&&robo.kisten===3,'Frachter weg, Fracht-Roboter nimmt eine Kiste Nahrung '+JSON.stringify(robo));
  const sv2=await p.evaluate(()=>{ASTRO.save();const o=JSON.parse(localStorage.getItem('astro-aufraeumen-v1'));return o.betrieb.lager;});
  check(sv2.nahrung===1&&sv2.wasser===1&&sv2.ersatzteile===1,'Frachtlager im Spielstand '+JSON.stringify(sv2));
- // Innen: Kisten im Frachtlager (Strebe B)
+ // Innen: Kisten im Frachtlager (Betriebsdeck)
  await p.evaluate(async()=>{const G=ASTRO,m=await import('./js/station.js');G.player.pos.copy(m.AIRLOCK);});await p.keyboard.press('KeyE');await W(1500);await p.evaluate(()=>ASTRO.step(3.5));
  const inn=await p.evaluate(()=>{const G=ASTRO,b=G.state.betrieb;b.lager.filter=2;b.lager.treibstoff=3;b.lager.wasser=4;b.flug={teile:{nahrung:0,wasser:0,treibstoff:0,filter:0,ersatzteile:0},phase:'angedockt',t:20,n:2};G.step(0.1);
   return {inside:G.inside,kisten:G.frachter.kisten.children.length,frachter:G.frachter.aussen.visible};});
- const halt=await walk(11.4,243,0,['KeyW'],2.5);inn.halt=halt[2];
- check(inn.inside&&inn.kisten===11&&inn.frachter&&inn.halt>239.4&&inn.halt<240.8,'innen: 11 Kisten im Frachtlager (mit Kollision), Frachter angedockt '+JSON.stringify(inn));
+ const halt=await walk(8.2,298,0,['KeyW'],2.5,3);inn.halt=halt[2];inn.y=await p.evaluate(()=>ASTRO.frachter.kisten.children[0].getWorldPosition(ASTRO.camera.position.clone()).y.toFixed(1));
+ check(inn.inside&&inn.kisten===11&&inn.frachter&&inn.y==='-20.7'&&inn.halt>294.2&&inn.halt<295.8,'innen: 11 Kisten im Frachtlager (mit Kollision), Frachter angedockt '+JSON.stringify(inn));
  if(SHOTS){await shot('t2-frachtlager',62,-34,-0.75,0.08);await shot('t2-frachter-innen',58,-30,-1.45,0.12);}
 
  // ===== T2-3: Station ausbauen =====
