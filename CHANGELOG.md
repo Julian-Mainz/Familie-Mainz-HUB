@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (10)
+
+### Astro räumt auf 1.62: Mehr Leben auf der Station (Teil 7, T7-4)
+- Aufzug mit Aussicht: Kabine mit Fenstern und Rollläden, die sich während der Fahrt öffnen. Dahinter die echte Außenwelt, gesehen von einer Schiene außen am Turm. Von außen fährt dort eine gläserne Kabine.
+- Leben an den Pads: je Pad ein Lotse mit Leuchtstäben, ein begehbarer Serviceplatz mit Kabine und Geländer und Landefeuer am Rand. Lotse und Lichter reagieren auf Anflug, Lift, Versorgungsfrachter und Besuch.
+- Fünf Frachtdrohnen fliegen Kisten zwischen Dach und Pads. Das Pendelschiff PS-1 „Möwe“ (eigener Entwurf) landet ab und zu auf A1, B2 oder D2 und räumt das Pad sofort, wenn Astro es braucht.
+- Dach: Drohnenplatz auf der Leitstelle, Radarkuppel, Lüfter mit drehenden Rädern, Leitungen und Antennen.
+- Gezeichnet wird das alles nur, wenn man es sehen kann. Im Atrium bleibt die Zahl der Zeichenaufrufe unter der Grenze von 450.
+- Neuer Test Astro/tests/tpads.cjs. Preise, Werte und Spielstand sind unverändert.
+- Geänderte Dateien: Astro/js/panorama.js (neu), Astro/js/dach.js (neu), Astro/js/padplatz.js (neu), Astro/js/padleben.js (neu), Astro/js/aufzug.js, Astro/js/station.js, Astro/js/interior.js, Astro/js/gfx.js, Astro/js/deko.js, Astro/js/main.js, Astro/js/daten/station.js, Astro/js/daten/raeume.js, Astro/tests/tpads.cjs (neu), Astro/tests/taussen.cjs, Astro/tests/README.md, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (9)
 
 ### Astro räumt auf 1.61: Schrott und Wracks ganz neu (Teil 11)
