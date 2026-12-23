@@ -51,7 +51,7 @@ body:not(.inside) .sw.gut { display: none; }                          /* drauße
 /* ---------- unten links: Funk, Anzug oder Schiff ---------- */
 #radio { display: flex; gap: 11px; align-items: flex-start; width: 350px; padding: 10px 14px 11px 11px; background: rgba(7, 17, 19, .8); clip-path: var(--ecke); animation: rin .3s; } @keyframes rin { from { opacity: 0; transform: translateX(-12px); } }
 .r-av { flex: none; width: 36px; height: 36px; display: grid; place-items: center; font-size: 19px; font-weight: 700; color: #06100f; background: #9fb4ff; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
-.r-av.v-werner { background: #f2bd55; } .r-av.v-rumms { background: #f58a7c; } .r-av.v-luxx { background: #c9b6fb; } .r-av.v-hank { background: #86dfa4; }
+.r-av.v-werner { background: #f2bd55; } .r-av.v-rumms { background: #f58a7c; } .r-av.v-luxx { background: #c9b6fb; } .r-av.v-hank { background: #86dfa4; } .r-av.v-biber { background: #d79a63; }
 #radio small { font-size: 13px; color: var(--matt); } #radio p { margin: 1px 0 0; font-size: 15px; line-height: 1.38; text-wrap: pretty; }
 .anzug { padding: 11px 13px 12px; background: var(--feld); clip-path: var(--ecke); display: grid; gap: 7px; } .akku { display: grid; gap: 7px; }
 .wert { display: grid; grid-template-columns: 76px 1fr auto; gap: 9px; align-items: center; } .wert span { color: var(--matt); } .wert b { min-width: 46px; text-align: right; font-size: 15px; font-weight: 600; }

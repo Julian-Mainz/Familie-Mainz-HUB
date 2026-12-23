@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (12)
+
+### Astro räumt auf 1.64: Nordstern-Werft mit Händler Biber und Libelle L3 (Teil 12, Schritte T12-1 bis T12-3)
+- Zweite Station rund 1 km neben Depot-01: Stern mit fünf Docks (Ø 224 m), Kuppelhalle, Fährdock. Eigener Entwurf. Man läuft dort in der echten Außenwelt, mit Schwerkraft auf den Decks und Luft in der Halle.
+- Händler „Biber“ baut Schiffe nach Tieren. Skorpion und Wal stehen als Rohbau in den Docks, kaufen kann man sie noch nicht.
+- Neues Schiff Libelle L3 (17 m, 1.200.000 ★): begehbar, eigenes Cockpit, 130 m/s, Bordscanner 400 m, Goldsieb (Goldbolzen bringen 50 % mehr). Vor dem Kauf ansehen, 3 Minuten Probeflug, Kauf am Dock oder bei Biber.
+- Fähre gratis an jedem Schiffsterminal, auch ohne Schiff. Eigene Schiffe landen auf dem Besucherpad und werden dort betankt. Zielmarke, Radar und Kompass zeigen die Werft.
+- Neuer Schiffsort „werft“ im Spielstand (shipAt), alte Spielstände laufen weiter. Während Fähre und Probeflug wird nicht gespeichert.
+- js/bord.js arbeitet jetzt an jedem Pad: Depot-01, Werft und Ausstellungsschiffe.
+- Geänderte Dateien: Astro/js/werft.js (neu), Astro/js/daten/werft.js (neu), Astro/js/daten/schiffsraeume.js, Astro/js/bord.js, Astro/js/main.js, Astro/js/interior.js, Astro/js/bedienung.js, Astro/js/tafeln.js, Astro/js/ui.js, Astro/js/ships.js, Astro/js/shipfly.js, Astro/js/cockpit.js, Astro/js/station.js, Astro/js/padleben.js, Astro/js/wirtschaft.js, Astro/js/kern/asset.js, Astro/js/kern/vertrag.js, Astro/hud.css, Astro/modelle/werft.glb, werft-halle.glb, l3.glb, si-l3.glb, cp-l3.glb (alle neu), Astro/werkstatt/werft.py, nordstern.py, libelle.py, libelle_innen.py, skorpion.py, wal.py (alle neu), Astro/werkstatt/cockpit.py, Astro/werkstatt/README.md, Astro/tests/twerft.cjs (neu), Astro/tests/tbord.cjs, tmodelle.cjs, tschiffe.cjs, README.md, Astro/index.html, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (11)
 
 ### Astro räumt auf 1.63: Begehbare Schiffe B1 und MF-40 (Teil 6, Schritt T6-5)

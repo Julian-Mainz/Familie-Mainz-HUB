@@ -232,11 +232,58 @@ def cp_mf40(b, bug):
     F.kasten('leucht_kern', (.12, .02, .008), (.23, .035, .006), fase=.002); F.text('SAUGMAUL', .013, (.23, .008, .007)); F.schutz(.2, -.036); F.schutz(.26, -.036)
     for s in (-1, 1): L = Feld(b, (s * .6, .62, -.93), .7, 0); L.kasten(H, (.28, .13, .03), fase=.01); [L.kasten(D, (.24, .008, .02), (0, -.045 + i * .018, .008), (.4, 0, 0), fase=0) for i in range(6)]
 
+# ---------- Kundschafter Libelle L3 (Teil 12): Einsitzer hinter zwei großen Glasaugen, drei Bildschirme, kein Bug vor der Scheibe ----------
+# gleiche Zahlen wie SCHIRME.l3 in js/cockpit.js
+L3 = dict(saug=((-.55, -.43, -.86), (.4, .25), -.42, .46), radar=((0, -.44, -.97), (.5, .27), -.42, 0), lader=((.55, -.43, -.86), (.4, .25), -.42, -.46))
+def cp_l3(b, bug):
+    P_ = 'container_petrol'
+    for name, (p, (w, h), rx, ry) in L3.items():
+        F = Feld(b, p, rx, ry); F.kasten(P_, (w + .1, h + .1, .05), (0, 0, -.05), fase=.02); F.rahmen(w, h, .03, .018); F.kasten(D, (w + .06, .024, .12), (0, h / 2 + .07, -.02), (.22, 0, 0), fase=.011); F.kasten(T, (w * .9, .003, .003), (0, h / 2 + .055, .038), fase=0)
+        F.kasten(H, (w + .1, .085, .03), (0, -h / 2 - .092, .012), (-.18, 0, 0), fase=.01); G = Feld(b, tuple(F.M @ Vector((0, -h / 2 - .092, .028))), rx - .18, ry)
+        G.tasten(5, -.16, .014, .04, [M, 'leucht_anzeige', M, 'leucht_bernstein', M]); G.kipp(.07, .012); G.kipp(.103, .012, False); G.dreh(.15, .01, .012); G.text({'saug': 'SAUGRING   GOLDSIEB', 'lader': 'LADERAUM   TANK', 'radar': 'SCANNER   PEILUNG'}[name], .011, (-.07, -.018, .001))
+    flaeche(b, D, [(-.95, -.31, -.95), (.95, -.31, -.95), (.62, -.36, -1.62), (-.62, -.36, -1.62)], .03, .01); flaeche(b, 'polster', [(-.3, -.285, -1.05), (.3, -.285, -1.05), (.24, -.325, -1.5), (-.24, -.325, -1.5)], .05, .02)
+    # Augen: zwei Ringe, die sich in der Mitte treffen (oben und unten eine Spitze, dazwischen freie Sicht), nach außen zum Piloten gebogen
+    CX, CY, CZ, R, BE = .66, .1, -1.32, .86, .5
+    def ring(s, r, vor=0.0, n=44):
+        aus = []
+        for i in range(n + 1):
+            w = 2 * math.pi * i / n; u, v = r * math.cos(w), r * math.sin(w); x = CX + u * math.cos(BE); aus.append((Vector((s * max(x, 0), CY + v, CZ + u * math.sin(BE) + vor)), x > -.02))
+        return aus
+    for s in (-1, 1):
+        for r, mt, d, vor in ((R, H, .055, 0), (R - .045, D, .028, .03), (R - .03, T, .008, .062)):
+            q = ring(s, r, vor)
+            for (p0, a0), (p1, a1) in zip(q, q[1:]):
+                if a0 and a1 and (p1 - p0).length > 1e-4: b.stab(mt, p0, p1, d, 10 if d > .02 else 6); (b.kugel(mt, d, tuple(p1), seg=10) if d > .02 else None)
+        q = ring(s, R - .01, .056)
+        for i in range(1, 44, 3):
+            if q[i][1] and q[i][0].x * s > .1: b.kugel('metall_blank', .008, tuple(q[i][0]), seg=8)
+        # Verkleidung vom Ring nach außen bis zu den Wänden der Kabine (Querschnitt KOPF aus libelle_innen.py, vom Auge aus gemessen)
+        U = [Vector((x, y - 2.66)) for x, y in ((0, 1.35), (1.1, 1.35), (1.62, 1.95), (1.62, 2.65), (1.15, 3.55), (.45, 3.76), (0, 3.76))]
+        def wand(p):
+            d = Vector((max(abs(p.x), 1e-3), p.y - CY))
+            for u, v in zip(U, U[1:]):
+                e = v - u; n = d.x * e.y - d.y * e.x; q = Vector((u.x, u.y - CY))
+                if abs(n) > 1e-9:
+                    t, k = (q.x * e.y - q.y * e.x) / n, (q.x * d.y - q.y * d.x) / n
+                    if t > 0 and -1e-6 <= k <= 1 + 1e-6: return Vector((s * d.x * t, d.y * t + CY, -.93))
+            return p
+        a = [p for p, an in ring(s, R, -.01) if an]; c = [wand(p) for p in a]
+        for i, (p0, p1, c0, c1) in enumerate(zip(a, a[1:], c, c[1:])):
+            if not 1e-3 < (p0 - p1).length < .3 or (abs(p0.x) < 1e-3 and abs(p1.x) < 1e-3): continue
+            Q = [p0, p1, c1, c0]; nach = (p1 - p0).cross(c0 - p0)
+            if nach.dot(Vector((0, 0, 0)) - p0) < 0: Q = Q[::-1]
+            flaeche(b, (H, H, H, M)[i % 4], Q, .03, .012)
+        # Seitenkonsole und Haltegriff
+        F = Feld(b, (s * .84, -.47, -.42), -math.pi / 2 + .12, 0); F.kasten(P_, (.3, .44, .05), (0, 0, -.03), fase=.014); F.kasten(D, (.26, .4, .012), (0, 0, 0), fase=.004); F.tasten(4, -.09, -.1, .045, ['leucht_bernstein', M, 'leucht_anzeige', M]); F.dreh(.1, -.1); F.text('FLÜGEL' if s < 0 else 'SCANNER', .014, (0, -.15, .007))
+    knueppel(b, .72, -.45, -.57, 1); schub(b, -.74, -.435, -.56)
+    # Dachkonsole über der Mitte
+    F = Feld(b, (0, .6, -.8), .72, 0); F.kasten(H, (.5, .15, .05), (0, 0, -.03), fase=.018); F.kasten(D, (.46, .115, .012), (0, 0, 0), fase=.004); F.tasten(5, -.19, .02, .045, ['leucht_anzeige', M, M, 'leucht_bernstein', M]); F.schutz(.08, .005); F.schutz(.135, .005); F.dreh(.195, .015); F.text('BEINE  LICHT  ANDOCKEN', .012, (-.08, -.03, .007)); b.stab(H, (0, .56, -1.62), (0, .66, -.84), .04, 10)
+
 def fussraum(b):                                              # dunkler Fußraum unter dem Pult, sonst scheint das All durch
     b.kasten('innen', (3.0, .03, 1.6), (0, -.98, -.6), fase=0); b.kasten('innen', (3.0, .7, .03), (0, -.66, -1.22), fase=0)
     for s in (-1, 1): b.kasten('innen', (.03, .7, 1.3), (s * 1.3, -.72, -.6), fase=0)
 
-ALLE = {'cp-k1': cp_k1, 'cp-b1': cp_b1, 'cp-mf40': cp_mf40}
+ALLE = {'cp-k1': cp_k1, 'cp-b1': cp_b1, 'cp-mf40': cp_mf40, 'cp-l3': cp_l3}
 if __name__ == '__main__':
     ziel = sys.argv[sys.argv.index('--') + 1]; nur = os.environ.get('NUR')
     for name, bauen in ALLE.items():

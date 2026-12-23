@@ -1,3 +1,13 @@
+**Die Nordstern-Werft (1.64)**
+
+- **Zweite Station:** Weit draußen schwebt jetzt die Nordstern-Werft, ein Stern mit fünf Docks und einer großen Glaskuppel. Du läufst frei durch die Halle und über alle Docks
+- **Händler Biber** baut Schiffe nach Tieren. Zwei davon wachsen noch im Gerüst: der **Skorpion** und der **Wal**
+- **Neues Schiff: Libelle L3.** Klein, sehr wendig und das schnellste Schiff im Spiel. Ihr Scanner findet Gold bis 400 m, und mit dem Goldsieb bringen Goldbolzen **50 % mehr**
+- **Erst ansehen, dann kaufen:** Geh am Dock an Bord und lauf durch die Libelle, bevor du sie kaufst
+- **Probeflug:** Drei Minuten gratis. Was du dabei einsammelst, wird dir ausgezahlt
+- **Hinkommen:** Mit der **Fähre**, gratis an jedem Schiffsterminal, auch ohne eigenes Schiff. Oder du fliegst selbst hin und landest auf dem Besucherpad
+- Luxx verkauft K1, B1 und MF-40 weiter auf Depot-01. Preise und dein Spielstand bleiben gleich
+
 **Schiffe zum Reingehen (1.63)**
 
 - **B1 und MF-40 sind begehbar:** Geh am Pad an die rechte Schiffsseite, drück **F**, dann klappt die Luke auf und die Rampe fährt aus. Hinter der Schleuse läufst du frei durchs Schiff
