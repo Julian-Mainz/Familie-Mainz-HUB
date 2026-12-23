@@ -1,4 +1,6 @@
-# blender -b -P flackern.py -- <glb> <boeden.json>  : Flächen verschiedener Farbe, die in einer Ebene liegen und von Augenhöhe aus sichtbar sind
+# Astro räumt auf – Modell-Werkstatt: sucht im Innenraum eines Schiffs Flächen verschiedener Farbe, die in derselben Ebene liegen (sie flackern im Spiel)
+# Aufruf: blender -b -P Astro/werkstatt/flackern.py -- Astro/modelle/si-l3.glb raum.json      raum.json = {"boeden": …, "fest": …} aus js/daten/schiffsraeume.js
+# Geprüft wird nur, was man aus Augenhöhe von den begehbaren Flächen aus sieht. Einzelne Treffer an Fugen und Kanten sind normal, Häufungen nicht.
 import bpy,sys,json,math,time
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
