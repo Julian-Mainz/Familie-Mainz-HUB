@@ -164,13 +164,13 @@ def hallenboden(b, tore):                                                  # Pla
         for i in range(n):
             a0, a1 = 2 * PI * i / n, 2 * PI * (i + 1) / n; g = math.degrees((a0 + a1) / 2); weg = min(abs((g - t + 180) % 360 - 180) for t in tore) * PI / 180 * r < 1.5
             m = FC if 12.2 < r + .1 and r1 < 14.2 and not weg else FB if weg or (i * 7 + k * 5) % 13 == 0 else FA
-            I.feld(b, m, [kreis(r, a1), kreis(r, a0), kreis(r1, a0), kreis(r1, a1)], dick=.03, luft=.012, fase=.006, raster=1.7, hoch=-.03)
+            I.feld(b, m, [kreis(r, a1), kreis(r, a0), kreis(r1, a0), kreis(r1, a1)], dick=.03, luft=.012, fase=.006, raster=1.7, hoch=-.005)
         r = r1; k += 1
-    for r_, w in ((4.6, .05), (13.9, .06)): b.drehkoerper(D, [(r_ - w - .05, .0), (r_ + w + .05, .0), (r_ + w + .05, .006), (r_ - w - .05, .006)], (0, 0, 0), LIEGE, 90); b.drehkoerper(T, [(r_ - w / 2, .006), (r_ + w / 2, .006), (r_ + w / 2, .01), (r_ - w / 2, .01)], (0, 0, 0), LIEGE, 90)
+    for r_, w in ((4.6, .05), (13.9, .06)): b.drehkoerper(D, [(r_ - w - .05, .02), (r_ + w + .05, .02), (r_ + w + .05, .031), (r_ - w - .05, .031)], (0, 0, 0), LIEGE, 90); b.drehkoerper(T, [(r_ - w / 2, .03), (r_ + w / 2, .03), (r_ + w / 2, .036), (r_ - w / 2, .036)], (0, 0, 0), LIEGE, 90)
     for g in tore:
         a = math.radians(g)
-        for r_ in (6.2, 8.2, 10.2, 12.0, 15.6, 17.4): b.kasten(D, (.16, .01, 1.1), kreis(r_, a, .006), (0, a, 0), fase=0); b.kasten(T if g != 36 else 'leucht_bernstein', (.06, .008, 1.0), kreis(r_, a, .012), (0, a, 0), fase=0)
-        for s in (-1, 1): b.kasten(W, (.03, .008, 13.6), kreis(12.2, a, .004) + Vector((math.cos(a), 0, -math.sin(a))) * s * 1.62, (0, a, 0), fase=0)      # Messingleisten neben den Wegen
+        for r_ in (6.2, 8.2, 10.2, 12.0, 15.6, 17.4): b.kasten(D, (.16, .01, 1.1), kreis(r_, a, .028), (0, a, 0), fase=0); b.kasten(T if g != 36 else 'leucht_bernstein', (.06, .008, 1.0), kreis(r_, a, .034), (0, a, 0), fase=0)
+        for s in (-1, 1): b.kasten(W, (.03, .008, 13.6), kreis(12.2, a, .025) + Vector((math.cos(a), 0, -math.sin(a))) * s * 1.62, (0, a, 0), fase=0)      # Messingleisten neben den Wegen
 def tresen(b):
     n = 24; w = 2 * PI * 3.1 / n
     for i in range(n):

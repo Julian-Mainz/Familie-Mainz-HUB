@@ -37,12 +37,12 @@ export class Werft {
     laden() {
         ladeModell('werft').then(m => { if (!m) return; spielMaterialien(m, 'l3'); const lod = this.lod = new THREE.LOD(); [0, 260, 620].forEach((d, i) => { const o = m.getObjectByName('AUSSEN_LOD' + i); if (o) { o.removeFromParent(); lod.addLevel(o, d); } });
             this.einrichten(lod, { eigen: 0.17, licht: this.deckLicht }); this.group.add(lod); });
-        this.halle = ladeModell('werft-halle').then(m => { if (!m) return; spielMaterialien(m, 'l3'); const teile = {}; for (const o of [...m.children]) teile[o.name] = o; const h = teile.HALLE; this.einrichten(h, { eigen: 0.35, licht: this.hallenLicht }); h.traverse(o => { o.castShadow = false; }); this.halleModell = h; this.nahTeile.add(h); this.biberBauen(teile); });
+        this.halle = ladeModell('werft-halle').then(m => { if (!m) return; spielMaterialien(m, 'l3'); const teile = {}; for (const o of [...m.children]) teile[o.name] = o; const h = teile.HALLE; this.einrichten(h, { eigen: 0.45, licht: this.hallenLicht }); h.traverse(o => { o.castShadow = false; }); this.halleModell = h; this.nahTeile.add(h); this.biberBauen(teile); });
     }
     // Lampen der Werft: Sie beleuchten nur die Werft selbst (js/kern/oberflaeche.js) und geben Glanzlichter auf Boden und Wänden. In der Halle ein Leuchterring,
     // draußen Masten an den Docks und Leuchten über den Toren. Draußen zählen immer die nächsten LAMPEN Stück, die letzte blendet weich aus.
     lampenBauen() {
-        const H = [], D = [], hin = (L, x, y, z, f, s, w) => L.push({ p: V(x, y, z).add(M), f, s, w }); for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; hin(H, Math.sin(a) * 7.2, 10.2, Math.cos(a) * 7.2, i % 2 ? 0xffe3c0 : 0xe6f0ff, 105, 34); } hin(H, 0, 3.3, 0, 0xffd9ae, 7, 9);
+        const H = [], D = [], hin = (L, x, y, z, f, s, w) => L.push({ p: V(x, y, z).add(M), f, s, w }); for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; hin(H, Math.sin(a) * 7.2, 10.2, Math.cos(a) * 7.2, i % 2 ? 0xffe3c0 : 0xe6f0ff, 170, 34); } hin(H, 0, 3.3, 0, 0xffd9ae, 7, 9);
         for (let i = 0; i < 5; i++) { const [a, b] = ausArm(i, 0, 7); hin(D, a, 10.2, b, 0xffe9d0, 130, 34); for (const [x, z] of MASTEN) for (const q of [-1, 1]) { const [u, v] = ausArm(i, q * x, z); hin(D, u, 5.7, v, 0xffecd2, 140, 22); } }
         for (const g of TORE) { const w = g * Math.PI / 180; for (const r of [18.6, 24.4]) hin(D, Math.sin(w) * r, 3.9, Math.cos(w) * r, 0xeaf2ff, 45, 12); }
         this.hallenLicht = raumlicht(H); const n = this.G.settings && this.G.settings.quality === 'low' ? 4 : LAMPEN; this.lampen = D.map(l => { const c = new THREE.Color(l.f); return { ...l, v: V(c.r, c.g, c.b).multiplyScalar(l.s), d: 0 }; }); this.deckLicht = raumlicht(D.slice(0, n).map(l => ({ ...l, p: l.p.clone() })));

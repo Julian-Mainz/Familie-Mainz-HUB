@@ -133,7 +133,7 @@ def halle(b):
     q = lambda r, a, y=0.0: Vector((math.sin(a) * r, y, math.cos(a) * r)); rnd = random.Random(4)
     b.drehkoerper(D, [(.1, -.03), (21.2, -.03), (21.2, -.3), (.1, -.3)], (0, 0, 0), LIEGE, 72)
     hallenboden(b, TORE)
-    b.drehkoerper(FB, [(.1, 0), (3.7, 0), (3.7, -.03), (.1, -.03)], (0, 0, 0), LIEGE, 48)
+    b.drehkoerper(FB, [(.1, .025), (3.7, .025), (3.7, -.005), (.1, -.005)], (0, 0, 0), LIEGE, 48)
     # Tresen: Ring mit Öffnung nach hinten (zwischen Arm 2 und 3, Richtung 180°), Platte, Lichtkante, Projektor in der Mitte
     tresen(b)
     # Projektor: sechs Arme halten den Ring, in dem das Schiff schwebt
