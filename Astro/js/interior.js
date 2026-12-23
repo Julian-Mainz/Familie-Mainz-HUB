@@ -24,6 +24,7 @@ import { platzhalter } from './kern/asset.js';
 import { Aufzug } from './aufzug.js';
 import { baueTafeln } from './tafeln.js';
 import { Bedienung } from './bedienung.js';
+import { serviceKollision } from './padplatz.js';
 import { FLAECHEN, LANDEPADS, DECK, innenNachAussen } from './daten/station.js';
 
 // Räume aus den Daten: id → [x0, z0, x1, z1, Höhe]
@@ -91,7 +92,7 @@ export class Interior {
         this.pos = new THREE.Vector3(0, 0, 3); this.vel = new THREE.Vector3(); this.onGround = true; this.bob = 0; this.vy = 0;
         this.robots = {}; this.inter = []; this.slots = []; this.modelle = {}; this.belebt = []; this.tafeln = []; this.hoehen = []; this.ebenen = []; this.bewohner = []; this.starSlots = []; this.lifeObj = { screens: [], ads: [] }; this.greeted = {}; this.screens = []; this.shipObjs = [];
         this.M = stationsMaterial(); this.koll = new Kollision(); this.padAuf = {}; this.padOffen = {}; G.bedienung = new Bedienung(G); this.rasterGrenzen = { bx: BX, bz: BZ }; this.koll.abbild = f => this.kollAbbild(f); this.modulTeile = []; this.modKey = null; this.etage = 0; this.aktRaum = null;
-        this.buildRooms(); this.buildProps(); this.buildFromData(); this.aufzug = new Aufzug(this); this.bedienTafeln = [...baueTafeln(this), ...this.aufzug.tafeln]; dress(this, ROOMS); this.buildLights(); this.einordnen(); this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.buildGrid(); this.life = new Life(this); this.life.dust && (this.life.dust.userData.raum = 'atrium'); this.einordnen(); this.buendeln();
+        this.buildRooms(); this.buildProps(); this.buildFromData(); this.aufzug = new Aufzug(this); this.bedienTafeln = [...baueTafeln(this), ...this.aufzug.tafeln]; dress(this, ROOMS); this.buildLights(); this.einordnen(); this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); serviceKollision(this.koll); this.buildGrid(); this.life = new Life(this); this.life.dust && (this.life.dust.userData.raum = 'atrium'); this.einordnen(); this.buendeln();
         this.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) tiefenRang(m, m.name || (/^(b|d|w)-|paneel|rippen/.test(m.userData.textur || '') ? 'wand' : '')); });   // Teil 3: auch das Leben im Atrium an seinen Platz
         this.airlock = { state: 'idle', t: 0, inner: 0, innerWant: 0 };
     }
@@ -558,7 +559,7 @@ export class Interior {
         return g == null ? ETAGEN[e] : g;
     }
     free(x, z, e = this.etage) {
-        if (this.aufzug.zu(x, z, e)) return false;
+        if (this.aufzug.zu(x, z, e)) return false; if (!e && this.G.padleben && this.G.padleben.imWeg(x, z)) return false;   // Aufzugtür, Pendelschiff auf einem Pad
         if (!e && !this.innerOpen && Math.abs(z - SCHLEUSE_INNEN.bei) < 0.5 && x > SCHLEUSE_INNEN.von - 0.2 && x < SCHLEUSE_INNEN.bis + 0.2) return false;          // innere Schleusentür zu
         if (!e) for (const t of PAD_TUEREN) if ((this.padAuf[t.pad] || 0) < 0.85) { const q = t.achse === 'z' ? z : x, u = t.achse === 'z' ? x : z; if (Math.abs(q - t.bei) < 0.5 && u > t.von - 0.2 && u < t.bis + 0.2) return false; }   // Außentür einer Pad-Schleuse zu
         const G = this.grids[e], i = Math.floor((x - BX[0]) / CELL), j = Math.floor((z - BZ[0]) / CELL); if (i < 0 || j < 0 || i >= G.W || j >= G.H) return false; return G.g[j * G.W + i] === 1;
@@ -691,9 +692,9 @@ export class Interior {
         if (this.inPadTuer(t)) { G.ui.flash('Bitte aus der Tür treten'); G.sound.deny(); return; } this.padOffen[pad] = 0; G.sound.door();
     }
     inPadTuer(t) { if (this.etage) return false; const q = t.achse === 'z' ? this.pos.z : this.pos.x, u = t.achse === 'z' ? this.pos.x : this.pos.z; return Math.abs(q - t.bei) < 0.9 && u > t.von - 0.2 && u < t.bis + 0.2; }
-    liftStart(pad, hoch, danach = null) { const G = this.G; this.lift = { pad, hoch, t: 0, danach }; if (hoch) this.setHangarShip(G.state.shipSel, pad, true); if (G.sound.lift) G.sound.lift(4); else G.sound.noise(1.2, 180, 0.18); G.ui.flash(hoch ? `Pad ${pad}: Lift fährt hoch` : `Pad ${pad}: Schiff wird eingelagert`); }
+    liftStart(pad, hoch, danach = null) { const G = this.G; this.lift = { pad, hoch, t: this.G.padleben ? -this.G.padleben.raeumen(pad) : 0, danach }; if (hoch) this.setHangarShip(G.state.shipSel, pad, true); if (G.sound.lift) G.sound.lift(4); else G.sound.noise(1.2, 180, 0.18); G.ui.flash(hoch ? `Pad ${pad}: Lift fährt hoch` : `Pad ${pad}: Schiff wird eingelagert`); }
     liftUpdate(dt) {
-        const L = this.lift; if (!L) return; L.t += dt; const k = Math.min(1, L.t / 4), e = k * k * (3 - 2 * k), tief = -9;
+        const L = this.lift; if (!L) return; L.t += dt; const k = Math.max(0, Math.min(1, L.t / 4)), e = k * k * (3 - 2 * k), tief = -9;
         this.hangarShip.position.y = L.hoch ? tief * (1 - e) : tief * e; if (this.G.station && this.G.station.padSignal) this.G.station.padSignal(L.pad, k < 1);
         if (k < 1) return; const st = this.G.state; this.lift = null;
         if (L.hoch) this.setHangarShip(st.shipSel, L.pad); else { st.shipPad = null; this.setHangarShip(null); if (!L.danach) this.G.ui.flash('Eingelagert – rufen geht an jedem Schiffsterminal'); }

@@ -33,6 +33,14 @@ export const LANDEPADS = Object.entries(PADS).map(([id, P]) => {
         stege.push({ x0: ux ? Math.min(A0[0], B0[0]) : a[0] - 1.4, x1: ux ? Math.max(A0[0], B0[0]) : a[0] + 1.4, z0: uz ? Math.min(A0[1], B0[1]) : a[1] - 1.4, z1: uz ? Math.max(A0[1], B0[1]) : a[1] + 1.4, lang: !!ux, erstes: i === 0, ux, uz }); }
     return { id, mitte: [cx, cz], s, weg, dir, stege, klein: P.groesse <= 24 };
 });
+// T7-4: Serviceplatz an jedem Pad: Balkon an der Kante quer zum Steg, auf der Seite, die von der Station weg zeigt.
+// e = Mitte an der Padkante, o = Richtung hinaus, a = entlang der Kante (a × oben = o); halb = halbe Länge, tief = Tiefe. Platz(a, b) → [x, z]
+export const SERVICE = { halb: 3.9, tief: 5.2, kabine: [-3.5, 2.0, -0.9, 4.6], technik: [1.0, 2.5, 3.5, 4.7], palette: [0.05, 3.9], lotse: [2.0, 0.9] };
+export const SERVICEPLAETZE = LANDEPADS.map((P, i) => { const [cx, cz] = P.mitte, n = P.weg.length, dx = Math.sign(P.weg[n - 1][0] - P.weg[n - 2][0]), dz = Math.sign(P.weg[n - 1][1] - P.weg[n - 2][1]), quer = Math.abs(P.weg[1][0] - P.weg[0][0]) > 0.1;   // quer: Steg läuft in x
+    const o = quer ? [0, Math.sign(cz)] : [Math.sign(cx), 0], a = [o[1], -o[0]], hin = quer ? [dx, 0] : [0, dz], v = P.s * 0.3, e = [cx + o[0] * P.s + hin[0] * v, cz + o[1] * P.s + hin[1] * v];
+    return { id: P.id, art: i % 3, e, o, a, platz: (u, w) => [e[0] + a[0] * u + o[0] * w, e[1] + a[1] * u + o[1] * w] }; });
+const serviceKasten = (S, [a0, b0, a1, b1]) => { const p = S.platz(a0, b0), q = S.platz(a1, b1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; };
+export const serviceFeld = serviceKasten;
 // Begehbare Flächen draußen (Innenkoordinaten, Schwerkraft wie drinnen): Pads ganz, Stege zwischen den Geländern; das erste Stück reicht durch die Wand bis zur Tür
 export const FLAECHEN = LANDEPADS.flatMap(P => {
     const [mx, mz] = DECK.mitte, [cx, cz] = P.mitte, out = [{ art: 'pad', pad: P.id, r: [cx - P.s + mx, cz - P.s + mz, cx + P.s + mx, cz + P.s + mz] }];
@@ -40,6 +48,7 @@ export const FLAECHEN = LANDEPADS.flatMap(P => {
         if (S.lang) { const m = (z0 + z1) / 2; z0 = m - q; z1 = m + q; if (S.erstes) { if (S.ux > 0) x0 -= w; else x1 += w; } }
         else { const m = (x0 + x1) / 2; x0 = m - q; x1 = m + q; if (S.erstes) { if (S.uz > 0) z0 -= w; else z1 += w; } }
         out.push({ art: 'steg', pad: P.id, r: [x0 + mx, z0 + mz, x1 + mx, z1 + mz] }); }
+    { const S = SERVICEPLAETZE.find(q => q.id === P.id), [x0, z0, x1, z1] = serviceKasten(S, [-SERVICE.halb + 0.45, -0.3, SERVICE.halb - 0.45, SERVICE.tief - 0.45]); out.push({ art: 'service', pad: P.id, r: [x0 + mx, z0 + mz, x1 + mx, z1 + mz] }); }
     return out;
 });
 
@@ -53,5 +62,5 @@ export const STATION = {
 // Teile, die gebaut sein müssen (Prüfung im Test: alle vorhanden, Anzahl stimmt)
 export const BAUPLAN = {
     turm: 1, hub: 1, ring: 1, ringknoten: 8, speiche: 4, antrieb: 1, strebe: 4, lounge: 4, padschleuse: 8, steg: 8, landepad: 8, oberlicht: 1, luxxfront: 1,
-    abgabeport: 4, luftschleuse: 1, solararm: 4, kran: 2, schriftzug: 1, antenne: 1,
+    abgabeport: 4, luftschleuse: 1, solararm: 4, kran: 2, schriftzug: 1, antenne: 1, panoramaaufzug: 1, dachtechnik: 1, serviceplatz: 8,
 };

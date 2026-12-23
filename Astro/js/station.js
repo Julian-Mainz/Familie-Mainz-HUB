@@ -14,6 +14,9 @@ import { prep } from './models.js';
 import { STATION, DECK, HUELLE, LANDEPADS, HALLE, ZYLINDER, innenNachAussen, aussenNachInnen } from './daten/station.js';
 import { PLATTE } from './aussenhuelle.js';
 import { turmHaut, luxxFront, schriftband, BAND, sortierring, antrieb, lichtTurm, schildRing, imTurm, turmPunkt, PROFIL, FENSTERFRONT, KOERPER } from './turmhuelle.js';
+import { panoramaSchacht, PanoramaKabine } from './panorama.js';
+import { dachTechnik } from './dach.js';
+import { servicePlaetze } from './padplatz.js';
 import { ohneKaesten } from './kern/schneiden.js';
 import { anbauHaut, TAFEL, KENNUNG } from './anbauten.js';
 import { RAEUME, fensterWelt, weltBox, TUEREN, lage } from './daten/raeume.js';
@@ -266,7 +269,7 @@ export class Station {
             const [cx, cz] = P.mitte, s = P.s, T = -1.6;
             ersatzArt = 'pad'; platz('pad', new THREE.Matrix4().makeTranslation(cx, 0, cz).multiply(new THREE.Matrix4().makeScale(s / 20, 1, s / 20)));   // T4-6: Plattform aus der Werkstatt
             put('anthrazit', rumpfGeo(rechteck(cx - s, cz - s, cx + s, cz + s, 3), T, -0.02, 0.35)); ersatzArt = null; this.kaesten.push([cx - s, T, cz - s, cx + s, 0, cz + s]);
-            const top = new THREE.Mesh(new THREE.PlaneGeometry(2 * s - 1.2, 2 * s - 1.2).rotateX(-Math.PI / 2), tiefenRang(new THREE.MeshStandardMaterial({ map: padTex(P.id, P.klein), roughness: 0.82, metalness: 0.3 }), 'lack', true)); top.position.set(cx, 0.005, cz); { const w = P.weg, n = w.length; top.rotation.y = Math.atan2(-Math.sign(w[n - 1][0] - w[n - 2][0]), -Math.sign(w[n - 1][1] - w[n - 2][1])); } top.receiveShadow = true; g.add(top);   // Schrift lesbar, wenn man vom Steg kommt
+            const top = new THREE.Mesh(new THREE.PlaneGeometry(2 * s - 1.2, 2 * s - 1.2).rotateX(-Math.PI / 2), tiefenRang((t => new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0.3, emissive: 0xffe4c0, emissiveMap: t, emissiveIntensity: 0.2 }))(padTex(P.id, P.klein)), 'lack', true)); top.position.set(cx, 0.005, cz); { const w = P.weg, n = w.length; top.rotation.y = Math.atan2(-Math.sign(w[n - 1][0] - w[n - 2][0]), -Math.sign(w[n - 1][1] - w[n - 2][1])); } top.receiveShadow = true; g.add(top);   // Schrift lesbar, wenn man vom Steg kommt
             put('padRing', new THREE.TorusGeometry(s * 0.72, 0.09, 6, 96).rotateX(Math.PI / 2).translate(cx, 0.04, cz));
             { const h = (2 * s - 1.2) * (P.klein ? 0.2 : 0.16), q = []; for (const [w, d, x, z] of [[2 * h, 0.25, 0, -h], [2 * h, 0.25, 0, h], [0.25, 2 * h, -h, 0], [0.25, 2 * h, h, 0]]) q.push(new THREE.BoxGeometry(w, 0.12, d).translate(x, 0, z));
                 ersatzArt = 'luke'; platz('luke', new THREE.Matrix4().makeTranslation(cx, 0, cz).multiply(new THREE.Matrix4().makeScale(h / 6.208, h / 6.208, h / 6.208))); ersatzArt = null;   // T4-6: Lukenring des Lifts (kein Ersatz im Code)
@@ -290,6 +293,8 @@ export class Station {
             ersatzArt = 'pad'; put('rumpfD', cyl(1.4, V3(cx, T, cz), V3(cx, T - 4, cz), 16)); put('anthrazit', new THREE.CylinderGeometry(2.2, 1.4, 1.2, 16).translate(cx, T - 4.6, cz)); ersatzArt = null; this.caps.push([V3(cx, T, cz), V3(cx, T - 5.2, cz), 2.2]);
             this.rumpfPunkte.push({ p: V3(cx + s * 0.4, 0.05, cz - s * 0.4), n: V3(0, 1, 0) });
         }
+
+        servicePlaetze(put, this, teil);                                                         // T7-4: an jedem Pad ein Balkon mit Lotsenkabine, Tanks oder Kisten
 
         // ---- Abgabeports auf der Südseite des Luxx-Decks (grüne Leuchtringe), Schriftzug daneben ----
         this.portRings = [];
@@ -315,6 +320,7 @@ export class Station {
         const lageT = turmHaut(put, offen, zufall('turm'), [[8, HALLE.schrift[0] - 2, HALLE.schrift[1] + 2, 0.24, 0.7]]); this.haut = lichtTurm(lageT, wandLicht); teil('luxxfront'); luxxFront(put);
         // Kragen um das Glasdach
         put('spant', new THREE.TorusGeometry(16.4, 0.5, 6, 72).rotateX(Math.PI / 2).translate(0, 14.7, 0)); put('padRing', new THREE.TorusGeometry(15.8, 0.08, 6, 72).rotateX(Math.PI / 2).translate(0, 14.75, 0));
+        teil('panoramaaufzug'); panoramaSchacht(put, this);                                      // T7-4: Schienen für die gläserne Aufzugkabine
         // Antrieb: sechs Düsen und eine große, genau in der Achse
         teil('antrieb'); this.ionGlut = new THREE.MeshStandardMaterial({ color: 0x020814, emissive: 0x60a5fa, emissiveIntensity: 1.6 }); antrieb(put, geo => { const o = own(geo, this.ionGlut, false); o.receiveShadow = false; });
 
@@ -324,6 +330,8 @@ export class Station {
         { const rnd = zufall('dach7'); for (const [w, n] of [[232, 2], [243, 1], [270, 2], [281, 2], [292, 1], [345, 2], [356, 1]]) { const p = pol(28, w, 0); for (let k = 0; k < n; k++) behaelter(CC[Math.floor(rnd() * 4)], p.x, DY + k * 2.65, p.z, Math.PI / 2 - w * RAD); } }
         for (const [x, z, ry] of STATION.kraene) { teil('kran', `kran-${x}`); ersatzArt = 'kran'; platz('kran', new THREE.Matrix4().makeRotationY(ry).setPosition(x, DY, z)); bx('gelb', 1.2, 13, 1.2, x, DY + 6.5, z); ersatzArt = null; { const dx = Math.sin(ry), dz = Math.cos(ry); this.caps.push([V3(x, DY, z), V3(x, DY + 15, z), 1.3], [V3(x - dx * 5, DY + 14, z - dz * 5), V3(x + dx * 16, DY + 15, z + dz * 16), 1]); } navs.push([V3(x + Math.sin(ry) * 16, DY + 16.2, z + Math.cos(ry) * 16), 0xef4444]); }
         { teil('antenne'); const [x, z] = STATION.antenne; ersatzArt = 'antenne'; platz('antenne', new THREE.Matrix4().makeTranslation(x, DY, z)); bx('anthrazit', 1.6, 20, 1.6, x, DY + 10, z); ersatzArt = null; this.caps.push([V3(x, DY, z), V3(x, DY + 31, z), 1.2]); navs.push([V3(x, DY + 31.4, z), 0xef4444]); }
+
+        teil('dachtechnik'); dachTechnik(put, this);                                             // T7-4: Drohnenplatz, Radarkuppel, Lüfter, Rundgang
 
         // ---- Tragring: liegt unter den acht Pads und trägt sie, Speichen zum Turm, Streben zum Betriebsdeck ----
         this.ringe = [];
@@ -379,9 +387,9 @@ export class Station {
         for (const [x, y, z] of floods) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color: 0xffd27a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 })); s.position.set(x, y, z); s.scale.set(3, 3, 1); g.add(s); }
         // grober Kasten um alles (Abstand der Kamera zur Station)
         this.aussenKasten = this.kaesten.concat([[-50, -66, -50, 50, 15, 50]]).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3]), Math.max(a[4], b[4]), Math.max(a[5], b[5])], [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]);
-        this.dock = DOCK.clone(); this.t = 0; this.doorOpen = 0; this.doorWant = 0; this.dynCaps = [];
+        this.dock = DOCK.clone(); this.t = 0; this.doorOpen = 0; this.doorWant = 0; this.dynCaps = []; this.gastCaps = [];   // dynCaps: eigenes Schiff am Pad, gastCaps: Aufzugkabine, Besuchsschiff
         this.capsBasis = this.caps.length; this.kloetzeBasis = this.kloetze.length; this.modGruppe = new THREE.Group(); g.add(this.modGruppe); this.ringMod = new THREE.Group(); g.add(this.ringMod); this.modKey = null; this.leds = [];
-        this.solarPunkte = this.solarBasis.slice();
+        this.solarPunkte = this.solarBasis.slice(); this.kabine = new PanoramaKabine(this);
         g.updateMatrixWorld(true);
     }
     // T4-5: Bauteile aus der Modell-Werkstatt (modelle/st-<art>.glb, drei Detailstufen) an alle Plätze setzen.
@@ -509,7 +517,7 @@ export class Station {
     }
     // Hindernisse in Stationskoordinaten: der Turm (Drehprofil), Kästen (Räume, Pads, Stege), gedrehte Klötze (Solarflügel, Container, Knoten) und Kapseln (Masten, Tanks, Module)
     trifft(origin, dir, range) {
-        const o = this.group.worldToLocal(origin.clone()), d = dir.clone().applyQuaternion(ROT.clone().invert()), p = new THREE.Vector3(), ab = new THREE.Vector3(), ap = new THREE.Vector3(), q = new THREE.Vector3(), caps = this.caps.concat(this.dynCaps);
+        const o = this.group.worldToLocal(origin.clone()), d = dir.clone().applyQuaternion(ROT.clone().invert()), p = new THREE.Vector3(), ab = new THREE.Vector3(), ap = new THREE.Vector3(), q = new THREE.Vector3(), caps = this.caps.concat(this.dynCaps, this.gastCaps);
         for (let t = 0; t <= range; t += 0.4) { p.copy(o).addScaledVector(d, t);
             for (const b of this.kaesten) if (p.x > b[0] && p.x < b[3] && p.y > b[1] && p.y < b[4] && p.z > b[2] && p.z < b[5]) return this.group.localToWorld(p.clone());
             for (const [a, b, r] of caps) { ab.subVectors(b, a); ap.subVectors(p, a); const k = Math.max(0, Math.min(1, ap.dot(ab) / ab.lengthSq())); q.copy(a).addScaledVector(ab, k); if (p.distanceTo(q) < r) return this.group.localToWorld(p.clone()); }
@@ -523,7 +531,7 @@ export class Station {
         const push = (nn, depth) => { lp.addScaledVector(nn, depth); const vn = lv.dot(nn); if (vn < 0) lv.addScaledVector(nn, -vn * 1.3); hit = true; };
         for (const b of this.kaesten) { const tiefe = [lp.x - b[0] + pad, b[3] + pad - lp.x, lp.y - b[1] + pad, b[4] + pad - lp.y, lp.z - b[2] + pad, b[5] + pad - lp.z]; if (Math.min(...tiefe) <= 0) continue;
             const i = tiefe.indexOf(Math.min(...tiefe)); n.set(0, 0, 0).setComponent(i >> 1, i & 1 ? 1 : -1); push(n, tiefe[i]); }
-        for (const [a, b, r] of this.caps.concat(this.dynCaps)) { ab.subVectors(b, a); ap.subVectors(lp, a); const t = Math.max(0, Math.min(1, ap.dot(ab) / ab.lengthSq())); q.copy(a).addScaledVector(ab, t); n.subVectors(lp, q); const d = n.length(); if (d < r + pad && d > 1e-4) push(n.multiplyScalar(1 / d), r + pad - d); }
+        for (const [a, b, r] of this.caps.concat(this.dynCaps, this.gastCaps)) { ab.subVectors(b, a); ap.subVectors(lp, a); const t = Math.max(0, Math.min(1, ap.dot(ab) / ab.lengthSq())); q.copy(a).addScaledVector(ab, t); n.subVectors(lp, q); const d = n.length(); if (d < r + pad && d > 1e-4) push(n.multiplyScalar(1 / d), r + pad - d); }
         for (const K of this.kloetze) { ap.subVectors(lp, K.p); if (ap.lengthSq() > (K.r + pad) ** 2) continue; let i = -1, t = 1e9, v = 1; K.a.forEach((a, k) => { const w = ap.dot(a), f = K.h[k] + pad - Math.abs(w); if (f < t) { t = f; i = k; v = w < 0 ? -1 : 1; } }); if (t > 0) push(n.copy(K.a[i]).multiplyScalar(v), t); }
         { const d = this._turm(lp, n); if (d < pad) push(n, pad - d); }                     // Turm: quer zur Außenwand hinaus
         const rg = this._ring(lp, q, pad); if (rg) { n.subVectors(lp, q); const d = n.length(); if (d > 1e-4) push(n.multiplyScalar(1 / d), rg.r + pad - d); }

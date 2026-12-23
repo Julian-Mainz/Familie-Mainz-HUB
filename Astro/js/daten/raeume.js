@@ -455,7 +455,7 @@ export const AUFZUG = { zeit: 5, kabinen: [], decks: [
     { etage: 2, nr: '−1', name: 'Wohndeck', raeume: 'Quartier · Krankenstation' }, { etage: 3, nr: '−2', name: 'Betriebsdeck', raeume: 'Werkstatt · Lager · Garten' },
     { etage: 4, nr: '−3', name: 'Luxx-Deck', raeume: 'Schiffe · Schaufunde' }] };
 for (const [e, g, seite] of [[0, [-10.5, 314, -6.5, 318], 'z0'], [1, [24, 315, 28, 319], 'x0'], [2, [1, 276, 5, 280], 'x0'], [3, [-4, 278, 0, 282], 'z1'], [4, [-42, 283, -38, 287], 'x1']]) { const id = 'aufzug' + e;
-    RAEUME[id] = { name: 'Aufzug', neu: true, y0: ETAGEN[e], grundriss: g, hoehe: 3.2, stil: SCHLEUSE_STIL(0x2ee6c5), lichter: [[(g[0] + g[2]) / 2, 2.9, (g[1] + g[3]) / 2, 0xe9f0ff, 8, 7]] }; AUFZUG.kabinen.push({ id, etage: e, g, seite }); }
+    RAEUME[id] = { name: 'Aufzug', neu: true, kabine: true, y0: ETAGEN[e], grundriss: g, hoehe: 3.2, stil: SCHLEUSE_STIL(0x2ee6c5), lichter: [[(g[0] + g[2]) / 2, 2.9, (g[1] + g[3]) / 2, 0xe9f0ff, 8, 7]] }; AUFZUG.kabinen.push({ id, etage: e, g, seite }); }
 // Lagerplatz der Frachtkisten (Versorgungsfrachter) im Frachtlager
 export const FRACHTPLATZ = { x: [7, 9.4], z: [284, 286.4, 288.8, 291.2, 293.6], kiste: 1.6 };
 

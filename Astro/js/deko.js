@@ -73,7 +73,7 @@ export function dress(I, ROOMS) {
     for (const g of I.segs) {
         B.welt = g.basis || 0;
         for (const [e, sd] of [[g.plus, 1], [g.minus, -1]]) {
-            if (!e) continue; const k = e.k, h = ROOMS[k][4], face = g.at + sd * 0.15, len = g.b - g.a, mid = (g.a + g.b) / 2;
+            if (!e || RAEUME[e.k].kabine) continue; const k = e.k, h = ROOMS[k][4], face = g.at + sd * 0.15, len = g.b - g.a, mid = (g.a + g.b) / 2;
             if (DEPOT(k)) { if (!istGang(k)) { const K = depot[k] || (depot[k] = sammler(STYLE[k].acc, RAEUME[k].stil.licht === 'warm')); const frei = (u, halb = 0.45) => !keeps.some(([ax, at, a0, a1]) => ax === g.ax && Math.abs(at - g.at) < 0.6 && u + halb > a0 && u - halb < a1); if (RAEUME[k].stil.wandArt === 'betrieb') wandBetrieb(K, g, h, sd, frei); else if (h > 8) wandHoch(K, g, h, sd, frei); else wandFlach(K, g, h, sd, frei); } continue; }   // Teil 5: neuer Look (depot.js)
             const put = (m, along, off, y, w, hh, d, tile = 4) => { const c = face + sd * (off + d / 2); if (g.ax === 'x') B.put(m, wboxGeo(d, hh, w, c, y, along, tile)); else B.put(m, wboxGeo(w, hh, d, along, y, c, tile)); };
             if (OLISAR(k)) { const ind = RAEUME[k].stil.wandTextur === 'w-olisar-d';   // Betriebsräume: dunkle Paneele, statt Voute Gesims und Rohre
