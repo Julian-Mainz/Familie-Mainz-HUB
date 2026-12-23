@@ -1,3 +1,14 @@
+**Ab zum Mond: das große Schrottfeld (1.67)**
+
+- **Depot-01 steht jetzt fest am Mond.** Die Reisekarte ist weg, der Antrieb am Bauch der Station ist nur noch zum Anschauen
+- **Ein großes Schrottfeld** liegt 300 bis 900 Meter vor der Station, mit drei Zonen: **Rand, Mitte und Kern**. Alle sind von Anfang an offen, nach innen wird es dicker
+- **Der Schrott kommt immer wieder.** Eine leere Zone ist nach rund einer Stunde voll, auch wenn das Spiel zu ist. Zerlegte Wracks kommen ebenfalls nach
+- **Im Kern** treiben Funksatelliten, alte Raumsonden, Lander und Mondbrocken
+- **21 Aufträge**, passend zum neuen Feld
+- Der Stationsbetrieb startet jetzt mit deinem **ersten eigenen Schiff**
+- Das Stationsmodul „Raffinerie“ heißt jetzt **Schmelzofen**
+- **Dein Spielstand zieht mit um.** Münzen, Schiffe, Ausrüstung, Module und Erfolge bleiben. Was du für den Stationsantrieb bezahlt hast, bekommst du **voll zurück**
+
 **Die Station blendet nicht mehr (1.65.1)**
 
 - **Kein weißer Schleier mehr:** Im Sonnensturm haben Lampen, Fenster und Pad-Ränder alles überstrahlt. Jetzt bleibt die Station gut zu sehen

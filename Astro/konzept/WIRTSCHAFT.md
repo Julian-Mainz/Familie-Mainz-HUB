@@ -1,6 +1,6 @@
 # Wirtschaft – Astro räumt auf
 
-Fahrplan Schritt 6. Alles läuft in Sternmünzen (★). Alle Preise für laufende Kosten und Gebühren stehen in `js/wirtschaft.js`. Die Preise für Ausbau und Sektoren stehen in `js/data.js`.
+Fahrplan Schritt 6. Alles läuft in Sternmünzen (★). Alle Preise für laufende Kosten und Gebühren stehen in `js/wirtschaft.js`. Die Preise für den Ausbau stehen in `js/data.js`, die Zonen des Schrottfelds in `js/daten/gebiete.js`.
 
 ## Laufende Kosten und Gebühren
 
@@ -24,7 +24,7 @@ Fahrplan Schritt 6. Alles läuft in Sternmünzen (★). Alle Preise für laufend
 
 | Drohne | Aufgabe | Preise |
 |---|---|---|
-| Sammler D-01 | sammelt Kleinschrott im Einsatzgebiet, auch offline | ab 1.000 ★, je Drohne 20 % mehr, höchstens 30 |
+| Sammler D-01 | sammelt Kleinschrott in der gewählten Zone, auch offline (halb so schnell, höchstens 8 Stunden) | ab 1.000 ★, je Drohne 20 % mehr, höchstens 30 |
 | Greifer D-02 | holt Wracksegmente und Netzpakete zur Station | 15.000 / 40.000 / 100.000 / 250.000 / 600.000 ★ (bis 5) |
 | Scout D-03 | markiert Goldbolzen, spürt Sternsplitter auf | 8.000 / 30.000 / 90.000 ★ (bis 3) |
 
@@ -45,33 +45,46 @@ Bauteile kauft man in der Werkstatt. Bezahlt wird beim Bauen; abgebaute Teile ge
 | Solarflügel | 6.000 ★ | −8 % Treibstoff (höchstens −40 %) |
 | Scheinwerfer | 800 ★ | Optik |
 
-Die Vorlage „Einfacher Sammler“ kostet 117.900 ★ (69 m/s, 1.400 Teile, 80 Teile/s) und ist am Ende von Sektor 4 bezahlbar. Ein Eigenbau mit den Werten des K1 kostet etwa 94 % des K1-Preises.
+Die Vorlage „Einfacher Sammler“ kostet 117.900 ★ (69 m/s, 1.400 Teile, 80 Teile/s) und kostet damit gut die Hälfte vom K1. Ein Eigenbau mit den Werten des K1 kostet etwa 94 % des K1-Preises.
 
-## Durchrechnung über alle 8 Sektoren
+## Das Schrottfeld am Mond (ab 1.67)
 
-Ein typischer Spielverlauf (Einkaufsliste `SPIELPLAN` in `js/wirtschaft.js`). Der Test `tests/twirtschaft.mjs` rechnet ihn bei jeder Änderung neu und prüft:
+| Zone | Teile | Abstand | Wracks | Drohnen-Antrieb ab |
+|---|---|---|---|---|
+| Rand | 30.000 | 295–445 m | 8 kleine | Stufe 0 |
+| Mitte | 45.000 | 465–665 m | 14 mittlere | Stufe 1 |
+| Kern | 120.000 (Klumpen zählen doppelt) | 670–910 m | 18 große, darunter Funksatelliten, Mondbrocken, Sonden, Lander | Stufe 3 |
 
-- Jeder Sektor ist bezahlbar, sobald der vorige zur Hälfte sauber ist.
-- Eine Freischaltung kostet 5 bis 40 % dessen, was der vorige Sektor eingebracht hat.
-- Strom und Treibstoff kosten 0,2 bis 8 % der Einnahmen.
-- Die Schiffe kommen zur richtigen Zeit: K1 in Sektor 4 bis 5, B1 in Sektor 5 bis 6, MF-40 in Sektor 6 bis 7.
-- Am Ende ist alles kaufbar.
-- Jeder Sektor dauert 3 bis 60 Minuten.
+- Alle Zonen sind von Anfang an offen, nichts muss freigeschaltet werden.
+- Eine leere Zone ist nach einer Stunde wieder voll, ein zerlegtes Wrack kommt nach einer Stunde neu. Beides zählt auch, wenn das Spiel zu ist.
+- Sammeldrohnen bekommen höchstens ein Viertel des Nachschubs ihrer Zone.
 
-| Sektor | frei bei | Teile | Wracks | Strom/Treibstoff | Recycler | Zeit | gekauft |
+## Durchrechnung
+
+Ein typischer Spielverlauf, Minute für Minute (Einkaufsliste `SPIELPLAN` in `js/wirtschaft.js`). Der Test `tests/twirtschaft.mjs` rechnet ihn bei jeder Änderung neu und prüft:
+
+- Zu Fuß geht es am Rand los, jede Zone weiter innen ist mehr wert.
+- In den ersten drei Stunden gibt es spätestens alle 30 Minuten etwas zu kaufen.
+- Strom und Treibstoff kosten 0,2 bis 8 % der Einnahmen, Drohnen bringen 2 bis 30 %.
+- Die Schiffe kommen der Reihe nach: K1 nach 1 bis 3 Stunden, Skorpion nach 4 bis 10 Stunden.
+- Die Einnahmen bleiben auch nach Stunden stabil, weil das Feld nachwächst.
+
+| Stunde | Minuten in Rand / Mitte / Kern | Teile | Wracks | Drohnen | Aufträge | Strom/Treibstoff | Käufe |
 |---|---|---|---|---|---|---|---|
-| 1 Parkbucht am Wertstoffhof | 50 % | 4.070 ★ | 2.345 ★ | 300 ★ (4.7 %) | × 1 | 20 min | 5 Käufe |
-| 2 Satelliten-Friedhof | 50 % | 20.146 ★ | 14.294 ★ | 767 ★ (2.2 %) | × 1,25 | 49 min | 8 Käufe |
-| 3 Ring der Schrauben | 50 % | 60.541 ★ | 45.568 ★ | 2.723 ★ (2.6 %) | × 1,5 | 46 min | 12 Käufe |
-| 4 Kabelsalat-Nebel | 50 % | 158.730 ★ | 123.838 ★ | 8.228 ★ (2.9 %) | × 2 | 27 min | 10 Käufe |
-| 5 Raketenstufen-Allee | 50 % | 325.600 ★ | 217.152 ★ | 16.589 ★ (3.1 %) | × 2 | 34 min | 9 Käufe, K1 |
-| 6 Panel-Schwarm | 50 % | 885.225 ★ | 518.154 ★ | 16.044 ★ (1.1 %) | × 3 | 22 min | 3 Käufe, B1 |
-| 7 Die Große Wolke | 50 % | 1.831.500 ★ | 769.517 ★ | 59.110 ★ (2.3 %) | × 3 | 26 min | 8 Käufe, MF40 |
-| 8 Kern des Chaos | – | 3.357.750 ★ | 1.629.518 ★ | 24.538 ★ (0.5 %) | × 4,5 | 6 min | 15 Käufe |
+| 1 | 17 / 0 / 43 | 81.303 ★ | 36.627 ★ | 1.873 ★ | 4.120 ★ | 2.669 ★ | 28 |
+| 2 | 0 / 0 / 60 | 1.322.963 ★ | 318.427 ★ | 59.811 ★ | 0 ★ | 43.466 ★ | 25, K1 |
+| 3 | 3 / 19 / 38 | 2.686.433 ★ | 1.341.945 ★ | 212.236 ★ | 916.000 ★ | 66.907 ★ | 26, MF40 |
+| 4 | 5 / 17 / 38 | 2.281.704 ★ | 2.274.170 ★ | 119.277 ★ | 0 ★ | 24.690 ★ | 5, L3 |
+| 5 | 6 / 18 / 36 | 2.177.786 ★ | 1.316.278 ★ | 130.120 ★ | 0 ★ | 21.480 ★ | 1 |
+| 6 | 6 / 18 / 36 | 2.177.786 ★ | 1.316.278 ★ | 130.120 ★ | 1.000.000 ★ | 21.480 ★ | 4, S8 |
+| 7 | 6 / 18 / 36 | 2.169.067 ★ | 1.316.278 ★ | 139.579 ★ | 0 ★ | 21.422 ★ | 5 |
+| 8 | 6 / 18 / 36 | 2.160.044 ★ | 1.316.278 ★ | 147.862 ★ | 0 ★ | 21.362 ★ | 12 |
+| 9 | 6 / 18 / 36 | 2.160.044 ★ | 1.316.278 ★ | 147.862 ★ | 0 ★ | 21.362 ★ | 1 |
+| 10 | 6 / 18 / 36 | 2.160.044 ★ | 1.316.278 ★ | 147.862 ★ | 0 ★ | 21.362 ★ | 1 |
 
-Teilwert im Schnitt 2.03 ★, Einnahmen gesamt 10.403.637 ★, Spielplan 10.818.090 ★, Spielzeit etwa 3.8 h
+Teilwert im Schnitt 2,03 / 2,60 / 2,79 ★ (Rand / Mitte / Kern), Einkaufsliste fertig nach etwa 9,3 h
 
-Die Zeiten sind Schätzungen aus Sammelleistung, Flugwegen, Drohnen und Schiffen. Die Wracks bringen etwa ein Drittel der Einnahmen, der Schrott selbst den Rest.
+Die Zeiten sind Schätzungen für jemanden, der ohne Pause sammelt. Die Preise selbst sind noch die alten, neu abgestimmt werden sie im nächsten Schritt (T13-2).
 
 ## Was sich mit 1.14 geändert hat
 

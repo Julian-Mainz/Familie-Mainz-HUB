@@ -4,7 +4,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
 (async()=>{const {p,check,W,ende}=await start(Q);
  await p.click('#b-play');
  await p.evaluate(()=>{const G=ASTRO,st=G.state;G.player.locked=true;G.paused=false;st.intro=true;document.querySelectorAll('#pause,#clicktip,#radio').forEach(e=>e.hidden=true);
-  Object.assign(st.up,{vac:1,beam:1,nade:1,laser:1,boom:1,bag:3});st.charges=5;st.credits=100000;G.ui.hotbar();
+  Object.assign(st.up,{vac:1,beam:1,nade:1,laser:1,boom:1,bag:3});st.charges=5;st.credits=100000;st.schrott={nachT:1e9,ereignisT:1e9,letzte:''};G.ui.hotbar();
   // Hilfen: zielen und Werkzeug halten
   window.__ziel=(p,dist,von)=>{const d=(von||G.player.pos).clone().sub(p);if(d.lengthSq()<1e-6)d.set(1,0,0);d.normalize();G.player.pos.copy(p).addScaledVector(d,dist);G.player.vel.set(0,0,0);const t=p.clone().sub(G.player.pos).normalize();G.player.yaw=Math.atan2(-t.x,-t.z);G.player.pitch=Math.asin(t.y);G.player.look();G.camera.position.copy(G.player.pos);};
   window.__halten=(tool,sek,taste='l')=>{G.tools.select(tool);G.tools.cur=tool;G.mouse[taste]=true;for(let i=0;i<sek*20;i++){G.player.vel.set(0,0,0);G.step(0.05);}G.mouse[taste]=false;G.step(0.05);};
@@ -19,11 +19,15 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  check(gold.vKescher===40&&gold.vSaugi===10&&gold.schwung&&gold.heil===1,'Kescher: Goldbolzen voller Wert, Saugi zerkratzt ihn '+JSON.stringify(gold));
 
  // 2 Sternsplitter nur mit dem Kescher
- const stern=await p.evaluate(()=>{const G=ASTRO,st=G.state,s=G.world.sectors[0];st.bag.n=0;st.bag.value=0;__ziel(s.star,2.5,s.center);__halten('vac',0.5);const mitSaugi=st.found.includes(0);__ziel(s.star,2.5,s.center);__halten('net',0.1);return {mitSaugi,mitKescher:st.found.includes(0)};});
+ const stern=await p.evaluate(()=>{const G=ASTRO,st=G.state,s=G.world.sectors[0];st.bag.n=0;st.bag.value=0;__ziel(s.sterne[0].p,2.5,s.center);__halten('vac',0.5);const mitSaugi=st.found.includes(0);__ziel(s.sterne[0].p,2.5,s.center);__halten('net',0.1);return {mitSaugi,mitKescher:st.found.includes(0)};});
  check(!stern.mitSaugi&&stern.mitKescher,'Sternsplitter: Saugi zu grob, Kescher fängt ihn '+JSON.stringify(stern));
 
  // 3 Saugi lässt Solarpanels liegen, Traktorstrahl holt sie aus 20 m
- const panel=await p.evaluate(()=>{const G=ASTRO,st=G.state,s=G.world.sectors[0];st.bag.n=0;let i=-1;for(let j=0;j<s.n;j++)if(s.alive[j]&&s.kind[j]===3){i=j;break;}
+ const panel=await p.evaluate(()=>{const G=ASTRO,st=G.state,s=G.world.sectors[0];st.bag.n=0;let i=-1;
+  // ein Panel mitten in einer Schrottwolke: das dichteste von 150, gezählt werden kleine Teile in 4 m
+  const dicht=j=>{let n=0;for(let k=0;k<s.n;k++)if(k!==j&&s.alive[k]&&s.kind[k]!==3&&Math.hypot(s.pos[k*3]-s.pos[j*3],s.pos[k*3+1]-s.pos[j*3+1],s.pos[k*3+2]-s.pos[j*3+2])<4)n++;return n;};
+  for(let j=0,best=-1,zahl=0;j<s.n&&zahl<150;j++)if(s.alive[j]&&s.kind[j]===3){zahl++;const d=dicht(j);if(d>best){best=d;i=j;}}
+ 
   const T=s.pos.subarray(i*3,i*3+3),pt=G.player.pos.clone().set(T[0],T[1],T[2]);const c0=st.stat.caught;__ziel(pt,3,s.center);__halten('vac',1.5);
   const saugi={liegt:!!s.alive[i],gesaugt:st.stat.caught-c0};st.bag.n=0;__ziel(pt,20,s.center.clone().add(pt.clone().sub(s.center).multiplyScalar(3)));__halten('beam',2.5);return {saugi,traktor:!s.alive[i]};});
  check(panel.saugi.liegt&&panel.saugi.gesaugt>5&&panel.traktor,'Saugi saugt Kleinkram, lässt das Solarpanel liegen; Traktorstrahl holt es aus 20 m '+JSON.stringify(panel));
@@ -63,7 +67,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
 
  // 8 Fundstücke überleben das Speichern
  const sp=await p.evaluate(async()=>{const G=ASTRO,S=await import('./js/save.js');G.funde.paket(G.player.pos.clone().add(new G.player.pos.constructor(0,0,-20)),12,12,30,1);G.funde.segment(G.player.pos.clone().add(new G.player.pos.constructor(5,0,-20)),500,'tank',1.5);G.save();const o=S.load();const n=G.funde.list.length;G.funde.laden(o.funde);return {gespeichert:o.funde.length,vorher:n,nachher:G.funde.list.length,v:o.v};});
- check(sp.gespeichert===sp.vorher&&sp.nachher===sp.vorher&&sp.v===8,'Netzpakete und Segmente stehen im Spielstand '+JSON.stringify(sp));
+ check(sp.gespeichert===sp.vorher&&sp.nachher===sp.vorher&&sp.v===9,'Netzpakete und Segmente stehen im Spielstand '+JSON.stringify(sp));
 
  if(SHOTS){
   for(const id of ['net','vac','beam','nade','laser','charge']){

@@ -23,8 +23,8 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  const rf=await p.evaluate(async()=>{const G=ASTRO,st=G.state,b=st.betrieb,B=await import('./js/daten/betrieb.js');B.baueModul(st,'raffinerie');G.step(0.2);st.bag.n=50;st.bag.value=4000;const c0=st.credits,roh0=b.raff.roh;G.teleportBag();return {aus:st.credits-c0,roh:b.raff.roh-roh0};});
  check(rf.roh>0&&Math.abs(rf.roh/(rf.roh+rf.aus)-0.15)<0.01,'Raffinerie zweigt 15 % als Rohstoff ab '+JSON.stringify(rf));
  const tab=await p.evaluate(()=>{const G=ASTRO,b=G.state.betrieb;b.raff.roh=5000;G.openVendor('kowalski');G.ui.tab='betrieb';G.ui.renderShop();const m=document.getElementById('s-main');m.querySelector('[data-raff="ersatzteile"]').click();
-  const txt=document.getElementById('s-main').innerText;return {produkt:b.raff.produkt,txt:/Raffinerie · Stufe 1/.test(txt)&&/Keine Schäden/.test(txt)};});
- check(tab.produkt==='ersatzteile'&&tab.txt,'Reiter zeigt Wartung und Raffinerie, Produkt wählbar '+JSON.stringify(tab));
+  const txt=document.getElementById('s-main').innerText;return {produkt:b.raff.produkt,txt:/Schmelzofen · Stufe 1/.test(txt)&&/Keine Schäden/.test(txt)};});
+ check(tab.produkt==='ersatzteile'&&tab.txt,'Reiter zeigt Wartung und Schmelzofen, Produkt wählbar '+JSON.stringify(tab));
  if(SHOTS){await p.evaluate(()=>{const m=document.getElementById('s-main'),h=[...m.querySelectorAll('h3')].find(h=>/Wartung/.test(h.textContent));m.scrollTop=h?h.offsetTop-10:0;});await p.screenshot({path:'/home/claude/t/zst/t25-raffinerie.png'});}
  const kiste=await p.evaluate(()=>{const G=ASTRO,b=G.state.betrieb;G.shopOpen=false;document.getElementById('shop').hidden=true;G.paused=false;b.lager.ersatzteile=0;b.z=1;for(let i=0;i<95;i++)G.step(1);return {k:b.lager.ersatzteile,roh:b.raff.roh};});
  check(kiste.k===1&&kiste.roh===3400,'nach 90 s eine Kiste Ersatzteile im Frachtlager '+JSON.stringify(kiste));

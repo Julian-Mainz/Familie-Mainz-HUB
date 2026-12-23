@@ -6,8 +6,8 @@
 <title>Astro räumt auf</title>
 <meta name="theme-color" content="#05090b">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=b1650100">
-<link rel="stylesheet" href="hud.css?v=b1650100">
+<link rel="stylesheet" href="style.css?v=b1670000">
+<link rel="stylesheet" href="hud.css?v=b1670000">
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="Spielfeld"></canvas>
@@ -20,8 +20,8 @@
   </div>
   <div class="hud-tc">
     <div class="kompass" aria-hidden="true"><div class="k-band" id="h-kband"></div><b id="h-kurs">0°</b></div>
-    <div class="k-ziel" id="h-kziel">Wertstoffhof Orbit 1 — 0 m</div>
-    <div class="fortschritt"><div class="prog-label"><span>Orbit gereinigt</span><b id="h-pct">0 %</b></div><div class="bar wide"><i id="h-progbar"></i></div><div class="prog-sub" id="h-total">0 von 1.000.000 Teilen</div></div>
+    <div class="k-ziel" id="h-kziel">Depot-01 — 0 m</div>
+    <div class="fortschritt"><div class="prog-label"><span>Schrottfeld</span><b id="h-pct">100 % voll</b></div><div class="bar wide"><i id="h-progbar"></i></div><div class="prog-sub" id="h-total">0 Teile gesammelt</div></div>
     <div class="sector-tag" id="h-sector" hidden></div>
   </div>
   <div class="hud-tr"><div class="auftrag" id="h-mission"></div><div id="feed" aria-live="polite"></div></div>
@@ -36,7 +36,6 @@
       <div class="akku" id="h-akkubox">
         <div class="wert"><span>Akku</span><div class="bar"><i id="h-akkubar"></i></div><b id="h-akku">100 %</b></div>
         <div class="wert o2"><span>Sauerstoff</span><div class="bar"><i id="h-o2bar"></i></div><b id="h-o2">100 %</b></div>
-        <div class="wert staub" id="h-staubbox" hidden><span>Saugi-Staub</span><div class="bar"><i id="h-staubbar"></i></div><b id="h-staub">0 %</b></div>
         <div class="wert strahl" id="h-strahlbox" hidden><span>Strahlung</span><div class="bar"><i id="h-strahlbar"></i></div><b id="h-strahl">0 %</b></div>
         <div class="bag-sub" id="h-akkuinfo" hidden></div>
       </div>
@@ -44,7 +43,7 @@
     </div>
   </div>
   <div class="hud-br">
-    <div class="radar-box" id="h-radarbox"><canvas id="radar" width="440" height="300" aria-label="Orbit-Radar"></canvas><small><i class="depot"></i>Depot<i class="sektor"></i>Sektor<i class="wrack"></i>Wrack<i class="drohne"></i>Drohne</small></div>
+    <div class="radar-box" id="h-radarbox"><canvas id="radar" width="440" height="300" aria-label="Radar"></canvas><small><i class="depot"></i>Depot<i class="sektor"></i>Schrottfeld<i class="wrack"></i>Wrack<i class="drohne"></i>Drohne</small></div>
     <div class="tempo"><div id="h-drones" hidden></div><div id="h-speed">0 m/s</div></div>
   </div>
   <div id="markers"></div>
@@ -60,9 +59,9 @@
 <!-- Startbildschirm -->
 <section id="start" class="screen">
   <div class="title">
-    <div class="kicker">Wertstoffhof Orbit 1 sucht Verstärkung</div>
+    <div class="kicker">Wertstoffhof Depot-01 sucht Verstärkung</div>
     <h1>Astro<br><span>räumt auf</span></h1>
-    <p class="tag">Eine Million Teile Weltraumschrott. Ein Kescher. Los geht's.</p>
+    <p class="tag">Ein riesiges Schrottfeld am Mond. Ein Kescher. Los geht's.</p>
   </div>
   <div class="menu">
     <button type="button" class="btn pri" id="b-play">Spielen</button>
@@ -88,7 +87,7 @@
 <!-- Werkstatt -->
 <section id="shop" class="screen dim" hidden>
   <div class="panel shop">
-    <header><div><small id="s-sub">Wertstoffhof Orbit 1</small><h2 id="s-title">Werkstatt</h2></div><div class="money big"><span class="coin">★</span><b id="s-money">0</b></div><button type="button" class="x" data-act="close" aria-label="Schließen">✕</button></header>
+    <header><div><small id="s-sub">Depot-01</small><h2 id="s-title">Werkstatt</h2></div><div class="money big"><span class="coin">★</span><b id="s-money">0</b></div><button type="button" class="x" data-act="close" aria-label="Schließen">✕</button></header>
     <div class="shop-body"><nav id="s-tabs"></nav><div id="s-main"></div></div>
     <footer>Esc oder E schließt den Laden</footer>
   </div>
@@ -137,7 +136,7 @@
       <div><kbd>B</kbd><span>im B1 und MF-40: vom Sitz aufstehen</span></div>
       <div><kbd>Esc</kbd><span>Pause</span></div>
     </div>
-    <p class="note"><b>Drohnen bei Hank:</b> Sammler D-01 holen Kleinschrott, Greifer D-02 bringen Wracksegmente und Netzpakete heim, Scouts D-03 markieren Goldbolzen für deinen Kescher und spüren Sternsplitter auf. <b>Sauerstoff</b> reicht draußen 20 Minuten und füllt sich an Schleuse, Ports, in der Station und im Schiff. Das Radar unten rechts zeigt Station, Sektoren, Drohnen, Wracks und Fundstücke.</p>
+    <p class="note"><b>Drohnen bei Hank:</b> Sammler D-01 holen Kleinschrott, Greifer D-02 bringen Wracksegmente und Netzpakete heim, Scouts D-03 markieren Goldbolzen für deinen Kescher und spüren Sternsplitter auf. <b>Sauerstoff</b> reicht draußen 20 Minuten und füllt sich an Schleuse, Ports, in der Station und im Schiff. Das Radar unten rechts zeigt Station, die drei Zonen des Schrottfelds, Drohnen, Wracks und Fundstücke.</p>
     <p class="note"><b>Selberbauen:</b> In der Werkstatt auf dem Betriebsdeck setzt du am Bau-Terminal ein eigenes Schiff aus festen Bauteilen zusammen – Cockpit, Triebwerke, Saugdüsen, Laderaum, Tanks und mehr. Linksklick setzt, Rechtsklick entfernt, rechts ziehen dreht die Ansicht, T dreht ein Teil. Bezahlt wird beim Bauen, danach stellt Hank es ins Hangar.</p>
     <p class="note"><b>Was kostet was?</b> Alles läuft in Sternmünzen. Strom für den Anzug-Akku kostet 0,15 ★ je Energie (bis 25 % lädt Kowalski gratis), Tanken im Hangar je nach Schiff 2.500 bis 25.000 ★ für eine volle Füllung. Notruf: 3 % deines Guthabens (25 bis 8.000 ★). Abschleppen: 1 % vom Schiffspreis. Der Rucksack-Teleporter behält 10 % ein.</p>
     <p class="note"><b>Welches Werkzeug wofür?</b> Kescher: Goldbolzen und Sternsplitter, fast ohne Strom. Saugi: Kleinkram am schnellsten, aber keine Solarpanels. Traktorstrahl: weit weg, Solarpanels, Netzpakete und Wracksegmente. Netzgranate: bündelt eine Wolke zu einem Paket. Schneidlaser: zerlegt Wracks in Segmente. Sprengladung: knackt gepanzerte Wracks. Jetpack und Werkzeuge brauchen Strom aus dem Anzug-Akku – geladen wird an der Schleuse, an den Abgabeports und in der Station.</p>
@@ -151,7 +150,7 @@
 <div id="werkstatt" hidden>
   <div id="ws-view" aria-label="Bauraum"></div>
   <aside class="ws-links">
-    <div class="ws-kopf"><small>Werkstatt · Orbit 1</small><h2>Selberbauen</h2></div>
+    <div class="ws-kopf"><small>Werkstatt · Depot-01</small><h2>Selberbauen</h2></div>
     <div id="ws-teile"></div>
     <div id="ws-info"></div>
   </aside>
@@ -175,6 +174,6 @@
 <div id="clicktip" hidden>Klicken zum Weiterspielen</div>
 <div id="err" hidden></div>
 
-<script type="module" src="js/main.js?v=b1650100"></script>
+<script type="module" src="js/main.js?v=b1670000"></script>
 </body>
 </html>
