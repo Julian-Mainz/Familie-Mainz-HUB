@@ -53,11 +53,30 @@ Die Vorlage „Einfacher Sammler“ kostet 117.900 ★ (69 m/s, 1.400 Teile, 80 
 |---|---|---|---|---|
 | Rand | 30.000 | 295–445 m | 8 kleine | Stufe 0 |
 | Mitte | 45.000 | 465–665 m | 14 mittlere | Stufe 1 |
-| Kern | 120.000 (Klumpen zählen doppelt) | 670–910 m | 18 große, darunter Funksatelliten, Mondbrocken, Sonden, Lander | Stufe 3 |
+| Kern | 120.000 (Klumpen zählen doppelt) | 670–910 m | 18 große, darunter Funksatelliten, Sonden, Lander | Stufe 3 |
 
 - Alle Zonen sind von Anfang an offen, nichts muss freigeschaltet werden.
 - Eine leere Zone ist nach einer Stunde wieder voll, ein zerlegtes Wrack kommt nach einer Stunde neu. Beides zählt auch, wenn das Spiel zu ist.
 - Sammeldrohnen bekommen höchstens ein Viertel des Nachschubs ihrer Zone.
+
+## Asteroidenfeld und Erz (T13-3)
+
+Alle Werte stehen in `js/daten/erz.js`. 100 Stück füllen eine Kiste, eine Kiste belegt im Schiff den Platz von 500 Teilen Schrott.
+
+| Erz | Barren je Kiste (ab T13-4) | Roh im Recycler | Fundort |
+|---|---|---|---|
+| Eisen | 4.000 ★ | 1.800 ★ | überall |
+| Kupfer | 7.000 ★ | 3.150 ★ | überall |
+| Titan | 15.000 ★ | 6.750 ★ | mittlerer und äußerer Teil |
+| Platin | 40.000 ★ | 18.000 ★ | mittlerer (selten) und äußerer Teil |
+| Helium-3 | 90.000 ★ | 40.500 ★ | nur außen, sehr selten |
+
+- Der Rohpreis ist fest (45 % der Barren), der Recycler-Ausbau zählt nur für Schrott.
+- Zu Fuß trägt Astro drei Kisten. Laderaum: K1 5 Kisten, B1 16, MF-40 240, Libelle 12, Skorpion 80 (geteilt mit dem Schrott).
+- Bohrer 15.000 / 120.000 / 600.000 ★ (vorher ab 1.500.000), Schürfdrohnen 250.000 / 750.000 / 2.000.000 ★.
+- Bergbau zu Fuß bringt je Stunde etwa 95.000 bis 200.000 ★ mit dem ersten Bohrer und bis 470.000 ★ mit voller Ausrüstung. Er lohnt sich also vor dem ersten Schiff; mit Schiff ist Schrott schneller. Das ändern Raffinerie (T13-4) und Bergbauschiff (T13-5).
+- Eine Schürfdrohne bringt rund 60.000 ★ je Stunde.
+- Ein abgebauter Asteroid wächst nach einer Stunde nach, aber nie näher als 300 m an Astro.
 
 ## Durchrechnung
 

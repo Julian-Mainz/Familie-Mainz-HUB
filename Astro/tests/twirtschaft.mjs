@@ -1,7 +1,8 @@
 // Wirtschaft (Fahrplan Schritt 6, seit T13-1 mit dem Schrottfeld am Mond): passen Einnahmen und Preise zusammen?
 // Läuft ohne Browser: node Astro/tests/twirtschaft.mjs        (md = Tabelle für konzept/WIRTSCHAFT.md ausgeben)
-import { durchrechnen, SPIELPLAN, SCHIFF_PREIS, TANK_PREIS, PREIS, notrufGebuehr, schleppGebuehr, tankKosten, stromKosten, teilwertIn } from '../js/wirtschaft.js';
+import { durchrechnen, SPIELPLAN, SCHIFF_PREIS, TANK_PREIS, PREIS, notrufGebuehr, schleppGebuehr, tankKosten, stromKosten, teilwertIn, bergbau, schuerfRate } from '../js/wirtschaft.js';
 import { SECTORS, UP, MISSIONS } from '../js/data.js';
+import { ERZE, rohpreis } from '../js/daten/erz.js';
 import { NACHSCHUB, drohnenRate } from '../js/daten/schrott.js';
 import { schiffWerte, pruefeBau, umbauKosten, VORLAGEN } from '../js/daten/bauteile.js';
 
@@ -29,6 +30,10 @@ check(r.missionen.length === MISSIONS.length, `alle ${MISSIONS.length} Aufträge
 check(notrufGebuehr(0) === 0 && notrufGebuehr(100) === 25 && notrufGebuehr(100000) === 3000 && notrufGebuehr(1e9) === 8000, 'Notruf: 3 %, mindestens 25, höchstens 8.000 ★, nie mehr als das Guthaben');
 check(schleppGebuehr('k1') === SCHIFF_PREIS.k1 / 100 && tankKosten('mf40', 1, 1.5) === TANK_PREIS.mf40 * 1.5 && stromKosten(100) === 15, 'Abschleppen 1 %, Tank je Ausbau, Strom 0,15 ★ je Energie');
 check(UP.drones.vals.length === 31 && UP.drones.costs.length === 30, 'Höchstens 30 Drohnen');
+// 8b Bergbau (T13-3): zu Fuß schon früh lohnend, weiter draußen mehr, ersetzt den Schrott aber nicht; roh unter dem halben Barrenpreis
+{ const frueh = [0, 1, 2].map(z => bergbau({ up: { bohr: 1, jet: 3, akku: 1, gate: 1, scan: 1 } }, z).rate * 3600), spaet = bergbau({ up: { bohr: 3, jet: 5, akku: 4, gate: 1, scan: 3 } }, 2).rate * 3600, ein = Z[4].teile + Z[4].wracks;
+  check(frueh[0] > UP.bohr.costs[0] * 3 && frueh[1] > frueh[0] * 1.2 && frueh[2] > frueh[1] * 1.1 && spaet > frueh[2] * 1.5 && spaet < ein, `Bergbau zu Fuß: ${frueh.map(f).join(' / ')} ★ je Stunde (vorn / mitte / außen), voll ausgerüstet ${f(spaet)} ★`);
+  check(ERZE.every(e => rohpreis(e.id) < e.barren / 2) && UP.schuerf.costs[0] / (schuerfRate() * 3600) < 6, `Rohes Erz unter dem halben Barrenpreis, eine Schürfdrohne bringt ${f(schuerfRate() * 3600)} ★ je Stunde`); }
 // 9 Selberbauen (Schritt 7): Vorlage flugfähig und früh bezahlbar, ein K1-Gegenstück kostet ungefähr so viel wie der K1
 const V = VORLAGEN.sammler.teile, vw = schiffWerte(V);
 check(!pruefeBau(V).length && vw.speed >= 50 && vw.cargo >= 1000 && vw.rate >= 80, `Vorlage „Einfacher Sammler“ flugfähig: ${vw.speed} m/s, ${f(vw.cargo)} Teile, ${vw.rate} Teile/s`);

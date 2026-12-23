@@ -5,7 +5,7 @@
 import * as THREE from '../three.module.min.js';
 import { ladeModell } from './kern/asset.js';
 import { asteroidMaterial, geroellMaterial, erzMaterial, texturenDa, U } from './felslook.js';
-import { asteroidenPlan, ERZE, ERZ, ERZFELD, KISTE, BOJE, inhalt, erzZone, strahlungBei } from './daten/erz.js';
+import { asteroidenPlan, ERZE, ERZ, ERZFELD, KISTE, BOJE, kistenText, inhalt, erzZone, strahlungBei } from './daten/erz.js';
 import { rng } from './world.js';
 import { flaeche } from './kern/oberflaeche.js';
 
@@ -138,7 +138,7 @@ export class Asteroiden {
     anBoje(p) { return p.distanceTo(_v.fromArray(BOJE)) < 32; }
     // Ankunft mit dem Sprungtor: neben der Boje, Blick ins Feld
     ankunft() { const b = V(...BOJE), d = V(Math.cos(ERZFELD.richtung), 0, Math.sin(ERZFELD.richtung)); return { p: b.clone().addScaledVector(d, -16).add(V(d.z * 7, 2, -d.x * 7)), d }; }
-    inhaltText(x, kurz) { const o = this.inhalt(x), L = ERZE.filter(e => o[e.id]).map(e => `${e.name} ${o[e.id]}`); return L.length ? L.join(kurz ? ' · ' : ', ') + (kurz ? '' : ' Stück') : 'leer geräumt'; }
+    inhaltText(x, kurz) { const o = this.inhalt(x), L = ERZE.filter(e => o[e.id]).map(e => `${e.name} ${kistenText(o[e.id])}`); return L.length ? L.join(' · ') + (kurz ? '' : ' Kisten') : 'leer geräumt'; }
     zone(p = this.blick()) { return erzZone(p.x, p.y, p.z); }
     // ---------- Jedes Bild ----------
     update(dt) {

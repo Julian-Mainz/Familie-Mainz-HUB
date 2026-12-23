@@ -1,5 +1,5 @@
 // Teil 12 (T12-4): Skorpion S8 – Harpune, Bohrer und Laser vom Pilotensitz: richtiges Werkzeug je Ziel, Reichweite, ohne Akku aus dem Anzug,
-// Funksatellit und Mondbrocken ganz zerlegt, Loslassen, Werkzeuge eingefahren beim Aufstehen und Landen
+// Funksatellit ganz zerlegt, kleiner Asteroid angebohrt, Loslassen, Werkzeuge eingefahren beim Aufstehen und Landen
 // node Astro/tests/tbergung.cjs low
 const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms)),js=JSON.stringify;
 (async()=>{const {p,check,ende}=await start(process.argv[2]||'low');await p.click('#b-play');
@@ -26,7 +26,12 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
  // 6 Aufstehen mit gespanntem Seil: alles eingefahren
  const a=await p.evaluate(async()=>{const w=G.wrecks.list.find(w=>w.type.riesig&&!w.dead);vor(w,60);G.mouse.r=true;lauf(.6);const r={vor:B.zustand};G.mouse.r=false;await G.bord.laden('s8');G.bord.aufstehen();G.step(.1);r.an=G.bord.an;r.nach=B.zustand;r.seil=B.seil.visible;const q=G.bord.D.punkte.find(q=>q.tun==='sitz');G.bord.pos.set(q.pos[0],q.y,q.pos[1]);G.step(.05);G.bord.near.act();G.step(.2);r.sitzt=G.flying;return r;});
  check(a.vor!=='bereit'&&a.an&&a.nach==='bereit'&&!a.seil&&a.sitzt,'Aufstehen fährt die Werkzeuge ein '+js(a));
- // 7 Bohrer am Mondbrocken
- const b1=await p.evaluate(()=>{const w=window.w=G.wrecks.list.find(w=>w.type.gestein);vor(w,40);G.mouse.r=true;lauf(.8);const r={art:B.ziel&&B.ziel.art,weit:B.vor,text:B.anzeige()&&B.anzeige().text};vor(w,14);lauf(.8);const o=F.model.getObjectByName('BOHRER');r.vor=B.vor;r.fort=+B.fort.toFixed(2);r.aus=+o.position.distanceTo(B.teile.BOHRER.p).toFixed(1);r.stange=B.stange.visible;let t=0;const c=G.state.credits;let ab=14,n0=0,still=0;while(!w.dead&&t<60){lauf(1);t++;still=w.weg.size>n0?0:still+1;n0=w.weg.size;if(still>4&&ab>3){ab-=4;still=0;vor(w,ab);}}/* am großen Brocken muss man nachrücken */r.t=t;r.tot=w.dead;r.n=w.stuecke.length;r.weg=w.weg.size;r.plus=G.state.credits-c;G.mouse.r=false;lauf(1.5);r.ein=B.vor;r.heim=+o.position.distanceTo(B.teile.BOHRER.p).toFixed(2);return r;});
- check(b1.art==='bohrer'&&b1.weit===0&&/Näher ran/.test(b1.text||'')&&b1.vor===1&&b1.fort>0&&b1.aus>2&&b1.stange&&b1.tot&&b1.weg===b1.n&&b1.t>3&&b1.plus>5000&&b1.ein===0&&b1.heim===0,'Bohrer: fährt aus, räumt den Mondbrocken aus und fährt wieder ein '+js(b1));
+ // 7 Bohrer am kleinen Asteroiden: Reichweite, ausfahren, Erz in den Laderaum, großer Asteroid und voller Laderaum gehen nicht
+ const b1=await p.evaluate(async()=>{const A=G.asteroiden,D=await import('./js/daten/erz.js'),r={};await A.fertig;await G.erzladung.fertig;const st=G.state;
+  /* Bug auf einen Erzbrocken richten, ab = Abstand vom Pilotenauge */const ran=(b,ab)=>{const auge=b.mitte.clone().addScaledVector(b.auf,ab),d=b.auf.clone().negate(),yaw=Math.atan2(-d.x,-d.z),pitch=Math.asin(d.y);for(let k=0;k<3;k++){F.place(k?G.player.pos.clone().add(auge).sub(F.seat.clone().applyMatrix4(F.holder.matrixWorld)):auge,yaw,pitch);F.holder.updateMatrixWorld(true);}G.player.yaw=yaw;G.player.pitch=pitch;lauf(.1);};window.ran=ran;
+  const x=A.liste.find(x=>x.a.art==='mittel'&&x.r<=27&&x.a.zone===0),b=A.brockenVon(x)[0];ran(b,60);G.mouse.r=true;lauf(.8);r.art=B.ziel&&B.ziel.art;r.weit=B.vor;
+  ran(b,24);lauf(.8);const o=F.model.getObjectByName('BOHRER');r.vor=B.vor;r.fort=+B.fort.toFixed(2);r.aus=+o.position.distanceTo(B.teile.BOHRER.p).toFixed(1);r.stange=B.stange.visible;const c=G.state.credits,n0=A.rest(x).length;let t=0;while(A.rest(x).length>n0-3&&t<40){const q=B.ziel&&B.ziel.b||A.rest(x)[0];if(!B.bohr)ran(q,24);lauf(1);t++;}r.t=t;r.weg=n0-A.rest(x).length;r.erz=D.stueckIn(st.erz.schiff);r.geld=st.credits-c;
+  st.cargo.n=F.cap;const fl=G.tools.hinweis;let txt='';G.tools.hinweis=function(i,t){txt+=t+'|';return fl.apply(this,arguments);};ran(A.rest(x)[0],24);lauf(1);r.voll=/Laderaum voll/.test(txt);st.cargo.n=0;
+  const y=A.liste.find(y=>y.a.art==='riese'),q=A.brockenVon(y)[0];ran(q,34);txt='';lauf(1);r.gross=/zu groß/.test(txt)&&!B.bohr;G.tools.hinweis=fl;G.mouse.r=false;lauf(1.5);r.ein=B.vor;r.heim=+o.position.distanceTo(B.teile.BOHRER.p).toFixed(2);return r;});
+ check(b1.art==='bohrer'&&b1.weit===0&&b1.vor===1&&b1.fort>0&&b1.aus>2&&b1.stange&&b1.weg>=3&&b1.t<40&&b1.erz>0&&b1.geld<1000&&b1.voll&&b1.gross&&b1.ein===0&&b1.heim===0,'Bohrer: fährt aus, holt Erz aus dem kleinen Asteroiden in den Laderaum, fährt wieder ein '+js(b1));
  await ende();})().catch(e=>{console.log('ABBRUCH '+e.stack);process.exit(1);});
