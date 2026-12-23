@@ -3,6 +3,7 @@ import * as THREE from '../three.module.min.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr, tex } from './gfx.js';
+import { vorlage } from './truemmer.js';
 
 export const rnd = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -96,8 +97,12 @@ function lump(hi, seed, kinds) {
 }
 
 // ---------- Material-Satz für den Schrott (mit Drehen im Shader) ----------
+const farbig = m => { m.vertexColors = true; return m; };
 export function junkMaterials(spin) {
     const M = {
+        // Teil 11: Formen aus der Werkstatt haben Farbe, Ruß und Schatten in den Eckfarben, deshalb reicht ein Material je Form
+        w_metall: spin(farbig(pbr('metall', { repeat: 1, env: 1.1, metal: 0.62 })), 'w_metall'), w_lack: spin(farbig(new THREE.MeshStandardMaterial({ map: tex('kabel.jpg', true, 1), roughness: 0.52, metalness: 0.22, envMapIntensity: 0.9 })), 'w_lack'), w_folie: spin(farbig(pbr('folie', { repeat: 1, env: 1.2, ns: 0.8, metal: 0.72 })), 'w_folie'),
+        w_kabel: spin(farbig(pbr('kabel', { repeat: 1, env: 0.6 })), 'w_kabel'), w_solar: spin(farbig(new THREE.MeshStandardMaterial({ roughness: 0.28, metalness: 0.35, envMapIntensity: 1.2 })), 'w_solar'), w_gold: spin(farbig(pbr('metall', { repeat: 1, env: 1.6, metal: 0.8, color: 0xffc04a, emissive: 0x4a2c00, ei: 1 })), 'w_gold'),
         metall: spin(pbr('metall', { repeat: 1, env: 1.1 }), 'metall'),
         lack: spin(pbr('lack', { repeat: 1, ao: true, env: 0.8 }), 'lack'),
         lack2: spin(pbr('lack', { repeat: 1, ao: true, env: 0.8, side: THREE.DoubleSide }), 'lack2'),
@@ -114,13 +119,13 @@ export function junkMaterials(spin) {
 export function junkShapes() {
     const steel = [0xc9ccd0, 0xa9adb3, 0x8a8f96, 0x6c7178, 0xb9a67a], paint = [0xf1f1ec, 0xf1f1ec, 0xd4d6d9, 0xb5b8bc, 0xe08a3c, 0x50555c, 0x2f5fa8, 0xa63d32];
     const foilC = [0xe0b04e, 0xd7a03c, 0xdfe3e8, 0xc4c9cf, 0xc77d48], cab = [0xc0392b, 0x2563eb, 0x1f2328, 0xeab308, 0xf1f5f9, 0x16a34a, 0xea580c], sol = [0xffffff, 0xffe2b0, 0xd8e4ff];
-    const v = (hi, lo, mat, w, colors) => ({ hi, lo, mat, w, colors });
+    const v = (hi, lo, mat, w, colors, form, matW) => ({ hi, lo, mat, w, colors, form, matW });   // form = Name in modelle/schrott.glb, matW = Material dazu
     const out = [
-        [v(bolt(true), bolt(false), 'metall', 4, steel), v(nut(true), nut(false), 'metall', 2.5, steel), v(bracket(true), bracket(false), 'metall', 1.5, steel)],
-        [v(tornPanel(true, 11), tornPanel(false, 11), 'lack', 2, paint), v(tornPanel(true, 12), tornPanel(false, 12), 'lack', 2, paint), v(hull(true, 13), hull(false, 13), 'lack2', 1.2, paint), v(foil(true, 14), foil(false, 14), 'folie', 1.6, foilC), v(foil(true, 15), foil(false, 15), 'folie', 1.2, foilC)],
-        [v(cable(true, 21), cable(false, 21), 'kabel', 2, cab), v(cable(true, 22), cable(false, 22), 'kabel', 2, cab), v(cable(true, 23, true), cable(false, 23), 'kabel', 1, cab)],
-        [v(solarFrag(true, 31), solarFrag(false, 31), ['solar', 'metall'], 2, sol), v(solarFrag(true, 32), solarFrag(false, 32), ['solar', 'metall'], 2, sol), v(satellite(true, 33), satellite(false, 33), ['folie', 'solar', 'metall'], 1, [0xe7c069, 0xdfe3e8, 0xf2f2f2])],
-        [v(bolt(true), bolt(false), 'gold', 1, [0xffffff])],
+        [v(bolt(true), bolt(false), 'metall', 3.4, steel, 'bolzen', 'w_metall'), v(nut(true), nut(false), 'metall', 2.2, steel, 'mutter', 'w_metall'), v(bracket(true), bracket(false), 'metall', 1.3, steel, 'winkel', 'w_metall'), v(nut(true), nut(false), 'metall', 0.6, steel, 'feder', 'w_metall'), v(bolt(true), bolt(false), 'metall', 0.8, steel, 'ventil', 'w_metall')],
+        [v(tornPanel(true, 11), tornPanel(false, 11), 'lack', 2, paint, 'blech_a', 'w_lack'), v(tornPanel(true, 12), tornPanel(false, 12), 'lack', 2, paint, 'blech_b', 'w_lack'), v(hull(true, 13), hull(false, 13), 'lack2', 1.2, paint, 'schale', 'w_lack'), v(foil(true, 14), foil(false, 14), 'folie', 1.6, foilC, 'folie_a', 'w_folie'), v(foil(true, 15), foil(false, 15), 'folie', 1.2, foilC, 'folie_b', 'w_folie')],
+        [v(cable(true, 21), cable(false, 21), 'kabel', 2, cab, 'kabel_a', 'w_kabel'), v(cable(true, 22), cable(false, 22), 'kabel', 2, cab, 'kabel_b', 'w_kabel'), v(cable(true, 23, true), cable(false, 23), 'kabel', 1, cab, 'kabel_c', 'w_kabel')],
+        [v(solarFrag(true, 31), solarFrag(false, 31), ['solar', 'metall'], 2, sol, 'solar_a', 'w_solar'), v(solarFrag(true, 32), solarFrag(false, 32), ['solar', 'metall'], 2, sol, 'solar_b', 'w_solar'), v(satellite(true, 33), satellite(false, 33), ['folie', 'solar', 'metall'], 1, [0xffffff, 0xf4ecd8, 0xe8eef8], 'minisat', 'w_solar')],
+        [v(bolt(true), bolt(false), 'gold', 1, [0xffffff], 'bolzen', 'w_gold')],
     ];
     out.forEach((list, k) => addMini(list, k === 1 || k === 3)); return out;
 }
@@ -132,6 +137,10 @@ export function addMini(list, box) {
     return list;
 }
 export function lumpShapes() {
-    return addMini([0, 1, 2].map(k => ({ hi: lump(true, 100 + k), lo: lump(false, 200 + k), mat: ['metall', 'lack', 'kabel', 'solar'], w: 1, colors: [0xffffff, 0xe8e2d6, 0xd6dbe2, 0xf0d8b0] })), false);
+    return addMini([0, 1, 2, 3].map(k => ({ hi: lump(true, 100 + k), lo: lump(false, 200 + k), mat: ['metall', 'lack', 'kabel', 'solar'], w: 1, colors: [0xffffff, 0xe8e2d6, 0xd6dbe2, 0xf0d8b0], form: 'klumpen_' + 'abcd'[k], matW: 'w_lack' })), false);
+}
+// Formen aus der Werkstatt einsetzen (nah, mittel, fern); ohne Datei bleiben die Code-Formen
+export function werkstattFormen(liste) {
+    let n = 0; for (const v of liste) { const f = v.form && vorlage(v.form); if (!f || f.length < 3) continue; [v.hi, v.lo, v.mini] = f.map(t => t[0][0]); v.mat = v.matW; n++; } return n;
 }
 export { tex };

@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (9)
+
+### Astro räumt auf 1.61: Schrott und Wracks ganz neu (Teil 11)
+- Alle neun Wrackarten neu nach eigenem Entwurf aus der Modell-Werkstatt (neue Datei Astro/modelle/wracks.glb): Raketenstufe, Satellit, Kapsel, Tank, Stationsmodul, Funksatellit, Raumsonde, Lander und Mondbrocken, mit aufgerissenen Hüllen, Innenleben, zerknitterter Goldfolie, Ruß und flackerndem Notlicht.
+- Acht Formen für Wracksegmente, passend zur Wrackart, mit türkis blinkender Bergungsbake. Neue Panzerplatten.
+- 16 Kleinteile und vier gepresste Schrottballen (neue Datei Astro/modelle/schrott.glb), neu dabei Feder und Ventil. Netzpakete mit geknotetem Netz und echtem Inhalt.
+- Je drei Detailstufen und nur ein Material je Kleinteil: etwa halb so viele Zeichenaufrufe im Trümmerfeld wie vorher.
+- Trefferkugeln, Stücke für Harpune und Bohrer, Lage und Wert der Teile und der Spielstand sind unverändert. Fehlen die Modelldateien, bleiben die bisherigen einfachen Modelle stehen.
+- Geänderte Dateien: Astro/werkstatt/truemmer.py (neu), Astro/werkstatt/wracks.py (neu), Astro/werkstatt/schrott.py (neu), Astro/werkstatt/README.md, Astro/modelle/wracks.glb (neu), Astro/modelle/schrott.glb (neu), Astro/js/truemmer.js (neu), Astro/js/wrecks.js, Astro/js/funde.js, Astro/js/models.js, Astro/js/world.js, Astro/js/kern/asset.js, Astro/tests/tmodelle.cjs, Astro/tests/README.md, Astro/index.html, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (8)
 
 ### Astro räumt auf 1.60: Neue Werkzeuge in der Hand (Teil 10)

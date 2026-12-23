@@ -1,3 +1,13 @@
+**Schrott und Wracks ganz neu (1.61)**
+
+- **Alle Wracks** sind neu gebaut: Raketenstufe, Satellit, Kapsel, Tank, Stationsmodul, Funksatellit, Raumsonde, Lander und Mondbrocken. Du siehst aufgerissene Hüllen, Kabel, Technik im Inneren, Goldfolie und Ruß
+- **Bruchstücke passen zum Wrack:** Aus dem Tank kommen Schaumstücke, aus der Kapsel Hitzekacheln, aus dem Satelliten Goldfolie. Ein kleiner Sender blinkt türkis darauf
+- **Kleinteile** sind feiner: Schrauben mit Gewinde, verbogene Bleche mit Nieten, Kabel mit Steckern, zerbrochene Solartafeln und kleine Satelliten. Neu dabei sind Federn und Ventile
+- In den großen Wolken treiben jetzt **gepresste Schrottballen**
+- **Netzpakete** sind prall gefüllt und stecken in einem türkisen Netz
+- An manchen Wracks **flackert noch ein Notlicht**
+- Werte, Prämien und dein Spielstand bleiben gleich
+
 **Neue Werkzeuge in deiner Hand (1.60)**
 
 - **Alle neun Werkzeuge** sind komplett neu, im Look von Station und Schiffen: helle Platten, Graphit, Orange und türkise Lichtlinien
