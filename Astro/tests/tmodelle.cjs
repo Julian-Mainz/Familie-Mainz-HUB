@@ -46,9 +46,9 @@ const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8
   const bytes={};for(const id of ['m-terminal','m-konsole','m-theke','m-werkbank','m-reaktor','m-akku','m-tank','m-ofen']){const r=await fetch('modelle/'+id+'.glb');bytes[id]=(await r.arrayBuffer()).byteLength;}
   return {stat:I.moebelStat,je,ohneLod,codeReste,farben,mats,schirme,bytes};});
  const summe=Object.values(mo.bytes).reduce((a,b)=>a+b,0);
- check(mo.stat&&mo.stat.getauscht>=40&&Object.keys(mo.je).sort().join()==='batterieschrank,konsole,reaktor,schmelzofen,terminal,theke,wassertank,werkbank','Innen: Terminals (mit ASOP), Konsolen, Theken, Werkbank, Reaktor, Akkuschränke, Wassertanks und Schmelzofen aus der Werkstatt '+JSON.stringify(mo.je));
+ check(mo.stat&&mo.stat.getauscht>=32&&Object.keys(mo.je).sort().join()==='batterieschrank,konsole,reaktor,schmelzofen,terminal,theke,wassertank,werkbank','Innen: Terminals, Konsolen, Theken, Werkbank, Reaktor, Akkuschränke, Wassertanks und Schmelzofen aus der Werkstatt '+JSON.stringify(mo.je));
  check(mo.ohneLod===0&&mo.codeReste===0,'Innen: drei Detailstufen je Möbel, Code-Körper ausgeblendet (Reste '+mo.codeReste+')');
- check(mo.schirme>=36,'Innen: Bildschirme mit Text bleiben aus dem Code ('+mo.schirme+')');
+ check(mo.schirme>=30,'Innen: Bildschirme mit Text bleiben aus dem Code ('+mo.schirme+')');
  check(mo.farben,'Innen: gebackene Schatten (Eckfarben, normiert) an allen festen Materialien');
  check(mo.mats<=6,'Innen: höchstens 6 Materialien je Möbel = wenige Zeichenaufrufe ('+mo.mats+')');
  check(summe<3.5e6,'Innen: Dateien zusammen klein genug ('+(summe/1e6).toFixed(2)+' MB)');

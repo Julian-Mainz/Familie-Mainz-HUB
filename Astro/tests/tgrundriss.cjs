@@ -23,10 +23,10 @@ const {start}=require('./kopf.cjs');
  // 4 Ferne Räume werden nicht gezeichnet, nahe schon
  const ku=await p.evaluate(()=>{const G=ASTRO,I=G.interior;I.platz(-42,300,0);G.step(0.3);const an=Object.entries(I.raumGruppen).filter(([,g])=>g.visible).map(([k])=>k);I.platz(0,300,0);G.step(0.3);const hub=Object.entries(I.raumGruppen).filter(([,g])=>g.visible).length;return {an,hub,alle:Object.keys(I.raumGruppen).length,licht:I.scene.getObjectsByProperty('isLight',true).length};});
  check(ku.an.includes('loungeC')&&!ku.an.includes('schauraum')&&!ku.an.includes('werkstatt')&&!ku.an.includes('quartier')&&ku.hub>=ku.an.length&&ku.hub<ku.alle-8,'Ferne Räume ausgeblendet, nahe sichtbar '+JSON.stringify(ku));
- // 5 Aufzug: Tür geht auf, Fahrt zu jedem Deck, hinaus in den richtigen Raum; mit geschlossener Tür kommt niemand hinein oder hinaus
+ // 5 Aufzug: Tür geht erst nach dem Rufen auf, Fahrt zu jedem Deck, hinaus in den richtigen Raum; mit geschlossener Tür kommt niemand hinein oder hinaus
  const lift=await p.evaluate(async()=>{const R=await import('./js/daten/raeume.js'),G=ASTRO,I=G.interior,A=I.aufzug,out=[];const lauf=(yaw,n)=>{G.player.yaw=yaw;G.player.keys.add('KeyW');for(let i=0;i<n;i++)G.step(0.05);G.player.keys.delete('KeyW');};
-  const k0=A.kabinen[0];I.platz(k0.cx+k0.nx*9,k0.cz+k0.nz*9,0);G.player.yaw=0;for(let i=0;i<20;i++)G.step(0.05);const zu=!I.free(k0.cx+k0.nx*2,k0.cz+k0.nz*2,0),draussen=A.fahren(1);I.platz(k0.cx+k0.nx*5,k0.cz+k0.nz*5,0);lauf(Math.atan2(k0.nx,k0.nz),34);const drin=!!A.hier();
+  const k0=A.kabinen[0];I.platz(k0.cx+k0.nx*9,k0.cz+k0.nz*9,0);G.player.yaw=0;for(let i=0;i<20;i++)G.step(0.05);const zu=!I.free(k0.cx+k0.nx*2,k0.cz+k0.nz*2,0),draussen=A.fahren(1);I.platz(k0.cx+k0.nx*5,k0.cz+k0.nz*5,0);for(let i=0;i<20;i++)G.step(0.05);const vonSelbst=k0.auf>0,gerufen=A.rufen(0);for(let i=0;i<50;i++)G.step(0.05);lauf(Math.atan2(k0.nx,k0.nz),34);const drin=!!A.hier();
   for(const ziel of [1,3,2,4,0]){const ok=A.fahren(ziel),fest=(I.pos.x-A.kabinen[I.etage].cx);let t=0,auf=0;while(A.fahrt&&t<20){G.step(0.05);t+=0.05;auf=Math.max(auf,A.kabinen[I.etage].auf*(A.fahrt&&A.fahrt.t>0.1?1:0));}for(let i=0;i<20;i++)G.step(0.05);const k=A.kabinen[ziel];lauf(Math.atan2(-k.nx,-k.nz),26);out.push({ziel,ok,t:+t.toFixed(1),auf,raum:R.raumBei(I.pos.x,I.pos.z,I.pos.y),soll:k.tuer.zwischen[0],y:+I.pos.y.toFixed(1),sollY:R.ETAGEN[ziel]});I.platz(k.cx,k.cz,ziel);for(let i=0;i<10;i++)G.step(0.05);}
-  return {zu,draussen,drin,out};});
- check(lift.zu&&!lift.draussen&&lift.drin&&lift.out.every(o=>o.ok&&o.raum===o.soll&&o.y===o.sollY&&o.t<5.5&&o.auf===0),'Aufzug fährt zu allen fünf Decks '+JSON.stringify(lift));
+  return {zu,draussen,vonSelbst,gerufen,drin,out};});
+ check(lift.zu&&!lift.draussen&&!lift.vonSelbst&&lift.gerufen&&lift.drin&&lift.out.every(o=>o.ok&&o.raum===o.soll&&o.y===o.sollY&&o.t<5.5&&o.auf===0),'Aufzug fährt zu allen fünf Decks '+JSON.stringify(lift));
  await ende();})();

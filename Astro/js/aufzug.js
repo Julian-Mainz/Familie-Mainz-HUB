@@ -40,7 +40,8 @@ export class Aufzug {
         K.add('dunkel', kasten(1.7, 0.34, 0.08, 0, 2.94, 1.74)); schild(1.5, 0.3, M.anzeige, 0, 2.94, 1.695, Math.PI);
         // außen am Deck: Lichtkante um die Tür
         for (const s of [-1, 1]) K.add('akzent', kasten(0.05, 2.5, 0.03, s * 1.78, 1.45, 2.31)); K.add('akzent', kasten(3.5, 0.04, 0.03, 0, 2.98, 2.31));
-        { const T = rufTafel(this, k0, deck), R = gehaeuse(T, 0.12); R.position.set(2.14, 1.45, 2.3); G.add(R); this.tafeln.push(T); }   // Ruftaste neben der Tür
+        // Ruftaste neben der Tür: hängt draußen am Deck, nicht in der Kabine
+        const RT = rufTafel(this, k0, deck), R = gehaeuse(RT, 0.12), [ru, rv] = [2.14, 2.3]; R.position.set(cx + nz * ru + nx * rv, ETAGEN[k.etage] + 1.45, cz - nx * ru + nz * rv); R.rotation.y = winkel; R.userData.welt = true; R.name = k.id + '-ruf'; I.scene.add(R); this.tafeln.push(RT);
         G.add(K.koerper()); I.scene.add(G);
         // Türflügel in der Wandebene, gleiten seitlich in die Wand
         const T = new THREE.Group(); T.position.set(cx + nx * 2, ETAGEN[k.etage], cz + nz * 2); T.rotation.y = winkel; T.userData.welt = true; T.name = k.id + '-tuer'; I.scene.add(T);
@@ -53,7 +54,7 @@ export class Aufzug {
         const A = this, zone = (x, z, r, raum, aktion, label, act) => { const e = { x, z, y: ETAGEN[k.etage], r, raum, aktion, act }; Object.defineProperty(e, 'label', { get: label }); I.inter.push(e); };
         zone(cx, cz, 1.9, k.id, 'aufzug-kabine', () => A.fahrt ? null : 'Deck auswählen (oder Tasten 1 bis 5)', () => A.fahrt || I.G.bedienung.oeffnen(A.tafel));
         zone(cx + nx * 3.6, cz + nz * 3.6, 1.8, null, 'aufzug', () => A.fahrt || k0.offen || k0.ruf > 0 ? null : 'Aufzug rufen', () => A.rufen(k.etage));
-        const o = Object.assign(k0, { T, fluegel }); this.stellen(o, 0); return o;
+        const o = Object.assign(k0, { T, R, fluegel }); this.stellen(o, 0); return o;
     }
     stellen(k, auf) { k.auf = auf; for (const f of k.fluegel) f.position.x = f.userData.s * (0.755 + auf * 1.44); }
     // Kabine, in der Astro steht (sonst null)
@@ -74,7 +75,7 @@ export class Aufzug {
             // offen: nach dem Rufen oder solange Astro in der Kabine steht; zu, sobald er weggeht oder losfährt
             if (!nah) k.offen = false; else if (this.hier() === k) k.offen = true; if (k.ruf > 0) { k.ruf = F ? 0 : k.ruf - dt; if (k.ruf <= 0 && nah) { k.offen = true; I.G.sound.tone(988, 0.25, 'sine', 0.1, 1, 0.4); } } const will = nah && k.offen;
             const auf = Math.max(0, Math.min(1, k.auf + (will ? dt : -dt) / TUER_ZEIT)); if (will && k.auf === 0) { I.G.sound.door(); if (!this.hier()) this.zeichnen(k.etage); } if (auf !== k.auf) this.stellen(k, auf);
-            k.T.visible = I.etage === k.etage || (!I.inside && k.etage < 2); }
+            k.T.visible = k.R.visible = I.etage === k.etage || (!I.inside && k.etage < 2); }
         if (!F) { this.ruck = 0; return; }
         if (this.kabinen[I.etage].auf > 0) return;                          // erst fahren, wenn die Tür zu ist
         if (!F.t && I.G.sound.lift) I.G.sound.lift(F.dauer);

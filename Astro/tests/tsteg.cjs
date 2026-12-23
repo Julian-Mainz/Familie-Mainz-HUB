@@ -3,9 +3,11 @@
 const {start}=require('./kopf.cjs');
 (async()=>{const {p,check,ende,rein,walk}=await start(process.argv[2]||'low');await rein();
  const zust=()=>p.evaluate(async()=>{const G=ASTRO,I=G.interior,R=await import('./js/daten/raeume.js');return {inside:G.inside,raum:G.inside?R.raumBei(I.pos.x,I.pos.z,I.pos.y):null,draussen:G.inside&&I.draussen?I.draussen.art+' '+I.draussen.pad:null,x:+I.pos.x.toFixed(1),y:+I.pos.y.toFixed(2),z:+I.pos.z.toFixed(1)};});
- // 1 Aus der Lounge C durch die Schleuse von Pad C2 auf den Steg (Tür geht auf, kein Abblenden)
+ // 1 Aus der Lounge C durch die Schleuse von Pad C2 auf den Steg (Knopf an der Tür, kein Abblenden)
  await p.evaluate(()=>{const I=ASTRO.interior;I.platz(-47,294,0);});
- await walk(-47,294,0,['KeyW'],2.6);await p.evaluate(()=>{const G=ASTRO;for(let i=0;i<8;i++)G.step(0.1);});await walk(-48.6,284,Math.PI/2,['KeyW'],1.6);const s1=await zust();
+ await walk(-47,294,0,['KeyW'],2.6);await walk(-48.6,284,Math.PI/2,['KeyW'],1.6);const s0=await zust();
+ check(s0.inside&&!s0.draussen,'Ohne Knopf bleibt die Außentür zu '+JSON.stringify(s0));
+ await p.evaluate(()=>{const G=ASTRO;G.interior.tuerSchalten('C2');for(let i=0;i<8;i++)G.step(0.1);});await walk(-48.6,284,Math.PI/2,['KeyW'],1.6);const s1=await zust();
  const tuer=await p.evaluate(()=>{const G=ASTRO,I=G.interior;I.platz(-51.4,284,0);for(let i=0;i<10;i++)G.step(0.1);return {auf:+(I.padAuf.C2||0).toFixed(2),fluegel:+G.station.padTueren.C2.L.position.z.toFixed(2),fade:document.getElementById('fade').classList.contains('on')};});
  check(s1.inside&&s1.draussen==='steg C2'&&s1.x<-51&&tuer.auf>0.85&&!tuer.fade,'Durch die Außentür auf den Steg zu Pad C2 (ohne Abblenden) '+JSON.stringify({s1,tuer}));
  // 2 Geländer: seitlich nicht vom Steg
@@ -22,7 +24,8 @@ const {start}=require('./kopf.cjs');
   G.player.pos.copy(g.localToWorld(new T.Vector3(70,3,34)));G.player.vel.set(0,-1.5,0);for(let i=0;i<20&&!G.inside;i++)G.step(0.05);const I=G.interior;return {draussenNochAll,inside:G.inside,pad:I.draussen&&I.draussen.pad,x:+I.pos.x.toFixed(1),y:+I.pos.y.toFixed(2),z:+I.pos.z.toFixed(1)};});
  check(s5.draussenNochAll&&s5.inside&&s5.pad==='D1'&&Math.abs(s5.x-70)<1.5&&Math.abs(s5.z-334)<1.5&&s5.y<0.05,'Auf Pad D1 aufgesetzt (Schwerkraft, drinnen weiter) '+JSON.stringify(s5));
  // 5 Vom Pad über den Steg zurück in die Schleuse und die Lounge D
- await walk(62,316,Math.PI/2,['KeyW'],5);const s6=await zust();
+ await walk(62,316,Math.PI/2,['KeyW'],5);const vor=await zust();check(vor.inside&&vor.draussen==='steg D1','Von außen hält die geschlossene Tür '+JSON.stringify(vor));
+ const [vx,vz]=await p.evaluate(()=>{const G=ASTRO,I=G.interior;I.tuerSchalten('D1');for(let i=0;i<8;i++)G.step(0.1);return [I.pos.x,I.pos.z];});await walk(vx,vz,Math.PI/2,['KeyW'],3);const s6=await zust();
  check(s6.inside&&!s6.draussen&&(s6.raum==='loungeD'||s6.raum==='padD1'),'Über Steg D1 durch die Schleuse zurück hinein '+JSON.stringify(s6));
  const o3=await p.evaluate(()=>{const G=ASTRO;G.state.o2=0.5;const a=G.state.o2;for(let i=0;i<10;i++)G.step(0.25);return {vorher:+a.toFixed(3),nachher:+G.state.o2.toFixed(3)};});
  check(o3.nachher>o3.vorher,'Drinnen füllt sich der Sauerstoff wieder '+JSON.stringify(o3));

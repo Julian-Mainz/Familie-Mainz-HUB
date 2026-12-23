@@ -30,9 +30,9 @@ const {start}=require('./kopf.cjs');
  check(be.erst<be.b0&&be.erst>be.b0*0.9&&Math.abs(be.draussen-be.b0*0.55)<0.01&&Math.abs(be.drin-be.b0)<0.01,'Belichtung gleitet zwischen drinnen und draußen '+JSON.stringify(be));
  // 6 Klang: Druckwechsel an der Pad-Schleuse (hinaus und zurück), Raumklang je Ort
  await p.evaluate(()=>{const S=ASTRO.sound;S.__log=[];const d=S.druck.bind(S);S.druck=raus=>{S.__log.push(raus?'raus':'rein');d(raus);};});
- await p.evaluate(()=>{ASTRO.interior.platz(-47,294,0);});await walk(-47,294,0,['KeyW'],2.6);await walk(-48.6,284,Math.PI/2,['KeyW'],2.5);
+ await p.evaluate(()=>{ASTRO.interior.platz(-47,294,0);});await walk(-47,294,0,['KeyW'],2.6);await p.evaluate(()=>{const G=ASTRO;G.interior.tuerSchalten('C2');for(let i=0;i<8;i++)G.step(0.1);});await walk(-48.6,284,Math.PI/2,['KeyW'],2.5);
  const k1=await p.evaluate(()=>({log:[...ASTRO.sound.__log],draussen:!!ASTRO.interior.draussen}));
- await walk(-52,284,-Math.PI/2,['KeyW'],3);
+ await p.evaluate(()=>{const G=ASTRO;G.interior.platz(-52,284,0);if(!(G.interior.padOffen.C2>0))G.interior.tuerSchalten('C2');for(let i=0;i<8;i++)G.step(0.1);});await walk(-52,284,-Math.PI/2,['KeyW'],3);
  const k2=await p.evaluate(()=>({log:[...ASTRO.sound.__log],draussen:!!ASTRO.interior.draussen}));
  check(k1.draussen&&k1.log[0]==='raus'&&!k2.draussen&&k2.log.includes('rein'),'Druckwechsel hörbar: hinaus auf den Steg und zurück '+JSON.stringify({k1,k2}));
  const fn=await p.evaluate(()=>['raum','druck','duesen','aufsetzen','lift'].filter(f=>typeof ASTRO.sound[f]!=='function'));
