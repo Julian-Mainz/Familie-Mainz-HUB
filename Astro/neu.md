@@ -1,3 +1,12 @@
+**Schiffe zum Reingehen (1.63)**
+
+- **B1 und MF-40 sind begehbar:** Geh am Pad an die rechte Schiffsseite, drück **F**, dann klappt die Luke auf und die Rampe fährt aus. Hinter der Schleuse läufst du frei durchs Schiff
+- **B1:** Laderaum, Kabine mit Kojen und Küche, Treppe zur Brücke
+- **MF-40:** Eingangshalle, Mannschaftsdeck mit Fensterband, langer Ladegang zwischen den Containern, Maschinenraum mit Reaktor und die Brücke obendrauf
+- **Im Flug aufstehen:** Mit **B** stehst du vom Pilotensitz auf, das Schiff hält die Position. Durch die Schleuse kommst du raus ins All und wieder zurück
+- **Es gibt was zu tun:** Anzug laden, in der Koje ausruhen und speichern, Kaffee machen. Im Laderaum siehst du, wie voll das Schiff ist
+- Nach dem **Landen** stehst du auf der Brücke. Eilig? Dort geht es auch **direkt aufs Pad**, und einsteigen und sofort starten kannst du am Schiff weiterhin mit F
+
 **Mehr Leben auf der Station (1.62)**
 
 - **Aussicht aus dem Aufzug:** Sobald du losfährst, gehen die Rollläden hoch und du siehst Pads, Ring und Weltall vorbeiziehen. Der Aufzug läuft jetzt sichtbar außen am Turm

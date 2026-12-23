@@ -559,7 +559,7 @@ export class Interior {
         return g == null ? ETAGEN[e] : g;
     }
     free(x, z, e = this.etage) {
-        if (this.aufzug.zu(x, z, e)) return false; if (!e && this.G.padleben && this.G.padleben.imWeg(x, z)) return false;   // Aufzugtür, Pendelschiff auf einem Pad
+        if (this.aufzug.zu(x, z, e)) return false; if (!e && this.G.bord && this.G.bord.sperrt(x, z)) return false; if (!e && this.G.padleben && this.G.padleben.imWeg(x, z)) return false;   // Aufzugtür, begehbares Schiff, Pendelschiff auf einem Pad
         if (!e && !this.innerOpen && Math.abs(z - SCHLEUSE_INNEN.bei) < 0.5 && x > SCHLEUSE_INNEN.von - 0.2 && x < SCHLEUSE_INNEN.bis + 0.2) return false;          // innere Schleusentür zu
         if (!e) for (const t of PAD_TUEREN) if ((this.padAuf[t.pad] || 0) < 0.85) { const q = t.achse === 'z' ? z : x, u = t.achse === 'z' ? x : z; if (Math.abs(q - t.bei) < 0.5 && u > t.von - 0.2 && u < t.bis + 0.2) return false; }   // Außentür einer Pad-Schleuse zu
         const G = this.grids[e], i = Math.floor((x - BX[0]) / CELL), j = Math.floor((z - BZ[0]) / CELL); if (i < 0 || j < 0 || i >= G.W || j >= G.H) return false; return G.g[j * G.W + i] === 1;
@@ -594,7 +594,7 @@ export class Interior {
     updateStars() { (this.starSlots || []).forEach((s, i) => { s.material.emissiveIntensity = this.G.state.found.includes(i) ? 4 : 0; }); }
     // ---------- Jedes Bild ----------
     update(dt) {
-        const G = this.G, P = G.player, k = P.keys, cam = G.camera;
+        const G = this.G, P = G.player, k = P.keys, cam = G.camera; if (G.bord.an) { G.bord.update(dt); return; }   // T6-5: an Bord des eigenen Schiffs
         this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.ausstellungZeigen(G.state.schauFunde || []);
         this.kulisseT = (this.kulisseT || 0) - dt; if (this.kulisseT <= 0) { this.kulisseT = 0.25; this.kulisse(); }
         (this.ausstellungen || []).forEach(a => { if (a.modell && a.modell.visible) a.modell.rotation.y += dt * 0.2; });
@@ -652,7 +652,7 @@ export class Interior {
         { const st = G.state; if (!this.lift && st.shipAt === 'hangar' && st.shipPad && this.schiffMitte && this.draussen && this.draussen.pad === st.shipPad && Math.hypot(this.pos.x - this.schiffMitte.x, this.pos.z - this.schiffMitte.z) < this.schiffR + 3.2) {
             const name = G.shipDef(st.shipSel).name; this.near = { label: `In ${name} einsteigen und starten`, act: () => G.einsteigen && G.einsteigen() }; } }
         if (raumBei(this.pos.x, this.pos.z, this.pos.y) === 'schauraum') G.state.stat.showroom = (G.state.stat.showroom || 0) + (this.inShow ? 0 : 1), this.inShow = true; else this.inShow = false;
-        G.bedienung.update(dt);
+        { const h = G.bord.hinweisAussen(); if (h !== undefined) this.near = h; } G.bedienung.update(dt); G.bord.aussen(dt);
     }
     // Bewohner: laufen ihre Wege aus den Raumdaten (pendel = hin und zurück, runde = im Kreis, ein Punkt = stehen); warten, wenn der Spieler im Weg steht
     bewohnerBewegen(dt, cam) {
@@ -716,7 +716,7 @@ export class Interior {
         if (id && pad) { const P = PADS[pad], m = buildShip(id), [px, pz] = this.parkPunkt(pad, id);
             m.position.set(px, 0.13, pz); m.rotation.y = this.padGier(pad, id); this.hangarShip.add(m); m.updateMatrixWorld(true); this.shipPad = { x: px, z: pz, r: P.groesse / 2, id: pad, gier: m.rotation.y };
             const bb = new THREE.Box3().setFromObject(m); this.schiffMitte = bb.getCenter(new THREE.Vector3()); this.schiffR = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2;
-            if (!unten) this.koll.box(bb.min.x - 0.5, bb.min.z - 0.5, bb.max.x + 0.5, bb.max.z + 0.5, 'schiff'); if (!unten) this.schiffAussen(bb, m); this.padR = this.schiffR + 4; }
+            if (!unten && !(this.G.bord && this.G.bord.kollision(this.koll, m, id))) this.koll.box(bb.min.x - 0.5, bb.min.z - 0.5, bb.max.x + 0.5, bb.max.z + 0.5, 'schiff'); if (!unten) this.schiffAussen(bb, m); this.padR = this.schiffR + 4; }
         else this.padR = 12;
         if (!unten) this.buildGrid();
     }

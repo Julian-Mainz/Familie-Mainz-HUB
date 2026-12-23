@@ -6,7 +6,7 @@
 import sys, os, math
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bausteine as B, schiffbau as S
+import bausteine as B, schiffbau as S, einstieg, b1_innen
 from mathutils import Vector
 
 H, M, D, O, T = 'haut_hell', 'haut_mittel', 'haut_dunkel', 'haut_signal', 'leucht_tuerkis'
@@ -217,14 +217,19 @@ def bauen(b):
     b.kasten(M, (3.4, 1.7, .14), (0, 3.75, -6.95), fase=.05); b.kasten(D, (.1, 1.6, .2), (0, 3.75, -6.98), fase=.02)
     for s in (-1, 1): b.kasten('warn', (.18, 1.7, .18), (s * 1.62, 3.75, -6.97), fase=.02); b.kasten('leucht_bernstein', (.3, .1, .06), (s * 1.0, 4.75, -6.98), fase=0)
 
+# Einstieg in der rechten Flanke (zeigt am Pad zum Steg): js/bord.js bewegt Luke und Rampe
+EINSTIEG = dict(luke=b1_innen.LUKE, linie=[(-3.42, 1.62), (-4.72, 2.62), (-4.74, 3.27), (-3.95, 4.36)], gelenk=(-3.93, 1.94), laenge=4.15, winkel=.52, kammer=b1_innen.kammer)
+
 if __name__ == '__main__':
     ziel = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'b1.glb'
-    B.leeren()
-    lod0, lod1, lod2 = B.stufen_bauen('B1', bauen, abstand=2.0, proben=int(os.environ.get('AO_PROBEN', '48')))
+    proben = int(os.environ.get('AO_PROBEN', '48')); B.leeren()
+    lod0, lod1, lod2 = B.stufen_bauen('B1', einstieg.mit_ausschnitt(bauen, EINSTIEG), abstand=2.0, proben=proben)
     ob = lod0
     bb = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
     mn = [min(v[i] for v in bb) for i in range(3)]; mx = [max(v[i] for v in bb) for i in range(3)]
     print('MASSE Spiel x=%.2f..%.2f y=%.2f..%.2f z=%.2f..%.2f' % (mn[0], mx[0], mn[2], mx[2], -mx[1], -mn[1]))
     print('DREIECKE', B.dreiecke(ob), B.dreiecke(lod1), B.dreiecke(lod2), 'MATERIALIEN', len(ob.data.materials))
-    B.exportieren(os.path.abspath(ziel), [ob, lod1, lod2])
+    extra = einstieg.objekte(bauen, EINSTIEG, proben)
+    for q in extra: print(q.name, B.dreiecke(q))
+    B.exportieren(os.path.abspath(ziel), [ob, lod1, lod2, *extra], True)
     print('FERTIG', ziel)
