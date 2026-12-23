@@ -24,7 +24,7 @@ Fahrplan Schritt 6. Alles läuft in Sternmünzen (★). Alle Preise für laufend
 
 | Drohne | Aufgabe | Preise |
 |---|---|---|
-| Sammler D-01 | sammelt Kleinschrott in der gewählten Zone, auch offline (halb so schnell, höchstens 8 Stunden) | ab 1.000 ★, je Drohne 20 % mehr, höchstens 30 |
+| Sammler D-01 | sammelt Kleinschrott in der Zone, die man bei Hank einteilt, auch offline (halb so schnell, höchstens 8 Stunden) | ab 1.000 ★, je Drohne 17 % mehr, höchstens 30 |
 | Greifer D-02 | holt Wracksegmente und Netzpakete zur Station | 15.000 / 40.000 / 100.000 / 250.000 / 600.000 ★ (bis 5) |
 | Scout D-03 | markiert Goldbolzen, spürt Sternsplitter auf | 8.000 / 30.000 / 90.000 ★ (bis 3) |
 
@@ -57,7 +57,7 @@ Die Vorlage „Einfacher Sammler“ kostet 117.900 ★ (69 m/s, 1.400 Teile, 80 
 
 - Alle Zonen sind von Anfang an offen, nichts muss freigeschaltet werden.
 - Eine leere Zone ist nach einer Stunde wieder voll, ein zerlegtes Wrack kommt nach einer Stunde neu. Beides zählt auch, wenn das Spiel zu ist.
-- Sammeldrohnen bekommen höchstens ein Viertel des Nachschubs ihrer Zone.
+- Sammeldrohnen bekommen in jeder Zone höchstens 40 % des Nachschubs. Auf mehrere Zonen verteilt verdienen sie deshalb mehr als alle in einer. Ohne eigene Einteilung verteilt Hank sie bestmöglich.
 
 ## Durchrechnung
 
@@ -71,20 +71,37 @@ Ein typischer Spielverlauf, Minute für Minute (Einkaufsliste `SPIELPLAN` in `js
 
 | Stunde | Minuten in Rand / Mitte / Kern | Teile | Wracks | Drohnen | Aufträge | Strom/Treibstoff | Käufe |
 |---|---|---|---|---|---|---|---|
-| 1 | 17 / 0 / 43 | 81.303 ★ | 36.627 ★ | 1.873 ★ | 4.120 ★ | 2.669 ★ | 28 |
-| 2 | 0 / 0 / 60 | 1.322.963 ★ | 318.427 ★ | 59.811 ★ | 0 ★ | 43.466 ★ | 25, K1 |
-| 3 | 3 / 19 / 38 | 2.686.433 ★ | 1.341.945 ★ | 212.236 ★ | 916.000 ★ | 66.907 ★ | 26, MF40 |
-| 4 | 5 / 17 / 38 | 2.281.704 ★ | 2.274.170 ★ | 119.277 ★ | 0 ★ | 24.690 ★ | 5, L3 |
-| 5 | 6 / 18 / 36 | 2.177.786 ★ | 1.316.278 ★ | 130.120 ★ | 0 ★ | 21.480 ★ | 1 |
-| 6 | 6 / 18 / 36 | 2.177.786 ★ | 1.316.278 ★ | 130.120 ★ | 1.000.000 ★ | 21.480 ★ | 4, S8 |
-| 7 | 6 / 18 / 36 | 2.169.067 ★ | 1.316.278 ★ | 139.579 ★ | 0 ★ | 21.422 ★ | 5 |
-| 8 | 6 / 18 / 36 | 2.160.044 ★ | 1.316.278 ★ | 147.862 ★ | 0 ★ | 21.362 ★ | 12 |
-| 9 | 6 / 18 / 36 | 2.160.044 ★ | 1.316.278 ★ | 147.862 ★ | 0 ★ | 21.362 ★ | 1 |
-| 10 | 6 / 18 / 36 | 2.160.044 ★ | 1.316.278 ★ | 147.862 ★ | 0 ★ | 21.362 ★ | 1 |
+| 1 | 17 / 6 / 37 | 135.702 ★ | 38.926 ★ | 5.267 ★ | 25.120 ★ | 6.819 ★ | 31 |
+| 2 | 0 / 4 / 56 | 1.499.227 ★ | 382.871 ★ | 141.263 ★ | 245.000 ★ | 51.854 ★ | 24, K1, B1 |
+| 3 | 4 / 20 / 36 | 2.904.079 ★ | 2.114.974 ★ | 452.041 ★ | 650.000 ★ | 59.910 ★ | 25, MF40, L3 |
+| 4 | 6 / 17 / 37 | 2.040.513 ★ | 1.662.906 ★ | 381.067 ★ | 0 ★ | 18.860 ★ | 3 |
+| 5 | 6 / 18 / 36 | 2.028.027 ★ | 1.316.278 ★ | 386.091 ★ | 0 ★ | 18.666 ★ | 1, S8 |
+| 6 | 5 / 19 / 36 | 1.969.804 ★ | 1.316.139 ★ | 434.753 ★ | 1.000.000 ★ | 17.969 ★ | 9 |
+| 7 | 5 / 18 / 37 | 1.933.077 ★ | 1.328.018 ★ | 515.028 ★ | 0 ★ | 17.552 ★ | 13 |
+| 8 | 4 / 19 / 37 | 1.879.237 ★ | 1.302.435 ★ | 512.693 ★ | 0 ★ | 16.856 ★ | 1 |
 
-Teilwert im Schnitt 2,03 / 2,60 / 2,79 ★ (Rand / Mitte / Kern), Einkaufsliste fertig nach etwa 9,3 h
+Teilwert im Schnitt 2,03 / 2,96 / 2,79 ★ (Rand / Mitte / Kern), Einkaufsliste fertig nach etwa 7,3 h
 
-Die Zeiten sind Schätzungen für jemanden, der ohne Pause sammelt. Die Preise selbst sind noch die alten, neu abgestimmt werden sie im nächsten Schritt (T13-2).
+Die Zeiten sind Schätzungen für jemanden, der ohne Pause sammelt.
+
+## Was sich mit T13-2 geändert hat (Drohnen-Zonen und neue Preise)
+
+| Was | vorher | jetzt |
+|---|---|---|
+| Sammler D-01, je weitere Drohne | +20 % (die 30. kostet 197.810 ★) | +17 % (die 30. kostet 94.930 ★) |
+| Drohnen-Ladung, Teile je Flug | 5 / 10 / 20 / 40 / 80 / 160 | 8 / 14 / 25 / 45 / 85 / 160 |
+| Drohnen-Ladung, Preise | 2.500 / 15.000 / 80.000 / 300.000 / 500.000 | 2.500 / 12.000 / 60.000 / 180.000 / 350.000 |
+| Drohnen-Antrieb, m/s | 10 / 16 / 25 / 40 / 65 / 100 | 12 / 18 / 26 / 40 / 65 / 100 |
+| Drohnen-Antrieb, Preise | 2.500 / 12.000 / 60.000 / 250.000 / 800.000 | 2.500 / 12.000 / 45.000 / 120.000 / 300.000 |
+| Anteil der Sammler am Nachschub | 25 %, eine Zone | 40 %, in jeder Zone |
+| Mitte, Wert je Teil im Schnitt | 2,60 ★ | 2,96 ★ (mehr Kabel, Solarpanels und Gold) |
+| Anzug-Akku, Stufe 2 bis 4 | 1.500 / 6.000 / 25.000 | 3.000 / 9.000 / 30.000 |
+| Schild-Generator | 500.000 / 2.000.000 / 5.000.000 | 150.000 / 500.000 / 1.500.000 (Sonnenstürme sind selten geworden) |
+| Strahlungsschild der Station | 400.000 / 1.500.000 / 5.000.000 | 200.000 / 700.000 / 2.000.000 |
+| Harpune, Stufe 2 und 3 | 1.200.000 / 3.000.000 | 800.000 / 2.000.000 |
+| Tagesaufträge mit einem Schiff (Teile sammeln) | 33.000 ★ | 48.000 ★, wächst mit jedem Schiff stärker |
+
+Schiffspreise bleiben, wie sie im Konzept zu Teil 13 stehen. Bohrer, Schürfdrohne und Erz kommen mit dem Asteroidenfeld (T13-3).
 
 ## Was sich mit 1.14 geändert hat
 

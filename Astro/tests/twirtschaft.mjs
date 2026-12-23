@@ -2,7 +2,7 @@
 // Läuft ohne Browser: node Astro/tests/twirtschaft.mjs        (md = Tabelle für konzept/WIRTSCHAFT.md ausgeben)
 import { durchrechnen, SPIELPLAN, SCHIFF_PREIS, TANK_PREIS, PREIS, notrufGebuehr, schleppGebuehr, tankKosten, stromKosten, teilwertIn } from '../js/wirtschaft.js';
 import { SECTORS, UP, MISSIONS } from '../js/data.js';
-import { NACHSCHUB, drohnenRate } from '../js/daten/schrott.js';
+import { NACHSCHUB, DROHNEN, drohnenRate, drohnenEinsatz, drohnenVerdienst, drohnenEinteilen, drohnenFrei, drohneDazu, drohnenZone, vonHand, buche, buchSumme, sauberBuch, BUCH_TAGE } from '../js/daten/schrott.js';
 import { schiffWerte, pruefeBau, umbauKosten, VORLAGEN } from '../js/daten/bauteile.js';
 
 const fehler = [], check = (ok, text) => { if (!ok) fehler.push(text); else console.log('OK:', text); };
@@ -22,9 +22,28 @@ check(!r.offen.length && r.fertig >= 420 && r.fertig <= 1200, `Einkaufsliste (${
 check(r.missionen.length === MISSIONS.length, `alle ${MISSIONS.length} Aufträge geschafft, die letzte Million Teile nach ${h((r.missionen.find(m => m[0] === 't1m') || [])[1])}`);
 // 6 Strom und Treibstoff spürbar, aber klein; Drohnen helfen mit, ersetzen den Spieler aber nicht
 { const a = r.sum.laufend / (r.sum.teile + r.sum.wracks), d = r.sum.drohnen / (r.sum.teile + r.sum.wracks + r.sum.drohnen); check(a >= 0.002 && a <= 0.08, `Strom und Treibstoff ${(a * 100).toFixed(1)} % der Einnahmen`); check(d >= 0.02 && d <= 0.3, `Drohnen bringen ${(d * 100).toFixed(0)} % der Einnahmen`); }
-// 7 Nachschub trägt: auch nach Stunden bleibt etwas zu holen; volle Drohnen nehmen höchstens ein Viertel des Nachschubs
+// 7 Nachschub trägt: auch nach Stunden bleibt etwas zu holen; volle Drohnen lassen dem Spieler den größeren Teil
 { const letzte = Z[Z.length - 1], vorletzte = Z[Z.length - 3], ein = z => z.teile + z.wracks; check(ein(letzte) > ein(vorletzte) * 0.7, `Einnahmen bleiben stabil: ${f(ein(vorletzte))} → ${f(ein(letzte))} ★ je Stunde`); }
-{ const st = { up: { drones: 30, dcap: 5, dspd: 5 }, droneTarget: 0 }; check(SECTORS.every((z, i) => { st.droneTarget = i; const v = drohnenRate(st, i) / (z.parts / NACHSCHUB.dauer); return v > 0.1 && v <= 0.25; }), 'Drohnen nehmen höchstens ein Viertel des Nachschubs einer Zone'); }
+{ const st = { up: { drones: 30, dcap: 5, dspd: 5 }, droneTarget: 0 }; check(SECTORS.every((z, i) => { st.droneTarget = i; const v = drohnenRate(st, i) / (z.parts / NACHSCHUB.dauer); return v > 0.2 && v <= DROHNEN.anteil && v < 0.5; }), `Drohnen nehmen höchstens ${DROHNEN.anteil * 100} % des Nachschubs einer Zone`); }
+// 7b Drohnen einteilen (T13-2)
+{ const st = { up: { drones: 10, dcap: 1, dspd: 0, rec: 0 }, droneTarget: -1, droneZonen: null }, alles = z => z.reduce((a, b) => a + b, 0), geld = (s, z) => z.reduce((a, n, i) => a + drohnenVerdienst(s, i, n), 0);
+  check(drohnenEinsatz(st).join() === '10,0,0' && !vonHand(st), 'Ohne Antrieb bleiben alle Sammler am Rand');
+  st.up.dspd = 3; const auto = drohnenEinsatz(st); let best = 0; for (let a = 0; a <= 10; a++) for (let b = 0; a + b <= 10; b++) best = Math.max(best, geld(st, [a, b, 10 - a - b]));
+  check(alles(auto) === 10 && auto[2] > auto[0] && geld(st, auto) >= best * 0.9999, `Hank verteilt bestmöglich: ${auto.join(' / ')}`);
+  check(drohnenEinteilen(st, 0, 1) === false && drohnenEinteilen(st, 2, -1) && drohnenFrei(st) === 1 && vonHand(st) && drohnenEinteilen(st, 0, 1) && drohnenEinsatz(st)[0] === auto[0] + 1 && drohnenFrei(st) === 0, 'Von Hand: − holt eine Drohne in die Bucht, + teilt sie neu ein, mehr als da sind geht nicht');
+  check(drohnenEinteilen(st, 1, 'alle') && drohnenEinsatz(st).join() === '0,10,0' && drohnenZone(st) === 1, 'Alle in eine Zone');
+  st.up.drones = 11; drohneDazu(st); check(alles(drohnenEinsatz(st)) === 11 && drohnenEinsatz(st)[1] === 10, 'Eine neue Drohne wird gleich eingeteilt');
+  st.up.dspd = 0; check(drohnenEinsatz(st)[1] === 0 && !drohnenEinteilen(st, 2, 'alle'), 'Zonen außer Reichweite bekommen keine Drohnen'); st.up.dspd = 3;
+  st.droneZonen = [99, -5, 'x']; check(drohnenEinsatz(st).join() === '11,0,0', 'Kaputte Einteilung wird begrenzt'); drohnenEinteilen(st, 'auto'); check(!vonHand(st) && alles(drohnenEinsatz(st)) === 11, 'Zurück zu Hank');
+  check(drohnenEinsatz({ up: st.up, droneTarget: 1 }).join() === '0,11,0', 'Gewählte Zone aus 1.67 bleibt'); }
+// 7c Preise der Drohnen: jede Stufe hat sich in ein paar Stunden bezahlt, voll ausgebaut verdienen sie deutlich weniger als der Spieler
+{ const verdient = up => { const s = { up, droneTarget: -1 }; return drohnenEinsatz(s).reduce((a, n, i) => a + drohnenVerdienst(s, i, n), 0); }, erste = UP.drones.costs[0] / verdient({ drones: 1, dcap: 0, dspd: 0, rec: 0 }), voll = verdient({ drones: 30, dcap: 5, dspd: 5, rec: 5 }), kosten = ['drones', 'dcap', 'dspd'].reduce((a, id) => a + UP[id].costs.reduce((x, y) => x + y, 0), 0);
+  check(erste <= 2 && kosten / voll <= 3, `Erste Drohne nach ${erste.toFixed(1)} h bezahlt, alle zusammen (${f(kosten)} ★) nach ${(kosten / voll).toFixed(1)} h`);
+  const ich = Z.slice(-1)[0]; check(voll < (ich.teile + ich.wracks) * 0.4, `30 volle Sammler: höchstens ${f(voll)} ★ je Stunde, selbst mit gutem Schiff ${f(ich.teile + ich.wracks)} ★`); }
+// 7d Drohnenbuch
+{ const st = {}; for (let i = 1; i <= 9; i++) buche(st, i % 3, 100, 10, i === 9, `2026-12-0${i}`); buche(st, 'greifer', 50, 0, false, '2026-12-09'); buche(st, 'schuerf', 7, 0, false, '2026-12-09'); const b = st.drohnenBuch;
+  check(b.tage.length === BUCH_TAGE && b.tage[0].d === '2026-12-09' && buchSumme(b.tage[0]) === 157 && b.tage[0].weg === 100 && buchSumme(b.ges) === 957 && b.ges.n === 90 && b.seit === '2026-12-01', 'Drohnenbuch: sieben Tage, je Zone, Greifer, Schürfdrohnen und Verdienst ohne Spiel');
+  const k = sauberBuch({ ges: { z: ['x', -3, 5] }, tage: [null, { d: 5 }, { d: '2026-12-01', z: [1] }] }); check(k.ges.z.join() === '0,0,5' && k.tage.length === 1 && k.tage[0].z.join() === '1,0,0' && buchSumme(sauberBuch(null).ges) === 0, 'Kaputtes Drohnenbuch wird repariert'); }
 // 8 Gebühren wie beschrieben
 check(notrufGebuehr(0) === 0 && notrufGebuehr(100) === 25 && notrufGebuehr(100000) === 3000 && notrufGebuehr(1e9) === 8000, 'Notruf: 3 %, mindestens 25, höchstens 8.000 ★, nie mehr als das Guthaben');
 check(schleppGebuehr('k1') === SCHIFF_PREIS.k1 / 100 && tankKosten('mf40', 1, 1.5) === TANK_PREIS.mf40 * 1.5 && stromKosten(100) === 15, 'Abschleppen 1 %, Tank je Ausbau, Strom 0,15 ★ je Energie');

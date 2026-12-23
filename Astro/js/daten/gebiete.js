@@ -13,7 +13,7 @@ const FELD = [
         gewichte: { schraube: 46, blech: 28, kabel: 15, panel: 10.7, gold: 0.3 }, wracks: { anzahl: 8, stufen: [0, 1] },
         text: 'Kleine Teile und kleine Wracks, gleich vor der Station. Gut mit Kescher und Saugi.' },
     { id: 'feld-mitte', name: 'Mitte', im: 'in der Mitte', parts: 45000, per: 1, dist: 565, y: 12, r: 100, tint: 0xfb923c, antrieb: 1,
-        gewichte: { schraube: 30, blech: 26, kabel: 22, panel: 21, gold: 0.6 }, wracks: { anzahl: 14, stufen: [2, 4] },
+        gewichte: { schraube: 20, blech: 25, kabel: 27, panel: 27, gold: 1 }, wracks: { anzahl: 14, stufen: [2, 4] },
         text: 'Dichte Wolken und große Wracks. Hier lohnt sich das erste Schiff.' },
     { id: 'feld-kern', name: 'Kern', im: 'im Kern', parts: 120000, per: 2, dist: 790, y: -14, r: 120, tint: 0xef4444, antrieb: 3,
         gewichte: { schraube: 22, blech: 34, kabel: 18, panel: 25, gold: 1 }, wracks: { anzahl: 18, stufen: [5, 7], fest: ['funksat', 'funksat', 'funksat', 'brocken', 'brocken', 'brocken', 'sonde', 'sonde', 'lander', 'lander'] },
