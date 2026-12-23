@@ -148,8 +148,12 @@ export class Wrecks {
         const t = fest ? EXTRA_WRACKS[fest] : WRECK_TYPES[Math.floor(r() * WRECK_TYPES.length)], lv = Z.stufen[0] + Math.floor(r() * (Z.stufen[1] - Z.stufen[0] + 1)), platz = (j * 11) % Z.anzahl, a = platz * 2.39996 + r() * 0.35, b = (platz % 2 ? 0.35 : -0.35) + (r() - 0.5) * 0.3, rr = d.r * (0.25 + 0.8 * Math.sqrt((platz + 0.5) / Z.anzahl)) + (r() - 0.5) * 6;   // Plätze gleichmäßig verteilt, damit kein Wrack im anderen steckt
         // Mondbrocken wachsen nicht mit der Stufe, sonst kommt der Bohrer am Skorpion nicht mehr bis zum Kern
         const m = build(t.id, 900 + i * 50 + j), box0 = codeKasten(m), sc = t.size * (1 + (t.gestein ? 0 : lv) * 0.12); m.scale.setScalar(sc);
-        m.position.copy(s.punkt(Math.cos(a) * Math.cos(b) * rr, Math.sin(b) * rr * 0.6, Math.sin(a) * Math.cos(b) * rr)); m.rotation.set(r() * 6, r() * 6, r() * 6);
-        const box = new THREE.Box3().setFromObject(m), sph = box.getBoundingSphere(new THREE.Sphere());
+        const ort = (w, q) => s.punkt(Math.cos(w) * Math.cos(b) * q, Math.sin(b) * q * 0.6, Math.sin(w) * Math.cos(b) * q);
+        m.position.copy(ort(a, rr)); m.rotation.set(r() * 6, r() * 6, r() * 6);
+        const box = new THREE.Box3().setFromObject(m), sph = box.getBoundingSphere(new THREE.Sphere()), mitte = sph.center.clone().sub(m.position);
+        // Steckt es in einem Nachbarn, rückt es abwechselnd links und rechts herum zur nächsten Lücke
+        const luft = () => this.list.reduce((k, w) => w.dead ? k : Math.min(k, w.c.distanceTo(sph.center) - w.r - sph.radius * 0.85), 1e9);
+        for (let k = 1; k <= 24 && luft() < 3; k++) { m.position.copy(ort(a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.12, rr)); sph.center.copy(m.position).add(mitte); }
         const rep = (st.wreckRep || []).includes(id), w = { id, sec: i, lv, type: t, mesh: m, kasten: box0, hp: wreckHp(lv, t), max: wreckHp(lv, t), reward: wreckReward(lv, t) * (rep ? 1.5 : 1), repariert: rep, repProz: rep ? 1 : 0, r: sph.radius * 0.85, c: sph.center.clone(), panzer: !!t.panzer && !(st.wreckOpen || []).includes(id), spin: new THREE.Vector3((r() - .5) * 0.06, (r() - .5) * 0.06, (r() - .5) * 0.06), flash: 0 };
         if (w.panzer) wennDa('wracks', () => { if (w.panzer && !w.dead) this.panzerung(w); });
         tauschen(m, t.id, sc);
