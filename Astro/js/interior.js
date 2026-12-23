@@ -594,7 +594,7 @@ export class Interior {
     updateStars() { (this.starSlots || []).forEach((s, i) => { s.material.emissiveIntensity = this.G.state.found.includes(i) ? 4 : 0; }); }
     // ---------- Jedes Bild ----------
     update(dt) {
-        const G = this.G, P = G.player, k = P.keys, cam = G.camera; if (G.bord.an) { G.bord.update(dt); return; }   // T6-5: an Bord des eigenen Schiffs
+        const G = this.G, P = G.player, k = P.keys, cam = G.camera; if (G.werft.an) { G.werft.update(dt); return; } if (G.bord.an) { G.bord.update(dt); return; }   // T6-5: an Bord des eigenen Schiffs
         this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.ausstellungZeigen(G.state.schauFunde || []);
         this.kulisseT = (this.kulisseT || 0) - dt; if (this.kulisseT <= 0) { this.kulisseT = 0.25; this.kulisse(); }
         (this.ausstellungen || []).forEach(a => { if (a.modell && a.modell.visible) a.modell.rotation.y += dt * 0.2; });
@@ -680,7 +680,7 @@ export class Interior {
     // Teil 8: eigenes Schiff auf ein Pad rufen. Steht noch eins oben, fährt es erst hinunter. Gibt true zurück, wenn es losgeht.
     rufen(id, pad) {
         const G = this.G, st = G.state; if (this.lift || !(st.ships || []).includes(id) || !this.padPasst(pad, id) || (st.shipSel === id && st.shipAt === 'hangar' && st.shipPad === pad)) { G.sound.deny(); return false; }
-        const los = () => { if (st.shipAt === 'space') { G.ui.radio(st.shipSel === id ? `Mach ich! Dein Schiff kommt gleich auf Pad ${pad} hoch.` : `${G.shipDef(st.shipSel).name} hole ich rein, ${G.shipDef(id).name} kommt auf Pad ${pad}.`, { n: 'Hank', job: 'Werft', id: 'hank' }); if (st.shipSel !== id && st.cargo && st.cargo.n) G.flight.sell(true); G.flight.setShip(null); }
+        const los = () => { if (st.shipAt !== 'hangar') { G.ui.radio(st.shipSel === id ? `Mach ich! Dein Schiff kommt gleich auf Pad ${pad} hoch.` : `${G.shipDef(st.shipSel).name} hole ich rein, ${G.shipDef(id).name} kommt auf Pad ${pad}.`, { n: 'Hank', job: 'Werft', id: 'hank' }); if (st.shipSel !== id && st.cargo && st.cargo.n) G.flight.sell(true); G.flight.setShip(null); }
             else if (st.shipSel !== id && st.cargo && st.cargo.n) G.flight.sell(true);
             st.shipSel = id; st.shipAt = 'hangar'; st.shipPos = null; st.shipPad = pad; this.liftStart(pad, true); G.save(); };
         if (st.shipAt === 'hangar' && st.shipPad) this.liftStart(st.shipPad, false, los); else los(); return true;

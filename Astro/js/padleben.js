@@ -52,6 +52,11 @@ function pendler() {
     glas.push(spitz(prisma([[-0.98, 2.15], [0.98, 2.15], [1.28, 2.3], [1.2, 2.72], [0.88, 3.1], [-0.88, 3.1], [-1.2, 2.72], [-1.28, 2.3]], 1.9, 4.45, 0.06).translate(0, 0.17, 0.12), 1.62, 4.7, 0.46, 0.1)); return [F, mergeGeometries(glas, false)];
 }
 
+// Pendelschiff als eigene Gruppe (Fähre zur Nordstern-Werft, js/werft.js)
+export function pendelschiff(G) {
+    const [F, glas] = pendler(), W = new THREE.Group(), P = G.padleben.gastM; W.name = 'faehre'; for (const k of ['matt', 'licht']) W.add(new THREE.Mesh(F.geo(k), P.children[k === 'matt' ? 0 : 1].material)); W.add(new THREE.Mesh(glas, P.children[2].material)); W.children[0].castShadow = W.children[0].receiveShadow = true; return W;
+}
+
 export class PadLeben {
     constructor(G) {
         this.G = G; const S = this.station = G.station, g = this.group = new THREE.Group(); g.name = 'padleben'; S.group.add(g); this.t = 0; this.m = new THREE.Matrix4(); this.b = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.eins = V(1, 1, 1);
