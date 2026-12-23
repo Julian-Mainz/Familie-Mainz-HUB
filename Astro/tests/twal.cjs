@@ -15,14 +15,14 @@ const {start}=require('./kopf.cjs');const js=JSON.stringify;
  await p.keyboard.press('KeyG');
  const d=await p.evaluate(()=>{const l0=S.left,t0=st.stat.drone||0,l=F.model.getObjectByName('LUKE').parent,v=new T.Vector3();lauf(2.5);const r={draussen:B.draussen,weg:B.drohnen.every(d=>!d.o.visible&&d.m.visible)};let rumpf=0,max=0;const zust=new Set();for(let i=0;i<700;i++){lauf(.05);for(const d of B.drohnen){zust.add(d.st);l.worldToLocal(v.copy(d.m.position));if(!['ruht','start','landet'].includes(d.st)){if(Math.abs(v.x)<7&&v.y>2&&v.y<13&&Math.abs(v.z)<26)rumpf++;max=Math.max(max,d.m.position.distanceTo(F.holder.position));}}}
   const load=B.drohnen.reduce((a,d)=>a+d.load,0);return {...r,rumpf,max:Math.round(max),cargo:st.cargo.n,load,weniger:l0-S.left,wert:Math.round(st.cargo.value),stat:(st.stat.drone||0)-t0,zust:[...zust].sort().join()};});
- check(d.draussen===4&&d.weg&&d.cargo>=2000&&d.cargo+d.load===d.weniger&&d.wert>0&&d.stat>0&&d.max<200&&/heim.*hin.*landet.*ruht.*saugt.*start/.test(d.zust),'Drohnen starten, sammeln rund ums Schiff und füllen den Laderaum '+js(d));check(d.rumpf<15,'Drohnen fliegen am Rumpf vorbei ('+d.rumpf+')');
+ check(d.draussen===4&&d.weg&&d.cargo>=2000&&d.cargo+d.load>=d.weniger/* das Feld füllt sich dabei nach */&&d.cargo+d.load-d.weniger<2500&&d.wert>0&&d.stat>0&&d.max<200&&/heim.*hin.*landet.*ruht.*saugt.*start/.test(d.zust),'Drohnen starten, sammeln rund ums Schiff und füllen den Laderaum '+js(d));check(d.rumpf<15,'Drohnen fliegen am Rumpf vorbei ('+d.rumpf+')');
  // 3 Taste G noch einmal: alle kommen heim und stehen wieder auf der Flosse
  await p.keyboard.press('KeyG');const h=await p.evaluate(()=>{let t=0;while(B.draussen&&t<25){lauf(.5);t+=.5;}return {t,los:B.los,da:B.drohnen.every(d=>d.o.visible&&!d.m.visible&&!d.load),summe:st.cargo.n};});
  check(!h.los&&h.da&&h.t<25&&h.summe>=d.cargo+d.load,'Rückruf: alle vier mit ihrer Ladung zurück an Bord '+js(h));
  // 4 Recycler: verkauft alles, 10 % Gebühr
  await p.evaluate(()=>{st.cargo={n:20000,value:50000};window.C=st.credits;window.V=st.stat.sold||0;});await p.keyboard.press('KeyR');
  const r=await p.evaluate(()=>{const an=B.recyceln;lauf(1);const halb=st.cargo.n;lauf(5);return {an,halb,n:st.cargo.n,plus:st.credits-C,sold:st.stat.sold-V};});await p.keyboard.press('KeyR');const aus=await p.evaluate(()=>B.recyceln);
- check(r.an&&r.halb>10000&&r.halb<18000&&!r.n&&Math.abs(r.plus-45000)<=10&&r.sold===20000&&!aus,'Recycler an Bord verkauft die Ladung, 10 % Gebühr '+js({r,aus}));
+ check(r.an&&r.halb>10000&&r.halb<18000&&!r.n&&r.plus>=44990&&r.plus<=45200/* Miete der Bewohner läuft weiter */&&r.sold===20000&&!aus,'Recycler an Bord verkauft die Ladung, 10 % Gebühr '+js({r,aus}));
  // 5 voller Laderaum: keine Drohne startet, mit Recycler schon
  const v=await p.evaluate(()=>{st.cargo={n:F.cap,value:F.cap*2};B.drohnenTaste();lauf(.6);const a=B.los,n=B.draussen;B.recyclerTaste();B.drohnenTaste();lauf(2.5);const r={a,n,los:B.los,draussen:B.draussen};B.recyclerTaste();return r;});
  check(!v.a&&!v.n&&v.los&&v.draussen===4,'voller Laderaum: Drohnen bleiben, mit Recycler fliegen sie '+js(v));
