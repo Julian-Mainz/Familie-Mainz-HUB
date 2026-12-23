@@ -1,3 +1,23 @@
+**Schrott und Wracks ganz neu (1.61)**
+
+- **Alle Wracks** sind neu gebaut: Raketenstufe, Satellit, Kapsel, Tank, Stationsmodul, Funksatellit, Raumsonde, Lander und Mondbrocken. Du siehst aufgerissene Hüllen, Kabel, Technik im Inneren, Goldfolie und Ruß
+- **Bruchstücke passen zum Wrack:** Aus dem Tank kommen Schaumstücke, aus der Kapsel Hitzekacheln, aus dem Satelliten Goldfolie. Ein kleiner Sender blinkt türkis darauf
+- **Kleinteile** sind feiner: Schrauben mit Gewinde, verbogene Bleche mit Nieten, Kabel mit Steckern, zerbrochene Solartafeln und kleine Satelliten. Neu dabei sind Federn und Ventile
+- In den großen Wolken treiben jetzt **gepresste Schrottballen**
+- **Netzpakete** sind prall gefüllt und stecken in einem türkisen Netz
+- An manchen Wracks **flackert noch ein Notlicht**
+- Werte, Prämien und dein Spielstand bleiben gleich
+
+**Neue Werkzeuge in deiner Hand (1.60)**
+
+- **Alle neun Werkzeuge** sind komplett neu, im Look von Station und Schiffen: helle Platten, Graphit, Orange und türkise Lichtlinien
+- Du siehst jetzt **deine Hände**: Handschuhe und Ärmel vom Raumanzug halten jedes Werkzeug richtig fest, die großen mit beiden Händen
+- **Alles bewegt sich:** Beim Saugi dreht die Turbine und der Schrott wirbelt im Glastank, der Traktorstrahl öffnet drei Greiffinger, der Schneidlaser glüht beim Schneiden, an der Harpune läuft die Seiltrommel
+- **Kleiner Bildschirm am Werkzeug:** Rucksack, Hitze, Reichweite, Seilspannung oder Bohrung. Wird dein Akku knapp, warnt er rot
+- Die **Sprengladung** zählt am Wrack sichtbar herunter
+- Kescher und Netzgranate haben ein **türkises Energienetz**
+- **Strahlen** kommen jetzt genau aus der Mündung. Bedienung, Werte und Preise bleiben gleich
+
 **Neue Menüs und Läden (1.59)**
 
 - **Startbildschirm, Pause, Läden, Reisekarte und Werkstatt** haben jetzt denselben Look wie das neue HUD und die Bildschirme der Station

@@ -10,6 +10,7 @@ import { SECTORS, WRECK_TYPES, wreckCount, wreckHp, wreckReward, UP, RIESE, RIES
 import { repariere, SCHAEDEN } from './daten/betrieb.js';
 import { sprengladung, mats as wmats } from './werkzeug-modelle.js';
 import { wrackTauschen, wennDa, truemmerTeil, notlicht, vorlage, truemmerMats } from './truemmer.js';
+import { bauWerkzeug } from './werkzeug-glb.js';
 export const SEGMENT_BONUS = 1.3, SPRENG_ANTEIL = 0.6, PANZER_LASER = 0.1;
 
 let MATS = null;
@@ -245,9 +246,9 @@ export class Wrecks {
     placeCharge() {
         const G = this.G, st = G.state; if ((st.charges || 0) <= 0) { G.ui.flash('Keine Sprengladungen mehr – gibt es bei Rumms'); G.sound.deny(); return; }
         const hit = this.pick(G.camera.position, G.player.dir, 14); if (!hit) { G.ui.flash('Kein Wrack in Reichweite (14 m)'); G.sound.deny(); return; }
-        st.charges--; const m = sprengladung(), lamp = m.userData.anzeige;
+        st.charges--; const m = bauWerkzeug('charge') || sprengladung(), lamp = m.userData.warnring || m.userData.anzeige, schirm = m.userData.warnring ? m.userData.anzeige : null;
         hit.w.mesh.worldToLocal(m.position.copy(hit.point)); m.scale.setScalar(2.4 / hit.w.mesh.scale.x); hit.w.mesh.add(m); m.lookAt(hit.w.mesh.localToWorld(new THREE.Vector3())); m.rotateX(-Math.PI / 2);
-        this.charges.push({ w: hit.w, mesh: m, lamp, t: 3 }); G.sound.tone(660, 0.08, 'square', 0.08, 1, 0); G.ui.flash('Ladung angebracht – Abstand halten!');
+        this.charges.push({ w: hit.w, mesh: m, lamp, schirm, t: 3 }); G.sound.tone(660, 0.08, 'square', 0.08, 1, 0); G.ui.flash('Ladung angebracht – Abstand halten!');
     }
     // Strahl: von der Spitze aus sichtbar, Treffer entlang origin + dir
     beam(on, tip, origin, dir, range, dps, dt) {
@@ -295,8 +296,8 @@ export class Wrecks {
         // Reparaturgerät (Teil 2): Wrack vor dem Zerlegen reparieren oder die Station von außen
         this.repStrahl(!G.flying && G.tools.repariert && (st.up.rep | 0) > 0, dt);
         // Sprengladungen ticken
-        for (let i = this.charges.length - 1; i >= 0; i--) { const c = this.charges[i]; c.t -= dt; c.lamp.material.emissiveIntensity = (c.t % 0.5) < 0.12 ? 8 : 0.5; if (c.t < 1 && Math.floor(c.t * 8) !== c.last) { c.last = Math.floor(c.t * 8); G.sound.tone(1200, 0.04, 'square', 0.05, 1, 0); }
-            if (c.t <= 0) { const p = c.mesh.getWorldPosition(new THREE.Vector3()); c.mesh.parent && c.mesh.parent.remove(c.mesh); this.charges.splice(i, 1); this.boom(p, 3, false); this.knacken(c.w); this.damage(c.w, UP.boom.vals[st.up.boom], true); } }
+        for (let i = this.charges.length - 1; i >= 0; i--) { const c = this.charges[i]; c.t -= dt; c.lamp.material.emissiveIntensity = (c.t % 0.5) < 0.12 ? 8 : 0.5; if (c.schirm) c.schirm.zeigen('ZÜNDER', Math.max(0, c.t).toFixed(1).padStart(4, '0'), c.t / 3, '#ff6b5e'); if (c.t < 1 && Math.floor(c.t * 8) !== c.last) { c.last = Math.floor(c.t * 8); G.sound.tone(1200, 0.04, 'square', 0.05, 1, 0); }
+            if (c.t <= 0) { const p = c.mesh.getWorldPosition(new THREE.Vector3()); c.mesh.parent && c.mesh.parent.remove(c.mesh); if (c.schirm) c.schirm.weg(); this.charges.splice(i, 1); this.boom(p, 3, false); this.knacken(c.w); this.damage(c.w, UP.boom.vals[st.up.boom], true); } }
         // Funken
         const S = this.sparks; for (let i = 0; i < S.n; i++) if (S.life[i] > 0) { S.life[i] = Math.max(0, S.life[i] - dt * 1.6); S.p[i * 3] += S.v[i * 3] * dt; S.p[i * 3 + 1] += S.v[i * 3 + 1] * dt; S.p[i * 3 + 2] += S.v[i * 3 + 2] * dt; }
         this.sparkPts.geometry.attributes.position.needsUpdate = true; this.sparkPts.geometry.attributes.life.needsUpdate = true;

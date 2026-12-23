@@ -2,6 +2,30 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (9)
+
+### Astro räumt auf 1.61: Schrott und Wracks ganz neu (Teil 11)
+- Alle neun Wrackarten neu nach eigenem Entwurf aus der Modell-Werkstatt (neue Datei Astro/modelle/wracks.glb): Raketenstufe, Satellit, Kapsel, Tank, Stationsmodul, Funksatellit, Raumsonde, Lander und Mondbrocken, mit aufgerissenen Hüllen, Innenleben, zerknitterter Goldfolie, Ruß und flackerndem Notlicht.
+- Acht Formen für Wracksegmente, passend zur Wrackart, mit türkis blinkender Bergungsbake. Neue Panzerplatten.
+- 16 Kleinteile und vier gepresste Schrottballen (neue Datei Astro/modelle/schrott.glb), neu dabei Feder und Ventil. Netzpakete mit geknotetem Netz und echtem Inhalt.
+- Je drei Detailstufen und nur ein Material je Kleinteil: etwa halb so viele Zeichenaufrufe im Trümmerfeld wie vorher.
+- Trefferkugeln, Stücke für Harpune und Bohrer, Lage und Wert der Teile und der Spielstand sind unverändert. Fehlen die Modelldateien, bleiben die bisherigen einfachen Modelle stehen.
+- Geänderte Dateien: Astro/werkstatt/truemmer.py (neu), Astro/werkstatt/wracks.py (neu), Astro/werkstatt/schrott.py (neu), Astro/werkstatt/README.md, Astro/modelle/wracks.glb (neu), Astro/modelle/schrott.glb (neu), Astro/js/truemmer.js (neu), Astro/js/wrecks.js, Astro/js/funde.js, Astro/js/models.js, Astro/js/world.js, Astro/js/kern/asset.js, Astro/tests/tmodelle.cjs, Astro/tests/README.md, Astro/index.html, Astro/neu.md, Astro/exe/package.json, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
+## 23.12.2026 (8)
+
+### Astro räumt auf 1.60: Neue Werkzeuge in der Hand (Teil 10)
+- Alle neun Werkzeuge neu nach eigenem Entwurf aus der Modell-Werkstatt (neue Datei Astro/modelle/werkzeuge.glb): Kescher, Saugi 3000, Traktorstrahl, Netzgranate, Schneidlaser, Sprengladung, Reparaturgerät, Harpune und Bohrer im Look von Station und Schiffen.
+- Handschuhe und Ärmel des Raumanzugs halten die Werkzeuge (neue Datei Astro/modelle/hand.glb), große Werkzeuge mit beiden Händen.
+- Bewegliche Teile: Turbine und Glastank am Saugi, Greiffinger am Traktorstrahl, glühende Kühlrippen am Schneidlaser, Drahtspule am Reparaturgerät, Seiltrommel an der Harpune.
+- Bildschirm an acht Werkzeugen (Rucksack, Reichweite, Hitze, Seilspannung, Bohrung, Zünder), rote Warnung bei wenig Akku. Die Sprengladung am Wrack zählt sichtbar herunter.
+- Energienetz von Kescher und Netzgranate türkis. Das Werkzeug läuft der Blickdrehung leicht nach.
+- Behoben: Strahlen begannen neben der Mündung, wenn der Bildwinkel über 70° lag.
+- Fehlen die Modelldateien, bleiben die bisherigen einfachen Modelle stehen. Bedienung, Werte und Preise sind unverändert.
+- Geänderte Dateien: Astro/werkstatt/werkzeuge.py (neu), Astro/werkstatt/hand.py (neu), Astro/werkstatt/README.md, Astro/modelle/werkzeuge.glb (neu), Astro/modelle/hand.glb (neu), Astro/js/werkzeug-glb.js (neu), Astro/js/tools.js, Astro/js/harpune.js, Astro/js/wrecks.js, Astro/js/kern/asset.js, Astro/index.html, Astro/neu.md, Astro/exe/package.json, Astro/tests/twerkzeugmodelle.cjs (neu), Astro/tests/README.md, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (7)
 
 ### Astro räumt auf 1.59: Menüs und Läden im neuen Look (Teil 9, Schritt T9-2)
