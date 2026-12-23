@@ -10,7 +10,7 @@ import { spielMaterialien } from './ships.js';
 import { SUN_DIR } from './gfx.js';
 import { INNEN_DREHUNG } from './station.js';
 
-const NULL = new THREE.Vector3(), AUGE = 1.62, RADIUS = 0.3, STUFE = 0.45, HALB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+const NULL = new THREE.Vector3(), AUGE = 1.62, AUGE_DRAUSSEN = 1.65, RADIUS = 0.3, STUFE = 0.45, HALB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
 const GLUT = { leucht_tuerkis: 1.35, leucht_bernstein: 1.6, leucht_anzeige: 1.1, leucht_kern: 1.2 };                                                // Leuchtlinien so hell, dass die Farbe erhalten bleibt
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _m = new THREE.Matrix4();
 const weich = k => k * k * (3 - 2 * k), imFeld = (r, x, z) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
@@ -62,14 +62,18 @@ export class Bord {
     welt(p, m = this.matrix()) { return new THREE.Vector3(...p).applyMatrix4(m); }
     // ---------- Einstieg am Pad: Klappe, Rampe, Kammer ----------
     lokal(x, z) { const m = this.geparkt(); if (!m) return null; if (this._von !== m) { m.updateWorldMatrix(true, false); this._inv = m.matrixWorld.clone().invert(); this._von = m; } const o = this.werft ? this.werft.group.position : NULL, p = _v.set(x + o.x, o.y, z + o.z).applyMatrix4(this._inv); return p; }
+    // Steht Astro gerade in der Kammer? Dann seine Lage in Schiffskoordinaten
+    inKammer() { const f = this.fuss, p = this.lokal(f.x, f.z); if (!p) return null; const K = BORD[this.parkId].kammer; return f.y > K.y - 0.4 && imFeld([K.r[0] - 0.05, K.r[1], K.r[2], K.r[3]], p.x, p.z) ? { x: p.x, z: p.z } : null; }
+    // Der Boden der Kammer trägt, solange Astro darin steht, auch wenn die Klappe schon fast zu ist
     hoeheAussen(x, z) {
-        const p = this.lokal(x, z); if (!p) return null; const D = BORD[this.parkId], K = D.kammer, R = D.rampe, hoch = this.hoch;
-        if (this.auf > 0.6 && imFeld([K.r[0] - 0.05, K.r[1], K.r[2], K.r[3]], p.x, p.z)) return K.y + hoch;
+        const drin = this.inKammer(), p = this.lokal(x, z); if (!p) return null; const D = BORD[this.parkId], K = D.kammer, R = D.rampe, hoch = this.hoch;
+        if ((this.auf > 0.6 || drin) && imFeld([K.r[0] - 0.05, K.r[1], K.r[2], K.r[3]], p.x, p.z)) return K.y + hoch;
         if (this.auf > 0.95 && imFeld(R.r, p.x, p.z)) { const t = (R.r[2] - p.x) / (R.r[2] - R.r[0]); return Math.max(0, (R.oben + hoch) * (1 - Math.max(0, t - 0.02) / 0.98)); }
         return null;
     }
-    // Kammer nur bei offener Klappe betreten; während sie sich schließt, bleibt man drin
-    sperrt(x, z) { const p = this.lokal(x, z); if (!p) return false; const D = BORD[this.parkId], K = D.kammer.r; if (p.x < K[0] - 0.4 || p.x > K[2] || p.z < K[1] - 0.1 || p.z > K[3] + 0.1) return false; return this.rein ? p.x < D.kammer.drin + 0.1 : this.auf < 0.95; }
+    // Kammer nur bei offener Klappe betreten; solange sich die Klappe bewegt, bleibt man drin (hinaus erst, wenn die Rampe liegt). Der Platz, an dem man
+    // steht, ist immer frei: Sonst hebt die Werft alle Sperren auf und man läuft durch Rumpf und Rampe
+    sperrt(x, z) { const a = this.inKammer(), p = this.lokal(x, z); if (!p) return false; const D = BORD[this.parkId], K = D.kammer.r; if (a) return ((this.rein || this.auf <= 0.95) && p.x < Math.min(this.rein ? D.kammer.drin + 0.1 : K[0] + 0.3, a.x - 1e-4)) || p.x > Math.max(K[2] - 0.3, a.x + 1e-4) || (p.x > K[0] && (p.z < Math.min(K[1] + 0.3, a.z - 1e-4) || p.z > Math.max(K[3] - 0.3, a.z + 1e-4))); if (p.x < K[0] - 0.4 || p.x > K[2] || p.z < K[1] - 0.1 || p.z > K[3] + 0.1) return false; return this.auf <= 0.95; }
     kollision(koll, m, id) { const D = BORD[id]; if (!D) return false; const v = D.versatz || 0; koll.uebernehmen(D.aussen.map(([x0, z0, x1, z1]) => ({ art: 'box', x0, z0: z0 + v, x1, z1: z1 + v })), m.position.x, m.position.z, m.rotation.y, 'schiff'); this._von = null; return true; }
     // Klappe und Rampe eines Modells auf den Stand auf (0 zu … 1 offen) stellen
     einstiegStellen(m, D, auf) {
@@ -84,8 +88,14 @@ export class Bord {
         if (this.auf !== this.aufWill) { this.auf = this.aufWill ? Math.min(1, this.auf + dt / 2.2) : Math.max(0, this.auf - dt / 1.8); } if (this._gestellt !== this.auf || this._gestelltM !== m) { this.einstiegStellen(m, D, this.auf); this._gestellt = this.auf; this._gestelltM = m; this._gestelltId = id; }
         const p = this.lokal(fuss.x, fuss.z).clone(), K = D.kammer, drin = fuss.y > K.y - 0.4 && p.x > K.drin && imFeld(K.r, p.x, p.z);
         if (!drin) this.warten = false; if (drin && !this.rein && this.aufWill && !this.warten) { this.rein = true; this.klappe(false); }
-        if (this.rein && this.auf <= 0) { this.rein = false; this.anBord(id, p.x, p.z, false); return; }
+        if (this.aufWill && this.auf < 0.95 && !drin) this.rampeRaeumen(dt, D, p);
+        if (this.rein && this.auf <= 0) { this.rein = false; const F = this.werft || this.G.interior, auge = fuss.y - this.hoch + AUGE_DRAUSSEN + (F.stufe || 0); this.anBord(id, p.x, p.z, false); this.bob = F.bob; this.stufe = Math.max(-0.5, Math.min(0.5, auge - this.pos.y - AUGE)); this.update(0); return; }   // die Augen bleiben auf gleicher Höhe
         if (this.aufWill && !this.rein && Math.hypot(p.x - D.rampe.fuss[0], p.z - D.rampe.fuss[1]) > 16) this.klappe(false);
+    }
+    // Steht Astro unter der ausfahrenden Rampe, geht er vor ihr her bis hinter ihr Ende
+    rampeRaeumen(dt, D, p) {
+        const f = this.fuss, r = D.rampe.r, rest = p.x - (r[0] - 0.35); if (f.y > 0.6 || rest <= 0 || p.x > r[2] + 0.3 || p.z < r[1] - 0.3 || p.z > r[3] + 0.3) return;
+        const weg = Math.min(rest, dt * Math.max(1, rest / Math.max(0.1, (0.9 - this.auf) * 2.2))), d = _s.set(-weg, 0, 0).transformDirection(this.matrix()).multiplyScalar(weg); f.x += d.x; f.z += d.z;
     }
     // Hinweis am geparkten Schiff: an der Rampe statt „einsteigen und starten“. undefined = nicht zuständig
     hinweisAussen() {
@@ -132,7 +142,7 @@ export class Bord {
     // Schleuse am Pad: Klappe auf, Astro steht wieder in der Station-Welt in der Kammer
     hinaus() {
         const G = this.G, W = this.werft, I = W || G.interior, p = this.welt([this.pos.x, 0, this.pos.z]); if (W) p.sub(W.group.position); _v.set(0, 0, 0); this.matrix().decompose(_s, _q, _v); _e.setFromQuaternion(_q, 'YXZ'); this.verlassen(); G.player.yaw += _e.y;
-        this.auf = 0; this.rein = false; this.klappe(true); this.auf = 0.62; I.etage = 0; I.pos.set(p.x, this.D.kammer.y + this.hoch, p.z); I.vel.set(0, 0, 0); I.vy = 0; I.onGround = true; I.stufe = 0; this.warten = true;
+        this.auf = 0; this.rein = false; this.klappe(true); this.auf = 0.62; I.etage = 0; I.pos.set(p.x, this.D.kammer.y + this.hoch, p.z); I.vel.set(0, 0, 0); I.vy = 0; I.onGround = true; I.bob = this.bob; I.stufe = AUGE + (this.stufe || 0) - AUGE_DRAUSSEN; this.warten = true;
     }
     aufsPad() { if (this.werft) { const W = this.werft, s = W.schiffNah(); this.verlassen(); const [a, b] = W.amSchiff(s); W.pos.set(a, 0, b); W.vel.set(0, 0, 0); W.blickAuf(s); this.G.sound.door(); W.eigenesZurueck(); this.G.save(); return; } const G = this.G, I = G.interior, [x, z] = this.stegEnde(); this.verlassen(); I.betreten(x, z); const m = I.schiffMitte; if (m) G.player.yaw = Math.atan2(-(m.x - x), -(m.z - z)); G.player.pitch = 0; G.sound.door(); G.save(); }
     insAll() {

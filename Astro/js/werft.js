@@ -109,7 +109,7 @@ export class Werft {
         const r = Math.hypot(x, z), p = RADIUS; if (this.G.bord.sperrt(x, z)) return false; if (r < HALLE.tresen + p) return false;
         if (r > HALLE.innen - p && r < HALLE.aussen + p && !TORE.some(g => { const w = g * Math.PI / 180, q = x * Math.cos(w) - z * Math.sin(w), l = x * Math.sin(w) + z * Math.cos(w); return l > 0 && Math.abs(q) < TOR_HALB - p; })) return false;
         if (r < HALLE.innen) { for (const [g, d, rr] of RUND) { const w = g * Math.PI / 180; if (Math.hypot(x - Math.sin(w) * d, z - Math.cos(w) * d) < rr + p) return false; } return true; }
-        if (this.pos.y > 1.1 && this.G.bord.hoeheAussen(x, z) != null) return true;
+        if (this.pos.y > 0.15 && this.G.bord.hoeheAussen(x, z) != null) return true;
         for (let i = 0; i < 5; i++) { const [a, c] = inArm(i, x, z); if (c < 19 || Math.abs(a) > 19) continue;
             for (const f of FEST) if (f[0] === i && a > f[1] - p && a < f[3] + p && c > f[2] - p && c < f[4] + p) return false;
             if (c > GELAENDER[0] - p && c < GELAENDER[1] + p && Math.abs(Math.abs(a) - breit(c) + 0.9) < p + 0.05) return false;

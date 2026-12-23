@@ -560,7 +560,7 @@ export class Interior {
         return g == null ? ETAGEN[e] : g;
     }
     free(x, z, e = this.etage) {
-        if (this.aufzug.zu(x, z, e)) return false; if (!e && this.G.bord && this.G.bord.sperrt(x, z)) return false; if (!e && this.G.padleben && this.G.padleben.imWeg(x, z)) return false;   // Aufzugtür, begehbares Schiff, Pendelschiff auf einem Pad
+        if (this.aufzug.zu(x, z, e)) return false; if (!e && this.G.bord && this.G.bord.sperrt(x, z)) return false; if (!e && this.pos.y > 0.15 && this.G.bord && this.G.bord.hoeheAussen(x, z) != null) return true; if (!e && this.G.padleben && this.G.padleben.imWeg(x, z)) return false;   // Aufzugtür, begehbares Schiff (oben in Kammer und auf der Rampe zählt nur dessen eigene Sperre, nicht das grobe Raster), Pendelschiff auf einem Pad
         if (!e && !this.innerOpen && Math.abs(z - SCHLEUSE_INNEN.bei) < 0.5 && x > SCHLEUSE_INNEN.von - 0.2 && x < SCHLEUSE_INNEN.bis + 0.2) return false;          // innere Schleusentür zu
         if (!e) for (const t of PAD_TUEREN) if ((this.padAuf[t.pad] || 0) < 0.85) { const q = t.achse === 'z' ? z : x, u = t.achse === 'z' ? x : z; if (Math.abs(q - t.bei) < 0.5 && u > t.von - 0.2 && u < t.bis + 0.2) return false; }   // Außentür einer Pad-Schleuse zu
         const G = this.grids[e], i = Math.floor((x - BX[0]) / CELL), j = Math.floor((z - BZ[0]) / CELL); if (i < 0 || j < 0 || i >= G.W || j >= G.H) return false; return G.g[j * G.W + i] === 1;

@@ -202,28 +202,31 @@ def kissen(b, mat, g, pos=(0, 0, 0), rot=(0, 0, 0), rund=.5, seg=22):      # wei
     for v in bm.verts: v.co = Vector([math.copysign(abs(c) ** rund, c) * w / 2 for c, w in zip((v.co.x, v.co.z, -v.co.y), g)])
     b._rein(mat, bm, b.matrix(pos, rot))
 # ---------- Einrichtung (im eigenen Rahmen: Rückseite z = 0, Vorderseite +z, Mitte x = 0, Boden y = 0) ----------
-def koje(b, lang=2.05, tief=.86, etagen=(.42, 1.72), hoehe=2.5):
+# wand: Die Koje hat keine eigene Rückwand, dahinter liegt die Bordwand (schräg oder im Bug schmaler). wand(x) sagt, wie weit sie an der Stelle x vorsteht;
+# Lampe, Bildschirm und Regal sitzen dann darauf. orte = x von Lampe, Bildschirm, Regal. Eine Rückwand vor einer schrägen Bordwand gibt Flackern!
+def koje(b, lang=2.05, tief=.86, etagen=(.42, 1.72), hoehe=2.5, wand=None, orte=None):
+    xl, xb, xr = orte or (lang / 2 - .3, 0, -lang / 2 + .4); w = wand or (lambda x: 0.0); wr = max(w(xr - .25), w(xr + .25))
     for s in (-1, 1): b.kasten(H, (.07, hoehe, tief), (s * (lang / 2 + .035), hoehe / 2, tief / 2), fase=.02); b.kasten(T, (.012, hoehe - .5, .012), (s * (lang / 2 + .035), hoehe / 2, tief + .004), fase=0)
     b.kasten(H, (lang, .06, tief), (0, hoehe - .03, tief / 2), fase=.015)
     for i, y in enumerate(etagen):
         b.kasten(M, (lang, .1, tief), (0, y - .1, tief / 2), fase=.015); b.kasten(O, (lang - .1, .03, .012), (0, y - .1, tief + .002), fase=0)
         b.kasten('stoff_grau', (lang - .06, .15, tief - .06), (0, y + .025, tief / 2), fase=.045); b.kasten('stoff_petrol', (lang * .62, .05, tief - .02), (-lang * .17, y + .11, tief / 2 + .01), fase=.02); kissen(b, 'stoff_sand', (.38, .15, tief * .66), (lang / 2 - .26, y + .165, tief / 2), (0, 0, .1))
         b.kasten('stoff_grau', (.32, .055, tief - .015), (lang * .1, y + .125, tief / 2 + .01), fase=.02)
-        flaeche(b, 'stoff_grau', [(-lang / 2, y + .1, .01), (lang / 2, y + .1, .01), (lang / 2, y + 1.0, .01), (-lang / 2, y + 1.0, .01)])
-        b.kasten(D, (.3, .1, .06), (lang / 2 - .3, y + .78, .04), fase=.015); b.kasten('leucht_raum', (.24, .03, .012), (lang / 2 - .3, y + .75, .072), fase=0); b.lampe((lang / 2 - .3, y + .66, .24), WARM, .16, 1.5)
-        b.kasten(M, (.5, .04, .16), (-lang / 2 + .4, y + .72, .09), fase=.01); [b.kasten((O, H, 'stoff_petrol')[k], (.04, .18 - k * .02, .12), (-lang / 2 + .28 + k * .055, y + .83 - k * .01, .09), (0, 0, .06 * k), fase=.004) for k in range(3)]
-        b.kasten('leucht_anzeige', (.22, .13, .012), (0, y + .74, .02), fase=0); b.kasten(D, (.27, .18, .01), (0, y + .74, .015), fase=.004)
+        if not wand: flaeche(b, 'stoff_grau', [(-lang / 2, y + .1, .01), (lang / 2, y + .1, .01), (lang / 2, y + 1.0, .01), (-lang / 2, y + 1.0, .01)])
+        b.kasten(D, (.3, .1, .06), (xl, y + .78, .04 + w(xl)), fase=.015); b.kasten('leucht_raum', (.24, .03, .012), (xl, y + .75, .072 + w(xl)), fase=0); b.lampe((xl, y + .66, .24 + w(xl)), WARM, .16, 1.5)
+        b.kasten(M, (.5, .04, .16), (xr, y + .72, .09 + wr), fase=.01); [b.kasten((O, H, 'stoff_petrol')[k], (.04, .18 - k * .02, .12), (xr - .12 + k * .055, y + .83 - k * .01, .09 + wr), (0, 0, .06 * k), fase=.004) for k in range(3)]
+        b.kasten('leucht_anzeige', (.22, .13, .012), (xb, y + .74, .02 + max(w(xb - .13), w(xb + .13))), fase=0); b.kasten(D, (.27, .18, .01 if not wand else .05), (xb, y + .74, .015 - (.02 if wand else 0) + max(w(xb - .13), w(xb + .13))), fase=.004)
     if len(etagen) > 1:
         x = -lang / 2 + .3
         for dx in (-.16, .16): b.stab('metall_blank', (x + dx, .05, tief + .06), (x + dx, etagen[1] + .3, tief + .06), .018, 10)
         for i in range(5): b.stab('metall_blank', (x - .16, .32 + i * .3, tief + .06), (x + .16, .32 + i * .3, tief + .06), .015, 8)
     b.kasten(D, (lang - .1, .24, .02), (0, .17, tief - .1), fase=0); [b.kasten(M, (lang / 2 - .1, .2, .03), (s * lang / 4, .17, tief - .08), fase=.01) or b.kasten('metall_blank', (.16, .02, .02), (s * lang / 4, .22, tief - .055), fase=.005) for s in (-1, 1)]
-def kueche(b, w=1.6, tief=.6, ober=1.45, schrank=True):                    # schrank=False: ohne Oberschränke (unter Fenstern)
+def kueche(b, w=1.6, tief=.6, ober=1.45, schrank=True, wand=None):         # schrank=False: ohne Oberschränke (unter Fenstern); wand = Rückwand als Linie [(x, z), …] vor einer Bordwand, die nicht gerade ist
     b.kasten(D, (w, .1, tief - .08), (0, .05, tief / 2 - .04), fase=0); n = max(2, round(w / .52)); q = w / n
     b.kasten(D, (w, .8, tief - .04), (0, .5, tief / 2 - .02), fase=0)
     for i in range(n): x = -w / 2 + (i + .5) * q; b.kasten(H if i % 2 == 0 else M, (q - .012, .76, .03), (x, .49, tief - .03), fase=.01); b.kasten('metall_blank', (q * .5, .018, .03), (x, .8, tief - .005), fase=.006)
     b.kasten(M, (w + .02, .045, tief + .03), (0, .92, tief / 2), fase=.012); b.kasten('metall_blank', (.42, .012, .32), (-w * .24, .945, tief / 2), fase=.004); b.kasten(D, (.36, .012, .26), (-w * .24, .95, tief / 2), fase=0); b.stab('metall_blank', (-w * .24, .94, .1), (-w * .24, 1.18, .1), .014, 8); b.stab('metall_blank', (-w * .24, 1.18, .1), (-w * .24, 1.15, .26), .012, 8)
-    flaeche(b, M, [(-w / 2, .94, .012), (w / 2, .94, .012), (w / 2, ober, .012), (-w / 2, ober, .012)], raster=.3); b.kasten('leucht_raum', (w - .1, .014, .03), (0, ober - .012, .28), fase=0); [b.lampe((x * w, ober - .1, .36), WARM, .2, 1.6) for x in (-.25, .25)]
+    W = wand or [(-w / 2, .012), (w / 2, .012)]; [flaeche(b, M, [(xa, .94, za), (xc, .94, zc), (xc, ober, zc), (xa, ober, za)], raster=.3) for (xa, za), (xc, zc) in zip(W, W[1:])]; b.kasten('leucht_raum', (w - .1, .014, .03), (0, ober - .012, .28), fase=0); [b.lampe((x * w, ober - .1, .36), WARM, .2, 1.6) for x in (-.25, .25)]
     if schrank: b.kasten(D, (w, .52, .33), (0, ober + .26, .165), fase=0)
     for i in range(n if schrank else 0): x = -w / 2 + (i + .5) * q; b.kasten(H if i != 1 else O, (q - .012, .5, .03), (x, ober + .26, .34), fase=.01); b.kasten(D, (.1, .02, .02), (x, ober + .06, .36), fase=.004)
     x = w * .22                                                           # Kaffeemaschine mit zwei Bechern
@@ -236,7 +239,7 @@ def anzugplatz(b, w=1.0, h=2.25):
     b.kasten(H, (w, .12, .5), (0, h - .06, .25), fase=.03); b.kasten('leucht_raum', (w - .3, .012, .2), (0, h - .126, .26), fase=0); b.lampe((0, h - .3, .42), KALT, .4, 2.0); b.kasten(M, (w, .1, .5), (0, .05, .25), fase=.02); b.kasten('warn', (w - .2, .006, .06), (0, .102, .44), fase=0)
     # Anzug: Stiefel, Beine, Rumpf, Arme, Helm
     for s in (-1, 1):
-        b.kasten(D, (.13, .12, .26), (s * .11, .16, .26), fase=.03); b.zylinder(H, .085, .1, .42, (s * .11, .46, .22), (-math.pi / 2, 0, 0), 14, fase=.02); b.zylinder(O, .096, .096, .05, (s * .11, .56, .22), (-math.pi / 2, 0, 0), 14); b.zylinder(H, .1, .12, .32, (s * .1, .84, .21), (-math.pi / 2, 0, 0), 14, fase=.02)
+        b.kasten(D, (.13, .12, .26), (s * .11, .16, .26), fase=.03); b.zylinder(H, .085, .1, .42, (s * .11, .46, .22), (-math.pi / 2, 0, 0), 14, fase=.02); b.zylinder(O, .106, .106, .05, (s * .11, .56, .22), (-math.pi / 2, 0, 0), 14); b.zylinder(H, .1, .12, .32, (s * .1, .84, .21), (-math.pi / 2, 0, 0), 14, fase=.02)
         b.kugel(M, .1, (s * .29, 1.4, .2), seg=14); b.stab(H, (s * .31, 1.38, .2), (s * .35, 1.1, .22), .075, 12); b.zylinder(O, .08, .08, .05, (s * .34, 1.16, .216), (-math.pi / 2 + .05, 0, 0), 14); b.stab(H, (s * .35, 1.1, .22), (s * .34, .86, .28), .064, 12); b.kugel(D, .07, (s * .34, .8, .29), seg=12)
     b.kasten(H, (.42, .5, .26), (0, 1.2, .2), fase=.08); b.kasten(M, (.24, .2, .06), (0, 1.24, .345), fase=.02); b.kasten('leucht_tuerkis', (.1, .02, .006), (-.04, 1.29, .378), fase=0); b.kasten('leucht_bernstein', (.03, .02, .006), (.06, 1.29, .378), fase=0); b.kasten(D, (.44, .07, .28), (0, .98, .2), fase=.02)
     b.zylinder(M, .15, .15, .06, (0, 1.49, .2), (-math.pi / 2, 0, 0), 20, fase=.01); b.kugel(H, .175, (0, 1.64, .19), seg=22); b.kugel('glas_kanzel', .15, (0, 1.645, .235), seg=18, scale=(1, .86, 1)); [b.zylinder(O, .04, .04, .03, (s * .172, 1.64, .19), (0, math.pi / 2, 0), 12) for s in (-1, 1)]
