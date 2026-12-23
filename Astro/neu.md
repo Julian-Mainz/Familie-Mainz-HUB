@@ -1,3 +1,19 @@
+**Kompakte Station (1.55)**
+
+- **Depot-01 ist umgebaut:** aus der langen Station ist ein **kompakter Turm mit fünf Decks** geworden, der Look bleibt gleich
+- **Aufzug auf jedem Deck:** Geh hinein und wähl das Deck mit **E** oder den Tasten **1 bis 5**, nach fünf Sekunden bist du da
+- **Kürzere Wege:** Hauptdeck mit Atrium, Läden, Hank und allen Pads, darunter Wohndeck, Betriebsdeck und ganz unten **Luxx mit großer Glasfront**
+- Der **Triebwerksblock ist weg**, der Antrieb sitzt jetzt unten genau in der Mitte. Die **acht Landepads** liegen im Kranz um den Turm
+- **Gekaufte Module** haben neue feste Plätze außen, zum Beispiel Gewächshäuser am Dachrand und Container unter den Speichen
+- Alter Spielstand? **Alles bleibt erhalten**, du wachst beim ersten Mal im Quartier auf
+
+**Neuer Bergungsschlepper B1 (1.54)**
+
+- Der **Bergungsschlepper B1** ist außen komplett neu: breiter **Panzer wie eine Krabbe**, zwei kräftige **Greifarme mit Scheren und Magnetplatten**, Doppeltriebwerke und hinten ein offenes Schleppdeck mit **Winde und Galgen**
+- Ganz neue **Arbeitsbrücke** mit großer Scheibe: Du siehst beide Greifarme vor dir, dazu fünf Bildschirme mit dem **Wrack-Ziel in der Mitte**
+- **Schwebeanzeige** und **Triebwerksstrahl** hat jetzt auch der B1
+- Behoben: das **rote und grüne Positionslicht** am B1 waren vertauscht
+
 **Neuer Kehrfix K1 (1.53)**
 
 - Der **Kehrfix K1** sieht außen komplett neu aus: flacher Keil, breites **Saugmaul zwischen zwei Magnetzangen**, gepfeilte Flügel und kantige Triebwerke

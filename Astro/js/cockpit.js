@@ -7,6 +7,7 @@ import { spielMaterialien } from './ships.js';
 // Bildschirme: Mitte, Größe, Neigung nach oben, Drehung zum Piloten (gleiche Zahlen wie in werkstatt/cockpit.py)
 export const SCHIRME = {
     k1: { saug: [[-0.565, -0.405, -0.86], [0.44, 0.27], -0.42, 0.46], lader: [[0, -0.425, -0.98], [0.5, 0.25], -0.42, 0], radar: [[0.565, -0.405, -0.86], [0.44, 0.27], -0.42, -0.46] },
+    b1: { winde: [[-0.755, -0.405, -0.82], [0.33, 0.24], -0.42, 0.62], lader: [[-0.405, -0.415, -0.965], [0.31, 0.24], -0.42, 0.25], ziel: [[0, -0.415, -1.0], [0.41, 0.27], -0.42, 0], radar: [[0.405, -0.415, -0.965], [0.31, 0.24], -0.42, -0.25], licht: [[0.755, -0.405, -0.82], [0.33, 0.24], -0.42, -0.62] },
 };
 function leinwand(px, w, h) { const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 
