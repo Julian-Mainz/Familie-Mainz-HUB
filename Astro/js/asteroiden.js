@@ -5,8 +5,9 @@
 import * as THREE from '../three.module.min.js';
 import { ladeModell } from './kern/asset.js';
 import { asteroidMaterial, geroellMaterial, erzMaterial, texturenDa, U } from './felslook.js';
-import { asteroidenPlan, ERZE, ERZ, ERZFELD, KISTE, BOJE, inhalt, erzZone } from './daten/erz.js';
+import { asteroidenPlan, ERZE, ERZ, ERZFELD, KISTE, BOJE, inhalt, erzZone, strahlungBei } from './daten/erz.js';
 import { rng } from './world.js';
+import { flaeche } from './kern/oberflaeche.js';
 
 const G_ = 129, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _v = V(), _w = V(), _q = new THREE.Quaternion(), OBEN = V(0, 1, 0), _m = new THREE.Matrix4();
 export const ERZ_NAH = 340;                                                 // so nah muss ein Asteroid sein, damit seine Erzbrocken gezeichnet werden (m bis zur Oberfläche)
@@ -40,7 +41,7 @@ export class Asteroiden {
     constructor(G) {
         this.G = G; this.q = G.settings.quality; this.gruppe = new THREE.Group(); this.gruppe.name = 'asteroidenfeld'; G.scene.add(this.gruppe); this.liste = []; this.nah = []; this.da = false; this.t = 0; this.pulsT = -1; this.nachT = 0; this.flieger = []; this.gluht = null;
         if (!G.state.erzfeld || typeof G.state.erzfeld !== 'object') G.state.erzfeld = {}; const F = G.state.erzfeld; if (!Array.isArray(F.s)) F.s = []; if (!F.w || typeof F.w !== 'object') F.w = {};
-        this.fertig = Promise.all([fetch(new URL('../modelle/asteroiden.bin', import.meta.url)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), ladeModell('erze')]).then(([b, erze]) => { if (!b) { console.warn('Asteroiden: Formen fehlen'); return false; } HOEHEN = new Uint16Array(b); this.aufbauen(erze); return texturenDa().then(() => { this.gruppe.visible = true; return true; }); });
+        this.fertig = Promise.all([fetch(new URL('../modelle/asteroiden.bin', import.meta.url)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), ladeModell('erze'), ladeModell('boje')]).then(([b, erze, boje]) => { if (!b) { console.warn('Asteroiden: Formen fehlen'); return false; } HOEHEN = new Uint16Array(b); this.aufbauen(erze); if (boje) this.bojeBauen(boje); return texturenDa().then(() => { this.gruppe.visible = true; return true; }); });
     }
     aufbauen(erze) {
         this.gruppe.visible = false; const st = this.G.state;
@@ -54,6 +55,13 @@ export class Asteroiden {
         this.erzMat = {}; for (const e of ERZE) bau(e.id, this.erzMat[e.id] = erzMaterial(e.id), 150); bau('geroell', geroellMaterial(true), 260);
         this.geroell(); this.da = true; this.nahT = 0;
         const jetzt = Date.now(); for (const id of Object.keys(st.erzfeld.w)) if (!this.liste[id]) delete st.erzfeld.w[id]; this.nachwachsen(jetzt, true);
+    }
+    // Bergbau-Boje (werkstatt/boje.py): Ladepunkt und Sprungziel, das Leuchtfeuer blinkt
+    bojeBauen(m) {
+        const W = { container_boje: [0xc7711c, 0.5, 0.2], haut_hell: [0xa9adb0, 0.48, 0.2], metall_boje: [0x8c9298, 0.34, 0.9], haut_dunkel: [0x25282c, 0.55, 0.5], haut_solar: [0x1b2b52, 0.24, 0.5] }, M = {}, lod = new THREE.LOD();
+        this.blink = new THREE.MeshStandardMaterial({ name: 'leucht_amber', color: 0x120b03, emissive: 0xffa52e, emissiveIntensity: 1.6, roughness: 0.4 }); M.leucht_amber = this.blink; M.leucht_tuerkis = new THREE.MeshStandardMaterial({ name: 'leucht_tuerkis', color: 0x03100e, emissive: 0x2ee6c5, emissiveIntensity: 1.5, roughness: 0.4 });
+        const L = [0, 1].map(k => m.getObjectByName('boje_LOD' + k)); if (!L[0]) return; L.forEach((o, k) => { if (!o) return; o.removeFromParent(); o.position.set(0, 0, 0); o.traverse(t => { if (!t.isMesh) return; const n = t.material.name; t.material = M[n] || (M[n] = flaeche(n, { color: W[n][0], roughness: W[n][1], metalness: W[n][2], klarlack: n === 'container_boje' ? 0.25 : 0 })); t.castShadow = k === 0; t.receiveShadow = true; }); lod.addLevel(o, k * 55); });
+        lod.position.fromArray(BOJE); lod.rotation.y = -ERZFELD.richtung + .5; lod.name = 'erzboje'; this.gruppe.add(lod); this.boje = lod;
     }
     // loses Geröll rund um die Riesen
     geroell() {
@@ -118,6 +126,7 @@ export class Asteroiden {
     // ---------- Kollision ----------
     anstossen(pos, vel, rad) {
         if (!this.da) return false; let hat = false;
+        { const d = _v.copy(pos).sub(_w.fromArray(BOJE)), q = Math.hypot(d.x, d.z), r = 1.25 + rad; if (q < r && q > 1e-4 && Math.abs(d.y) < 3.2) { const n = V(d.x / q, 0, d.z / q), v = vel.dot(n); pos.addScaledVector(n, r - q); if (v < 0) vel.addScaledVector(n, -v); hat = true; } }
         for (const x of this.nah) { if (x.c.distanceToSquared(pos) > (x.R + rad) ** 2) continue; const h = this.hoehe(x, pos) - rad;
             if (h < 0) { const o = this.oberflaeche(x, this.lokal(x, pos, V()), Math.max(.8, rad * .7)), n = o.n; pos.addScaledVector(n, -h * Math.max(.6, n.dot(_v.copy(pos).sub(x.c).normalize()))); if (this.hoehe(x, pos) < rad - .3) pos.sub(x.c).setLength(x.r * radius(x.a.form, this.lokal(x, _v.copy(pos).add(x.c), _w)) + rad).add(x.c); const v = vel.dot(n); if (v < 0) vel.addScaledVector(n, -v); hat = true; }
             if (rad < 3 && x.brocken) for (const b of x.brocken) { const dd = b.mitte.distanceTo(pos), r = b.r * .8 + rad; if (dd < r && dd > 1e-4 && this.steht(b)) { const n = _v.copy(pos).sub(b.mitte).divideScalar(dd); pos.addScaledVector(n, r - dd); const v = vel.dot(n); if (v < 0) vel.addScaledVector(n, -v); hat = true; } }
@@ -125,6 +134,11 @@ export class Asteroiden {
         return hat;
     }
     blick() { const G = this.G; return G.flying && G.flight.holder ? G.flight.holder.position : G.player.pos; }
+    strahlung(p) { return strahlungBei(p.x, p.y, p.z); }
+    anBoje(p) { return p.distanceTo(_v.fromArray(BOJE)) < 32; }
+    // Ankunft mit dem Sprungtor: neben der Boje, Blick ins Feld
+    ankunft() { const b = V(...BOJE), d = V(Math.cos(ERZFELD.richtung), 0, Math.sin(ERZFELD.richtung)); return { p: b.clone().addScaledVector(d, -16).add(V(d.z * 7, 2, -d.x * 7)), d }; }
+    inhaltText(x, kurz) { const o = this.inhalt(x), L = ERZE.filter(e => o[e.id]).map(e => `${e.name} ${o[e.id]}`); return L.length ? L.join(kurz ? ' · ' : ', ') + (kurz ? '' : ' Stück') : 'leer geräumt'; }
     zone(p = this.blick()) { return erzZone(p.x, p.y, p.z); }
     // ---------- Jedes Bild ----------
     update(dt) {
@@ -133,6 +147,7 @@ export class Asteroiden {
         const grob = this.q === 'high' ? .011 : this.q === 'mid' ? .017 : .05, L = [];
         for (const x of this.liste) { x.d = Math.max(1.5, x.c.distanceTo(cam) - x.r * 1.05); let s = Math.floor(Math.log2(Math.max(1, x.d * grob / (x.r * Math.PI / 256)))); s = Math.max(this.q === 'low' ? 1 : 0, Math.min(4, s)); if (s !== x.stufe && !(s === x.stufe - 1 && x.d > 40 && x.d * grob / (x.r * Math.PI / 256) > (1 << x.stufe) * .9)) { x.stufe = s; x.m.geometry = netz(x.a.form, s); } x.m.castShadow = x.d < 90; if (x.d < ERZ_NAH || x.c.distanceTo(this.blick()) < x.R + 130) L.push(x); }
         this.nah = L; for (const m of this.gerolle) m.visible = m.boundingSphere.center.distanceTo(cam) < 1300;
+        if (this.blink) this.blink.emissiveIntensity = (this.t % 1.6) < .22 ? 5 : .5;
         // Scanner-Welle und leuchtende Umrisse
         if (this.pulsT >= 0) { this.pulsT += dt; const w = this.pulsT * 95; U.uPuls.value.w = w; if (this.pulsT > 9) { this.pulsT = -1; U.uPuls.value.w = -1; this.marken = null; this.nahT = 0; } }
         this.nahT -= dt; const s = L.map(x => x.a.id + (x.d < 70 ? 'n' : 'f')).join(); if (s !== this.satz || this.nahT <= 0) { this.satz = s; this.nahT = 1e9; this.fuellen(); }

@@ -679,8 +679,8 @@ export class Interior {
     // Teil 8: eigenes Schiff auf ein Pad rufen. Steht noch eins oben, fährt es erst hinunter. Gibt true zurück, wenn es losgeht.
     rufen(id, pad) {
         const G = this.G, st = G.state; if (this.lift || !(st.ships || []).includes(id) || !this.padPasst(pad, id) || (st.shipSel === id && st.shipAt === 'hangar' && st.shipPad === pad)) { G.sound.deny(); return false; }
-        const los = () => { if (st.shipAt !== 'hangar') { G.ui.radio(st.shipSel === id ? `Mach ich! Dein Schiff kommt gleich auf Pad ${pad} hoch.` : `${G.shipDef(st.shipSel).name} hole ich rein, ${G.shipDef(id).name} kommt auf Pad ${pad}.`, { n: 'Hank', job: 'Werft', id: 'hank' }); if (st.shipSel !== id && st.cargo && st.cargo.n) G.flight.sell(true); G.flight.setShip(null); }
-            else if (st.shipSel !== id && st.cargo && st.cargo.n) G.flight.sell(true);
+        const los = () => { if (st.shipAt !== 'hangar') { G.ui.radio(st.shipSel === id ? `Mach ich! Dein Schiff kommt gleich auf Pad ${pad} hoch.` : `${G.shipDef(st.shipSel).name} hole ich rein, ${G.shipDef(id).name} kommt auf Pad ${pad}.`, { n: 'Hank', job: 'Werft', id: 'hank' }); if (st.shipSel !== id && G.ladungAnBord()) G.flight.sell(true); G.flight.setShip(null); }
+            else if (st.shipSel !== id && G.ladungAnBord()) G.flight.sell(true);
             st.shipSel = id; st.shipAt = 'hangar'; st.shipPos = null; st.shipPad = pad; this.liftStart(pad, true); G.save(); };
         if (st.shipAt === 'hangar' && st.shipPad) this.liftStart(st.shipPad, false, los); else los(); return true;
     }

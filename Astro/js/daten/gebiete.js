@@ -16,16 +16,17 @@ const FELD = [
         gewichte: { schraube: 30, blech: 26, kabel: 22, panel: 21, gold: 0.6 }, wracks: { anzahl: 14, stufen: [2, 4] },
         text: 'Dichte Wolken und große Wracks. Hier lohnt sich das erste Schiff.' },
     { id: 'feld-kern', name: 'Kern', im: 'im Kern', parts: 120000, per: 2, dist: 790, y: -14, r: 120, tint: 0xef4444, antrieb: 3,
-        gewichte: { schraube: 22, blech: 34, kabel: 18, panel: 25, gold: 1 }, wracks: { anzahl: 18, stufen: [5, 7], fest: ['funksat', 'funksat', 'funksat', 'brocken', 'brocken', 'brocken', 'sonde', 'sonde', 'lander', 'lander'] },
+        gewichte: { schraube: 22, blech: 34, kabel: 18, panel: 25, gold: 1 }, wracks: { anzahl: 18, stufen: [5, 7], fest: ['funksat', 'funksat', 'funksat', null, null, null, 'sonde', 'sonde', 'lander', 'lander'] },
         text: 'Große Klumpen, Funksatelliten, alte Raumsonden und abgestürzte Lander. Für große Schiffe.' },
 ];
 
-// Der Ort: Mondorbit. Strahlung gibt es hier keine, sie kommt erst mit dem äußeren Asteroidenfeld zurück (T13-3).
+// Der Ort: Mondorbit. Strahlung gibt es an der Station keine, nur im äußeren Teil des Asteroidenfelds (js/daten/erz.js).
 export const MOND = { id: 'mond', name: 'Mondorbit', zonen: FELD,
     strahlung: 0, stuerme: { erstNach: 2400, abstand: [3600, 7200], warnung: 60, dauer: 45 },
     erde: { r: 0.11, pos: [-9000, 9500, -24000] }, mond: { pos: [0, -5200, 0], r: 3600 } };
 
-export const strahlung = () => MOND.strahlung;
+export const strahlung = () => MOND.strahlung;                            // an der Station; im äußeren Asteroidenfeld gilt strahlungBei() aus js/daten/erz.js
+export const WELTRAND = 4000;                                              // so weit vom Depot kommt man, zu Fuß und im Schiff (m)
 
 // ---------- Besondere Funde für den Schauraum ----------
 // Treiben einer nach dem anderen im Feld, mit gelbem Leuchtfeuer (ab so vielen gesammelten Teilen); nah heranfliegen birgt ihn, Kowalski bringt ihn in den Schauraum.

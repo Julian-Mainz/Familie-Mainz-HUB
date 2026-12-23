@@ -56,6 +56,7 @@ body:not(.inside) .sw.gut { display: none; }                          /* drauße
 .anzug { padding: 11px 13px 12px; background: var(--feld); clip-path: var(--ecke); display: grid; gap: 7px; } .akku { display: grid; gap: 7px; }
 .wert { display: grid; grid-template-columns: 76px 1fr auto; gap: 9px; align-items: center; } .wert span { color: var(--matt); } .wert b { min-width: 46px; text-align: right; font-size: 15px; font-weight: 600; }
 .bag-sub { margin-top: 1px; padding-left: 85px; font-size: 13px; color: var(--matt); } .bag-sorten { display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: 2px; padding-left: 85px; font-size: 12.5px; color: var(--matt); } .bag-sorten b { color: var(--hell); font-weight: 600; }
+.erz { margin-top: 5px; } .erz .bar i { background: var(--o) !important; } .erz.voll b { color: var(--r); } .erz.voll .bar i { background: var(--r) !important; }
 .bag-warn { margin: 0 0 7px; font-size: 14px; font-weight: 600; color: var(--o); } .bag-warn:not([hidden]) + .wert .bar i { background: var(--o) !important; }
 .bag.full .bar i, .akku.low .wert:first-child .bar i, .akku.o2low .o2 .bar i, .wert.hoch .bar i, .tank.low .bar i { background: var(--r) !important; } .bag.full b, .akku.low .wert:first-child b, .akku.o2low .o2 b, .wert.hoch b, .tank.low b { color: var(--r); }
 .akku.leer .wert:first-child b, .akku.o2low .o2 b, .wert.hoch b, .tank.low b { animation: akkublink 1s steps(2) infinite; } @keyframes akkublink { 50% { opacity: .3; } }

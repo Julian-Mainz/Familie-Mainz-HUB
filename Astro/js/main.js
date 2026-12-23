@@ -34,6 +34,8 @@ import { Schrott } from './schrott.js';
 import { Schaufunde } from './schaufunde.js';
 import { MOND, ALTE_GEBIETE, strahlung } from './daten/gebiete.js';
 import { Asteroiden } from './asteroiden.js';
+import { Erzladung } from './erzkiste.js';
+import { stueckIn } from './daten/erz.js';
 
 const $ = id => document.getElementById(id);
 const IS_EXE = /JMainzAstro/.test(navigator.userAgent) || location.protocol === 'app:';
@@ -98,7 +100,7 @@ function newGame(state) {
     if (state.player) { G.player.pos.fromArray(state.player.p); if (G.station.freistellen(G.player.pos)) state.player.p = G.player.pos.toArray(); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
     G.player.update(0, state); setzeEigenesSchiff(state.bau); G.gfx.gebiet && G.gfx.gebiet(MOND);   // Eigenbau vor dem Hangar anmelden
-    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.bergung = new Bergung(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.bord = new Bord(G); G.werft = new Werft(G); G.station.werft = G.werft; G.gfx.verbinden(G.interior.scene, INNEN_MATRIX, { sichtbar: cam => G.station.raeumeSichtbar(cam, G.interior), wechsel: an => { if (!an) G.station.fensterDurch(false); else if (G.inside) G.station.fensterDurch(true, rid => G.interior.raumNah(rid, 40)); } });   /* Teil 3: innen und außen eine Welt */ G.gfx.lichtWahl = (cam, dt) => G.interior.lichterWaehlen(cam, dt);   /* T3-8: Lampen auf die sichtbaren Lichter */ G.frachter = new Frachter(G); if (G.padleben) G.padleben.group.removeFromParent(); G.padleben = new PadLeben(G); G.wartung = new Wartung(G); G.harpune = G.harpune || new Harpune(G); G.sturm = G.sturm || new Sonnensturm(G); G.bohrer = G.bohrer || new Bohrer(G); G.schuerf = G.schuerf || new Schuerfdrohnen(G); G.asteroiden = new Asteroiden(G); G.schrott = new Schrott(G); if (G.schaufunde) G.schaufunde.weg(); G.schaufunde = new Schaufunde(G);
+    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.bergung = new Bergung(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.bord = new Bord(G); G.werft = new Werft(G); G.station.werft = G.werft; G.gfx.verbinden(G.interior.scene, INNEN_MATRIX, { sichtbar: cam => G.station.raeumeSichtbar(cam, G.interior), wechsel: an => { if (!an) G.station.fensterDurch(false); else if (G.inside) G.station.fensterDurch(true, rid => G.interior.raumNah(rid, 40)); } });   /* Teil 3: innen und außen eine Welt */ G.gfx.lichtWahl = (cam, dt) => G.interior.lichterWaehlen(cam, dt);   /* T3-8: Lampen auf die sichtbaren Lichter */ G.frachter = new Frachter(G); if (G.padleben) G.padleben.group.removeFromParent(); G.padleben = new PadLeben(G); G.wartung = new Wartung(G); G.harpune = G.harpune || new Harpune(G); G.sturm = G.sturm || new Sonnensturm(G); G.bohrer = G.bohrer || new Bohrer(G); G.schuerf = G.schuerf || new Schuerfdrohnen(G); G.asteroiden = new Asteroiden(G); G.erzladung = new Erzladung(G); G.schrott = new Schrott(G); if (G.schaufunde) G.schaufunde.weg(); G.schaufunde = new Schaufunde(G);
     if (state.shipAt === 'hangar' && state.shipPad === undefined) state.shipPad = 'C2';   // Teil 3: alte Stände – das Schiff steht auf Pad C2
     if (state.shipSel && state.shipAt === 'hangar' && state.shipPad && !G.interior.padPasst(state.shipPad, state.shipSel)) state.shipPad = G.interior.freiesPad(state.shipSel);
     if (state.shipSel && state.shipAt === 'hangar') G.interior.setHangarShip(state.shipPad ? state.shipSel : null); else if (state.shipAt === 'space') { if (state.shipPos) { const p = new THREE.Vector3().fromArray(state.shipPos); if (G.station.freistellen(p)) state.shipPos.splice(0, 3, ...p.toArray()); } G.flight.parkFromSave(); }
@@ -152,6 +154,11 @@ function sell(auto) {
     st.bag.n = 0; st.bag.value = 0; st.bag.parts = 0; st.bag.k = [0, 0, 0, 0, 0, 0]; save();
 }
 G.teleportBag = () => { sell(true); };
+// Erz aus den Kisten am Anzug: der Recycler kauft es roh an, sobald Astro an einem Abgabeport ist
+function erzAbgeben() { if (laeuft(G.state, 'recycler')) { G.erzladung.verkaufen('an'); G.radio('sold', 0.35); save(); } else if (!G.recyclerT || performance.now() - G.recyclerT > 3000) { G.recyclerT = performance.now(); G.ui.flash('Recycler ohne Strom – Abgabe gerade nicht möglich'); G.sound.deny(); } }
+G.ladungAnBord = () => !!((G.state.cargo && G.state.cargo.n) || (G.state.erz && stueckIn(G.state.erz.schiff)));
+// Akku und Sauerstoff: Schleuse, Abgabeports und die Boje am Asteroidenfeld
+G.ladefeld = p => G.station.imLadefeld(p) ? 'station' : G.asteroiden && G.asteroiden.anBoje(p) ? 'boje' : null;
 G.afterBuy = id => {
     if (id === 'akku') G.state.akku = G.akkuMax();
     if (id === 'dgreif' || id === 'dscout') G.drones.sync();
@@ -160,6 +167,7 @@ G.afterBuy = id => {
     G.ui.hotbar(); check(); save();
 };
 G.jump = i => {
+    if (i === 'erz') { closeShop(true); G.sound.warp(); const A = G.asteroiden, a = A.ankunft(); G.player.pos.copy(a.p); G.player.vel.set(0, 0, 0); G.player.yaw = Math.atan2(-a.d.x, -a.d.z); G.player.pitch = 0; G.ui.flash('Sprung zur Boje am Asteroidenfeld', true); lock(); return; }
     const s = G.world.sectors[i]; if (!s) return; closeShop(true); G.sound.warp();
     const dir = s.center.clone().normalize(); G.player.pos.copy(s.center).addScaledVector(dir, -s.def.r * 0.95); G.player.vel.set(0, 0, 0);
     const to = s.center.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash(`Sprung ins Schrottfeld: ${s.def.name}`, true); lock();
@@ -244,7 +252,7 @@ G.dialog = html => dialog(html);
 G.openWerkstatt = () => { if (!laeuft(G.state, 'werkstatt')) { G.ui.flash('Werkstatt ohne Strom – in der Leitstelle wieder einschalten'); G.sound.deny(); return; } G.werkstatt.oeffnen(); };
 function takeShip(id) {
     const st = G.state; if (G.werft.an) { G.werft.bereitstellen(id); return; } if (G.flight.id && st.shipAt === 'space') { G.flight.setShip(null); }
-    if (st.cargo && st.cargo.n) G.flight.sell(true);
+    if (G.ladungAnBord()) G.flight.sell(true);
     st.shipSel = id; st.shipAt = 'hangar'; st.shipPos = null; st.shipPad = G.interior.freiesPad(id); G.interior.setHangarShip(id, st.shipPad); save();
 }
 G.buyShip = id => {
@@ -299,14 +307,15 @@ G.showShips = k => {
 
 // Goldbolzen eines Sektors in Reichweite, nächste zuerst (Bordscanner der Libelle)
 function goldNah(s, p, r) { const L = []; for (let i = 0; i < s.n; i++) { if (s.kind[i] !== 4 || !s.alive[i]) continue; const d = (s.pos[i * 3] - p.x) ** 2 + (s.pos[i * 3 + 1] - p.y) ** 2 + (s.pos[i * 3 + 2] - p.z) ** 2; if (d < r * r) L.push([d, i]); } return L.sort((a, b) => a[0] - b[0]).map(q => q[1]); }
-// Scanner: Goldbolzen markieren, Sternsplitter „warm/kalt“
+// Scanner: Goldbolzen markieren, Sternsplitter „warm/kalt“, Asteroiden durchleuchten (T13-3)
 function scan() {
     const st = G.state, bordScan = G.flying && G.flight.def && G.flight.def.scan || 0, range = Math.max(bordScan, UP.scan.vals[st.up.scan]); if (!range) { G.ui.flash('Noch kein Scanner – gibt es in der Werkstatt'); G.sound.deny(); return; }
     if (G.scanT > 0) return; G.scanT = 2.5; G.ui.scanFx(); G.sound.ping(false);
     const cp = G.camera.position, marks = [], sec = G.world.sectorAt(cp);
     G.world.sectors.forEach(s => { if (!s.built || !s.grid) return; if (s.abstand(cp) > s.def.r * 1.4 + range) return; const near = bordScan ? goldNah(s, cp, range) : s.sphere(cp, Math.min(range, 60), 4000).filter(i => s.kind[i] === 4); near.slice(0, bordScan ? 40 : 20).forEach(i => marks.push({ p: new THREE.Vector3().fromArray(s.pos, i * 3), t: 8, sec: s, i })); });
     G.world.sectors.forEach(s => { if (s.built) s.sterne.forEach(stern => { if (st.found.includes(stern.id)) return; const d = cp.distanceTo(stern.p); if (d < range) { const fuzz = d * 0.18; const p = stern.p.clone().add(new THREE.Vector3((Math.random() - .5) * fuzz, (Math.random() - .5) * fuzz, (Math.random() - .5) * fuzz)); marks.push({ p, t: 10, star: true }); G.ui.flash(d < 30 ? 'Sternsplitter-Signal: ganz nah!' : 'Sternsplitter-Signal empfangen', true); } }); });
-    if (!marks.length) G.ui.flash('Scanner: nichts Besonderes in der Nähe');
+    const erz = G.asteroiden.scan(cp, range); if (erz) { st.stat.scans = (st.stat.scans || 0) + erz.neu.length; G.scanT = 4; const x = erz.da[0]; G.ui.flash(`${x.a.name}: ${G.asteroiden.inhaltText(x)}${erz.da.length > 1 ? ` · ${erz.da.length - 1} weitere in Reichweite` : ''}`, true); check(); }
+    if (!marks.length && !erz) G.ui.flash(G.asteroiden.zone() >= 0 ? `Kein Asteroid in Reichweite – der Scanner kommt ${range} m weit` : 'Scanner: nichts Besonderes in der Nähe');
     G.scanMarks = marks;
 }
 
@@ -344,7 +353,7 @@ addEventListener('keydown', e => {
         if (G.inside) { if (!e.repeat) G.bedienung.taste(); return; }
         if (G.flying) { if (G.flight.landung) return; const pad = G.flight.canLand(); if (pad) landShip(pad); else if (G.werft.probe) { G.ui.flash('Beim Probeflug bleibst du an Bord'); G.sound.deny(); } else G.flight.exitEVA(); return; }
         if (G.flight.canEnter()) { if (!G.bord.vonDraussen()) G.flight.enter(); return; }
-        if (G.station.inGate(G.camera.position) && G.state.up.gate) { openShop('sektoren', { name: 'Sprungtor', job: 'Zonen anspringen', tabs: ['sektoren'] }); return; }
+        if (G.station.inGate(G.camera.position) && G.state.up.gate) { openShop('sektoren', { name: 'Sprungtor', job: 'Orte anspringen', tabs: ['sektoren'] }); return; }
         if (G.station.atAirlock(G.player.pos)) { startEnter(); return; }
         G.ui.flash('Händler gibt es in der Station – rein über die Luftschleuse');
     }
@@ -443,27 +452,28 @@ function tick(dt) {
     } else if (run) {
         st.stat.playMs += dt * 1000;
         if (G.entering) { G.player.keys.clear(); G.player.vel.multiplyScalar(0.9); }
-        G.player.update(dt, st); G.station.collide(G.player.pos, G.player.vel, 0.45); G.flight.anstossen(G.player.pos, G.player.vel, 0.45); G.wrecks.update(dt, G.mouse.l, G.tools.cur); G.camera.position.copy(G.player.pos);
+        G.player.update(dt, st); G.station.collide(G.player.pos, G.player.vel, 0.45); G.flight.anstossen(G.player.pos, G.player.vel, 0.45); G.asteroiden.anstossen(G.player.pos, G.player.vel, 0.6); G.wrecks.update(dt, G.mouse.l, G.tools.cur); G.camera.position.copy(G.player.pos);
         if (!G.entering) { if (G.werft.deckLandung(G.player.pos, G.player.vel)) return; const pl = G.station.padLandung(G.player.pos, G.player.vel); if (pl) { G.aufPad(pl.id, pl.lokal); return; } }
         if (G.player.moving && !G.entering) G.strom((G.player.boosting ? 2.4 : 0.8) * dt);
-        if (G.station.imLadefeld(G.player.pos)) G.laden(15 * dt);
+        const lader = G.ladefeld(G.player.pos); if (lader) G.laden(15 * dt);
         // Sauerstoff (Bild 27): reicht draußen 20 Minuten, füllt sich an Schleuse und Ports, in der Station und im Schiff
-        { const vorher = st.o2 ?? 1; st.o2 = G.station.imLadefeld(G.player.pos) && !(st.betrieb && st.betrieb.w <= 0) ? Math.min(1, vorher + 0.05 * dt) : Math.max(0, vorher - dt / 1200);
+        { const vorher = st.o2 ?? 1; st.o2 = lader === 'boje' || (lader && !(st.betrieb && st.betrieb.w <= 0)) ? Math.min(1, vorher + 0.05 * dt) : Math.max(0, vorher - dt / 1200);
           if (vorher >= 0.2 && st.o2 < 0.2) { G.ui.flash('Sauerstoff unter 20 % – zurück zur Station'); G.radio('akku', 1, 'Kowalski hier: Dein Sauerstoff wird knapp. Komm rein, Astro.'); }
           if (vorher > 0 && st.o2 <= 0) G.notruf('o2'); }
-        // Strahlung (T2-6; am Mond keine, kommt weiter draußen zurück): Dosis steigt draußen, Strahlenschutz bremst sie; an Schleuse und Ports baut sie sich ab
+        // Strahlung (T13-3: nur im äußeren Teil des Asteroidenfelds): Dosis steigt dort, Strahlenschutz bremst sie; außerhalb baut sie sich in einer Minute ab
         // Sonnensturm (T2-7): kommt dazu, Strahlenschutz hilft nicht, nur der Schild-Generator (zieht Strom) oder Deckung; an Schleuse und Ports schützt der Rumpf
-        { const s = strahlung(st), sturm = sturmAktiv(st), vorher = st.dosis || 0, lade = G.station.imLadefeld(G.player.pos);
+        { const s = Math.max(strahlung(st), G.asteroiden.strahlung(G.player.pos)), sturm = sturmAktiv(st), vorher = st.dosis || 0, lade = G.station.imLadefeld(G.player.pos);
           if (s > 0 || sturm) { const schutz = UP.strahl.vals[st.up.strahl | 0] / 100; let d = lade ? (sturm ? 0 : -dt / 60) : dt * s / DOSIS_ZEIT * (1 - schutz);
             const sg = UP.sgen.vals[st.up.sgen | 0] / 100; G.sgenAn = sturm && !lade && sg > 0 && !G.akkuLeer(); if (G.sgenAn) G.strom(STURM_STROM * dt);
             if (sturm && !lade) d += dt / STURM_ZEIT * (1 - (G.sgenAn ? sg : 0));
             st.dosis = Math.max(0, Math.min(1, vorher + d));
             if (vorher < 0.75 && st.dosis >= 0.75) { G.ui.flash('Strahlendosis 75 % – zurück zur Station'); G.radio('akku', 1, 'Kowalski hier: Dein Dosimeter tickt, Astro. Komm rein, bevor es ernst wird.'); }
-            if (vorher < 1 && st.dosis >= 1) G.notruf('strahlung'); } else st.dosis = 0; }
+            if (vorher < 1 && st.dosis >= 1) G.notruf('strahlung');
+            if (s > 0) G.tools.hinweis('strahlFeld', schutz ? `Strahlung! Dein Strahlenschutz hält ${Math.round(schutz * 100)} % ab` : 'Strahlung! Ohne Strahlenschutz (bei Werner) hältst du hier rund zehn Minuten durch', 120000); } else st.dosis = Math.max(0, vorher - dt / 60); }
         G.funde.update(dt);
         if (G.shake > 0) { G.camera.position.add(new THREE.Vector3((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(G.shake * 0.35)); G.shake = Math.max(0, G.shake - dt * 1.5); }
         G.tools.update(dt, G.mouse.l, G.mouse.r);
-        if (G.station.inRecycler(G.player.pos) && st.bag.n) sell(false);
+        if (G.station.inRecycler(G.player.pos)) { if (st.bag.n) sell(false); if (stueckIn(st.erz.an)) erzAbgeben(); }
         droneUpd(dt);
         G.scanT -= dt; G.scanMarks = G.scanMarks.filter(m => (m.t -= dt) > 0 && (!m.sec || m.sec.alive[m.i]));
         const sm = G.scanMarks.find(m => m.star); if (sm) { G.pingT -= dt; if (G.pingT <= 0) { const d = G.camera.position.distanceTo(sm.p); G.sound.ping(d < 30); G.pingT = Math.max(0.15, Math.min(1.5, d / 60)); } }
@@ -476,7 +486,7 @@ function tick(dt) {
     else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 250, 45 + Math.sin(menuT * 2) * 8, Math.sin(menuT) * 250); G.camera.lookAt(0, -35, 0); }
     if (!run && G.playing) droneUpd(dt);
     if (run) betriebTick(dt);
-    G.frachter.update(run ? dt : 0); G.wartung.update(run ? dt : 0); G.bergung.wachen(); G.harpune.update(run ? dt : 0); G.sturm.update(run ? dt : 0); G.bohrer.update(run ? dt : 0); G.schuerf.update(run ? dt : 0); G.schrott.update(run ? dt : 0); G.schaufunde.update(run ? dt : 0); G.asteroiden.update(run ? dt : 0);
+    G.frachter.update(run ? dt : 0); G.wartung.update(run ? dt : 0); G.bergung.wachen(); G.harpune.update(run ? dt : 0); G.sturm.update(run ? dt : 0); G.bohrer.update(run ? dt : 0); G.schuerf.update(run ? dt : 0); G.schrott.update(run ? dt : 0); G.schaufunde.update(run ? dt : 0); G.asteroiden.update(run ? dt : 0); G.erzladung.update(run ? dt : 0);
     G.station.kabine.update(dt, G.inside && G.interior.aufzug.aussicht ? G.interior.aufzug.fahrtY : null); G.station.update(dt, st); G.padleben.update(run ? dt : 0); G.werft.leben(run ? dt : 0); G.world.update(G.inside ? G.player.pos : G.camera.position, dt);
 }
 G.step = (sec, h = 1 / 30) => { for (let t = 0; t < sec; t += h) tick(h); };

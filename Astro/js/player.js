@@ -2,6 +2,7 @@
 import * as THREE from '../three.module.min.js';
 import { UP } from './data.js';
 import { EARTH_C, EARTH_R } from './gfx.js';
+import { WELTRAND } from './daten/gebiete.js';
 
 export class Player {
     constructor(camera, dom, settings) {
@@ -31,7 +32,7 @@ export class Player {
         this.pos.addScaledVector(this.vel, dt);
         // Grenzen: nicht in den Planeten, nicht zu weit weg
         const dp = this.pos.clone().sub(EARTH_C), dl = dp.length(); if (dl < EARTH_R + 250) this.pos.copy(EARTH_C).addScaledVector(dp.normalize(), EARTH_R + 250);
-        const ol = this.pos.length(); if (ol > 2200) this.pos.multiplyScalar(2200 / ol);
+        const ol = this.pos.length(); if (ol > WELTRAND) this.pos.multiplyScalar(WELTRAND / ol);
         // Kamera mit leichtem Wippen
         this.bobT += dt * (this.moving ? 6 : 1.2); const bob = this.set.bob ? Math.sin(this.bobT) * (this.moving ? 0.05 : 0.03) : 0;
         this.cam.position.set(this.pos.x, this.pos.y + bob, this.pos.z);

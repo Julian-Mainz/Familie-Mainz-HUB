@@ -7,7 +7,7 @@ export const ROH_ANTEIL = 0.45;                                             // D
 // Die fünf Erze. barren = Preis einer Kiste Barren (ab T13-4 aus der Raffinerie), stueck = so viel bringt ein losgebohrter Brocken.
 // look: Metall, Belag, [Metallglanz, Rauheit, Leuchten]; farbe = Anzeige und Scanner
 export const ERZE = [
-    { id: 'eisen', name: 'Eisen', barren: 4000, stueck: 14, farbe: 0xe0784a, wo: 'überall', look: { metall: 0x77706f, belag: 0x7c3219, werte: [0.75, 0.36, 0] } },
+    { id: 'eisen', name: 'Eisen', barren: 4000, stueck: 14, farbe: 0xe0784a, wo: 'überall', look: { metall: 0x77706f, belag: 0x6a3a24, werte: [0.75, 0.36, 0] } },
     { id: 'kupfer', name: 'Kupfer', barren: 7000, stueck: 12, farbe: 0xffa04d, wo: 'überall', look: { metall: 0xd97a45, belag: 0x2d8f7c, werte: [0.95, 0.30, 0] } },
     { id: 'titan', name: 'Titan', barren: 15000, stueck: 10, farbe: 0x9d8cff, wo: 'mittlerer und äußerer Teil', look: { metall: 0x59627c, belag: 0x232633, werte: [0.85, 0.22, 0] } },
     { id: 'platin', name: 'Platin', barren: 40000, stueck: 7, farbe: 0xf2f5fa, wo: 'mittlerer und äußerer Teil, selten', look: { metall: 0xe4e6ea, belag: 0x77797c, werte: [1.0, 0.20, 0] } },

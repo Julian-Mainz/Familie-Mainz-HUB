@@ -35,7 +35,7 @@ export const SHIPS = [
     { id: 's8', haendler: 'biber', name: 'Skorpion S8', sub: 'Berger', price: SCHIFF_PREIS.s8, cargo: 40000, speed: 80, rate: 450, range: 48, cone: 0.55, laser: 8000, laserRange: 120, tank: 300, agi: 1.5, acc: 0.95, greif: 6, kollision: { laenge: 38, radius: 8 }, hoehe: 16, sichtbar: true,
         sitz: [0, 6.2, 8.3], duese: [0, 3.3, 12.4], bergung: { hand: [-6, 4.6, 17.4], bohrer: [6, 4.6, 17.35], muendung: [0, 14.0, -1.6], neig: 0.22 },
         specs: [['Maße', '38 × 19 × 16 m'], ['Laderaum', '40.000 Teile'], ['Saugdüse', '450 Teile/s'], ['Schneidlaser', '8.000 Schaden/s'], ['Harpune und Bohrer', 'vom Pilotensitz aus'], ['Tempo', '80 m/s']],
-        text: 'Der Berger fürs Grobe. Im Schwanz sitzt die schwere Harpune, am linken Arm der Bohrer, in der Schere der Schneidlaser. Funksatelliten und Mondbrocken zerlegst du vom Pilotensitz aus, ohne Strom aus dem Anzug. Innen warten Brücke, Werkstatt und Laderaum.' },
+        text: 'Der Berger fürs Grobe. Im Schwanz sitzt die schwere Harpune, am linken Arm der Bohrer, in der Schere der Schneidlaser. Funksatelliten zerlegst du vom Pilotensitz aus, und aus kleinen Asteroiden bohrst du das Erz direkt in den Laderaum, ohne Strom aus dem Anzug. Innen warten Brücke, Werkstatt und Laderaum.' },
 ];
 export const haendlerVon = id => (SHIPS.find(s => s.id === id) || {}).haendler || 'luxx';
 

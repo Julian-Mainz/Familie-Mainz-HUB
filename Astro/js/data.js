@@ -22,9 +22,9 @@ export const UPGRADES = [
     // Ausrüstung
     { id: 'bag', tab: 'ausruestung', icon: 'bag', name: 'Rucksack', unit: 'Teile', desc: 'So viel Schrott passt rein, bevor du zur Station musst.', vals: [25, 50, 100, 200, 400, 800, 1600], costs: [60, 250, 900, 3000, 10000, 35000] },
     { id: 'jet', tab: 'ausruestung', icon: 'jet', name: 'Jetpack', unit: 'm/s', desc: 'Grundtempo beim Fliegen. Mit Umschalt doppelt so schnell.', vals: [8, 11, 15, 20, 28, 38, 50], costs: [80, 400, 2000, 8000, 30000, 100000] },
-    { id: 'scan', tab: 'ausruestung', icon: 'scan', name: 'Scanner', unit: 'm', desc: 'Taste F: zeigt Goldbolzen und piept in der Nähe des Sternsplitters.', vals: [0, 60, 120, 250], costs: [500, 4000, 25000], fmt: v => v ? v + ' m' : 'nicht vorhanden' },
+    { id: 'scan', tab: 'ausruestung', icon: 'scan', name: 'Scanner', unit: 'm', desc: 'Taste F: zeigt Goldbolzen, piept in der Nähe des Sternsplitters und verrät, welche Erze in einem Asteroiden stecken.', vals: [0, 60, 120, 250], costs: [500, 4000, 25000], fmt: v => v ? v + ' m' : 'nicht vorhanden' },
     { id: 'akku', tab: 'ausruestung', icon: 'akku', name: 'Anzug-Akku', unit: 'Energie', desc: 'Jetpack und Werkzeuge ziehen Strom, der Kescher fast keinen. Geladen wird an der Schleuse, an den Abgabeports und in der Station – Strom kostet 0,15 ★ je Energie, bis 25 % gratis. Leer treibst du nur noch – Taste N ruft den Notruf (3 % vom Guthaben).', vals: [100, 160, 250, 400, 600, 900], costs: [300, 1500, 6000, 25000, 90000] },
-    { id: 'strahl', tab: 'ausruestung', icon: 'strahl', name: 'Strahlenschutz', unit: '%', desc: 'Bleibeschichtung und Dosimeter für den Anzug. Am Mond gibt es keine harte Strahlung, hier brauchst du ihn nicht. Dein Schutz bleibt für weiter draußen eingebaut.', vals: [0, 50, 80, 95], costs: [150000, 600000, 2000000], req: s => s.up.strahl > 0, fmt: v => v ? v + ' % Schutz' : 'nicht vorhanden' },
+    { id: 'strahl', tab: 'ausruestung', icon: 'strahl', name: 'Strahlenschutz', unit: '%', desc: 'Bleibeschichtung und Dosimeter für den Anzug. Im äußeren Teil des Asteroidenfelds herrscht harte Strahlung: ohne Schutz ist deine Dosis nach rund zehn Minuten voll. Dort steckt das Helium-3.', vals: [0, 50, 80, 95], costs: [150000, 600000, 2000000], fmt: v => v ? v + ' % Schutz' : 'nicht vorhanden' },
     { id: 'sgen', tab: 'ausruestung', icon: 'sgen', name: 'Schild-Generator', unit: '%', desc: 'Schutzfeld am Anzug gegen Sonnenstürme. Schaltet sich draußen bei Sturm von selbst ein und zieht dann 2 Energie je Sekunde aus dem Akku. Ohne ihn ist die Dosis im Sturm nach 25 Sekunden voll.', vals: [0, 60, 85, 98], costs: [500000, 2000000, 5000000], req: s => !!s.betrieb, fmt: v => v ? v + ' % Schutz im Sturm' : 'nicht vorhanden' },
     { id: 'tele', tab: 'ausruestung', icon: 'tele', name: 'Rucksack-Teleporter', unit: '', desc: 'Ist der Rucksack voll, wird er sofort zum Recycler gebeamt (10 % Gebühr).', vals: [0, 1], costs: [25000], fmt: v => v ? 'eingebaut' : 'nicht vorhanden' },
     // Werkzeuge
@@ -34,9 +34,9 @@ export const UPGRADES = [
     { id: 'nade', tab: 'werkzeuge', icon: 'nade', name: 'Netzgranate', unit: 'm', desc: 'Taste 4 oder rechte Maustaste: bündelt eine ganze Schrottwolke aus der Ferne zu einem Paket – auch wenn der Rucksack gerade voll ist. Einholen mit Saugi oder Traktorstrahl.', vals: [0, 4, 6, 9, 13], costs: [1500, 9000, 40000, 160000], fmt: v => v ? 'Radius ' + v + ' m' : 'nicht vorhanden' },
     { id: 'rep', tab: 'werkzeuge', icon: 'rep', name: 'Reparaturgerät', unit: '%/s', desc: 'Taste 7: Linke Maustaste halten. Repariert die Station von außen (Zustand steigt) und Wracks vor dem Zerlegen – reparierte Wracks bringen 50 % mehr. Braucht Strom aus dem Anzug.', vals: [0, 1, 2, 4], costs: [8000, 30000, 90000], req: s => !!s.betrieb, fmt: v => v ? `${v} % Zustand/s` : 'nicht vorhanden' },
     { id: 'harp', tab: 'werkzeuge', icon: 'harp', name: 'Harpune', unit: '×', desc: 'Taste 8: Für die riesigen Funksatelliten im Kern des Schrottfelds, die für den Schneidlaser zu groß sind. Linksklick schießt die Harpune ins Wrack, Maustaste halten zieht am Seil, bis ein Stück abreißt und zu dir kommt. Stück für Stück. Ziehen braucht Strom.', vals: [0, 1, 1.6, 2.5], costs: [300000, 1200000, 3000000], req: s => !!s.betrieb, fmt: v => v ? `Zugkraft × ${String(v).replace('.', ',')}` : 'nicht vorhanden', range: [0, 45, 60, 80] },
-    { id: 'bohr', tab: 'werkzeuge', icon: 'bohr', name: 'Bohrer', unit: '×', desc: 'Taste 9: Für die Mondbrocken im Kern des Schrottfelds. Nah ran, auf eine helle Gesteinsader zielen und die Maustaste halten – das Gestein bricht heraus und kommt zu dir. Braucht Strom.', vals: [0, 1, 1.6, 2.5], costs: [1500000, 4000000, 10000000], req: s => !!s.betrieb, fmt: v => v ? `Bohrtempo × ${String(v).replace('.', ',')}` : 'nicht vorhanden', range: [0, 9, 11, 13] },
+    { id: 'bohr', tab: 'werkzeuge', icon: 'bohr', name: 'Bohrer', unit: '×', desc: 'Taste 9: Bergbau im Asteroidenfeld, auch ganz ohne Schiff. Nah ran, auf einen Erzbrocken zielen und die Maustaste halten. Das Erz fliegt in deine Kisten, der Recycler kauft es roh an. Braucht Strom.', vals: [0, 1, 1.6, 2.5], costs: [15000, 120000, 600000], fmt: v => v ? `Bohrtempo × ${String(v).replace('.', ',')}` : 'nicht vorhanden', range: [0, 9, 11, 13] },
     // Automatik
-    { id: 'schuerf', tab: 'automatik', icon: 'bohr', name: 'Schürfdrohne', unit: 'Drohnen', desc: 'Fliegt selbst von der Drohnenbucht zu den Mondbrocken im Kern, bohrt eine Ader nach der anderen heraus und liefert das Gestein ab. Jede Stufe eine Drohne mehr.', vals: [0, 1, 2, 3], costs: [3000000, 8000000, 18000000], req: s => !!s.betrieb, fmt: v => v ? v + (v === 1 ? ' Drohne' : ' Drohnen') : 'keine' },
+    { id: 'schuerf', tab: 'automatik', icon: 'bohr', name: 'Schürfdrohne', unit: 'Drohnen', desc: 'Fliegt selbst ins Asteroidenfeld, bohrt Eisen, Kupfer und Titan heraus und liefert jede volle Kiste beim Recycler ab. Jede Stufe eine Drohne mehr.', vals: [0, 1, 2, 3], costs: [250000, 750000, 2000000], req: s => s.up.bohr > 0, fmt: v => v ? v + (v === 1 ? ' Drohne' : ' Drohnen') : 'keine' },
     { id: 'drones', tab: 'automatik', icon: 'drone', name: 'Sammler D-01', unit: 'Drohnen', desc: 'Fliegen selbstständig ins Schrottfeld, sammeln und liefern ab. Arbeiten auch, wenn das Spiel zu ist (dann halb so schnell, höchstens 8 Stunden).', vals: Array.from({ length: 31 }, (_, i) => i), costs: geo(1000, 1.2, 30), fmt: v => v + (v === 1 ? ' Drohne' : ' Drohnen') },
     { id: 'dgreif', tab: 'automatik', icon: 'drone', name: 'Greifer D-02', unit: 'Drohnen', desc: 'Schwere Bergungsdrohne: holt Wracksegmente und Netzpakete selbstständig zur Station und liefert sie ab.', vals: [0, 1, 2, 3, 4, 5], costs: [15000, 40000, 100000, 250000, 600000], req: s => s.up.drones > 0 },
     { id: 'dscout', tab: 'automatik', icon: 'scan', name: 'Scout D-03', unit: 'Drohnen', desc: 'Sensordrohne: kreist über dem Einsatzgebiet oder deiner Zone, markiert Goldbolzen für den Kescher und spürt Sternsplitter auf.', vals: [0, 1, 2, 3], costs: [8000, 30000, 90000], req: s => s.up.drones > 0 },
@@ -73,7 +73,7 @@ export const TOOLS = [
     { id: 'charge', key: '6', name: 'Sprengladung', need: s => s.up.boom > 0 },
     { id: 'rep', key: '7', name: 'Reparaturgerät', need: s => s.up.rep > 0, teil2: true },
     { id: 'harp', key: '8', name: 'Harpune', need: s => s.up.harp > 0, teil2: true },
-    { id: 'bohr', key: '9', name: 'Bohrer', need: s => s.up.bohr > 0, teil2: true },
+    { id: 'bohr', key: '9', name: 'Bohrer', need: s => s.up.bohr > 0 },
 ];
 
 // Aufträge (der Reihe nach). Jeder hat eine feste ID, im Spielstand steht die Liste der erledigten (st.missionen).
@@ -97,8 +97,10 @@ export const MISSIONS = [
     { id: 'kapitaen', alt: 18, t: 'Kapitän', d: 'Kauf bei Luxx (Schauraum) dein erstes Schiff und starte es am ASOP-Terminal.', check: s => (s.ships || []).length >= 1 && (s.stat.shipFlights || 0) >= 1, reward: 25000 },
     { id: 'betrieb', t: 'Die Station läuft', d: 'Mit deinem ersten Schiff kommen Bewohner auf die Station. Bestell bei Kowalski unter „Stationsbetrieb“ eine Lieferung oder bau ein Modul.', check: s => !!s.betrieb && (!!s.betrieb.flug || Object.keys(s.betrieb.mod || {}).length > 0 || (s.stat.bestellt || 0) > 0), reward: 30000 },
     { id: 'kern1000', alt: 17, t: 'Ab in den Kern', d: 'Sammle selbst 1.000 Teile im Kern des Schrottfelds.', check: s => zone(s, 2) >= 1000, reward: 150000 },
+    { id: 'erz1', t: 'Glück auf', d: 'Kauf bei Werner den Bohrer und flieg ins Asteroidenfeld, 1,9 km vom Depot, auf der anderen Seite. Bohr Erz heraus und bring eine volle Kiste zum Recycler.', check: s => (s.stat.erzVerkauft || 0) >= 100, reward: 20000 },
     { id: 'funksat', t: 'Harpunier', d: 'Im Kern treiben riesige Funksatelliten. Berg einen davon ganz, mit der Harpune von Werner oder mit dem Skorpion.', check: s => (s.stat.riesen || 0) >= 1, reward: 200000 },
     { id: 'schaufund', t: 'Ein Stück für die Ausstellung', d: 'Im Feld treibt ab und zu etwas Besonderes, erkennbar am gelben Leuchtfeuer. Berg ein Fundstück für den Schauraum.', check: s => (s.schauFunde || []).length >= 1, reward: 150000 },
+    { id: 'erztitan', t: 'Was glänzt denn da?', d: 'Such mit dem Scanner (Taste F) im Asteroidenfeld nach Titan oder Platin und bau etwas davon ab.', check: s => (s.erzArten || []).some(x => x === 'titan' || x === 'platin'), reward: 150000 },
     { id: 'flotte3', t: 'Eine eigene Flotte', d: 'Besitze drei verschiedene Schiffe. Es gibt sie bei Luxx auf Depot-01 und bei Biber auf der Nordstern-Werft.', check: s => (s.ships || []).filter(x => x !== 'eigen').length >= 3, reward: 300000 },
     { id: 't1m', alt: 19, t: 'Eine Million Teile', d: 'Hol zusammen mit deinen Drohnen 1.000.000 Teile aus dem Feld.', check: s => s.total >= TOTAL, reward: 1000000 },
 ];
@@ -138,6 +140,9 @@ export const ACH = [
     { id: 'cap', e: '⚓', n: 'Kapitän', d: 'Kauf dein erstes Schiff.', check: s => (s.ships || []).length >= 1 },
     { id: 'fleet', e: '🚢', n: 'Flotte', d: 'Besitze drei Schiffe.', check: s => (s.ships || []).length >= 3 },
     { id: 'bau', e: '🛠️', n: 'Selbst gebaut', d: 'Bau dein erstes eigenes Schiff in der Werkstatt.', check: s => !!(s.bau && s.bau.teile && s.bau.teile.length) },
+    { id: 'erz1', e: '⛏️', n: 'Glück auf', d: 'Bohr deinen ersten Erzbrocken heraus.', check: s => (s.erzArten || []).length >= 1 },
+    { id: 'erz5', e: '💎', n: 'Alle fünf', d: 'Bau jede der fünf Erzsorten einmal ab.', check: s => (s.erzArten || []).length >= 5 },
+    { id: 'erz100', e: '📦', n: 'Hundert Kisten', d: 'Bring dem Recycler 100 Kisten Erz.', check: s => (s.stat.erzVerkauft || 0) >= 10000 },
     { id: 'boom', e: '💥', n: 'Großer Knall', d: 'Zerleg ein Wrack mit einer Sprengladung.', check: s => (s.stat.boomKill || 0) >= 1 },
 ];
 
@@ -168,9 +173,7 @@ export const RIESE_DAEMPFUNG = 0.05;                                     // so v
 // Alte Raumsonde (T2-7) und abgestürzter Lander (T2-8), im Kern
 export const SONDE = { id: 'sonde', name: 'Alte Raumsonde', hp: 0.9, size: 0.85 };
 export const LANDER = { id: 'lander', name: 'Abgestürzter Lander', hp: 1.1, size: 0.95 };
-// Mondbrocken mit Gesteinsadern für Bohrer und Schürfdrohne (T2-8)
-export const BROCKEN = { id: 'brocken', name: 'Mondbrocken', hp: 4, size: 1.7, riesig: true, gestein: true };
-export const EXTRA_WRACKS = { sonde: SONDE, lander: LANDER, funksat: RIESE, brocken: BROCKEN };
+export const EXTRA_WRACKS = { sonde: SONDE, lander: LANDER, funksat: RIESE };
 // Stufe eines Wracks (0 bis 7): bestimmt Haltbarkeit und Prämie
 export const wreckHp = (lv, t) => Math.round(400 * Math.pow(lv + 1, 1.7) * t.hp);
 export const wreckReward = (lv, t) => Math.round(wreckHp(lv, t) * 1.2);

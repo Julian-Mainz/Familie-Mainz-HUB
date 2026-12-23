@@ -47,7 +47,9 @@ uniform samplerCube tForm, tFormN, tHoehe; uniform vec3 uSonnO; uniform float uR
 const STEIN_FARBE = /* glsl */`
 { vec3 dpx = dFdx(vOrt), dpy = dFdy(vOrt); float fern = length(vViewPosition);
 #ifdef FORM
-  vec3 ri = normalize(vRicht); vec3 nO = normalize(textureCube(tFormN, ri).xyz * 2. - 1.); vec3 fm = textureCube(tForm, ri).rgb; float verd = fm.r, staub = fm.b, ader = fm.g;
+  vec3 ri = normalize(vRicht), nG = normalize(vObN);
+  // An steilen Wänden sind die Würfelbilder langgezogen: dort zählt die Fläche selbst, ganz nah auch etwas
+  vec3 nO = normalize(mix(nG, textureCube(tFormN, ri).xyz * 2. - 1., smoothstep(.22, .60, dot(nG, ri)) * mix(.72, 1., smoothstep(4., 22., fern)))); vec3 fm = textureCube(tForm, ri).rgb; float verd = fm.r, staub = fm.b, ader = fm.g;
   // Eigenschatten: vom Punkt aus Richtung Sonne gehen und nachsehen, ob Stein im Weg ist
   float schatt = 1.; { vec3 q0 = vRicht + nO * .012; float t = .035; for (int i = 0; i < SCHRITTE; i++) { vec3 q = q0 + uSonnO * t; float l = length(q); schatt = min(schatt, 1. + (l - textureCube(tHoehe, q).r) / (.012 + .05 * t)); t *= 1.52; } }
   fSchatten = clamp(schatt, 0., 1.); fSchatten *= smoothstep(-.02, .10, dot(nO, uSonnO));
@@ -68,8 +70,9 @@ const STEIN_FARBE = /* glsl */`
   // große Flecken, damit sich die Kacheln in der Ferne nicht wiederholen
   float gf = textureGrad(tFels, L.a / 71. + .3, L.ax / 71., L.ay / 71.).g * L.w.x + textureGrad(tFels, L.b / 71. + .7, L.bx / 71., L.by / 71.).g * L.w.y; far *= clamp(.55 + gf * 3.0, .6, 1.5);
   far *= uTon * mix(vec3(.93, .98, 1.06), vec3(1.10, .99, .87), uWarm);
+  far = mix(vec3(dot(far, vec3(.3, .55, .15))), far, .62);
   fRau = mix(.90 - .10 * kl.w, .97, st); fMet = 0.; fVerd = verd * mix(1., .62 + .5 * gr.w, .6); far *= .72 + .28 * fVerd;
-  vec3 g = mix(gr.xyz * 1.05 + kl.xyz * (.55 * nahW), sn.xyz * .95, st); fGlut = vec3(0.);
+  vec3 g = mix(gr.xyz * 1.05 + kl.xyz * (.55 * nahW), sn.xyz * .55, st); fGlut = vec3(0.);
 #ifdef FORM
   { // Erzadern: im Fels eingewachsenes Erz, Rand folgt dem Korn. Welches der beiden Erze, entscheidet die Lage im Stein
     vec4 en = neig(tErzN, L, 1. / 1.9, .1); vec3 ek = lies(tErz, L, 1. / 1.9, .1); float m = smoothstep(.42, .62, ader * uAder + (en.w - .5) * .55 + (gr.w - .5) * .25) * step(.02, ader) * (1. - st * .85);
@@ -80,6 +83,8 @@ const STEIN_FARBE = /* glsl */`
     vec3 li = mix(uLichtA, uLichtB, welch); fGlut += li * (smoothstep(.25, .7, ader) * nach * 1.1) + vec3(.18, .9, .8) * ring * (.25 + .6 * kl.w); }
 #endif
   fNorm = normalize(nO + g * STEIL);
+  // schwaches Streulicht vom Mond und von den Nachbarsteinen, damit die Schattenseite lesbar bleibt
+  { float m = .55 - .45 * fNorm.y; fGlut += far * vec3(.060, .070, .088) * m * fVerd; }
   diffuseColor.rgb = far; }
 `;
 const ERZ_FARBE = /* glsl */`
@@ -96,6 +101,7 @@ const ERZ_FARBE = /* glsl */`
 #else
   fGlut = vec3(0.);
 #endif
+  fGlut += diffuseColor.rgb * vec3(.045, .052, .064) * fVerd;
   // Bohren: der Brocken wird heiß. Scanner: Umriss in der Farbe des Erzes
   { vec3 v = normalize(vViewPosition); float rand = pow(1. - abs(dot(v, normalize(vNM * nO))), 1.6); fGlut += vec3(1., .32, .06) * vGlut.x * vGlut.x * (.25 + 1.6 * smoothstep(.45, .15, en.w)) * 1.6 + uLichtA * vGlut.y * (.12 + 1.1 * rand); } }
 `;

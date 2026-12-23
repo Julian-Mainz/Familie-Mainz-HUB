@@ -1,73 +1,77 @@
-// Astro räumt auf – Bohrer und Schürfdrohnen (Teil 2, T2-8, Mondorbit).
-// Mondbrocken sind zu hart für Laser und Ladungen und halten keine Harpune. Auf ihnen sitzen helle Gesteinsadern mit Helium-Kristallen.
-// Bohrer (Taste 9): nah ran, auf eine Ader zielen, Maustaste halten – bei 100 % bricht sie heraus und fliegt als Fundstück zu Astro.
-// Wer zwischendurch auf eine andere Ader zielt, fängt dort von vorn an. Der Kern des Brockens kommt zuletzt.
-// Schürfdrohnen (Automatik bei Werner): fliegen vom Hangartor zu Brocken in freigeschalteten Sektoren, bohren 45 s je Ader und liefern selbst ab.
+// Astro räumt auf – Bohrer und Schürfdrohnen (T2-8, seit T13-3 im Asteroidenfeld).
+// Bohrer (Taste 9): nah an einen Asteroiden heran, auf einen Erzbrocken zielen, Maustaste halten. Der Brocken wird heiß, bricht bei 100 % heraus und fliegt in die Erzkiste.
+// Wer zwischendurch auf einen anderen Brocken zielt, fängt dort von vorn an. Was in einem Asteroiden steckt, zeigt der Scanner (Taste F).
+// Schürfdrohnen (bei Hank in der Drohnenbucht): fliegen vom Hangartor ins Feld, füllen eine Kiste und liefern sie selbst beim Recycler ab.
 import * as THREE from '../three.module.min.js';
 import { UP } from './data.js';
 import { STROM } from './tools.js';
 import { DOCK } from './station.js';
 import { drohnenModell } from './wartung.js';
+import { ERZ, KISTE, leer, stueckIn, wertVon } from './daten/erz.js';
 
-export const BOHR = { zeit: 4, drohneZeit: 45, drohneTempo: 26 };
+export const BOHR = { zeit: 4, dick: 0.12, drohneZeit: 14, drohneTempo: 60 };
 const V = () => new THREE.Vector3(), fmt = n => Math.round(n).toLocaleString('de-DE');
 
 export class Bohrer {
-    constructor(G) { this.G = G; this.ziel = null; this.fort = 0; this.aktiv = false; this.ray = new THREE.Raycaster(); this.knirschT = 0; }
+    constructor(G) { this.G = G; this.ziel = null; this.fort = 0; this.aktiv = false; this.sicht = null; this.sichtT = 0; this.knirschT = 0; }
     update(dt) {
-        const G = this.G, st = G.state, lv = (st && st.up.bohr) | 0, m = G.tools && G.tools.models.bohr;
-        const darf = lv > 0 && G.tools && G.tools.cur === 'bohr' && G.playing && !G.inside && !G.flying && G.wrecks;
-        this.aktiv = false;
+        const G = this.G, st = G.state, lv = (st && st.up.bohr) | 0, m = G.tools && G.tools.models.bohr, A = G.asteroiden; this.aktiv = false;
+        // Was liegt vor Astro oder vor dem Bug? (für die Anzeige, fünfmal je Sekunde)
+        this.sichtT -= dt || 0; if (this.sichtT <= 0) { this.sichtT = 0.2; this.sicht = G.playing && !G.inside && A && A.da && A.nah.length ? A.strahl(G.camera.position, G.player.dir, 380, 0.1) : null; }
+        const darf = lv > 0 && G.tools && G.tools.cur === 'bohr' && G.playing && !G.inside && !G.flying && A && A.da;
         if (!darf) { this.ziel = null; this.fort = 0; return; }
         if (!dt) return;
         if (G.mouse.l) {
             if (G.akkuLeer()) G.tools.hinweis('leer', 'Anzug-Akku leer – nur der Kescher geht noch. Taste N: Notruf', 4000);
+            else if (G.erzladung.anzugPlatz <= 0) G.tools.hinweis('kisten', 'Alle drei Erzkisten sind voll – ab zum Recycler an den Abgabeports oder ins Schiff', 5000);
             else {
-                const range = UP.bohr.range[lv], hit = G.wrecks.pick(G.camera.position, G.player.dir, range);
-                if (hit && hit.w.type.gestein) {
-                    // genauer Punkt auf dem Fels unter dem Fadenkreuz
-                    this.ray.set(G.camera.position, G.player.dir); this.ray.far = range + 2; const genau = this.ray.intersectObject(hit.w.mesh, true)[0], p = genau ? genau.point : hit.point;
-                    if (!genau || genau.distance <= range) {
-                        const s = G.wrecks.naechstesStueck(hit.w, p);
-                        if (s) { if (!this.ziel || this.ziel.s !== s) { this.ziel = { w: hit.w, s }; this.fort = 0; }
-                            G.strom(STROM.bohr * dt); this.fort += dt * UP.bohr.vals[lv] / BOHR.zeit; this.aktiv = true; this.punkt = p;
-                            if (Math.random() < 0.6) G.wrecks.spark(p, 2.5); this.knirschT -= dt; if (this.knirschT <= 0) { this.knirschT = 0.12; G.sound.tone(90 + Math.random() * 60, 0.14, 'sawtooth', 0.03, 0.8, 0); }
-                            if (this.fort >= 1) { const z = this.ziel; this.ziel = null; this.fort = 0; G.wrecks.stueckAb(z.w, z.s); } }
-                    } else G.tools.hinweis('bohrNah', 'Näher ran – der Bohrer reicht nur ein paar Meter', 5000);
-                } else if (hit) G.tools.hinweis('bohrNur', `${hit.w.type.name}: der Bohrer ist für Mondbrocken – hier hilft der Schneidlaser`, 6000);
-                else G.tools.hinweis('bohrNah', 'Nah an einen Mondbrocken heran und auf eine helle Ader zielen', 6000);
+                const range = UP.bohr.range[lv], h = A.strahl(G.camera.position, G.player.dir, range + 25, BOHR.dick);
+                if (h && h.b && h.d <= range) {
+                    if (this.ziel !== h.b) { this.ziel = h.b; this.fort = 0; }
+                    G.strom(STROM.bohr * dt); this.fort += dt * UP.bohr.vals[lv] / BOHR.zeit; this.aktiv = true; this.punkt = h.p; A.heiss(h.b, Math.min(1, this.fort));
+                    if (Math.random() < 0.6) G.wrecks.spark(h.p, 2.5); this.knirschT -= dt; if (this.knirschT <= 0) { this.knirschT = 0.12; G.sound.tone(90 + Math.random() * 60 + this.fort * 50, 0.14, 'sawtooth', 0.03, 0.8, 0); }
+                    if (this.fort >= 1) { this.ziel = null; this.fort = 0; this.loesen(h.b); }
+                } else if (h && h.d > range) G.tools.hinweis('bohrNah', 'Näher ran – der Bohrer reicht nur ein paar Meter', 5000);
+                else if (h) G.tools.hinweis('bohrFels', 'Hier ist nur Fels – ziel auf einen Erzbrocken. Der Scanner (Taste F) zeigt, wo sie stecken', 6000);
+                else G.tools.hinweis('bohrFeld', A.zone() < 0 ? 'Bohren kannst du im Asteroidenfeld, 1.900 m vom Depot' : 'Nah an einen Asteroiden heran und auf einen Erzbrocken zielen', 6000);
             }
         }
-        if (!this.aktiv && this.fort > 0) this.fort = Math.max(0, this.fort - dt * 0.05);   // die Bohrung bleibt, solange man nicht zu lange absetzt
+        if (!this.aktiv && this.fort > 0) { this.fort = Math.max(0, this.fort - dt * 0.05); if (!this.fort) this.ziel = null; }   // die Bohrung bleibt, solange man nicht zu lange absetzt
         if (m && m.userData.kopf) m.userData.kopf.rotation.z += dt * (this.aktiv ? 45 : 0);
+    }
+    // Brocken bricht heraus: Bruchstücke fliegen in die Kiste (oder ins Schiff)
+    loesen(b) {
+        const G = this.G, A = G.asteroiden, n = A.abbauen(b); if (!n) return 0; const m = G.erzladung.nehmen(b.erz, n), ziel = V();
+        A.fliegen(b, () => G.erzladung.ziel(ziel), G.flying ? 10 : 7, () => G.sound.pop(false)); for (let k = 0; k < 22; k++) G.wrecks.spark(b.mitte, 5); G.sound.noise(0.35, 420, 0.22, 'lowpass', 0.4); G.sound.tone(70, 0.3, 'sine', 0.16, 0.6, 0.2); if (!G.flying) G.shake = Math.max(G.shake || 0, 0.25);
+        if (m < n) G.ui.flash(`Nur ${m} von ${n} Stück hatten Platz`); const rest = A.rest(b.x).length; if (!rest) { G.ui.flash(`${b.x.a.name} ist leer geräumt`, true); G.state.stat.erzLeer = (G.state.stat.erzLeer || 0) + 1; } return m;
     }
 }
 
 export class Schuerfdrohnen {
     constructor(G) { this.G = G; this.drohnen = []; this.t = 0; }
-    ziele(d) {
-        const G = this.G, belegt = new Set(this.drohnen.filter(x => x !== d && x.ziel).map(x => x.ziel.s)); let best = null, bd = Infinity;
-        for (const w of G.wrecks.list) { if (!w.type.gestein || w.dead) continue;
-            const rest = w.stuecke.filter((s, k) => !w.weg.has(k) && !belegt.has(s)), wahl = rest.filter(s => !s.userData.kern).length ? rest.filter(s => !s.userData.kern) : (w.stuecke.length - w.weg.size === 1 ? rest : []);
-            for (const s of wahl) { const c = new THREE.Box3().setFromObject(s).getCenter(V()), dd = c.distanceTo(d.m.position); if (dd < bd) { bd = dd; best = { w, s, p: c.clone().add(c.clone().sub(w.c).normalize().multiplyScalar(2.2)) }; } } }
-        return best;
+    // nächster freier Erzbrocken: erst am selben Asteroiden weiter, sonst der nächste im vorderen und mittleren Teil. Vor Astros Nase wird nichts weggeschnappt
+    suchen(d) {
+        const A = this.G.asteroiden, belegt = new Set(this.drohnen.filter(x => x !== d).map(x => x.b).filter(Boolean)), steine = new Set(this.drohnen.filter(x => x !== d && x.stein).map(x => x.stein)), wo = d.m.position, blick = A.blick(), nah = x => x.c.distanceTo(blick) < x.R + 60;
+        const nimm = x => A.naechster(x, wo, b => !belegt.has(b)); if (d.stein && !nah(d.stein)) { const b = nimm(d.stein); if (b) return b; }
+        const L = A.liste.filter(x => x.a.zone < 2 && !steine.has(x) && !nah(x)).sort((a, b) => a.c.distanceToSquared(wo) - b.c.distanceToSquared(wo)); for (const x of L) { const b = nimm(x); if (b) { d.stein = x; return b; } } d.stein = null; return null;
     }
     update(dt) {
-        const G = this.G, st = G.state, n = st && st.betrieb ? UP.schuerf.vals[st.up.schuerf | 0] || 0 : 0;
-        while (this.drohnen.length < n) { const m = drohnenModell(); m.children[0].material.color.setHex(0xd9a441); /* gelb: Schürfdrohne */ G.scene.add(m); m.position.copy(DOCK); this.drohnen.push({ m, ziel: null, fort: 0 }); }
+        const G = this.G, st = G.state, A = G.asteroiden, n = st ? UP.schuerf.vals[st.up.schuerf | 0] || 0 : 0;
+        while (this.drohnen.length < n) { const m = drohnenModell(); m.children[0].material.color.setHex(0xd9a441); /* gelb: Schürfdrohne */ G.scene.add(m); m.position.copy(DOCK); this.drohnen.push({ m, b: null, stein: null, fort: 0, erz: leer(), heim: false }); }
         while (this.drohnen.length > n) G.scene.remove(this.drohnen.pop().m);
-        if (!dt || !G.wrecks) return; this.t += dt;
+        if (!dt || !A || !A.da) return; this.t += dt;
         this.drohnen.forEach((d, k) => {
-            if (d.ziel && (d.ziel.w.dead || d.ziel.s.parent !== d.ziel.w.mesh)) { d.ziel = null; d.fort = 0; }
-            if (!d.ziel) { d.suchT = (d.suchT || 0) - dt; if (d.suchT <= 0) { d.suchT = 2; d.ziel = this.ziele(d); d.fort = 0; } }
-            const ziel = d.ziel ? d.ziel.p : DOCK.clone().add(V().set(-6 + k * 3, -4 + Math.sin(this.t + k) * 0.3, 3)), weg = ziel.clone().sub(d.m.position), l = weg.length(), s = BOHR.drohneTempo * dt;
-            if (l > 0.05) { d.m.position.addScaledVector(weg, Math.min(1, s / l)); d.m.lookAt(d.ziel && l < 1 ? d.ziel.w.c : ziel); }
-            if (d.ziel && l < 1) { d.fort += dt / BOHR.drohneZeit; if (Math.random() < dt * 6) G.wrecks.spark(d.m.position.clone().lerp(d.ziel.w.c, 0.25), 2);
-                if (d.fort >= 1) { const z = d.ziel; d.ziel = null; d.fort = 0; G.wrecks.stueckAb(z.w, z.s, { still: true, drohne: wert => this.abliefern(wert) }); } }
+            const p = d.m.position, voll = stueckIn(d.erz) >= KISTE.stueck; if (d.b && !A.steht(d.b)) { d.b = null; d.fort = 0; }
+            if (!d.b && !d.heim) { d.suchT = (d.suchT || 0) - dt; if (voll) d.heim = true; else if (d.suchT <= 0) { d.suchT = 1; d.b = this.suchen(d); d.fort = 0; if (!d.b && stueckIn(d.erz)) d.heim = true; } }
+            const ziel = d.b ? d.b.mitte.clone().addScaledVector(d.b.auf, 2.6) : DOCK.clone().add(V().set(-6 + k * 3, -4 + Math.sin(this.t + k) * 0.3, 3)), weg = ziel.clone().sub(p), l = weg.length(), fern = l > 60, s = BOHR.drohneTempo * dt * (fern ? 1 : 0.35);
+            if (l > 0.05) { p.addScaledVector(weg, Math.min(1, s / l)); if (l > 1) d.m.lookAt(ziel); else if (d.b) d.m.lookAt(d.b.mitte); }
+            for (const x of A.nah) if (x.c.distanceTo(p) < x.R + 3 && x !== (d.b && d.b.x)) { const h = A.hoehe(x, p); if (h < 3) p.addScaledVector(V().copy(p).sub(x.c).normalize(), 3 - h); }   // nicht durch andere Steine fliegen, wo man es sieht
+            if (d.heim && l < 2) { d.heim = false; this.abliefern(d); return; }
+            if (d.b && l < 1) { d.fort += dt / BOHR.drohneZeit; if (Math.random() < dt * 6) G.wrecks.spark(d.b.mitte, 2); if (A.nah.includes(d.b.x)) A.heiss(d.b, Math.min(1, d.fort)); if (d.fort >= 1) { const b = d.b; d.b = null; d.fort = 0; const raum = KISTE.stueck - stueckIn(d.erz); d.erz[b.erz] += Math.min(raum, A.abbauen(b)); d.suchT = 0; } }
         });
     }
-    abliefern(wert) {
-        const G = this.G, st = G.state, v0 = Math.floor(wert * UP.rec.vals[st.up.rec]), v = G.raffinerie ? G.raffinerie(v0) : v0;
-        st.credits += v; st.stat.earned += v; st.stat.schuerf = (st.stat.schuerf || 0) + 1; G.ui.ereignis && G.ui.ereignis(`Schürfdrohne: Mondgestein + ${fmt(v)} ★`, 'ok');
+    abliefern(d) {
+        const G = this.G, st = G.state, n = stueckIn(d.erz), v = wertVon(d.erz); d.erz = leer(); d.stein = null; if (!n) return;
+        st.credits += v; st.stat.earned += v; st.stat.schuerf = (st.stat.schuerf || 0) + 1; st.stat.erz = (st.stat.erz || 0) + n; if (G.drohnenBuch) G.drohnenBuch('schuerf', v, n); G.ui.ereignis && G.ui.ereignis(`Schürfdrohne: eine Kiste Erz + ${fmt(v)} ★`, 'ok');
     }
 }

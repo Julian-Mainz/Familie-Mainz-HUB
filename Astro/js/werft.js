@@ -95,7 +95,7 @@ export class Werft {
     fremd(id) { return !(this.G.state.ships || []).includes(id); }
     // Schiff eines Kunden bereitstellen: das alte kommt ins Lager
     bereitstellen(id) {
-        const G = this.G, st = G.state; if (st.shipSel !== id && st.cargo && st.cargo.n && G.flight.id) G.flight.sell(true); if (st.shipAt === 'space') G.flight.setShip(null); if (st.shipAt === 'hangar' && st.shipPad) G.interior.setHangarShip(null);
+        const G = this.G, st = G.state; if (st.shipSel !== id && G.ladungAnBord() && G.flight.id) G.flight.sell(true); if (st.shipAt === 'space') G.flight.setShip(null); if (st.shipAt === 'hangar' && st.shipPad) G.interior.setHangarShip(null);
         st.shipSel = id; st.shipAt = 'werft'; st.shipPos = null; st.shipPad = null; this.eigenesZeigen(); G.save();
     }
     // ---------- Tafeln an den Docks ----------

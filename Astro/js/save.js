@@ -51,7 +51,7 @@ export function umwandeln(o) {
 
 export function fresh() {
     return { v: SPIELSTAND_VERSION, credits: 0, total: 0, unlocked: SECTORS.length, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), sec: SECTORS.map(() => ({ a: '', b: '', done: 0, cur: 0 })),
-        found: [], mission: 99, missionen: [], ach: [], stat: { caught: 0, sold: 0, gold: 0, earned: 0, bestNade: 0, playMs: 0, drone: 0, inside: 0, showroom: 0, wrecks: 0, boomKill: 0, shipFlights: 0, zone: SECTORS.map(() => 0) }, droneTarget: -1, charges: 0, wrecks: [], inside: null, ships: [], shipSel: null, shipAt: 'hangar', shipPos: null, flying: false, cargo: { n: 0, value: 0 }, shipUp: {}, shipFuel: {}, akku: null, funde: [], wreckOpen: [], stromOffen: 0, bau: null,
+        found: [], mission: 99, missionen: [], ach: [], stat: { caught: 0, sold: 0, gold: 0, earned: 0, bestNade: 0, playMs: 0, drone: 0, inside: 0, showroom: 0, wrecks: 0, boomKill: 0, shipFlights: 0, zone: SECTORS.map(() => 0) }, droneTarget: -1, charges: 0, wrecks: [], inside: null, ships: [], shipSel: null, shipAt: 'hangar', shipPos: null, flying: false, cargo: { n: 0, value: 0 }, erz: { an: {}, schiff: {} }, erzfeld: { s: [], w: {} }, erzArten: [], shipUp: {}, shipFuel: {}, akku: null, funde: [], wreckOpen: [], stromOffen: 0, bau: null,
         player: null, bag: { n: 0, value: 0, k: [0, 0, 0, 0, 0, 0] }, o2: null, betrieb: null, wreckRep: [], wreckStuecke: {}, wrackZeit: {}, tool: 'net', started: Date.now(), lastSave: 0, intro: false, finished: false };
 }
 // Alten Spielstand vor der Umwandlung beiseitelegen. Die erste Kopie bleibt für immer, eine spätere andere kommt daneben. Gibt zurück, ob es geklappt hat.
