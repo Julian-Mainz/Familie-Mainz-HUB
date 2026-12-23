@@ -19,7 +19,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  check(gold.vKescher===40&&gold.vSaugi===10&&gold.schwung&&gold.heil===1,'Kescher: Goldbolzen voller Wert, Saugi zerkratzt ihn '+JSON.stringify(gold));
 
  // 2 Sternsplitter nur mit dem Kescher
- const stern=await p.evaluate(()=>{const G=ASTRO,st=G.state,s=G.world.sectors[0];st.bag.n=0;st.bag.value=0;__ziel(s.star,2.5,s.center);__halten('vac',0.5);const mitSaugi=st.found.includes(0);__ziel(s.star,2.5,s.center);__halten('net',0.1);return {mitSaugi,mitKescher:st.found.includes(0)};});
+ const stern=await p.evaluate(()=>{const G=ASTRO,st=G.state,s=G.world.sectors[0];st.bag.n=0;st.bag.value=0;__ziel(s.sterne[0].p,2.5,s.center);__halten('vac',0.5);const mitSaugi=st.found.includes(0);__ziel(s.sterne[0].p,2.5,s.center);__halten('net',0.1);return {mitSaugi,mitKescher:st.found.includes(0)};});
  check(!stern.mitSaugi&&stern.mitKescher,'Sternsplitter: Saugi zu grob, Kescher fängt ihn '+JSON.stringify(stern));
 
  // 3 Saugi lässt Solarpanels liegen, Traktorstrahl holt sie aus 20 m
@@ -63,7 +63,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
 
  // 8 Fundstücke überleben das Speichern
  const sp=await p.evaluate(async()=>{const G=ASTRO,S=await import('./js/save.js');G.funde.paket(G.player.pos.clone().add(new G.player.pos.constructor(0,0,-20)),12,12,30,1);G.funde.segment(G.player.pos.clone().add(new G.player.pos.constructor(5,0,-20)),500,'tank',1.5);G.save();const o=S.load();const n=G.funde.list.length;G.funde.laden(o.funde);return {gespeichert:o.funde.length,vorher:n,nachher:G.funde.list.length,v:o.v};});
- check(sp.gespeichert===sp.vorher&&sp.nachher===sp.vorher&&sp.v===8,'Netzpakete und Segmente stehen im Spielstand '+JSON.stringify(sp));
+ check(sp.gespeichert===sp.vorher&&sp.nachher===sp.vorher&&sp.v===9,'Netzpakete und Segmente stehen im Spielstand '+JSON.stringify(sp));
 
  if(SHOTS){
   for(const id of ['net','vac','beam','nade','laser','charge']){

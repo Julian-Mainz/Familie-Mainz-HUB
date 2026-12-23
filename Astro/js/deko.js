@@ -179,7 +179,7 @@ function floorMarks(I, ROOMS) {
         c.strokeStyle = teal; c.lineWidth = 0.1 * s; c.beginPath(); let q = P(0, 16.4); c.moveTo(q[0], q[1]); q = P(0, 21.8); c.lineTo(q[0], q[1]); c.stroke();
         [[[-15, 22.4], [-1, 0], '◄ WERFT · WERKZEUG · SCHROTT-WAFFEN'], [[15, 30], [1, 0], 'WERTSTOFFHOF ►'], [[-14, 40.6], [0, 1], 'TREPPE'], [[-8.5, 40.6], [0, 1], 'AUFZUG'], [[0, 40.6], [0, 1], 'PADS A'], [[6, 19.6], [0, -1], 'PADS B']].forEach(([p, d, t]) => {
             const sp = P(p[0] + d[0] * -1.8, p[1] + d[1] * -1.8); if (t.length < 14) arrow(c, s, sp, d, 1.6, teal); label(c, s, P(...p), t, d, t.length > 14 ? 0.5 : t.length > 12 ? 0.4 : 0.62, wht); });
-        label(c, s, P(0, 18.2), 'WERTSTOFFHOF ORBIT 1', [0, 1], 0.7, 'rgba(226,232,240,.5)');
+        label(c, s, P(0, 18.2), 'WERTSTOFFHOF DEPOT-01', [0, 1], 0.7, 'rgba(226,232,240,.5)');
     });
     // Hangar: Landefelder, gelbe Fahrlinien, Gefahrenstreifen am Kraftfeld
     [x0, z0, x1, z1] = ROOMS.hangar;
@@ -316,7 +316,7 @@ const ADS = [
     [['RUMMS!', 130, 0.36], ['Wracks zerlegen wie ein Profi.', 46, 0.6], ['Schrottbrecher – links hinten.', 40, 0.82], ['#450a0a', '#b91c1c'], '#fee2e2'],
     [['SCHROTTBAR', 100, 0.32], ['Öl, Kühlmittel, frischer Strom.', 46, 0.55], ['Gleich hier an der Südwand.', 40, 0.8], ['#083344', '#0e7490'], '#ecfeff'],
     [['HANK SAGT:', 90, 0.3], ['Mehr Drohnen = mehr Feierabend.', 44, 0.55], ['Drohnenbucht – an der Südwand.', 40, 0.8], ['#052e16', '#15803d'], '#f0fdf4'],
-    [['ORBIT 1', 120, 0.34], ['Gemeinsam für einen sauberen Himmel.', 42, 0.58], ['Ihre Leitstelle · Kowalski', 38, 0.82], ['#0f172a', '#1d4ed8'], '#e0e7ff'],
+    [['DEPOT-01', 120, 0.34], ['Gemeinsam für einen sauberen Himmel.', 42, 0.58], ['Ihre Leitstelle · Kowalski', 38, 0.82], ['#0f172a', '#1d4ed8'], '#e0e7ff'],
 ];
 function drawAd(t, n) {
     const c = t.userData.canvas, x = c.getContext('2d'), W = c.width, H = c.height, a = ADS[n % ADS.length];
@@ -327,7 +327,7 @@ function drawAd(t, n) {
 }
 function drawKiosk(t, G) {
     const c = t.userData.canvas, x = c.getContext('2d'), W = c.width, H = c.height; x.fillStyle = '#04121a'; x.fillRect(0, 0, W, H);
-    x.fillStyle = '#2dd4bf'; x.font = FONT(700, 24); x.fillText('WILLKOMMEN AUF ORBIT 1', 14, 34); x.fillStyle = '#94a3b8'; x.font = FONT(500, 15);
+    x.fillStyle = '#2dd4bf'; x.font = FONT(700, 24); x.fillText('WILLKOMMEN AUF DEPOT-01', 14, 34); x.fillStyle = '#94a3b8'; x.font = FONT(500, 15);
     ['◄ Werner, Rumms (Westseite)', '► Luxx · Schiffe (Ostseite)', '▲ Leitstelle, Aussichtsdeck', '▼ Quartier, Pads, Schleuse'].forEach((s, i) => x.fillText(s, 14, 68 + i * 26));
     const st = G && G.state; if (st) { x.fillStyle = '#facc15'; x.font = FONT(700, 18); x.fillText(`Orbit gereinigt: ${(st.total / 10000).toLocaleString('de-DE', { maximumFractionDigits: 2 })} %`, 14, 196); }
     t.needsUpdate = true;
@@ -393,7 +393,7 @@ export class Life {
         const t = this.ringTex, c = t.userData.canvas, x = c.getContext('2d'), W = c.width, H = c.height, st = this.I.G.state;
         x.fillStyle = '#020617'; x.fillRect(0, 0, W, H);
         const items = st ? [`ORBIT GEREINIGT ${(st.total / 10000).toLocaleString('de-DE', { maximumFractionDigits: 2 })} %`, `${Math.floor(st.total).toLocaleString('de-DE')} TEILE`, `DROHNEN IM EINSATZ: ${st.up.drones}`,
-            `SEKTOREN OFFEN: ${st.unlocked} / ${SECTORS.length}`, `STERNSPLITTER: ${st.found.length} / 8`, 'RUMMS: LADUNGEN IM ANGEBOT', 'SCHROTTBAR AN DER SÜDWAND', 'BITTE NICHT AUF DIE HOLO-ERDE KLETTERN'] : ['WERTSTOFFHOF ORBIT 1'];
+            `SCHROTTFELD: ${SECTORS.map((s, i) => `${s.name.toUpperCase()} ${100 - Math.floor((st.sec[i].done || 0) / s.count * 100)} %`).join(' · ')}`, `STERNSPLITTER: ${st.found.length} / 8`, 'RUMMS: LADUNGEN IM ANGEBOT', 'SCHROTTBAR AN DER SÜDWAND', 'BITTE NICHT AUF DIE HOLO-ERDE KLETTERN'] : ['WERTSTOFFHOF DEPOT-01'];
         x.font = FONT(700, 40); x.textBaseline = 'middle'; let px = 20; let i = 0;
         while (px < W) { const s = items[i++ % items.length]; x.fillStyle = i % 2 ? '#5eead4' : '#fde68a'; x.fillText(s, px, H / 2 + 2); px += x.measureText(s).width + 30; x.fillStyle = '#f97316'; x.fillText('◆', px, H / 2); px += 60; }
         // LED-Raster
@@ -407,7 +407,7 @@ export class Life {
         else { const cx = W / 2, cy = H / 2, r = H * 0.42; x.strokeStyle = '#22c55e'; x.lineWidth = 1.5; [1, 0.66, 0.33].forEach(f => { x.beginPath(); x.arc(cx, cy, r * f, 0, 7); x.stroke(); });
             const a = t * 1.6 + s.seed; x.strokeStyle = '#4ade80'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); x.stroke();
             x.fillStyle = '#facc15'; for (let k = 0; k < 6; k++) { const b = s.seed * 3 + k * 1.1, d = r * (0.3 + (k % 3) * 0.22); x.globalAlpha = 0.4 + 0.6 * Math.max(0, Math.cos(a - b)); x.fillRect(cx + Math.cos(b) * d - 3, cy + Math.sin(b) * d - 3, 6, 6); } x.globalAlpha = 1; }
-        x.fillStyle = '#94a3b8'; x.font = FONT(500, 14); x.fillText(s.kind === 'welle' ? 'FUNK · SEKTOREN' : 'RADAR · NAHBEREICH', 8, 18);
+        x.fillStyle = '#94a3b8'; x.font = FONT(500, 14); x.fillText(s.kind === 'welle' ? 'FUNK · SCHROTTFELD' : 'RADAR · NAHBEREICH', 8, 18);
         s.t.needsUpdate = true;
     }
     update(dt) {

@@ -2,9 +2,9 @@
 const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
 (async()=>{const {p,check,W,ende}=await start(Q);
  await p.click('#b-play');await p.evaluate(()=>{const G=ASTRO;G.player.locked=true;G.paused=false;G.state.intro=true;document.querySelectorAll('#pause,#clicktip,#radio').forEach(e=>e.hidden=true);});
- // Fangen im Sektor 1
+ // Fangen am Rand
  const fang=await p.evaluate(async()=>{const G=ASTRO,s=G.world.sectors[0];G.player.pos.copy(s.center);G.player.vel.set(0,0,0);for(let i=0;i<20&&!s.built;i++)G.step(0.2);const list=s.sphere(G.player.pos,40,20);const got=G.tools.grab(s,list,40);return {built:s.built,got,bag:G.state.bag.n,total:G.state.total};});
- check(fang.got>0&&fang.bag===fang.got,'Schrott in Sektor 1 gefangen '+JSON.stringify(fang));
+ check(fang.got>0&&fang.bag===fang.got,'Schrott am Rand gefangen '+JSON.stringify(fang));
  const ab=await p.evaluate(async()=>{const G=ASTRO,m=await import('./js/station.js');const cr=G.state.credits;G.player.pos.copy(m.PORTS[0]);G.player.vel.set(0,0,0);for(let i=0;i<5;i++)G.step(0.05);return {bag:G.state.bag.n,plus:G.state.credits-cr};});
  check(ab.bag===0&&ab.plus>0,'Am Abgabeport verkauft '+JSON.stringify(ab));
  // Wrack zerlegen
@@ -25,5 +25,5 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
  const nach=await p.evaluate(()=>({i:ASTRO.inside,f:ASTRO.flying,n:ASTRO.state.cargo.n,cr:ASTRO.state.credits,tank:ASTRO.flight.fuel,at:ASTRO.state.shipAt}));
  check(land.can&&nach.i&&!nach.f&&nach.n===0&&nach.cr>land.cr&&nach.tank===1&&nach.at==='hangar','Mit Landehilfe auf Pad C2 gelandet, Laderaum verkauft, vollgetankt '+JSON.stringify(nach));
  const sv=await p.evaluate(async()=>{const G=ASTRO,S=await import('./js/save.js');G.save&&G.save();S.store(G.state);const s=S.load();return {v:s.v,ships:s.ships,fuel:s.shipFuel};});
- check(sv.v===8&&sv.ships.includes('k1')&&sv.fuel.k1===1,'Spielstand mit Schiff und Tank '+JSON.stringify(sv));
+ check(sv.v===9&&sv.ships.includes('k1')&&sv.fuel.k1===1,'Spielstand mit Schiff und Tank '+JSON.stringify(sv));
  await ende();})();

@@ -111,7 +111,7 @@ export const RAEUME = {
             { teil: 'holotafel', pos: [30.4, 38.6], blick: -PI / 2, titel: 'LUXX KONFIGURATOR', zeilen: ['Farbe · Laderaum', 'Triebwerk · Laser', 'Ausbau folgt'] },
             { teil: 'pflanzkuebel', pos: [24.15, 45.4], blick: PI / 2, breite: 1.2 },
             { teil: 'bodentext', pos: [36, 46], blick: -PI / 2, text: 'LUXX SCHIFFE // VERTRIEBSZENTRUM DEPOT-01', breite: 8, hoehe: 0.6, farbe: 'rgba(226,232,240,.55)' },
-            // Teil 2: besondere Funde aus den Gebieten an der Ostwand (Infotafel zur Raummitte)
+            // besondere Funde aus dem Schrottfeld an der Ostwand (Infotafel zur Raummitte)
             { teil: 'ausstellung', pos: [95.5, 22], blick: -PI / 2, fund: 'wettersat' }, { teil: 'ausstellung', pos: [95.5, 30.5], blick: -PI / 2, fund: 'funkantenne' },
             { teil: 'ausstellung', pos: [95.5, 39], blick: -PI / 2, fund: 'schallplatte' }, { teil: 'ausstellung', pos: [95.5, 47.5], blick: -PI / 2, fund: 'mondlander' },
             { teil: 'bodentext', pos: [90.5, 34.8], blick: -PI / 2, text: 'FUNDSTÜCKE AUS DEM ALL', breite: 6, hoehe: 0.5, farbe: 'rgba(196,181,253,.6)' },
@@ -131,7 +131,7 @@ export const RAEUME = {
         fenster: [{ seite: 'z1', von: -26, bis: -4, bruestung: 6.4, oben: 9.2, teilung: 5.5 }],
         lagekarte: { pos: [-15, 3.6, 65.58], blick: PI, w: 6, h: 3.6 },
         figuren: [{ id: 'kowalski', pos: [-15, 52.9], blick: PI }],
-        zonen: [{ pos: [-15, 50.6], r: 2.8, text: 'Mit Kowalski sprechen (Sektoren & Station)', aktion: 'haendler:kowalski' }],
+        zonen: [{ pos: [-15, 50.6], r: 2.8, text: 'Mit Kowalski sprechen (Schrottfeld & Station)', aktion: 'haendler:kowalski' }],
         // Galerie an der Ostwand, Treppe von Süden
         ebenen: [{ grundriss: [-8, 52, -2, 66], hoehe: 3.6, gelaender: [{ von: [-8, 52.1], bis: [-8, 65.9] }, { von: [-8, 52], bis: [-4.6, 52] }] }],
         treppen: [{ pos: [-4.4, 46.6], breite: 2, stufen: 12, stufeH: 0.3, stufeT: 0.45, blick: 0 }],
@@ -157,11 +157,11 @@ export const RAEUME = {
         ausstattung: { pfeiler: true, rohre: true },
         fenster: [{ seite: 'z1', bruestung: 0, teilung: 4 }],
         gelaender: [{ von: [4, 50.5], bis: [24, 50.5], abstand: 2 }],
-        schilder: [{ text: 'BLICK AUF DIE ERDE', farbe: '#a5f3fc', pos: [14, 0.75, 50.42], blick: PI, w: 1.6, h: 0.26 }],
+        schilder: [{ text: 'MONDORBIT', farbe: '#a5f3fc', pos: [14, 0.75, 50.42], blick: PI, w: 1.6, h: 0.26 }],
         einrichtung: [                                     // nach Konzeptbild 23
             { teil: 'fernrohr', pos: [6.6, 49.5] }, { teil: 'fernrohr', pos: [21.4, 49.5] },
-            { teil: 'infotafel', pos: [11.3, 49.6], blick: PI, titel: 'ERDE', zeilen: ['Höhe 2.700 km', 'Umlauf 92 Minuten', 'Orbit 1 · 8 Sektoren'] },
-            { teil: 'infotafel', pos: [16.7, 49.6], blick: PI, titel: 'DEPOT-01', zeilen: ['Wertstoffhof Orbit 1', '5 Decks · 1 Aufzug', '8 Landepads'] },
+            { teil: 'infotafel', pos: [11.3, 49.6], blick: PI, titel: 'MOND', zeilen: ['Höhe 1.600 km', 'Erde: 384.000 km', 'Schrottfeld: 3 Zonen'] },
+            { teil: 'infotafel', pos: [16.7, 49.6], blick: PI, titel: 'DEPOT-01', zeilen: ['Wertstoffhof am Mond', '5 Decks · 1 Aufzug', '8 Landepads'] },
             { teil: 'pflanzkuebel', pos: [4.15, 47.2], blick: PI / 2, breite: 2.4 }, { teil: 'pflanzkuebel', pos: [23.85, 47.2], blick: -PI / 2, breite: 2.4 },
             { teil: 'bodentext', pos: [14, 45.2], text: 'AUSSICHTSDECK // OBSERVATION DECK', breite: 7, hoehe: 0.5, farbe: 'rgba(103,232,249,.6)' },
         ],

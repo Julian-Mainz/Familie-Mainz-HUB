@@ -1,4 +1,4 @@
-// Astro räumt auf – Sonnensturm (Teil 2, T2-7, Lagrange-Punkt L1): was man davon sieht und hört.
+// Astro räumt auf – Sonnensturm (Teil 2, T2-7): was man davon sieht und hört.
 // Die Logik (Ruhe → Warnung → Sturm) steht in daten/betrieb.js. Hier: Sonnenwind als schnelle Lichtstreifen von der Sonne her
 // rund um die Kamera, ein glühender Rand am Bildschirm, stärkerer Glanz (Bloom), Knistern im Funk; in der Warnung blinkt der Rand.
 import * as THREE from '../three.module.min.js';

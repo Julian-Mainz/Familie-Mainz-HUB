@@ -19,7 +19,7 @@ import { tiefenRang, uvEntzerren } from './kern/flaechen.js';
 import { setze, teil, TEIL_INFO } from './kern/baukasten.js';
 import { moebel } from './kern/moebel.js';
 import { ausstellungsModell } from './wrecks.js';
-import { SCHAUFUNDE, GEBIET } from './daten/gebiete.js';
+import { SCHAUFUNDE, FELD_BREITE } from './daten/gebiete.js';
 import { platzhalter } from './kern/asset.js';
 import { Aufzug } from './aufzug.js';
 import { baueTafeln } from './tafeln.js';
@@ -436,10 +436,10 @@ export class Interior {
             if (a.modell) a.modell.visible = da;
             if (a.da === da) continue; a.da = da; const t = a.obj.userData.tafel, c = t.userData.canvas, x = c.getContext('2d'), W = c.width, H = c.height, F = (w, s) => `${w} ${s}px "Bahnschrift", "Arial Narrow", Arial, sans-serif`;
             x.fillStyle = '#0b0a16'; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(167,139,250,.7)'; x.lineWidth = 4; x.strokeRect(8, 8, W - 16, H - 16);
-            x.fillStyle = '#a78bfa'; x.font = F(600, 26); x.fillText(('Fund aus: ' + GEBIET[a.fund.gebiet].name).toUpperCase(), 30, 52);
+            x.fillStyle = '#a78bfa'; x.font = F(600, 26); x.fillText(('Herkunft: ' + a.fund.herkunft).toUpperCase(), 30, 52);
             if (da) { x.fillStyle = '#f5f3ff'; x.font = F(700, 40); x.fillText(a.fund.name, 30, 112); x.fillStyle = '#c4b5fd'; x.font = F(500, 27);
                 const woerter = a.fund.text.split(' '); let z = '', y = 170; for (const w of woerter) { if (x.measureText(z + w).width > W - 70) { x.fillText(z, 30, y); y += 36; z = ''; } z += w + ' '; } x.fillText(z, 30, y); }
-            else { x.fillStyle = '#6b6488'; x.font = F(700, 40); x.fillText('Noch leer', 30, 112); x.font = F(500, 27); x.fillText(`Ein besonderer Fund treibt in Sektor ${a.fund.sek + 1}.`, 30, 170); }
+            else { x.fillStyle = '#6b6488'; x.font = F(700, 40); x.fillText('Noch leer', 30, 112); x.font = F(500, 27); x.fillText(`Treibt nach ${a.fund.ab.toLocaleString('de-DE')} Teilen im Schrottfeld.`, 30, 170); }
             t.needsUpdate = true; }
     }
     // Teil 2 (T2-3): Einrichtung der Module zeigen, sobald die Ausbaustufe erreicht ist (Kollision und Laufraster mit)
@@ -496,14 +496,13 @@ export class Interior {
         this.drawTafeln(); if (!this.mapScreen) return;
         const t = this.mapScreen.material.emissiveMap, c = t.userData.canvas, x = c.getContext('2d'), w = c.width, h = c.height, st = this.G.state;
         x.fillStyle = '#020617'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(96,165,250,.15)'; x.lineWidth = 1; for (let i = 0; i < w; i += 40) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); } for (let i = 0; i < h; i += 40) { x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); }
-        x.font = '700 40px Bahnschrift, Arial'; x.fillStyle = '#93c5fd'; x.fillText('LAGEKARTE ORBIT', 30, 56);
-        const cx = w * 0.42, cy = h * 0.55, sc = h * 0.42 / 1500;
+        x.font = '700 40px Bahnschrift, Arial'; x.fillStyle = '#93c5fd'; x.fillText('LAGEKARTE SCHROTTFELD', 30, 56);
+        const cx = w * 0.08, cy = h * 0.3, sc = w * 0.52 / 900;
         x.fillStyle = '#fde68a'; x.beginPath(); x.arc(cx, cy, 10, 0, 7); x.fill(); x.font = '24px Bahnschrift, Arial'; x.fillText('Station', cx + 14, cy + 8);
-        SECTORS.forEach((d, i) => { const sx = cx + d.cx * sc, sy = cy + d.cz * sc, open = st && i < st.unlocked, pct = st ? Math.min(1, (st.sec[i].done || 0) / d.count) : 0;
-            x.strokeStyle = open ? '#' + d.tint.toString(16).padStart(6, '0') : '#475569'; x.lineWidth = 4; x.beginPath(); x.arc(sx, sy, 14 + d.r * sc * 2, 0, Math.PI * 2); x.stroke();
-            if (open) { x.fillStyle = x.strokeStyle; x.beginPath(); x.moveTo(sx, sy); x.arc(sx, sy, 14 + d.r * sc * 2, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2); x.fill(); }
-            x.fillStyle = open ? '#e2e8f0' : '#64748b'; x.fillText(`${i + 1} ${open ? Math.floor(pct * 100) + ' %' : '🔒'}`, sx + 20 + d.r * sc * 2, sy + 8); });
-        if (st) { x.fillStyle = '#e2e8f0'; x.font = '700 34px Bahnschrift, Arial'; x.fillText(`${Math.floor(st.total).toLocaleString('de-DE')} / 1.000.000`, w * 0.7, h * 0.25); x.font = '26px Bahnschrift, Arial'; x.fillStyle = '#94a3b8'; x.fillText('Teile aus dem Orbit', w * 0.7, h * 0.33); x.fillText(`Drohnen: ${st.up.drones}`, w * 0.7, h * 0.45); x.fillText(`Sternsplitter: ${st.found.length} / 8`, w * 0.7, h * 0.53); }
+        SECTORS.forEach((d, i) => { const sx = cx + d.cx * sc, sy = cy + d.cz * sc, voll = st ? 1 - Math.min(1, (st.sec[i].done || 0) / d.count) : 1, form = k => { x.beginPath(); x.ellipse(sx, sy, d.r * sc * k, d.r * FELD_BREITE * sc * k, Math.atan2(d.uz, d.ux), 0, 7); };   // Fläche = Füllstand
+            x.strokeStyle = x.fillStyle = '#' + d.tint.toString(16).padStart(6, '0'); x.lineWidth = 4; form(1); x.stroke(); x.globalAlpha = 0.4; form(Math.sqrt(voll)); x.fill(); x.globalAlpha = 1;
+            x.fillStyle = '#e2e8f0'; x.textAlign = 'center'; x.fillText(d.name, sx, sy); x.fillText(Math.floor(voll * 100) + ' %', sx, sy + 30); x.textAlign = 'left'; });
+        if (st) { x.fillStyle = '#e2e8f0'; x.font = '700 34px Bahnschrift, Arial'; x.fillText(`${Math.floor(st.total).toLocaleString('de-DE')}`, w * 0.7, h * 0.25); x.font = '26px Bahnschrift, Arial'; x.fillStyle = '#94a3b8'; x.fillText('Teile gesammelt', w * 0.7, h * 0.33); x.fillText(`Drohnen: ${st.up.drones}`, w * 0.7, h * 0.45); x.fillText(`Sternsplitter: ${st.found.length} / 8`, w * 0.7, h * 0.53); }
         t.needsUpdate = true;
     }
     // Fortschrittstafeln (Trophäenregal im Quartier): 1.000.000 Teile mit Balken
@@ -586,7 +585,7 @@ export class Interior {
     platz(x, z, e) { this.etage = e; this.pos.set(x, this.ground(x, z, e), z); this.vel.set(0, 0, 0); this.vy = 0; }
     // Mitte eines Raums in Stationskoordinaten (zum Hinstellen)
     startPunkt(rid) { const [x0, z0, x1, z1] = weltBox(rid); return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, y: lage(rid).y0 }; }
-    startExit() { if (this.airlock.state !== 'idle') return; const rb = this.G.state.betrieb; if (rb && rb.reise) { this.G.ui.flash('Schleuse gesperrt – die Station ist auf Reise'); this.G.sound.deny(); return; } if (raumBei(this.pos.x, this.pos.z, this.pos.y) !== 'schleuse') { this.G.ui.flash('Erst in die Schleuse gehen'); return; } this.airlock.state = 'cycleOut'; this.airlock.innerWant = 0; this.airlock.t = 3; this.G.sound.hiss && this.G.sound.hiss(2.6); }
+    startExit() { if (this.airlock.state !== 'idle') return; if (raumBei(this.pos.x, this.pos.z, this.pos.y) !== 'schleuse') { this.G.ui.flash('Erst in die Schleuse gehen'); return; } this.airlock.state = 'cycleOut'; this.airlock.innerWant = 0; this.airlock.t = 3; this.G.sound.hiss && this.G.sound.hiss(2.6); }
     syncDrones() {
         this.droneGroup.clear(); const n = Math.min(12, this.G.state.up.drones), proto = this.G.drones && this.G.drones.proto;
         if (!proto) return; for (let i = 0; i < n; i++) { const d = proto.clone(); const [x, z] = this.dronePads[i]; d.position.set(x, 0.75, z); d.rotation.y = Math.PI; this.droneGroup.add(d); }
