@@ -120,12 +120,12 @@ def unterdeck(b, rnd):
     for i in range(16): g = rnd.uniform(.14, .3); b.kasten(rnd.choice((M, H, 'metall_blank', O, P)), (g, g * .7, g * 1.2), (rnd.uniform(-.3, .3), 7.36 + g * .3, -4.2 + i * .86), (rnd.uniform(-.5, .5), rnd.uniform(0, 3), rnd.uniform(-.5, .5)), fase=.02)
     for s, name in ((1, 'RECYCLER'), (-1, 'KISTENPACKER')):
         S0 = Vector((0, 7.05, -4.6)); b.kasten(D, (1.5, .5, 1.3), (s * .55, 7.0, -4.9), fase=.05); b.stab(M, (s * .9, 6.95, -4.9), (s * 2.5, 6.15, -5.4), .42, 16); b.ring(O, .43, .05, (s * 1.7, 6.55, -5.15), (0, -s * 1.25, 0), 26, 6)
-        m = P if s > 0 else H; b.kasten(D, (2.5, .2, 2.7), (s * 3.05, UD + .1, -5.45), fase=.03); b.kasten(m, (2.3, 2.1, 2.5), (s * 3.05, UD + 1.25, -5.45), fase=.12); b.kasten(M, (2.36, .3, 2.56), (s * 3.05, UD + 2.05, -5.45), fase=.05); b.kasten(D, (1.5, .7, 1.5), (s * 2.9, UD + 2.65, -5.45), fase=.08); b.kasten('warn', (.02, .1, 2.2), (s * 1.89, UD + .3, -5.45), fase=0)
+        m = P if s > 0 else H; b.kasten(D, (2.5, .2, 2.7), (s * 3.05, UD + .1, -5.45), fase=.03); b.kasten(m, (2.3, 2.1, 2.5), (s * 3.05, UD + 1.25, -5.45), fase=.12); b.kasten(M, (2.33, .3, 2.53), (s * 3.05, UD + 2.02, -5.45), fase=.05); b.kasten(D, (1.5, .7, 1.5), (s * 2.9, UD + 2.65, -5.45), fase=.08); b.kasten('warn', (.02, .1, 2.2), (s * 1.89, UD + .3, -5.45), fase=0)
         F = Matrix.Translation(Vector((s * 1.9, UD + 1.25, -5.45))) @ Matrix.Rotation(-s * PI / 2, 4, 'Y')
         I.kasten_an(b, D, F, (1.0, .74, .06), (-s * .62, .34, .0), fase=.02); I.kasten_an(b, D, F, (.95, .9, .05), (s * .62, .1, 0), fase=.03); I.text_an(b, 'leucht_raum', F, name, .15, (0, .95, .02)); I.kasten_an(b, M, F, (1.0, .12, .3), (-s * .62, -.18, .12), (.4, 0, 0), fase=.02); [I.kasten_an(b, ('leucht_gruen', M, 'leucht_bernstein', M, 'leucht_anzeige', M)[i], F, (.08, .04, .03), (-s * .62 - .35 + i * .14, -.1, .24), (.4, 0, 0), fase=.006) for i in range(6)]
         if s > 0: I.rund_an(b, 'leucht_bernstein', F, .3, .03, (.62, .12, .02), seg=28); [I.kasten_an(b, D, F, (.05, .8, .05), (.62 + (i - 2) * .13, .12, .05), fase=.01) for i in range(5)]; b.lampe((s * 1.5, UD + 1.4, -4.9), BERNSTEIN, .45, 2.4)       # Blick in die Presse
         else:
-            I.kasten_an(b, 'leucht_anzeige', F, (.8, .72, .01), (-.62, .1, .02), fase=0); b.lampe((s * 1.5, UD + 1.4, -4.9), KALT, .35, 2.2); [b.zylinder('metall_blank', .05, .05, .9, (s * 1.45, UD + .2, -6.1 + .0 + i * .16), (0, PI / 2, 0), 10) for i in range(8)]
+            I.kasten_an(b, 'leucht_anzeige', F, (.8, .72, .01), (-.62, .1, .026), fase=0); b.lampe((s * 1.5, UD + 1.4, -4.9), KALT, .35, 2.2); [b.zylinder('metall_blank', .05, .05, .9, (s * 1.45, UD + .2, -6.1 + .0 + i * .16), (0, PI / 2, 0), 10) for i in range(8)]
     b.rahmen((-1.45, UD + .26, -5.5)); kiste(b, .72, 1); b.rahmen()
     # Trennwand zur Eingangshalle mit breiter Tür
     TL = (-1.1, 1.1, UD + 2.6)
@@ -146,7 +146,7 @@ def unterdeck(b, rnd):
     zs, n = (10.9, 18.1), 18; x0, x1 = 2.0, 3.7; I.treppe(b, x0, x1, *zs, UD, OD, n)
     for x in (x0 - .04, x1 + .04): b.traeger_(D, (x, UD - .1, 10.75), (x, OD - .12, 18.1)); I.handlauf(b, [Vector((x, UD + 1.0, 10.95)), Vector((x, OD + 1.0, 18.05))], .028, [(Vector((x, UD + (OD - UD) * t, 10.9 + 7.2 * t)), Vector((x, UD + 1.0 + (OD - UD) * t, 10.95 + 7.1 * t))) for t in (.02, .2, .4, .6, .8)])
     V = [(x0 - .02, UD, 18.05), (x0 - .02, UD, 12.0), (x0 - .02, UD + .75, 12.0), (x0 - .02, OD - .5, 18.05)]                # Verkleidung unter der Treppe
-    flaeche(b, D, [V[1], V[0], V[3], V[2]], hoch=-.03)
+    flaeche(b, D, [V[1], V[0], V[3], V[2]], hoch=-.012)
     for i in range(6):
         a, c = 12.0 + i * 1.0, 12.96 + i * 1.0; h = lambda z: UD + .62 + (z - 12.0) * .75 - .35; feld(b, (H, P, H, H, P, H)[i], [(x0 - .02, UD + .08, a), (x0 - .02, UD + .08, c), (x0 - .02, h(c), c), (x0 - .02, max(UD + .3, h(a)), a)], dick=.04); b.kasten('metall_blank', (.03, .03, .3), (x0 - .08, UD + .3 + i * .02, (a + c) / 2), fase=.008)
     b.lampe((2.85, 6.6, 14), WARM, .8, 3.6); b.kasten(T, (.012, .02, 6.0), (x0 - .07, UD + .06, 15.0), fase=0)
@@ -205,7 +205,7 @@ def oberdeck(b, rnd):
     TL = (-.9, .9, OD + 2.3)
     I.schott(b, 11.15, -1, WOHNEN, TL, OD, ('m', 'o', 'g')); I.schott(b, 11.15, 1, WOHNEN, TL, OD, ('g', 'm', 'g')); schild(b, 'PANORAMADECK', (0, 11.1, 11.07), PI, 'leucht_tuerkis', 2.1); schild(b, 'QUARTIER', (0, 11.1, 11.23), 0)
     L = I.raum(b, [(11.2, WOHNEN), (17.4, WOHNEN)], [['m', 'g'], ['g', 'g', 'm'], ['g', 'l'], ['g', 'm'], ['d', 'm'], ['g', 'm'], ['g', 'l'], ['g', 'g', 'm'], ['m', 'g']], 1.24, 45); [I.spant(b, L(z), .2, .16) for z in (13.2, 15.3)]; I.spant(b, L(17.3), .26, .2)
-    X0, X1, Z0, Z1 = LOCH; I.boden(b, -1.6, 1.6, 11.15, 21.0, OD, 1.5, 1.2, mats=(BI, D)); decks(b, -6.5, -1.6, 11.15, 17.6, OD, BI); decks(b, 1.6, X0, Z0, Z1, OD, BI); decks(b, 1.6, 6.5, 11.15, Z0, OD, BI); decks(b, X1, 6.5, Z0, Z1, OD, BI)
+    X0, X1, Z0, Z1 = LOCH; I.boden(b, -1.6, 1.6, 11.15, 20.68, OD, 1.5, 1.2, mats=(BI, D)); decks(b, -6.5, -1.6, 11.15, 17.6, OD, BI); decks(b, 1.6, X0, Z0, Z1, OD, BI); decks(b, 1.6, 6.5, 11.15, Z0, OD, BI); decks(b, X1, 6.5, Z0, Z1, OD, BI)
     gelaender(b, [(X0 - .06, Z1), (X0 - .06, Z0 - .06), (X1 + .06, Z0 - .06), (X1 + .06, Z1)], OD); [I.deckenlicht(b, x, 12.02 if abs(x) > 1 else 12.16, 14.2, .3, 4.6, WARM, 3.4, 4.8, stueck=1.5) for x in (-3.2, 3.2)]
     # Boden unter der Glasstirn, Brüstung bis zum Glas
     zs = [17.6 + i * .77 for i in range(11)]

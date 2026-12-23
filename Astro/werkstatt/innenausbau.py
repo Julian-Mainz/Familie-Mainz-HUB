@@ -31,7 +31,8 @@ class Innen(B.Bau):
 
 # ---------- Flächen ----------
 def _punkt(P, u, v): return P[0].lerp(P[1], u).lerp(P[3].lerp(P[2], u), v)
-def _nach(P): return (P[1] - P[0]).cross(P[3] - P[0]).normalized()
+def _nach(P):                                                               # Normale; läuft das Feld in einer Ecke spitz zu, zählen die Diagonalen
+    n = (P[1] - P[0]).cross(P[3] - P[0]); return (n if n.length > 1e-5 else (P[2] - P[0]).cross(P[3] - P[1])).normalized()
 # Wandfeld: Vieleck aus vier Ecken (unten links, unten rechts, oben rechts, oben links, vom Raum aus gesehen), steht um dick vor
 def feld(b, mat, P, dick=.03, luft=.01, fase=.012, raster=.45, hoch=0.0):
     P = [Vector(p) for p in P]; n = _nach(P); w = ((P[1] - P[0]).length + (P[2] - P[3]).length) / 2; h = ((P[3] - P[0]).length + (P[2] - P[1]).length) / 2
@@ -234,9 +235,9 @@ def kueche(b, w=1.6, tief=.6, ober=1.45, schrank=True, wand=None):         # sch
     for dx, m in ((-.05, O), (.06, H)): b.zylinder(m, .034, .038, .085, (x + dx, 1.005, .37), (-math.pi / 2, 0, 0), 16, fase=.004)
     b.kasten('stoff_sand', (.13, .2, .1), (w * .42, 1.04, .16), fase=.02); b.kasten(O, (.132, .06, .102), (w * .42, 1.05, .16), fase=.01)
 def anzugplatz(b, w=1.0, h=2.25):
-    b.kasten(D, (w, h, .06), (0, h / 2, .03), fase=.01)
+    b.kasten(D, (w - .06, h, .06), (0, h / 2, .03), fase=.01)
     for s in (-1, 1): b.kasten(H, (.1, h, .42), (s * (w / 2 - .05), h / 2, .21), fase=.025); b.kasten(T, (.016, h - .4, .012), (s * (w / 2 - .05), h / 2, .424), fase=0)
-    b.kasten(H, (w, .12, .5), (0, h - .06, .25), fase=.03); b.kasten('leucht_raum', (w - .3, .012, .2), (0, h - .126, .26), fase=0); b.lampe((0, h - .3, .42), KALT, .4, 2.0); b.kasten(M, (w, .1, .5), (0, .05, .25), fase=.02); b.kasten('warn', (w - .2, .006, .06), (0, .102, .44), fase=0)
+    b.kasten(H, (w, .12, .5), (0, h - .06, .25), fase=.03); b.kasten('leucht_raum', (w - .3, .012, .2), (0, h - .126, .26), fase=0); b.lampe((0, h - .3, .42), KALT, .4, 2.0); b.kasten(M, (w - .03, .1, .5), (0, .05, .25), fase=.02); b.kasten('warn', (w - .2, .006, .06), (0, .102, .44), fase=0)
     # Anzug: Stiefel, Beine, Rumpf, Arme, Helm
     for s in (-1, 1):
         b.kasten(D, (.13, .12, .26), (s * .11, .16, .26), fase=.03); b.zylinder(H, .085, .1, .42, (s * .11, .46, .22), (-math.pi / 2, 0, 0), 14, fase=.02); b.zylinder(O, .106, .106, .05, (s * .11, .56, .22), (-math.pi / 2, 0, 0), 14); b.zylinder(H, .1, .12, .32, (s * .1, .84, .21), (-math.pi / 2, 0, 0), 14, fase=.02)
