@@ -7,6 +7,17 @@
 - **Es gibt was zu tun:** Anzug laden, in der Koje ausruhen und speichern, Kaffee machen. Im Laderaum siehst du, wie voll das Schiff ist
 - Nach dem **Landen** stehst du auf der Brücke. Eilig? Dort geht es auch **direkt aufs Pad**, und einsteigen und sofort starten kannst du am Schiff weiterhin mit F
 
+**Mehr Leben auf der Station (1.62)**
+
+- **Aussicht aus dem Aufzug:** Sobald du losfährst, gehen die Rollläden hoch und du siehst Pads, Ring und Weltall vorbeiziehen. Der Aufzug läuft jetzt sichtbar außen am Turm
+- **Lotsen an allen acht Pads:** Sie winken dich mit Leuchtstäben ein, wenn du landest oder dein Schiff mit dem Lift kommt
+- **Serviceplätze:** Jedes Pad hat einen Balkon mit Kabine, Tanks oder Fracht, den du betreten kannst
+- **Landefeuer** am Padrand: Bei Betrieb laufen helle Lichter rund ums Pad
+- **Frachtdrohnen** bringen Kisten vom Dach zu den Pads und holen sie wieder ab
+- **Besuch:** Ab und zu landet ein Pendelschiff auf einem freien Pad. Brauchst du den Platz, fliegt es sofort weg
+- **Neues auf dem Dach:** Drohnenplatz, Radarkuppel, große Lüfter und Leitungen
+- Preise, Werte und dein Spielstand bleiben gleich
+
 **Schrott und Wracks ganz neu (1.61)**
 
 - **Alle Wracks** sind neu gebaut: Raketenstufe, Satellit, Kapsel, Tank, Stationsmodul, Funksatellit, Raumsonde, Lander und Mondbrocken. Du siehst aufgerissene Hüllen, Kabel, Technik im Inneren, Goldfolie und Ruß

@@ -217,9 +217,9 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
     verbinden(innen, matrix, { sichtbar, wechsel } = {}) { this.innenScene = innen; this.innenMatrix = matrix.clone(); this.innenInv = matrix.clone().invert(); this.sichtbar = sichtbar; this.wechsel = wechsel; this.cam2 = this.cam2 || new THREE.PerspectiveCamera(); this.durch = null; }
     // Vordere Sichtgrenze: je weiter vorn sie liegt, desto gröber wird die Tiefe in der Ferne (Station flackert aus 200 m). Drinnen 0,1 m, im Anzug 0,2 m, im Schiff 1 m
     nahGrenze(n) { if (this.camera.near !== n) { this.camera.near = n; this.camera.updateProjectionMatrix(); } }
-    // zweite Kamera: dieselbe Ansicht in den Koordinaten der anderen Welt
+    // zweite Kamera: dieselbe Ansicht in den Koordinaten der anderen Welt (fahrtMatrix: Astro fährt im Panorama-Aufzug, die Kabine hängt dann außen am Turm)
     _zweit() {
-        const cam = this.camera, c2 = this.cam2; cam.updateMatrixWorld(); const m = new THREE.Matrix4().multiplyMatrices(this.inside ? this.innenMatrix : this.innenInv, cam.matrixWorld);
+        const cam = this.camera, c2 = this.cam2; cam.updateMatrixWorld(); const m = new THREE.Matrix4().multiplyMatrices(this.inside ? this.fahrtMatrix || this.innenMatrix : this.innenInv, cam.matrixWorld);
         m.decompose(c2.position, c2.quaternion, c2.scale); c2.scale.set(1, 1, 1); c2.projectionMatrix.copy(cam.projectionMatrix); c2.projectionMatrixInverse.copy(cam.projectionMatrixInverse); c2.updateMatrixWorld(); return c2; }
     weltKamera() { return this.inside && this.innenScene ? this.cam2 : this.camera; }
     showViewModel(on) { if (this.vmPass) this.vmPass.enabled = on; this.vmOn = on; }
