@@ -69,7 +69,7 @@ export class Bord {
     }
     // Kammer nur bei offener Klappe betreten; während sie sich schließt, bleibt man drin
     sperrt(x, z) { const p = this.lokal(x, z); if (!p) return false; const D = BORD[this.parkId], K = D.kammer.r; if (p.x < K[0] - 0.4 || p.x > K[2] || p.z < K[1] - 0.1 || p.z > K[3] + 0.1) return false; return this.rein ? p.x < D.kammer.drin + 0.1 : this.auf < 0.95; }
-    kollision(koll, m, id) { const D = BORD[id]; if (!D) return false; koll.uebernehmen(D.aussen.map(([x0, z0, x1, z1]) => ({ art: 'box', x0, z0, x1, z1 })), m.position.x, m.position.z, m.rotation.y, 'schiff'); this._von = null; return true; }
+    kollision(koll, m, id) { const D = BORD[id]; if (!D) return false; const v = D.versatz || 0; koll.uebernehmen(D.aussen.map(([x0, z0, x1, z1]) => ({ art: 'box', x0, z0: z0 + v, x1, z1: z1 + v })), m.position.x, m.position.z, m.rotation.y, 'schiff'); this._von = null; return true; }
     // Klappe und Rampe eines Modells auf den Stand auf (0 zu … 1 offen) stellen
     einstiegStellen(m, D, auf) {
         const L = m.getObjectByName('LUKE'), R = m.getObjectByName('RAMPE'), K = m.getObjectByName('KAMMER'), dreh = (o, [x, y], a, dx = 0) => { o.rotation.z = a; o.position.set(x - (x * Math.cos(a) - y * Math.sin(a)) + dx * Math.cos(a), y - (x * Math.sin(a) + y * Math.cos(a)) + dx * Math.sin(a), 0); };

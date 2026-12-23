@@ -86,13 +86,14 @@ export class Werft {
         const G = this.G, def = d.schiff ? G.shipDef(d.schiff) : null, meins = () => def && (G.state.ships || []).includes(d.schiff);
         const knoepfe = () => !def ? [] : [{ id: 'kauf', x: 40, y: 590, w: 540, h: 96, text: meins() ? 'AUSBAU UND DATEN' : `KAUFEN · ${fmt(def.price)} ★`, tipp: meins() ? 'Ausbau ansehen' : 'Kauf bei Biber ansehen', act: () => G.showShips(SHIPS.indexOf(def)) }, { id: 'probe', x: 620, y: 590, w: 540, h: 96, text: meins() ? 'STEHT AM BESUCHERPAD' : 'PROBEFLUG · 3 MINUTEN', an: !meins(), tipp: 'Probeflug starten', act: () => this.probeStart(d.schiff) }];
         const T = new Tafel({ name: 'werft-' + d.arm, art: 'werft', breite: TAFEL.breite, hoehe: TAFEL.hoehe, px: 1200, reichweite: 5, tipp: () => '', knoepfe,
-            stand: () => { const st = G.state, b = def && schiffBild(G.interior, d.schiff); return [meins(), st.credits >= (def ? def.price : 0), d.arm ? '' : st.shipAt + st.shipSel, b ? b.nr : 0].join('/'); },
+            stand: () => { const st = G.state, b = def && schiffBild(G.interior, d.schiff); return [meins(), st.credits >= (def ? def.price : 0), d.arm ? '' : st.shipAt + st.shipSel, b ? b.nr : 0, d.schiff && st.shipSel].join('/'); },
             malen: (x, T) => {
                 x.fillStyle = FARBE.grund; x.fillRect(0, 0, T.W, T.H); x.fillStyle = FARBE.feld; x.fillRect(0, 0, T.W, 118); x.fillStyle = FARBE.tuerkis; x.fillRect(0, 114, T.W, 4); x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = FARBE.text; x.font = FONT(700, 74); x.fillText(def ? def.name.toUpperCase() : d.titel, 40, 62);
                 x.textAlign = 'right'; x.fillStyle = d.stand ? FARBE.orange : FARBE.tuerkis; x.font = FONT(700, 40); x.fillText(d.stand || (d.arm ? 'AUSSTELLUNG' : 'NORDSTERN-WERFT'), T.W - 40, 64); x.textAlign = 'left';
                 if (!d.arm) { const st = G.state, da = st.shipAt === 'werft' && G.shipDef(st.shipSel); x.fillStyle = FARBE.text; x.font = FONT(700, 60); x.fillText(da ? da.name : 'Pad ist frei', 60, 240); x.fillStyle = FARBE.matt; x.font = FONT(500, 42); (da ? ['Dein Schiff ist betankt und startklar.', 'Einsteigen: über die Rampe oder direkt am Rumpf.'] : ['Lande hier mit deinem Schiff.', 'Die Landehilfe übernimmt ab 60 Metern.']).forEach((t, i) => x.fillText(t, 60, 330 + i * 60)); x.fillStyle = FARBE.tuerkis; x.font = FONT(600, 42); x.fillText('Geradeaus durch das Tor: Biber und seine Tierschiffe', 60, 560); return; }
                 if (!def) { tierBild(x, d.tier, 860, 390, 300, 'rgba(46,230,197,.85)'); x.fillStyle = FARBE.text; d.bau.forEach((t, i) => { x.font = FONT(i ? 500 : 700, i ? 38 : 48); passend(x, t, 50, 210 + i * 78, 620, i ? 500 : 700, i ? 38 : 48); }); x.fillStyle = FARBE.orange; x.fillRect(50, 600, 1100, 14); x.fillStyle = FARBE.feld2; x.fillRect(50 + 1100 * (d.arm === 2 ? 0.6 : 0.35), 600, 1100 * (d.arm === 2 ? 0.4 : 0.65), 14); x.fillStyle = FARBE.matt; x.font = FONT(500, 36); x.fillText('Biber baut noch. Schau später wieder vorbei.', 50, 660); return; }
-                const b = schiffBild(G.interior, d.schiff); eckig(x, 40, 140, 700, 290, 16); x.fillStyle = '#0d1e22'; x.fill(); if (b) { x.save(); x.clip(); x.drawImage(b.c, 20, 145, 740, 292); x.restore(); } tierBild(x, d.tier, 1000, 280, 120, 'rgba(46,230,197,.9)');
+                const b = schiffBild(G.interior, d.schiff); eckig(x, 40, 140, 700, 290, 16); x.fillStyle = '#0d1e22'; x.fill(); if (b) { x.save(); x.clip(); x.drawImage(b.c, 20, 145, 740, 292); x.restore(); } tierBild(x, d.tier, 950, 250, 100, 'rgba(46,230,197,.9)');
+                const alt = G.state.shipSel !== d.schiff && G.shipDef(G.state.shipSel); if (alt) { x.fillStyle = FARBE.matt; x.font = FONT(600, 22); x.fillText('ZUM VERGLEICH', 770, 372); x.fillStyle = FARBE.text; passend(x, `${alt.name}: ${fmt(alt.cargo)} Teile · ${alt.speed} m/s`, 770, 406, 390, 600, 28); }
                 def.specs.forEach(([a, w], i) => { const X = 40 + (i % 3) * 380, Y = 446 + Math.floor(i / 3) * 66; x.fillStyle = FARBE.feld; x.fillRect(X, Y, 368, 58); x.fillStyle = FARBE.matt; x.font = FONT(600, 20); x.fillText(a.toUpperCase(), X + 14, Y + 17); x.fillStyle = FARBE.text; passend(x, w, X + 14, Y + 41, 344, 700, 27); });
                 for (const k of T.knoepfe()) knopfMalen(x, T, k, { farbe: k.id === 'kauf' ? FARBE.tuerkis : FARBE.orange, groesse: 42, voll: k.id === 'kauf' });
             } });
@@ -112,7 +113,7 @@ export class Werft {
         for (let i = 0; i < 5; i++) { const [a, c] = inArm(i, x, z); if (c < 19 || Math.abs(a) > 19) continue;
             for (const f of FEST) if (f[0] === i && a > f[1] - p && a < f[3] + p && c > f[2] - p && c < f[4] + p) return false;
             if (c > GELAENDER[0] - p && c < GELAENDER[1] + p && Math.abs(Math.abs(a) - breit(c) + 0.9) < p + 0.05) return false;
-            const s = this.schiffe[i]; if (s) { const D = BORD[s.id], zz = c - s.z; for (const q of D ? D.aussen : [[-s.koerper[4], -s.laenge / 2, s.koerper[4], s.laenge / 2]]) if (a > q[0] - p && a < q[2] + p && zz > q[1] - p && zz < q[3] + p) return false; } }
+            const s = this.schiffe[i]; if (s) { const D = BORD[s.id], zz = c - s.z - (D && D.versatz || 0); for (const q of D ? D.aussen : [[-s.koerper[4], -s.laenge / 2, s.koerper[4], s.laenge / 2]]) if (a > q[0] - p && a < q[2] + p && zz > q[1] - p && zz < q[3] + p) return false; } }
         { const [a, c] = inArm(0.5, x, z); if (c > 24.5 && c < 36 && Math.abs(Math.abs(a) - 4.3) < p + 0.05) return false; }
         return true;
     }
@@ -152,7 +153,7 @@ export class Werft {
         F.landung = null; F.holder.visible = false; G.wrecks.beam(false); st.shipAt = 'werft'; st.shipPos = null; st.shipPad = null; this.betreten(...this.amSchiff(s), Math.PI / 2 * 0); this.blickAuf(s); if (!G.bord.nachLandung(st.shipSel)) G.tools.select(st.tool); G.ui.flash('Gelandet auf dem Besucherpad'); G.save();
     }
     // freier Platz neben dem Schiff: am Fuß der Rampe
-    amSchiff(s) { const D = BORD[s.id], [x, z] = D ? [D.rampe.fuss[0] - 1.6, D.rampe.fuss[1]] : [-s.koerper[4] - 3, 0]; return ausArm(s.arm, x, z + s.z); }
+    amSchiff(s) { const D = BORD[s.id], [x, z] = D ? [D.rampe.fuss[0] - 1.6, D.rampe.fuss[1] + (D.versatz || 0)] : [-s.koerper[4] - 3, 0]; return ausArm(s.arm, x, z + s.z); }
     blickAuf(s) { this.G.player.yaw = Math.atan2(-(s.g.position.x - this.pos.x), -(s.g.position.z - this.pos.z)); this.G.player.pitch = 0; }
     abheben(arm, id) {
         const G = this.G, F = G.flight, s = this.schiffe[arm] || this.schiffStellen(arm, id), p = s.g.position.clone().add(M); this.weg(); F.camInit = false; F.setShip(id); p.y += F.H / 2; F.place(p, armWinkel(arm) + Math.PI, 0); G.player.yaw = F.yaw; G.player.pitch = 0; G.player.vel.set(0, 5, 0); F.board(); G.sound.warp(); return s;
