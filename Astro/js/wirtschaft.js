@@ -5,8 +5,8 @@
 import { KINDS, SECTORS, UP, UNLOCK_PCT, WRECK_TYPES, wreckCount, wreckReward } from './data.js';
 
 // ---------- Schiffe: Kaufpreis und volle Tankfüllung ----------
-export const SCHIFF_PREIS = { k1: 200000, b1: 700000, mf40: 1200000 };
-export const TANK_PREIS = { k1: 2500, b1: 9000, mf40: 25000 };      // eine volle Tankfüllung (Grundtank)
+export const SCHIFF_PREIS = { k1: 200000, b1: 700000, mf40: 1200000, l3: 1200000 };
+export const TANK_PREIS = { k1: 2500, b1: 9000, mf40: 25000, l3: 8000 };      // eine volle Tankfüllung (Grundtank)
 
 // ---------- Laufende Kosten und Gebühren ----------
 export const PREIS = {

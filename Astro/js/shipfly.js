@@ -212,7 +212,7 @@ export class Flight {
             P.pos.copy(p); P.vel.set(0, 0, 0); this.holder.position.copy(p); this.holder.rotation.set(this.pitch, this.yaw, this.roll, 'YXZ'); P.yaw = this.yaw; P.pitch = this.pitch;
             if (b >= 1) { const f = L.fertig; this.landung = null; f && f(); } return; }
         // Lenken: Schiff folgt der Mausrichtung mit begrenzter Drehrate
-        const agi = d.id === 'mf40' ? 0.9 : d.id === 'b1' ? 1.5 : 2.3, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+        const agi = d.agi || (d.id === 'mf40' ? 0.9 : d.id === 'b1' ? 1.5 : 2.3), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
         const dy = wrap(P.yaw - this.yaw), dp = P.pitch - this.pitch, step = agi * dt;
         this.yaw += Math.max(-step, Math.min(step, dy * Math.min(1, dt * 6))); this.pitch += Math.max(-step, Math.min(step, dp * Math.min(1, dt * 6)));
         this.roll += (Math.max(-0.6, Math.min(0.6, -dy * 1.2)) - this.roll) * Math.min(1, dt * 3);
@@ -230,7 +230,7 @@ export class Flight {
         else if (this.fuel > 0.2) this.leerGemeldet = false;
         if (this.fuel > 0 && this.fuel < 0.2 && !this.knappGemeldet) { this.knappGemeldet = true; G.ui.flash('Treibstoff knapp – zurück zur Station tanken'); }
         if (this.fuel >= 0.2) this.knappGemeldet = false;
-        const acc = d.id === 'mf40' ? 0.6 : d.id === 'b1' ? 0.9 : 1.3; P.vel.lerp(wish.multiplyScalar(d.speed * (leer ? 0.12 : this.boost ? 1.8 : 1)), 1 - Math.exp(-acc * dt));
+        const acc = d.acc || (d.id === 'mf40' ? 0.6 : d.id === 'b1' ? 0.9 : 1.3); P.vel.lerp(wish.multiplyScalar(d.speed * (leer ? 0.12 : this.boost ? 1.8 : 1)), 1 - Math.exp(-acc * dt));
         P.pos.addScaledVector(P.vel, dt);
         // Kollisionskapsel des Schiffs gegen die Station: Prüfpunkte entlang der Längsachse, höchstens einen Radius auseinander
         const K = d.kollision, hl = Math.max(0, K.laenge / 2 - K.radius), nk = Math.max(1, Math.ceil(2 * hl / K.radius));
@@ -261,7 +261,7 @@ export class Flight {
             else if (sec) {
                 this.budget = Math.min(this.budget + this.rate * dt, this.rate * 0.3 + 1); const n = Math.floor(this.budget);
                 if (n > 0) { const list = sec.cone(noz, this.fwd, d.range, Math.cos(d.cone), Math.min(n, this.cap - cg.n)); let got = 0;
-                    for (const i of list) { if (!sec.take(i)) continue; const kd = sec.kind[i], val = KINDS[kd].value * sec.def.per; cg.n++; cg.value += val; st.total += sec.def.per; st.stat.caught++; got++; if (kd === 4) st.stat.gold++;
+                    for (const i of list) { if (!sec.take(i)) continue; const kd = sec.kind[i], val = KINDS[kd].value * sec.def.per * (kd === 4 ? d.goldsieb || 1 : 1); cg.n++; cg.value += val; st.total += sec.def.per; st.stat.caught++; got++; if (kd === 4) st.stat.gold++;
                         if (this.flyers.length < this.FMAX) { const p = V().fromArray(sec.pos, i * 3); this.flyers.push({ p, from: p.clone(), t: 0, dur: Math.min(1.1, 0.2 + p.distanceTo(noz) / 40), s: sec.scl[i] / 0.22 * 0.7 }); } }
                     this.budget -= Math.max(got, n * 0.5); if (got) { G.sound.pop(false); G.onCatch(got); } if (sec.left <= 0 && G.sectorDone) G.sectorDone(sec); }
             }

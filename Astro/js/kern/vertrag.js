@@ -17,7 +17,7 @@ export const RASTER = [2, 4, 10];          // Baukasten-Raster in Metern
 export const SEKTOREN = ['parkbucht', 'satelliten-friedhof', 'schrauben-ring', 'kabelsalat-nebel', 'raketen-allee', 'panel-schwarm', 'grosse-wolke', 'chaos-kern'];
 
 // Schiffe (Spielstand „ships“, „shipSel“). alt → neu
-export const SCHIFFE = ['k1', 'b1', 'mf40'];
+export const SCHIFFE = ['k1', 'b1', 'mf40', 'l3'];
 export const SCHIFFE_ALT = { b7: 'b1' };
 export const EIGENBAU = 'eigen';                       // Schiff aus der Werkstatt (Teile im Spielstand „bau“)
 export const BAUTEIL_IDS = ['cockpit', 'rumpf', 'keil', 'triebwerk', 'tank', 'container', 'duese', 'laser', 'greifer', 'solar', 'licht'];
