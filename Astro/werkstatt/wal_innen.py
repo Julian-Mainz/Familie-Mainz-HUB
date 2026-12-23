@@ -138,7 +138,7 @@ def unterdeck(b, rnd):
     I.spant(b, L(19.3), licht=None); I.boden(b, -4.5, 4.5, 10.1, 19.4, UD, 2.0, 1.1, mats=(BI, D)); x1 = SCHLEUSE['x1'] + .1; Z0, Z1 = SCHLEUSE['z0'] - .05, SCHLEUSE['z1'] + .05
     I.wand_x(b, x1, 1, Z0, Z1, UD, 6.9, (13.63, 14.63, UD + 2.05), rnd); I.tuerrahmen(b, (SCHLEUSE['x1'] + .05, UD, 14.13), 1.0, 2.05, PI / 2, .1, O); kammer(b, False); schild(b, 'SCHLEUSE', (x1 + .05, 5.55, 14.13), PI / 2, 'leucht_bernstein', 1.4)
     for z in (Z0, Z1): b.kasten(D, (.44, .95, .06), (-4.7, UD + .47, z), fase=.01)
-    [I.deckenlicht(b, x, 7.86, z, .5, 2.0, WARM, 2.8, 4.6) for x, z in ((-1.2, 11.8), (-1.2, 15.0), (-1.2, 18.0), (1.0, 11.8))]
+    [I.deckenlicht(b, x, 7.86, z, .5, 2.0, WARM, 3.9, 5.2) for x, z in ((-1.2, 11.8), (-1.2, 15.0), (-1.2, 18.0), (1.0, 11.8))]
     b.rahmen((-4.62, UD, 11.7), PI / 2); I.anzugplatz(b, 1.15); b.rahmen(); b.rahmen((-4.6, UD, 16.9), PI / 2); I.bank_tisch(b, 1.8, False); b.rahmen()
     # Stirnwand: Wal als Relief
     I.schott(b, 19.4, -1, HALLE, (-.001, .001, UD + .01), UD, ('m', 'o', 'g'), rahmen=None, dick=.06); K = Matrix.Translation(Vector((-1.2, 5.5, 19.3))) @ Matrix.Rotation(PI, 4, 'Y'); walbild(b, K, 3.6); I.text_an(b, 'leucht_raum', K, 'WAL W56', .3, (0, -1.15, .02)); I.text_an(b, 'leucht_tuerkis', K, 'NORDSTERN-WERFT', .13, (0, -1.45, .02))

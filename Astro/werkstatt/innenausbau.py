@@ -116,7 +116,9 @@ def raum(b, schnitte, arten, teil_z=1.0, seed=1, auslassen=None, rueck=D, tief=.
         for i in range(len(A) - 1):
             P = [A[i], C[i], C[i + 1], A[i + 1]]                          # von innen gesehen
             if auslassen and auslassen(i, za, zb): continue
-            nn = _nach(P); flaeche(b, rueck, [p - nn * tief for p in P])
+            nn = _nach(P); R = [p - nn * tief for p in P]
+            for q in ((0, 1) if i == 0 else (3, 2) if i == len(A) - 2 else ()): R[q] = R[q] - Vector((0, .09, 0))      # Rückwand bis unter den Boden, sonst sieht man am Rand durch einen Spalt nach draußen
+            flaeche(b, rueck, R)
             art = arten[i][j % len(arten[i])] if arten[i] else 'x'; hh = (P[3] - P[0]).length
             wandfeld(b, art, P, rnd)
     return linie
@@ -170,7 +172,7 @@ def schott(b, z, seite, linie, tuer, y0, arten=('g', 'm', 'g'), rahmen=O, dick=.
         if tx0 - 1e-4 < m < tx1 + 1e-4: ua = uc = ty1
         hoehe = min(oa - ua, oc - uc); mitte = max(oa - ua, oc - uc)
         if mitte < .05: continue
-        flaeche(b, D, Q(a, c, ua, uc, oa, oc), hoch=-.02)
+        flaeche(b, D, Q(a, c, *(u - .09 if u < y0 + .001 else u for u in (ua, uc)), oa, oc), hoch=-.02)
         if hoehe > 1.5: wandfeld(b, arten[0], Q(a, c, ua, uc, ua + .95, uc + .95), rnd); wandfeld(b, arten[1], Q(a, c, ua + .95, uc + .95, ua + 1.12, uc + 1.12), rnd); wandfeld(b, arten[2], Q(a, c, ua + 1.12, uc + 1.12, oa, oc), rnd)
         else: wandfeld(b, arten[2], Q(a, c, ua, uc, oa, oc), rnd)
     if rahmen and s > 0: tuerrahmen(b, ((tx0 + tx1) / 2, y0, z), tx1 - tx0, ty1 - y0, 0.0, dick, rahmen)
@@ -187,7 +189,7 @@ def tuerfluegel(b, w, h, s, dick=.06, mat=H, text=None):
             P = [(x - s * 0 - (w / 4 - .02), y0, e * dick * .35), (x + (w / 4 - .02), y0, e * dick * .35), (x + (w / 4 - .02), y1, e * dick * .35), (x - (w / 4 - .02), y1, e * dick * .35)]
             if e < 0: P = [P[1], P[0], P[3], P[2]]
             feld(b, m, P, dick=.02, luft=.004, fase=.008)
-        b.kasten('glas_kanzel', (w / 2 - .12, .3, .012), (x + s * .01, 1.22, e * dick * .4), fase=0); b.kasten('leucht_bernstein', (.012, h - .5, .008), (s * .03, h / 2, e * (dick * .35 + .012)), fase=0)
+        b.kasten('glas_kanzel', (w / 2 - .12, .3, .012), (x + s * .01, 1.22, e * dick * .4), fase=0); b.kasten('leucht_bernstein', (.012, h - .5, .008), (s * .03, h / 2, e * (dick * .35 + .022)), fase=0)
 def treppe(b, x0, x1, z0, z1, y0, y1, n, licht=T):
     dz, dy = (z1 - z0) / n, (y1 - y0) / n; m, w = (x0 + x1) / 2, x1 - x0
     for i in range(n):
