@@ -1,3 +1,12 @@
+**Neues HUD (1.58)**
+
+- **Neue Anzeigen** im Look der Station: Türkis und Graphit, Orange für Aktives, Rot nur bei Gefahr
+- Du siehst nur, **was du gerade brauchst**: Im Cockpit ist nichts mehr doppelt, in der Station verschwinden Rucksack, Akku und Sauerstoff, wenn nichts zu tun ist
+- **Warnung am Bildrand**: Bei wenig Sauerstoff, leerem Akku oder leerem Tank leuchtet der Rand rot
+- **Zielmarken** verdecken nichts mehr und kommen sich nicht mehr in die Quere
+- Das **Radar** zeigt jetzt, wohin du schaust
+- Neu in den Einstellungen: **Größe der Anzeigen**, von 70 bis 140 %
+
 **Neuer Frachter „Pelikan“ und neue Bauteile (1.57)**
 
 - Der **Versorgungsfrachter „Pelikan“** ist komplett neu: langer **Schnabel mit Kanzel**, dicker **Kehlsack als Frachtraum**, sechs bunte Container in den Seiten und vier Schwebetriebwerke

@@ -48,7 +48,10 @@ export class UI {
         this.G = G; this.tab = 'ausruestung'; this.t = 0; this.markers = new Map(); this.v = new THREE.Vector3();
         $('s-tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { this.tab = b.dataset.tab; this.renderShop(); } });
         $('s-main').addEventListener('click', e => this.shopClick(e));
+        if (UI.gr) removeEventListener('resize', UI.gr); addEventListener('resize', UI.gr = () => this.groesse()); this.groesse();
     }
+    // Größe der Anzeigen: wächst mit dem Fenster, dazu der Regler in den Einstellungen
+    groesse() { const s = this.G.settings; this.hz = Math.max(0.72, Math.min(1.7, Math.min(innerHeight / 900, innerWidth / 1500))) * ((s && s.hud) || 1); $('hud').style.setProperty('--hz', this.hz.toFixed(3)); }
     // ---------- Anzeige im Spiel (10× pro Sekunde) ----------
     // Ereignis-Liste rechts (Bild 27): kurze Meldungen, die nach ein paar Sekunden verschwinden
     ereignis(text, art = 'teile') {
@@ -64,30 +67,30 @@ export class UI {
     }
     // Mini-Radar unten rechts (Bild 27): Station, Sektoren, Drohnen, Wracks, Fundstücke, Schiff – in Blickrichtung, Abstand logarithmisch, Höhe als Stiel
     radar() {
-        const cv = $('radar'); if (!cv) return; const c = cv.getContext('2d'), G = this.G, st = G.state, W = cv.width, H = cv.height, cx = W / 2, cy = H * 0.55, R = W * 0.44;
-        c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(5,8,20,.55)'; c.beginPath(); c.ellipse(cx, cy, R + 6, (R + 6) * 0.62, 0, 0, 7); c.fill();
+        const cv = $('radar'); if (!cv) return; const c = cv.getContext('2d'), G = this.G, st = G.state, W = cv.width / 2, H = cv.height / 2, cx = W / 2, cy = H * 0.54, R = W * 0.46;   // doppelt aufgelöst gezeichnet
+        c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(7,17,19,.68)'; c.beginPath(); c.ellipse(cx, cy, R + 4, R * 0.55 + 4, 0, 0, 7); c.fill();
+        { const w = (G.settings.fov || 75) * Math.PI / 360 * 1.3; c.fillStyle = 'rgba(46,230,197,.13)'; c.beginPath(); c.moveTo(cx, cy); c.ellipse(cx, cy, R, R * 0.55, 0, -Math.PI / 2 - w, -Math.PI / 2 + w); c.fill(); }   // Blickfeld
         const skala = d => R * Math.min(1, Math.log10(1 + d) / Math.log10(1 + 2500));
-        c.strokeStyle = 'rgba(34,211,238,.45)'; c.lineWidth = 1; [50, 300, 2500].forEach(d => { const r = skala(d); c.beginPath(); c.ellipse(cx, cy, r, r * 0.55, 0, 0, 7); c.stroke(); });
-        c.beginPath(); c.moveTo(cx - R, cy); c.lineTo(cx + R, cy); c.moveTo(cx, cy - R * 0.55); c.lineTo(cx, cy + R * 0.55); c.stroke();
-        c.fillStyle = 'rgba(148,163,184,.8)'; c.font = '600 9px Bahnschrift, Arial'; c.fillText('50 m', cx + skala(50) + 2, cy - 2); c.fillText('300 m', cx + skala(300) + 2, cy - 2);
+        c.strokeStyle = 'rgba(46,230,197,.4)'; c.lineWidth = 1; [50, 300, 2500].forEach(d => { const r = skala(d); c.beginPath(); c.ellipse(cx, cy, r, r * 0.55, 0, 0, 7); c.stroke(); });
+        c.fillStyle = 'rgba(163,179,188,.85)'; c.font = '600 9px Bahnschrift, Arial'; c.textAlign = 'center'; c.fillText('50 m', cx, cy + skala(50) * 0.55 - 3); c.fillText('300 m', cx, cy + skala(300) * 0.55 - 3); c.textAlign = 'left';
         const cam = G.camera, fwd = cam.getWorldDirection(new THREE.Vector3()); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); fwd.normalize(); const rechts = new THREE.Vector3(-fwd.z, 0, fwd.x), o = cam.position;
         const punkt = (p, farbe, groesse = 3, form = 'kreis', text) => { const d = p.clone().sub(o), x = d.dot(rechts), z = d.dot(fwd), hz = Math.hypot(x, z) || 1e-6, r = skala(hz), px = cx + x / hz * r, py = cy - z / hz * r * 0.55, hy = Math.max(-R * 0.4, Math.min(R * 0.4, Math.sign(d.y) * skala(Math.abs(d.y)) * 0.5));
-            c.strokeStyle = farbe; c.globalAlpha = 0.6; c.beginPath(); c.moveTo(px, py); c.lineTo(px, py - hy); c.stroke(); c.globalAlpha = 1; c.fillStyle = farbe; c.beginPath();
+            c.strokeStyle = farbe; c.globalAlpha = 0.4; c.beginPath(); c.moveTo(px, py); c.lineTo(px, py - hy); c.stroke(); c.globalAlpha = 1; c.fillStyle = farbe; c.beginPath();
             if (form === 'kasten') c.rect(px - groesse, py - hy - groesse, groesse * 2, groesse * 2); else if (form === 'raute') { c.moveTo(px, py - hy - groesse - 1); c.lineTo(px + groesse + 1, py - hy); c.lineTo(px, py - hy + groesse + 1); c.lineTo(px - groesse - 1, py - hy); } else c.arc(px, py - hy, groesse, 0, 7);
             c.fill(); if (text) { c.font = '700 9.5px Bahnschrift, Arial'; c.fillText(text, px + groesse + 3, py - hy + 3); } };
-        G.world.sectors.forEach((s, i) => { if (i < st.unlocked && s.left > 0) punkt(s.center, '#facc15', 3.5, 'kreis', String(i + 1)); });
-        if (G.wrecks) G.wrecks.list.forEach(w => { if (w.c.distanceTo(o) < 400) punkt(w.c, '#f97316', 2.5, 'kasten'); });
+        G.world.sectors.forEach((s, i) => { if (i < st.unlocked && s.left > 0) punkt(s.center, '#ffc42e', 3.5, 'kreis', String(i + 1)); });
+        if (G.wrecks) G.wrecks.list.forEach(w => { if (w.c.distanceTo(o) < 400) punkt(w.c, '#ff8a4c', 2, 'kasten'); });
         if (G.funde) G.funde.list.forEach(f => { if (f.p.distanceTo(o) < 600) punkt(f.p, f.art === 'seg' ? '#fb923c' : '#4ade80', 2.2); });
         if (G.drones) G.drones.list.forEach(d => punkt(d.m.position, d.typ === 'scout' ? '#67e8f9' : d.typ === 'greifer' ? '#fdba74' : '#e2e8f0', 1.8));
         if (st.shipAt === 'space' && !G.flying && G.flight && G.flight.holder) punkt(G.flight.holder.position, '#fde68a', 3, 'raute', 'Schiff');
-        punkt(AIRLOCK, '#22ff88', 4.5, 'raute', 'DEPOT-01');
+        punkt(AIRLOCK, '#2ee6c5', 4.5, 'raute');
         c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx, cy + 2); c.lineTo(cx - 5, cy + 5); c.fill();
     }
     kompass() {
         const G = this.G, d = G.camera.getWorldDirection(new THREE.Vector3()), kurs = (Math.atan2(d.x, -d.z) * 180 / Math.PI + 360) % 360, p = G.camera.position;
         const z = AIRLOCK.clone().sub(p), ziel = (Math.atan2(z.x, -z.z) * 180 / Math.PI + 360) % 360, marks = [];
         const pos = a => { const dl = ((a - kurs + 540) % 360) - 180; return Math.abs(dl) <= 95 ? 50 + dl / 95 * 50 : null; };
-        for (let a = 0; a < 360; a += 15) { const x = pos(a); if (x == null) continue; const n = { 0: 'N', 90: 'O', 180: 'S', 270: 'W' }[a]; marks.push(`<span class="${n ? 'h' : 't'}" style="left:${x}%">${n || (a % 45 ? '·' : a)}</span>`); }
+        for (let a = 0; a < 360; a += 15) { const x = pos(a); if (x == null) continue; const n = { 0: 'N', 90: 'O', 180: 'S', 270: 'W' }[a]; marks.push(`<span class="${n ? 'h' : a % 45 ? 't' : 'z'}" style="left:${x}%">${n || (a % 45 ? '' : a)}</span>`); }
         const zx = pos(ziel); if (zx != null && !G.inside) marks.push(`<span class="ziel" style="left:${zx}%"></span>`);
         $('h-kband').innerHTML = marks.join(''); $('h-kurs').textContent = Math.round(kurs) % 360 + '°';
         $('h-kziel').textContent = G.inside ? 'An Bord · Wertstoffhof Orbit 1' : `Wertstoffhof Orbit 1 — ${fmt(z.length())} m`;
@@ -98,6 +101,10 @@ export class UI {
         $('h-money').textContent = fmt(st.credits); $('h-baglbl').textContent = fly ? 'Laderaum' : 'Rucksack';
         $('h-bag').textContent = `${fmt(bn)} / ${fmt(cap)}`; $('h-bagbar').style.width = Math.min(100, bn / cap * 100) + '%';
         document.querySelector('.bag').classList.toggle('full', bn >= cap); $('shipbar').hidden = !fly;
+        // Ersatz-Cockpit ohne Schwebeanzeige: alles zeigen, Eigenbau hat kein Radar an Bord
+        document.body.classList.toggle('cockpit', !!fly && G.flight.view === 'cockpit' && !!(G.flight.ck && G.flight.ck.schirme.holo)); document.body.classList.toggle('mitradar', !!fly && G.flight.id === 'eigen');
+        document.querySelector('.bag').classList.toggle('leerlauf', !bn);
+        { const tb = $('h-tankbox'), f = G.flight.fuel; tb.hidden = !fly; if (fly) { $('h-tank').textContent = Math.round(f * 100) + ' %'; $('h-tankbar').style.width = f * 100 + '%'; tb.classList.toggle('low', f < 0.2); } }
         // Bild 27: Wert im Rucksack, Warnung kurz vor voll, Kompass mit Richtung zur Station
         const wert = (fly ? (st.cargo ? st.cargo.value : 0) : st.bag.value) * UP.rec.vals[st.up.rec]; $('h-bagwert').textContent = `Wert ≈ ${fmt(wert)} ★`;
         const warn = $('h-bagwarn'); warn.hidden = !(bn >= cap * 0.85 && bn < cap && !G.inside); warn.textContent = fly ? 'Laderaum beinah voll → zu Pad C2' : 'Rucksack beinah voll → zum Abgabeport';
@@ -108,7 +115,7 @@ export class UI {
         // Rucksack nach Sorten (Bild 27)
         const so = $('h-sorten'), k = st.bag.k; so.hidden = fly || !st.bag.n || !k; if (!so.hidden) { const html = KINDS.map((x, i) => k[i] ? `<span>${esc(x.name)}: <b>${fmt(k[i])}</b></span>` : '').join('') + (k[5] ? `<span>Gemischt: <b>${fmt(k[5])}</b></span>` : ''); if (so._h !== html) { so.innerHTML = html; so._h = html; } }
         this.feedTick(); if (!G.inside) this.radar(); this.stationBox();
-        const ak = G.akkuAnteil(), akb = $('h-akkubox'); akb.hidden = fly; $('h-akku').textContent = Math.ceil(ak * 100) + ' %'; $('h-akkubar').style.width = ak * 100 + '%'; akb.classList.toggle('low', ak < 0.2); akb.classList.toggle('leer', ak <= 0); akb.classList.toggle('laedt', !fly && !G.inside && G.station.imLadefeld(G.player.pos) && ak < 1);
+        const ak = G.akkuAnteil(), akb = $('h-akkubox'); akb.hidden = fly; $('h-akku').textContent = Math.ceil(ak * 100) + ' %'; $('h-akkubar').style.width = ak * 100 + '%'; akb.classList.toggle('low', ak < 0.2); akb.classList.toggle('leer', ak <= 0); akb.classList.toggle('leerlauf', ak > 0.985 && o2 > 0.985); $('hud').classList.toggle('gefahr', fly ? G.flight.fuel <= 0 : !G.inside && (ak <= 0 || o2 < 0.2)); akb.classList.toggle('laedt', !fly && !G.inside && G.station.imLadefeld(G.player.pos) && ak < 1);
         const ai = $('h-akkuinfo'); ai.hidden = !akb.classList.contains('laedt'); if (!ai.hidden) ai.textContent = `lädt · ${String(PREIS.strom).replace('.', ',')} ★ je Energie`;
         // Fortschritt: in Orbit 1 die Million, in anderen Gebieten die Teile dieses Gebiets
         const fremd = (st.gebiet || 'orbit1') !== 'orbit1', gesamt = fremd ? SECTORS.reduce((a, d) => a + d.parts, 0) : TOTAL, geschafft = fremd ? st.sec.reduce((a, x, i) => a + Math.min(SECTORS[i].count, x.done) * SECTORS[i].per, 0) : st.total;
@@ -150,10 +157,11 @@ export class UI {
         const cr = $('cross'); cr.className = G.tools.cur === 'vac' ? 'ring' : G.tools.cur === 'beam' ? 'beam' : '';
         this.hotbarCd();
     }
-    shipbar() { const d = this.G.flight.def; if (!d) return; $('shipbar').innerHTML = `<b>${esc(d.name.toUpperCase())}</b><span><kbd>Linke Maus</kbd>Saugdüse</span>${d.laser ? '<span><kbd>Rechte Maus</kbd>Schneidlaser</span>' : ''}<span><kbd>Umschalt</kbd>Boost</span><span><kbd>V</kbd>Ansicht</span><span><kbd>E</kbd>Aussteigen · auf Pad C2 landen</span><span id="fuel">Tank</span>`; this.G.flight.drawDash(true); }
+    shipbar() { const d = this.G.flight.def; if (!d) return; $('shipbar').innerHTML = `<b>${esc(d.name.toUpperCase())}</b><span><kbd>Linke Maus</kbd>Saugdüse</span>${d.laser ? '<span><kbd>Rechte Maus</kbd>Schneidlaser</span>' : ''}<span><kbd>Umschalt</kbd>Boost</span><span><kbd>V</kbd>Ansicht</span><span><kbd>E</kbd>Aussteigen · auf Pad C2 landen</span><span id="fuel">Tank</span>`; { const s = $('shipbar'); s.style.animation = 'none'; void s.offsetWidth; s.style.animation = ''; } this.G.flight.drawDash(true); }
     hotbar() {
         const st = this.G.state, cur = this.G.tools.cur;
-        $('hotbar').innerHTML = TOOLS.filter(t => !t.teil2 || st.betrieb).map(t => { const ok = t.need(st); return `<div class="slot${t.id === cur ? ' on' : ''}${ok ? '' : ' locked'}" data-t="${t.id}"><kbd>${t.key}</kbd>${ok ? ICON[t.id] : ICON.lock}<span>${t.name}${t.id === 'charge' && ok ? ` (${st.charges || 0})` : ''}</span>${t.id === 'nade' ? '<i class="cd"></i>' : ''}</div>`; }).join('');
+const L = TOOLS.filter(t => !t.teil2 || st.betrieb), an = L.find(t => t.id === cur);
+        $('hotbar').innerHTML = L.map(t => { const ok = t.need(st); return `<div class="slot${t.id === cur ? ' on' : ''}${ok ? '' : ' locked'}" data-t="${t.id}"><kbd>${t.key}</kbd>${ok ? ICON[t.id] : ICON.lock}<span>${t.name}</span>${t.id === 'charge' && ok ? `<em>${st.charges || 0}</em>` : ''}${t.id === 'nade' ? '<i class="cd"></i>' : ''}</div>`; }).join('') + (an ? `<div class="wz">${an.name}</div>` : '');
     }
     hotbarCd() { const cd = document.querySelector('.slot[data-t="nade"] .cd'); if (cd) cd.style.transform = `scaleY(${Math.max(0, this.G.tools.nadeCool / 5)})`; }
     mission() {
@@ -174,7 +182,7 @@ export class UI {
         this.markers.forEach(m => m.seen = false);
         const st = G.state, cp = cam.position;
         // Station
-        const port = G.station.nearestPort(cp); this.mark('st', port, 'Abgabeport', fmt(cp.distanceTo(port)) + ' m', 'st', st.bag.n >= G.cap() ? '#f87171' : '#4ade80', true);
+        const port = G.station.nearestPort(cp); if (!G.flying) this.mark('st', port, 'Abgabeport', fmt(cp.distanceTo(port)) + ' m', 'st', st.bag.n >= G.cap() ? '#f87171' : '#4ade80', true);
         if (G.flying && G.station.padPunkt) { const id = G.interior.freiesPad(st.shipSel), q = G.station.padPunkt(id, 10); this.mark('dock', q, 'Pad ' + id, fmt(cp.distanceTo(q)) + ' m', 'st', '#4ade80', cp.distanceTo(q) < 600); }
         else if (st.shipAt === 'space' && G.flight.id && G.flight.holder.visible) this.mark('ship', G.flight.holder.position, G.flight.def.name, fmt(cp.distanceTo(G.flight.holder.position)) + ' m', 'st', '#67e8f9', true);
         if (!G.flying && cp.distanceTo(AIRLOCK) < 250) this.mark('al', AIRLOCK, 'Luftschleuse', fmt(cp.distanceTo(AIRLOCK)) + ' m', 'st', '#facc15', false);
@@ -183,16 +191,21 @@ export class UI {
         G.world.sectors.forEach((s, i) => { if (i >= st.unlocked || s.left <= 0) return; const d = cp.distanceTo(s.center); if (d < s.def.r * 0.9) return; this.mark('s' + i, s.center, `Sektor ${i + 1}`, fmt(d) + ' m', '', '#' + s.def.tint.toString(16).padStart(6, '0'), i === st.unlocked - 1 || d < 600); });
         // Scanner
         (G.scanMarks || []).forEach((m, k) => this.mark('g' + k, m.p, m.star ? 'Signal' : '', m.star ? fmt(cp.distanceTo(m.p)) + ' m' : '', m.star ? 'star' : 'gold', m.star ? '#fde68a' : '#fbbf24', true));
-        for (const [id, m] of this.markers) {
+        // Randpfeile liegen auf einem Oval um die Bildmitte, damit sie nie unter den Anzeigen in den Ecken stecken. Im Cockpit nur in der Scheibe, nicht über dem Pult.
+        const ck = G.flying && G.flight.view === 'cockpit', hz = this.hz, mx = W / 2, my = H * (ck ? 0.33 : 0.48), rx = W * (ck ? 0.31 : 0.315), ry = H * (ck ? 0.17 : 0.27), belegt = [], unten = H * (ck ? 0.51 : 1) - (ck ? 0 : 125 * hz), rand = 40 * hz;
+        const verdeckt = (x, y) => y < rand || y > unten + (ck && Math.abs(x - mx) > W * 0.17 ? H * 0.06 : 0) || x < rand || x > W - rand || ((x < 320 * hz || x > W - 320 * hz) && (y < 230 * hz || y > H - 250 * hz)) || (!ck && Math.abs(x - mx) < 240 * hz && y < 105 * hz);
+        const reihe = [...this.markers].sort((a, b) => a[1].pos.distanceToSquared(cp) - b[1].pos.distanceToSquared(cp));
+        for (const [id, m] of reihe) {
             if (!m.seen) { this.markers.delete(id); const el = box.querySelector(`[data-id="${id}"]`); if (el) el.remove(); continue; }
             let el = box.querySelector(`[data-id="${id}"]`); if (!el) { el = document.createElement('div'); el.dataset.id = id; box.appendChild(el); }
             this.v.copy(m.pos).project(cam); const behind = this.v.z > 1; let x = (this.v.x * 0.5 + 0.5) * W, y = (-this.v.y * 0.5 + 0.5) * H;
             if (behind) { x = W - x; y = H - y; }
-            const pad = 60, onScreen = !behind && x > pad && x < W - pad && y > pad && y < H - pad;
+            const onScreen = !behind && !verdeckt(x, y);
             if (!onScreen && !m.always) { el.style.display = 'none'; continue; }
             el.style.display = '';
             let cls = 'mk ' + (m.cls || ''), rot = 0;
-            if (!onScreen) { const cx = W / 2, cy = H / 2, dx = x - cx, dy = y - cy, s = Math.min((W / 2 - pad) / Math.abs(dx || 1e-6), (H / 2 - pad) / Math.abs(dy || 1e-6)); x = cx + dx * s; y = cy + dy * s; rot = Math.atan2(dy, dx) * 180 / Math.PI + 90; cls += ' edge'; }
+if (!onScreen) { const dx = x - mx, dy = y - my, s = 1 / Math.max(1e-6, Math.hypot(dx / rx, dy / ry)); x = mx + dx * s; y = my + dy * s; rot = Math.atan2(dy, dx) * 180 / Math.PI + 90; cls += ' edge'; }
+            if (m.label) { if (belegt.some(q => Math.abs(q[0] - x) < 78 * hz && Math.abs(q[1] - y) < 42 * hz)) cls += ' eng'; else belegt.push([x, y]); }   // zu dicht: nur das Zeichen, die nähere Marke behält ihren Text
             el.className = cls; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.color = m.color; el.style.setProperty('--r', rot + 'deg');
             const html = `<i></i>${m.label ? `<span>${esc(m.label)}</span>` : ''}${m.sub ? `<small>${esc(m.sub)}</small>` : ''}`; if (el._h !== html) { el.innerHTML = html; el._h = html; }
         }
@@ -210,7 +223,7 @@ export class UI {
         const st = this.G.state, b = st.betrieb, el = $('h-station'); if (!el) return; el.hidden = !b; if (!b) return;
         const s = bilanz(st).saldo, aus = b.ab.length;
         const html = `<div class="sw-kopf"><span>Station</span><em class="${s < 0 ? 'neg' : ''}">${s >= 0 ? '+' : '−'}${fmt(Math.abs(s))} kW${aus ? ` · ${aus} aus` : ''}</em></div>` + WERTE.map(w => {
-            const r = Math.max(0, Math.min(1, b[w.id] / w.max(b))), c = r <= 0 ? 'leer' : r < 0.1 ? 'krit' : r < 0.25 ? 'low' : '';
+            const r = Math.max(0, Math.min(1, b[w.id] / w.max(b))), c = r <= 0 ? 'leer' : r < 0.1 ? 'krit' : r < 0.25 ? 'low' : 'gut';
             return `<div class="sw ${c}"><span>${w.kurz}</span><i><b style="width:${(r * 100).toFixed(1)}%"></b></i><em>${esc(w.fmt(b))}</em></div>`; }).join('');
         const r = b.reise, si = schattenInfo(st, b.uhr || 0), ns = (b.schaeden || []).length, sr = stationsStrahlung(st), sg = strahlung(st);
         const sp = sturmPhase(st), stT = b.sturm ? b.sturm.t : 0, tr = this.G.schrott && this.G.schrott.trudler, ta = st.tag && st.tag.liste.find(x => x.status === 'laeuft');

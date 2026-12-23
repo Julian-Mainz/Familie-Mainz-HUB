@@ -375,7 +375,7 @@ function openSettings() {
     bind('sens', 'sens', v => v.toFixed(2).replace('.', ',')); bind('invert', 'invert'); bind('fov', 'fov', v => v + '°', v => { if (G.gfx) G.gfx.setFov(v); });
     bind('sfx', 'sfx', v => Math.round(v * 100) + ' %', () => G.sound.setVol(s.sfx, s.music)); bind('music', 'music', v => Math.round(v * 100) + ' %', () => G.sound.setVol(s.sfx, s.music));
     bind('quality', 'quality', null, () => { G.ui && G.ui.flash('Grafik ändert sich beim nächsten Start'); }); bind('bob', 'bob');
-    bind('auto', 'autoAufl'); bind('fps', 'fps', null, v => { $('fps').hidden = !v; });   // T3-8
+    if (s.hud == null) s.hud = 1; bind('hud', 'hud', v => Math.round(v * 100) + ' %', () => G.ui && G.ui.groesse()); bind('auto', 'autoAufl'); bind('fps', 'fps', null, v => { $('fps').hidden = !v; });   // T3-8
 }
 
 // ---------- Schleife ----------
