@@ -236,7 +236,6 @@ export const RAEUME = {
         ],
         schilder: [
             { text: 'KRANKENSTATION', farbe: '#f87171', pos: [-40.5, 3.65, 15.8], blick: PI, w: 3.2, h: 0.5 },
-            { text: 'AUFZUG', farbe: '#2ee6c5', pos: [-20.2, 3.6, 10], blick: -PI / 2, w: 2.6, h: 0.45 },
         ],
         bewohner: [{ id: 'crew1', weg: [[-23, 10], [-43, 10]], art: 'pendel', tempo: 1.3, pause: 3 }],
         lichter: [[-40, 4.2, 10, 0xffe8cc, 14, 10], [-31, 4.2, 10, 0xffe8cc, 14, 10], [-23, 4.2, 10, 0xffe8cc, 14, 10]],
