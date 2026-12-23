@@ -40,6 +40,10 @@ Das Skript meldet Maße, Dreiecke je Stufe und Anzahl der Materialien. `AO_PROBE
 | `einstieg.py` | Türausschnitt, `LUKE`, `RAMPE` und `KAMMER` im Außenmodell. `js/bord.js` bewegt sie |
 | `b1_innen.py`, `mf40_innen.py` | Innenräume (`si-b1.glb`, `si-mf40.glb`). Türen `TUER_<name>_A/_B`, Füllanzeige `WUERFEL_0/_1`. Laufwege, Türen und Geräte stehen mit denselben Zahlen in `js/daten/schiffsraeume.js` |
 | `mf40.py` | Müllfrachter MF-40 (56 × 16,4 × 11,2 m), Teil 6: eigener Entwurf „Güterzug“ |
+| `nordstern.py` | Teil 12: gemeinsame Bausteine der Nordstern-Werft und ihrer Schiffe (Triebwerksgondel, Panzer, Ringe) |
+| `libelle.py`, `libelle_innen.py` | Libelle L3 (17 × 16,9 × 5,3 m) außen (`l3.glb`) und innen (`si-l3.glb`), Cockpit in `cockpit.py` (`cp-l3`) |
+| `skorpion.py`, `wal.py` | Rümpfe der nächsten beiden Tierschiffe. In 1.64 stehen sie als Rohbau in den Docks und als kleine Modelle in der Halle |
+| `werft.py` | Nordstern-Werft: `NUR=A` → `werft.glb` (außen, drei Stufen), `NUR=HB` → `werft-halle.glb` (Kuppelhalle und Biber). Maße für Laufwege und Kollision stehen noch einmal in `js/daten/werft.js` |
 | `pelikan.py` | Versorgungsfrachter VF-2 „Pelikan“ (25 × 9 × 7 m), Teil 6: eigener Entwurf → `vf2.glb` |
 | `bauteile.py` | Teil 6: die 12 Bauteile der Werkstatt für Eigenbauten → `bauteile.glb`. Zelle 2 m, Lichtlinie auf y = 0, `<teil>_LOD0…2`; `js/ships.js` fasst sie zum Schiff zusammen |
 | `station.py` | Bauteile der Station außen: Kran, Antenne, Triebwerksblock, Ringknoten, Andockmodul, Ring, Speiche, Solarmast, Abgabeport, Landepad, Lukenring des Lifts, Container (`st-*.glb`, Aufruf mit Zielordner `Astro/modelle`, `NUR=st-kran` baut nur ein Teil) |

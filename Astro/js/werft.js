@@ -9,7 +9,7 @@ import { ladeModell } from './kern/asset.js';
 import { buildShip, spielMaterialien, eigenLicht, SHIPS } from './ships.js';
 import { Tafel, FARBE, FONT, knopfMalen, eckig, passend, schiffBild } from './tafeln.js';
 import { pendelschiff } from './padleben.js';
-import { AIRLOCK, PORTS } from './station.js';
+import { AIRLOCK } from './station.js';
 
 const AUGE = 1.65, RADIUS = 0.32, STUFE = 0.5, SCHIFF_Y = 0.05, NAH = 420, PROBE_ZEIT = 180, PROBE_LADUNG = 500, FAHRT = 13;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _p = V(), _n = V(), weich = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k), fmt = n => Math.round(n).toLocaleString('de-DE');
@@ -33,13 +33,17 @@ export class Werft {
     // ---------- Modelle ----------
     laden() {
         ladeModell('werft').then(m => { if (!m) return; spielMaterialien(m, 'l3'); const lod = this.lod = new THREE.LOD(); [0, 260, 620].forEach((d, i) => { const o = m.getObjectByName('AUSSEN_LOD' + i); if (o) { o.removeFromParent(); lod.addLevel(o, d); } });
-            const f = new Set(); lod.traverse(o => { if (o.isMesh) f.add(o.material); }); f.forEach(mt => { if (mt.vertexColors) eigenLicht(mt, 0.16); }); this.group.add(lod); });
-        this.halle = ladeModell('werft-halle').then(m => { if (!m) return; spielMaterialien(m, 'l3'); const teile = {}; for (const o of [...m.children]) teile[o.name] = o; const h = teile.HALLE; h.traverse(o => { if (!o.isMesh) return; o.castShadow = false; if (o.material.vertexColors) { eigenLicht(o.material, 0.8); o.material.envMapIntensity = 0.35; } }); this.nahTeile.add(h); this.biberBauen(teile); });
+            this.matt(lod, 0.16); this.group.add(lod); });
+        this.halle = ladeModell('werft-halle').then(m => { if (!m) return; spielMaterialien(m, 'l3'); const teile = {}; for (const o of [...m.children]) teile[o.name] = o; const h = teile.HALLE; this.matt(h, 0.8); h.traverse(o => { o.castShadow = false; }); this.nahTeile.add(h); this.biberBauen(teile); });
+    }
+    // eigene, mattere Materialien: große flache Decks spiegeln die Sonne sonst als weiße Fläche
+    matt(o, licht) {
+        const neu = new Map(); o.traverse(q => { if (!q.isMesh) return; let n = neu.get(q.material); if (!n) { n = q.material.clone(); if (n.vertexColors) { eigenLicht(n, licht); n.roughness = Math.max(0.78, n.roughness); n.metalness = Math.min(0.08, n.metalness); n.envMapIntensity = 0.4; } neu.set(q.material, n); } q.material = n; });
     }
     biberBauen(T) {
         const b = this.biber = new THREE.Group(), k = this.biberTeile = { kopf: T.BIBER_KOPF, schwanz: T.BIBER_SCHWANZ, l: T.BIBER_ARM_L, r: T.BIBER_ARM_R }; b.add(T.BIBER_KOERPER, ...Object.values(k)); k.kopf.position.set(0, 1.07, 0); k.schwanz.position.set(0, 0.42, -0.34); k.l.position.set(0.4, 0.93, 0); k.r.position.set(-0.4, 0.93, 0);
         const mat = new Set(); b.traverse(o => { if (o.isMesh) mat.add(o.material); }); const neu = new Map([...mat].map(m => { const n = m.clone(); if (n.vertexColors) eigenLicht(n, 0.42); return [m, n]; })); b.traverse(o => { if (o.isMesh) o.material = neu.get(o.material); });
-        b.position.set(0, 0.1, 0); this.nahTeile.add(b); this.biberRede = 0; this.biberGier = 0; this.klatsch = 4;
+        b.scale.setScalar(1.22); this.nahTeile.add(b); this.biberRede = 0; this.biberGier = 0; this.klatsch = 4;
         // Schwebendes Schiff über dem Tresen
         const holo = this.holo = new THREE.Group(); holo.position.y = 3.35; holo.scale.setScalar(0.27); this.nahTeile.add(holo); this.holoMat = new THREE.MeshBasicMaterial({ color: 0x2ee6c5, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false });
     }
@@ -179,9 +183,9 @@ export class Werft {
     fahrtUpdate(dt) {
         const F = this.fahrt, G = this.G, cam = G.camera, s = this.schiffchen; if (!F.los) return; F.t += dt; const halb = FAHRT / 2, erste = F.t < halb, k = Math.max(0, erste ? F.t / halb : (F.t - halb) / halb), abDepot = F.hin === erste;
         // zwei Einstellungen: Ablegen und Anlegen, dazwischen kurzes Abblenden
-        const w = FAEHRDOCK.winkel, dock = _p.set(Math.sin(w) * FAEHRDOCK.schiff, -1, Math.cos(w) * FAEHRDOCK.schiff).add(M).clone(), nw = V(Math.sin(w), 0, Math.cos(w)), depot = PORTS[0].clone().add(V(0, 26, 0)), weit = depot.clone().sub(dock).normalize(), e = erste ? k * k : 1 - (1 - k) * (1 - k);
+        const w = FAEHRDOCK.winkel, dock = _p.set(Math.sin(w) * FAEHRDOCK.schiff, -1, Math.cos(w) * FAEHRDOCK.schiff).add(M).clone(), nw = V(Math.sin(w), 0, Math.cos(w)), mitte = G.station.group.localToWorld(V(0, 0, 0)), weit = mitte.clone().sub(dock).normalize(), depot = mitte.clone().addScaledVector(weit, -112).add(V(0, 22, 0)), e = erste ? k * k : 1 - (1 - k) * (1 - k);
         const nahP = abDepot ? depot : dock, raus = abDepot ? weit.clone().negate() : nw.clone().addScaledVector(weit, 0.55).normalize(), weg = (erste ? e : 1 - e) * 170, q = nahP.clone().addScaledVector(raus, weg); q.y += Math.sin(Math.min(1, weg / 170) * Math.PI) * 9; const bug = erste ? raus : raus.clone().negate(); s.position.copy(q); s.lookAt(_p.copy(q).add(bug)); s.rotateZ(Math.sin(G.werftUhr = (G.werftUhr || 0) + dt) * 0.03);
-        const quer = V(bug.z, 0, -bug.x), nah = weg < 60; cam.position.copy(nahP).addScaledVector(raus, erste ? 26 + weg * 0.62 : 20 + weg * 0.7).addScaledVector(quer, 17).add(V(0, 7.5, 0)); cam.up.set(0, 1, 0); cam.lookAt(_p.copy(q).add(V(0, 1.5, 0)).lerp(nahP, nah ? 0.12 : 0.25)); G.player.pos.copy(cam.position); cam.getWorldDirection(G.player.dir);
+        const quer = V(bug.z, 0, -bug.x), nah = weg < 60; if (abDepot) cam.position.copy(nahP).addScaledVector(raus, 78).addScaledVector(quer, erste ? 20 : -20).add(V(0, 9, 0)); else cam.position.copy(nahP).addScaledVector(raus, erste ? 26 + weg * 0.62 : 20 + weg * 0.7).addScaledVector(quer, 17).add(V(0, 7.5, 0)); cam.up.set(0, 1, 0); cam.lookAt(_p.copy(q).add(V(0, 1.5, 0)).lerp(nahP, nah ? 0.12 : 0.25)); G.player.pos.copy(cam.position); cam.getWorldDirection(G.player.dir);
         const f = document.getElementById('fade'), dunkel = Math.abs(F.t - halb) < 0.45 || F.t > FAHRT - 0.4; f.classList.toggle('on', dunkel); this.near = G.interior.near = { label: 'Fahrt überspringen', act: () => { F.t = Math.max(F.t, FAHRT - 0.4); } }; if (F.t >= FAHRT) this.fahrtEnde();
     }
     fahrtEnde() {
@@ -214,17 +218,17 @@ export class Werft {
     kamera() { const G = this.G, cam = G.camera; cam.position.set(this.pos.x, this.pos.y + AUGE + this.stufe + (G.settings.bob ? Math.sin(this.bob) * 0.035 : 0), this.pos.z).add(M); cam.updateMatrixWorld(); G.player.pos.copy(cam.position); cam.getWorldDirection(G.player.dir); }
     // Was kann man hier tun?
     orte() {
-        const w = FAEHRDOCK.winkel, L = [{ x: 0, z: 0, r: 6.4, y: 1.95, label: 'Mit Biber reden', act: () => this.reden() }, { x: Math.sin(w) * 33, z: Math.cos(w) * 33, r: 5, y: 1.6, label: 'Mit der Fähre zurück zu Depot-01', act: () => this.faehre(false) }];
+        const w = FAEHRDOCK.winkel, L = [{ x: 0, z: 0, r: 6.4, y: 0.5, vor: 3.4, label: 'Mit Biber reden', act: () => this.reden() }, { x: Math.sin(w) * 33, z: Math.cos(w) * 33, r: 5, y: 1.6, label: 'Mit der Fähre zurück zu Depot-01', act: () => this.faehre(false) }];
         const s = this.schiffe[0]; if (s && !BORD[s.id]) L.push({ x: s.g.position.x, z: s.g.position.z, r: Math.max(s.koerper[4], s.laenge / 2) + 3, y: 2.2, label: `In ${this.G.shipDef(s.id).name} einsteigen und starten`, act: () => this.starten() }); return L;
     }
     naehe() { this.near = null; let best = 1; for (const o of this.orte()) { const d = Math.hypot(this.pos.x - o.x, this.pos.z - o.z) / o.r; if (d < best) { best = d; this.near = o; } } }
-    schilder() { const L = this.orte().filter(o => Math.hypot(this.pos.x - o.x, this.pos.z - o.z) < o.r + 0.8).map(o => ({ text: o.label, act: o.act, p: V(o.x, o.y, o.z).add(M) })); if (this.near && this.near.x === undefined) L.push({ text: this.near.label, act: this.near.act, p: null }); return L; }
+    schilder() { const L = this.orte().filter(o => Math.hypot(this.pos.x - o.x, this.pos.z - o.z) < o.r + 0.8).map(o => ({ text: o.label, act: o.act, p: (o.vor ? V(this.pos.x, 0, this.pos.z).setLength(o.vor).setY(o.y) : V(o.x, o.y, o.z)).add(M) })); if (this.near && this.near.x === undefined) L.push({ text: this.near.label, act: this.near.act, p: null }); return L; }
     // ---------- Jedes Bild, auch aus der Ferne ----------
     leben(dt) {
         const G = this.G; this.t += dt; const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.hinweisFunk(dt); if (!nah) return;
         this.vorhangT.offset.y = this.t * 0.11; this.vorhangT.offset.x = Math.sin(this.t * 0.7) * 0.05; const C = this.funkenFarbe; for (let i = 0; i < C.count; i++) { const an = Math.sin(this.t * 0.6 + i * 2.1) > 0 && Math.random() > 0.35 ? 0.5 + Math.random() * 1.6 : 0; C.setXYZ(i, an, an, an); } C.needsUpdate = true;
         const b = this.biber; if (!b) return; this.holoLaden(); this.holo.rotation.y = this.t * 0.35; this.holoMat.opacity = 0.17 + 0.03 * Math.sin(this.t * 3) + (Math.random() < 0.02 ? 0.1 : 0);
-        const T = this.biberTeile, x = G.camera.position.x - M.x, z = G.camera.position.z - M.z, weit = Math.hypot(x, z), hin = Math.atan2(x, z), wrap = q => Math.atan2(Math.sin(q), Math.cos(q)), soll = this.an && weit < 19 ? hin : Math.sin(this.t * 0.13) * 2.4, dreh = wrap(soll - this.biberGier); this.biberGier += Math.sign(dreh) * Math.min(Math.abs(dreh), dt * 1.5); b.rotation.y = this.biberGier; b.position.y = 0.1 + Math.abs(dreh) * 0.04 * Math.abs(Math.sin(this.t * 9)) * (Math.abs(dreh) > 0.05 ? 1 : 0);
+        const T = this.biberTeile, x = G.camera.position.x - M.x, z = G.camera.position.z - M.z, weit = Math.hypot(x, z), hin = Math.atan2(x, z), wrap = q => Math.atan2(Math.sin(q), Math.cos(q)), soll = this.an && weit < 19 ? hin : Math.sin(this.t * 0.13) * 2.4, dreh = wrap(soll - this.biberGier); this.biberGier += Math.sign(dreh) * Math.min(Math.abs(dreh), dt * 1.5); b.rotation.y = this.biberGier; b.position.x = Math.sin(this.biberGier) * 1.35; b.position.z = Math.cos(this.biberGier) * 1.35; b.position.y = 0.1 + Math.abs(dreh) * 0.04 * Math.abs(Math.sin(this.t * 9)) * (Math.abs(dreh) > 0.05 ? 1 : 0);
         this.biberRede = Math.max(0, this.biberRede - dt); const red = this.biberRede > 0 ? 1 : 0; T.kopf.rotation.y = Math.max(-0.7, Math.min(0.7, wrap(hin - this.biberGier))) * (weit < 25 ? 1 : 0) + Math.sin(this.t * 0.9) * 0.05; T.kopf.rotation.x = Math.sin(this.t * 1.3) * 0.03 + red * Math.sin(this.t * 13) * 0.07 - (weit < 6 ? 0.06 : 0); T.kopf.rotation.z = Math.sin(this.t * 0.7) * 0.05;
         T.l.rotation.x = -0.35 + Math.sin(this.t * 1.1) * 0.06 - red * 0.35 * Math.abs(Math.sin(this.t * 4)); T.r.rotation.x = -0.15 + Math.sin(this.t * 1.1 + 2) * 0.08 - red * 0.7 * Math.abs(Math.sin(this.t * 3.1)); T.r.rotation.z = -0.1; T.l.rotation.z = 0.1;
         // Plattschwanz: wippt und klatscht ab und zu auf den Boden

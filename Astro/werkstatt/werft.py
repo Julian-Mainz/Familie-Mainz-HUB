@@ -189,7 +189,7 @@ def halle(b):
         g = 360 * (i + .5) / n
         if abs(g - 180) < 22: continue
         a = math.radians(g); w = 2 * PI * 3.1 / n
-        b.kasten([P, H, H][i % 3], (w * 1.06, .94, .5), q(3.15, a, .49), (0, a, 0), fase=.03); b.kasten(D, (w * 1.13, .08, .86), q(3.12, a, 1.02), (0, a, 0), fase=.02); b.kasten(T, (w * 1.06, .03, .02), q(3.41, a, .9), (0, a, 0), fase=0); b.kasten(O, (w * 1.08, .07, .03), q(3.41, a, .12), (0, a, 0), fase=0)
+        b.kasten([P, H, H][i % 3], (w * 1.11, .94, .5), q(3.15, a, .49), (0, a, 0), fase=.03); b.kasten(D, (w * 1.18, .08, .86), q(3.12, a, 1.02), (0, a, 0), fase=.02); b.kasten(T, (w * 1.06, .03, .02), q(3.41, a, .9), (0, a, 0), fase=0); b.kasten(O, (w * 1.08, .07, .03), q(3.41, a, .12), (0, a, 0), fase=0)
         if i % 4 == 1: b.kasten(D, (.5, .34, .05), q(2.86, a, 1.24), (-.25, a, 0), fase=.015); b.kasten('leucht_anzeige', (.44, .28, .01), q(2.83, a, 1.245), (-.25, a, 0), fase=0)
     b.zylinder(M, 1.15, 1.25, .1, (0, .05, 0), LIEGE, 36, fase=.03); b.ring(T, 1.1, .02, (0, .1, 0), LIEGE, 40, 6)
     # Werkzeug und Bauklötze auf dem Tresen
