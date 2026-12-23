@@ -7,11 +7,17 @@ import { flaeche } from './kern/oberflaeche.js';
 import { ERZE, ERZ, KISTE, ANZUG_KISTEN, sauber, stueckIn, wertVon, teileVon, kistenText } from './daten/erz.js';
 import { rng } from './world.js';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), fmt = n => Math.round(n).toLocaleString('de-DE'), OBEN = V(0, 1, 0), _q = new THREE.Quaternion(), HAUFEN = 26;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), fmt = n => Math.round(n).toLocaleString('de-DE'), OBEN = V(0, 1, 0), _q = new THREE.Quaternion(), _e = new THREE.Euler(), HAUFEN = 26;
 // Platz der Kisten neben Astro: [rechts, hoch, vor] in Metern, gedreht mit dem Blick
-const PLATZ = [[-1.15, -1.12, 1.75], [-2.05, -1.05, .55], [-1.35, -1.15, -.75]];
+const PLATZ = [[-1.75, -1.42, 2.15], [-2.35, -1.25, .75], [-1.55, -1.35, -.65]];
 export const kistenMaterial = name => name.startsWith('leucht') ? new THREE.MeshStandardMaterial({ name, color: 0x140d04, emissive: 0xffa52e, emissiveIntensity: 1.5, roughness: 0.4 })
-    : flaeche(name === 'kiste_rahmen' ? 'container_kiste' : name === 'kiste_blech' ? 'metall_kiste' : 'haut_dunkel', { ...{ kiste_rahmen: { color: 0xc98a1c, roughness: 0.5, metalness: 0.25 }, kiste_blech: { color: 0x7d838a, roughness: 0.42, metalness: 0.85 }, kiste_dunkel: { color: 0x2a2d31, roughness: 0.55, metalness: 0.6 } }[name], innen: true, vertexColors: false });
+    : flaeche(name === 'kiste_rahmen' ? 'container_kiste' : name === 'kiste_blech' ? 'metall_kiste' : 'haut_dunkel', { ...{ kiste_rahmen: { color: 0xc98a1c, roughness: 0.5, metalness: 0.25 }, kiste_blech: { color: 0x7d838a, roughness: 0.48, metalness: 0.45 }, kiste_dunkel: { color: 0x2a2d31, roughness: 0.55, metalness: 0.3 } }[name], innen: true, vertexColors: false });
+
+// Brocken so verschieben, dass er nicht durch die Wände oder den Boden der Kiste ragt; oben darf er herausschauen
+const INNEN = [[-.47, .47], [.07, .98], [-.32, .32]], _b = new THREE.Box3();
+function hinein(m) {
+    m.updateMatrixWorld(true); _b.setFromObject(m, true); ['x', 'y', 'z'].forEach((a, i) => { const [u, o] = INNEN[i], lo = _b.min[a], hi = _b.max[a]; m.position[a] += hi - lo > o - u ? (u + o - lo - hi) / 2 : lo < u ? u - lo : hi > o ? o - hi : 0; });
+}
 
 export class Erzladung {
     constructor(G) {
@@ -23,7 +29,7 @@ export class Erzladung {
         let k = null; m.traverse(o => { if (o.name === 'kiste_LOD0') k = o; }); if (!k) return false; const mats = {}; k.position.set(0, 0, 0); k.traverse(o => { if (!o.isMesh) return; const n = o.material.name; o.material = mats[n] || (mats[n] = kistenMaterial(n)); o.castShadow = o.receiveShadow = true; });
         for (let i = 0; i < ANZUG_KISTEN; i++) { const g = new THREE.Group(), r = rng(410 + i); g.add(k.clone(true)); g.userData.erz = new THREE.Group(); g.add(g.userData.erz); g.visible = false; this.gruppe.add(g);
             // Plätze der Brocken: von unten nach oben, dicht an dicht
-            g.userData.plaetze = Array.from({ length: HAUFEN }, (_, j) => { const h = j / HAUFEN; return { p: V((r() - .5) * .78, .10 + h * .60, (r() - .5) * .50), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 6, r() * 6, r() * 6)), s: .27 + r() * .10, f: Math.floor(r() * 3) }; });
+            g.userData.plaetze = Array.from({ length: HAUFEN }, (_, j) => { const h = j / HAUFEN; return { p: V((r() - .5) * .78, .10 + h * .60, (r() - .5) * .50), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 6, r() * 6, r() * 6)), s: .25 + r() * .09, f: Math.floor(r() * 3) }; });
             this.kisten.push({ g, p: V(...PLATZ[i]), inhalt: '' }); }
         this.da = true; return true;
     }
@@ -59,7 +65,7 @@ export class Erzladung {
         const G = this.G, fuss = !G.inside && !G.flying && G.playing, n = stueckIn(this.an); if (n && (G.flying || (G.bord && G.bord.an && G.bord.imAll)) && dt) this.umladen();
         const bohr = G.tools && G.tools.cur === 'bohr', zeigen = this.da && fuss && (n > 0 || bohr); this.gruppe.visible = zeigen; if (!zeigen) { this.gier = null; return; }
         const P = G.player, t = performance.now() / 1000, voll = Math.ceil(n / KISTE.stueck), zahl = Math.max(1, Math.min(ANZUG_KISTEN, voll + (n % KISTE.stueck === 0 && n < ANZUG_KISTEN * KISTE.stueck && bohr ? 1 : 0)));
-        if (this.gier == null) this.gier = P.yaw; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); this.gier += wrap(P.yaw - this.gier) * (1 - Math.exp(-dt * 4)); _q.setFromAxisAngle(OBEN, this.gier);
+        if (this.gier == null) this.gier = P.yaw; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); this.gier += wrap(P.yaw - this.gier) * (1 - Math.exp(-dt * 4)); this.nick = (this.nick || 0) + (P.pitch - (this.nick || 0)) * (1 - Math.exp(-dt * 4)); _q.setFromEuler(_e.set(this.nick * .9, this.gier, 0, 'YXZ'));   // auch beim Blick nach unten oder oben bleiben sie links neben Astro
         this.zug = (this.zug || V()).lerp(P.vel, 1 - Math.exp(-dt * 3)); const ruck = this.zug.clone().sub(P.vel).multiplyScalar(.10).clampLength(0, 1.1);          // beim Beschleunigen bleiben die Kisten kurz zurück
         this.kisten.forEach((k, i) => { k.g.visible = i < zahl; if (!k.g.visible) return; const [x, y, z] = PLATZ[i]; k.g.position.set(x, y + Math.sin(t * 1.1 + i * 2) * .035, -z).applyQuaternion(_q).add(P.pos).add(ruck); k.g.quaternion.copy(_q); k.g.rotateY(.22 + i * .35); k.g.rotateZ(Math.sin(t * .8 + i) * .03); });
         const stand = ERZE.map(e => this.an[e.id]).join(); if (stand !== this.stand) { this.stand = stand; this.fuellen(); }
@@ -68,7 +74,7 @@ export class Erzladung {
     fuellen() {
         const A = this.G.asteroiden, L = []; for (const e of ERZE) for (let i = 0; i < this.an[e.id]; i++) L.push(e.id);
         this.kisten.forEach((k, i) => { const teil = L.slice(i * KISTE.stueck, (i + 1) * KISTE.stueck), z = Math.ceil(teil.length / KISTE.stueck * HAUFEN), ids = Array.from({ length: z }, (_, j) => teil[Math.min(teil.length - 1, Math.floor((j + .5) / HAUFEN * KISTE.stueck))]), sig = ids.join(); if (sig === k.inhalt) return; k.inhalt = sig; const g = k.g.userData.erz; g.clear();
-            ids.forEach((id, j) => { const q = k.g.userData.plaetze[j], V0 = A.vorlagen[id]; if (!V0) return; const m = new THREE.Mesh(V0[q.f][1], A.erzMat[id]); m.position.copy(q.p); m.quaternion.copy(q.q); m.scale.setScalar(q.s); m.castShadow = m.receiveShadow = true; g.add(m); }); });
+            ids.forEach((id, j) => { const q = k.g.userData.plaetze[j], V0 = A.vorlagen[id]; if (!V0) return; const m = new THREE.Mesh(V0[q.f][1], A.erzMat[id]); m.position.copy(q.p); m.quaternion.copy(q.q); m.scale.setScalar(q.s); hinein(m); m.castShadow = m.receiveShadow = true; g.add(m); }); });
     }
 }
 const ERZ_FUNK = {

@@ -54,12 +54,12 @@ const STEIN_FARBE = /* glsl */`
   float schatt = 1.; { vec3 q0 = vRicht + nO * .012; float t = .035; for (int i = 0; i < SCHRITTE; i++) { vec3 q = q0 + uSonnO * t; float l = length(q); schatt = min(schatt, 1. + (l - textureCube(tHoehe, q).r) / (.012 + .05 * t)); t *= 1.52; } }
   fSchatten = clamp(schatt, 0., 1.); fSchatten *= smoothstep(-.02, .10, dot(nO, uSonnO));
 #else
-  vec3 nO = normalize(vObN); float verd = 1., staub = .25, ader = 0.; fSchatten = 1.;
+  vec3 nG = normalize(vObN), nO = nG; float verd = 1., staub = .25, ader = 0.; fSchatten = 1.;
 #ifdef USE_COLOR
   verd = vColor.r;
 #endif
 #endif
-  Lage L = lage(vOrt, dpx, dpy, nO);
+  Lage L = lage(vOrt, dpx, dpy, nG);                                        // die Kacheln richten sich nach dem Netz, nicht nach der Normalenkarte: sonst ziehen sie an Wänden Streifen
   float nahW = 1. - smoothstep(25., 90., fern);
   vec4 gr = neig(tFelsN, L, 1. / GROSS, .0), sn = neig(tStaubN, L, 1. / 4.6, .2); vec3 fa = lies(tFels, L, 1. / GROSS, .0);
   vec4 kl = neig(tFelsN, L, 1. / 1.55, .43); vec3 fk = lies(tFels, L, 1. / 1.55, .43), sa = lies(tStaub, L, 1. / 4.6, .2);
