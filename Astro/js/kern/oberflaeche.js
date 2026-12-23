@@ -8,11 +8,11 @@ import { tex, KLARLACK } from '../gfx.js';
 // Strukturen: [Datei, Meter je Kachel]
 export const STRUKTUR = { platte: 4.8, lack: 0.75, gebrauch: 2, deck: 2.4, boden: 2.4, guss: 1.5, buerste: 1, stoff: 0.2, leder: 0.4, gummi: 0.32, zelle: 1.2 };
 // Schicht = [Struktur, Tiefe der Neigung, Farbe, Rauheit]; m = große Schicht, o = dasselbe für Flächen, die nach oben zeigen, k = kleine Schicht für die Nähe
-const LACK_AUSSEN = { m: ['platte', 1, 1.1, 0.55], k: ['lack', 0.4, 0.5, 0.5] }, LACK_INNEN = { m: ['gebrauch', 0.32, 0.8, 1], o: ['boden', 0.6, 0.9, 1], k: ['lack', 0.22, 0.5, 0.5] };
-const GUSS_INNEN = { m: ['guss', 0.4, 1.1, 0.8], k: ['lack', 0.2, 0.4, 0.4] }, GUSS = { m: ['guss', 0.7, 1.1, 0.7], k: ['lack', 0.3, 0.4, 0.4] }, STOFF = { m: ['gebrauch', 0.5, 0.5, 0.2], k: ['stoff', 0.8, 1, 0.1] };
+const LACK_AUSSEN = { m: ['platte', 1.1, 1.7, 0.9], k: ['lack', 0.4, 0.5, 0.5] }, LACK_INNEN = { m: ['gebrauch', 0.32, 0.8, 1], o: ['boden', 0.6, 0.9, 1], k: ['lack', 0.22, 0.5, 0.5] };
+const GUSS = { m: ['gebrauch', 0.28, 1.1, 0.8], k: ['guss', 0.16, 0.5, 0.5] }, STOFF = { m: ['gebrauch', 0.5, 0.5, 0.2], k: ['stoff', 0.8, 1, 0.1] };
 // Werkstoff je Materialname (Anfang des Namens genügt): außen und innen. Farbe, Rauheit, Metall und Klarlack stehen in js/ships.js (GLATT) oder in der Modelldatei
 const WERKSTOFF = [
-    ['haut_dunkel', GUSS, GUSS_INNEN], ['haut_solar', { m: ['zelle', 0.6, 1, 0.6] }], ['haut_braun', LACK_INNEN], ['haut_', LACK_AUSSEN, LACK_INNEN], ['container_', LACK_AUSSEN, LACK_INNEN], ['innen', GUSS, GUSS_INNEN], ['metall_', null, { m: ['buerste', 0.5, 0.8, 0.8], k: ['lack', 0.2, 0.3, 0.4] }],
+    ['haut_dunkel', GUSS], ['haut_solar', { m: ['zelle', 0.6, 1, 0.6] }], ['haut_braun', LACK_INNEN], ['haut_', LACK_AUSSEN, LACK_INNEN], ['container_', LACK_AUSSEN, LACK_INNEN], ['innen', GUSS], ['metall_', null, { m: ['buerste', 0.5, 0.8, 0.8], k: ['lack', 0.2, 0.3, 0.4] }],
     ['boden_deck', { m: ['platte', 0.8, 0.7, 0.4], o: ['deck', 0.75, 1, 0.8], k: ['lack', 0.3, 0.4, 0.3] }], ['boden_', { m: ['boden', 0.6, 0.9, 0.9], k: ['lack', 0.2, 0.3, 0.3] }],
     ['stoff_holz', { m: ['gebrauch', 0.5, 0.6, 0.6], k: ['buerste', 0.8, 1.1, 0.3] }], ['stoff_gruen', null], ['stoff_moos', null], ['stoff_', STOFF], ['polster', { m: ['gebrauch', 0.5, 0.6, 0.5], k: ['leder', 0.9, 0.9, 0.5] }],
     ['gummi', { m: ['gebrauch', 0.4, 0.8, 0.4], k: ['gummi', 0.8, 0.9, 0.4] }], ['blech', { m: ['buerste', 0.5, 0.9, 0.7], k: ['lack', 0.2, 0.3, 0.4] }],
