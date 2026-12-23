@@ -30,7 +30,7 @@ const WROOMS = Object.fromEntries(WELT_IDS.map(id => [id, [...weltBox(id), RAEUM
 // Fenster einer Vorlage in Stationskoordinaten (von–bis verschoben)
 const weltFenster = (k, f) => { const L = lage(k); if (f.von == null) return f; const d = f.seite[0] === 'z' ? L.dx : L.dz; return { ...f, von: f.von + d, bis: f.bis + d }; };
 // Durchgänge je Etage: [Achse ('z' = Wand bei z = at, läuft in x), at, von, bis, Höhe, Fenster, Tür]
-const OPEN = [[], []];
+const OPEN = ETAGEN.map(() => []);
 for (const t of TUEREN) OPEN[t.etage || 0].push([t.achse, t.bei, t.von, t.bis, t.hoehe, null, t]);
 // Fenster mit Bereich (von–bis) an jeder Wand: werden wie Öffnungen behandelt, darunter Brüstung, darüber Wand
 const SEITE = (k, seite) => { const [x0, z0, x1, z1] = WROOMS[k]; return { x0: ['x', x0, 1], x1: ['x', x1, -1], z0: ['z', z0, 1], z1: ['z', z1, -1] }[seite]; };
@@ -70,6 +70,7 @@ function buendel(root, zelle = () => '') {
     return [vorher, nachher];
 }
 const G0 = grenzen(3), CELL = 0.2;
+const etageBei = y => ETAGEN.reduce((b, Y, i) => Y <= y + 0.8 && (b < 0 || Y > ETAGEN[b]) ? i : b, -1);   // Teil 7: Deck nach Höhe der Füße
 // Teil 3 (T3-5): begehbare Flächen draußen (Pads und Stege) gehören mit ins Laufraster des Erdgeschosses
 const BX = [Math.min(G0.bx[0], ...FLAECHEN.map(f => f.r[0] - 3)), Math.max(G0.bx[1], ...FLAECHEN.map(f => f.r[2] + 3))], BZ = [Math.min(G0.bz[0], ...FLAECHEN.map(f => f.r[1] - 3)), Math.max(G0.bz[1], ...FLAECHEN.map(f => f.r[3] + 3))];
 const flaecheBei = (x, z) => FLAECHEN.find(f => x > f.r[0] && x < f.r[2] && z > f.r[1] && z < f.r[3]) || null;
@@ -212,7 +213,7 @@ export class Interior {
         this.box(0.5, 0.5, hz1 - hz0 - 4, M.warn, hx1 - 0.1, 1.75, hcz); this.walls.push(['x', hx1, hz0, hz1, hh]); }
         const special = e => GLASS.some(([k, ax]) => e.k === k && e.ax === ax && e.at === glassEdge(k, ax).at) || (KF && e.k === KF && e.ax === 'x' && e.at === WROOMS[KF][2]);
         // Obergeschoss: Wandstücke, die schon eine höhere Wand des Erdgeschosses abdeckt, nicht doppelt bauen
-        const unten = e ? WELT_IDS.filter(id => etageVon(id) === 0).map(id => WROOMS[id]) : [];
+        const unten = e === 1 ? WELT_IDS.filter(id => etageVon(id) === 0).map(id => WROOMS[id]) : [];
         const gedeckt = (ax, at, a, b, top) => unten.some(([x0, z0, x1, z1, h]) => h >= top - 0.01 && (ax === 'z' ? (Math.abs(z0 - at) < 1e-6 || Math.abs(z1 - at) < 1e-6) && x0 <= a + 1e-6 && x1 >= b - 1e-6 : (Math.abs(x0 - at) < 1e-6 || Math.abs(x1 - at) < 1e-6) && z0 <= a + 1e-6 && z1 >= b - 1e-6));
         // Linien sammeln
         const lines = new Map(); edges.filter(e => !special(e)).forEach(e => { const key = e.ax + e.at; if (!lines.has(key)) lines.set(key, []); lines.get(key).push(e); });
@@ -544,9 +545,9 @@ export class Interior {
     // Bodenhöhe auf einer Etage: Etagenboden (außer im Treppenloch), Stufen der Grube im Atrium, Galerien und Treppen
     ground(x, z, e = this.etage) {
         let g = e ? null : 0;
-        if (e) for (const id of WELT_IDS) { if (etageVon(id) !== 1) continue; const [x0, z0, x1, z1] = WROOMS[id]; if (x > x0 && x < x1 && z > z0 && z < z1) { const L = RAEUME[id].bodenloch; if (!(L && x > L[0] && x < L[2] && z > L[1] && z < L[3])) g = lage(id).y0; break; } }
+        if (e) for (const id of WELT_IDS) { if (etageVon(id) !== e) continue; const [x0, z0, x1, z1] = WROOMS[id]; if (x > x0 && x < x1 && z > z0 && z < z1) { const L = RAEUME[id].bodenloch; if (!(L && x > L[0] && x < L[2] && z > L[1] && z < L[3])) g = lage(id).y0; break; } }
         if (!e) for (const G of GRUBEN) { const d = Math.hypot(x - G.x, z - G.z); for (const [rr, h] of G.stufen) if (d < rr) g = h; }   // Stufen von außen nach innen
-        for (const H of this.hoehen) { if (H.etage !== e && !H.alle) continue; const h = H.f(x, z); if (h != null && (g == null || h > g)) g = h; }
+        for (const H of this.hoehen) { if (H.etage !== e && !(H.alle && e < 2)) continue; const h = H.f(x, z); if (h != null && (g == null || h > g)) g = h; }
         return g == null ? ETAGEN[e] : g;
     }
     free(x, z, e = this.etage) {
@@ -561,7 +562,7 @@ export class Interior {
     enter(saved) {
         this.inside = true; this.greeted = {}; const G = this.G;
         if (saved && !raumBei(saved.x, saved.z, saved.y || 0) && !flaecheBei(saved.x, saved.z)) saved = { ...this.startPunkt('quartier'), yaw: 0 };   // alter Spielstand (vor dem Umbau): im Quartier aufwachen
-        if (saved) { const y = saved.y || 0; this.etage = y >= ETAGEN[1] - 0.8 ? 1 : 0; this.pos.set(saved.x, this.ground(saved.x, saved.z), saved.z); G.player.yaw = saved.yaw; G.player.pitch = 0; this.airlock.inner = this.airlock.innerWant = 1; this.airlock.state = 'idle'; }
+        if (saved) { const y = saved.y || 0; this.etage = etageBei(y); this.pos.set(saved.x, this.ground(saved.x, saved.z), saved.z); G.player.yaw = saved.yaw; G.player.pitch = 0; this.airlock.inner = this.airlock.innerWant = 1; this.airlock.state = 'idle'; }
         else { const S = RAEUME.schleuse.start, [sx, sz] = this.inWelt('schleuse', S.pos[0], S.pos[1]); this.etage = 0; this.pos.set(sx, 0, sz); G.player.yaw = S.blick; G.player.pitch = 0; this.airlock.inner = 0; this.airlock.innerWant = 0; this.airlock.state = 'cycleIn'; this.airlock.t = 2.6; G.sound.hiss && G.sound.hiss(2.4); }
         this.vel.set(0, 0, 0); this.vy = 0; this.syncDrones(); this.drawMap(); this.updateStars();
     }
@@ -603,7 +604,7 @@ export class Interior {
         { const fl = this.flaeche(); if (!!fl !== !!this.draussen && G.sound.druck) G.sound.druck(!!fl);   // T3-8: Druckwechsel hörbar
           if (fl && !this.draussen) { this.draussen = fl; if (!this.draussenGemeldet) { this.draussenGemeldet = true; G.ui.flash(`Draußen an Pad ${fl.pad} – Schwerkraft an, Luft aus dem Anzug. Über den Rand des Pads schwebst du ins All.`); } } else if (!fl) this.draussen = null; else this.draussen = fl; }
         // Laufen (Etage nach Höhe der Füße)
-        P.look(); this.life.update(dt); this.etage = this.pos.y >= ETAGEN[1] - 0.8 ? 1 : 0;
+        P.look(); this.life.update(dt); this.etage = etageBei(this.pos.y);
         const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0), r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
         const sprint = k.has('ShiftLeft') || k.has('ShiftRight'), sp = (sprint ? 6.5 : 3.8) * (al.state === 'cycleOut' ? 0 : 1);
         const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);

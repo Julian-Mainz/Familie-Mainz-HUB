@@ -340,15 +340,16 @@ export const RAEUME = {
 
 // ---------- Teil 3: die neue Station ----------
 // Lage der Vorlagen: d = Verschiebung [x, z], y0 = Bodenhöhe der Etage. Räume, die schon nebeneinander lagen, behalten ihre Türen.
-export const ETAGEN = [0, 6.6];                                     // Erdgeschoss und Obergeschoss (Hub)
+// Teil 7: fünf Decks übereinander, verbunden durch den Aufzug (Treppe weiter zwischen Haupt- und Oberdeck). Index = Etage; 0 und 1 wie bisher, die neuen Decks darunter.
+export const ETAGEN = [0, 6.6, -8.5, -21.5, -42.5];                  // Hauptdeck, Oberdeck, Wohndeck, Betriebsdeck, Luxx-Deck
+export const DECKNAMEN = ['Hauptdeck', 'Oberdeck', 'Wohndeck', 'Betriebsdeck', 'Luxx Schiffe'];
 export const LAGE = {
     atrium: { d: [0, 270] }, werner: { d: [0, 268] }, rumms: { d: [0, 272] },
-    schleuse: { d: [43, 281] }, gang: { d: [43, 281] },
-    schauraum: { d: [0, 300] },
+    schleuse: { d: [29, 281] }, gang: { d: [29, 281] },
     leitstelle: { d: [0, 276], y0: ETAGEN[1] }, aussichtsdeck: { d: [0, 276], y0: ETAGEN[1] },
-    quartier: { d: [9, 314] }, wohnring: { d: [38, 326] }, krankenstation: { d: [38, 326] },
-    werkstatt: { d: [-42, 339] },
-    lager: { d: [15, 240] }, garten: { d: [15, 240] }, maschinen: { d: [15, 240] },
+    wohnring: { d: [21, 268], y0: ETAGEN[2] }, krankenstation: { d: [21, 268], y0: ETAGEN[2] }, quartier: { d: [-8, 256], y0: ETAGEN[2] },
+    lager: { d: [13, 292], y0: ETAGEN[3] }, garten: { d: [13, 292], y0: ETAGEN[3] }, maschinen: { d: [41, 310], y0: ETAGEN[3] }, werkstatt: { d: [7, 350], y0: ETAGEN[3] },
+    schauraum: { d: [-62, 254], y0: ETAGEN[4] },
 };
 // Teil 3 (T3-7): Innen-Look wie Port Olisar – helle Paneele, Graphitboden, Deckenkassetten, Voute mit Lichtband, Lichtlisenen (look: 'olisar')
 const GANG_STIL = { wandTextur: 'w-olisar', wandTon: 0xf2f1ee, deckeTextur: 'd-olisar', wand: 0xd8dad3, akzent: 0x38bdf8, boden: 'b-olisar', kachel: 4, bodenFarbe: 0xffffff, decke: 0x5e5e5e, look: 'olisar' };
@@ -360,10 +361,10 @@ const gangLichter = (x0, z0, x1, z1) => { const L = [], lang = x1 - x0 > z1 - z0
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; L.push([lang ? x0 + (x1 - x0) * t : (x0 + x1) / 2, 4.0, lang ? (z0 + z1) / 2 : z0 + (z1 - z0) * t, i % 2 ? 0xffe6c8 : 0xe9f0ff, 8, 9]); } return L; };
 // Landepads außen (Mitte in Stationskoordinaten); das eigene Schiff steht auf C2 und ist durch das Fenster der Lounge C zu sehen
 export const PADS = {
-    A1: { pos: [-14, 388], groesse: 24 }, A2: { pos: [62, 402], groesse: 40 },   // A2 liegt nördlich vom Schauraum
-    B1: { pos: [-41, 192], groesse: 40 }, B2: { pos: [35, 192], groesse: 24 },
-    C1: { pos: [-118, 356], groesse: 50 }, C2: { pos: [-152, 296], groesse: 40 },   // C2: Steg mit Knick vor der Schleuse
-    D1: { pos: [128, 356], groesse: 50, lang: { laengs: true, versatz: [0, 5] } }, D2: { pos: [118, 252], groesse: 24 },   // D1: 10 m weiter östlich (lag 7 m im Schauraum); lange Schiffe (MF-40) stehen längs zum Steg und etwas weiter draußen
+    A1: { pos: [-26, 375], groesse: 24 }, A2: { pos: [34, 383], groesse: 40 },
+    B1: { pos: [-34, 217], groesse: 40 }, B2: { pos: [26, 225], groesse: 24 },
+    C1: { pos: [-84, 334], groesse: 50 }, C2: { pos: [-80, 266], groesse: 40 },
+    D1: { pos: [84, 334], groesse: 50, lang: { laengs: true, versatz: [5, 0] } }, D2: { pos: [74, 274], groesse: 24 },
 };
 const asop = (pad, pos, blick) => ({ teil: 'terminal', pos, blick, text: 'ASOP · PAD ' + pad, zeilen: ['Schiff rufen · starten', 'Schiff einlagern', 'Landehilfe an'] });
 const asopZone = (pad, pos) => ({ pos, r: 2.2, aktion: 'landefeld', pad });
@@ -454,50 +455,82 @@ Object.assign(RAEUME, {
         lichter: [[118, 3.9, 294, 0xffe2c4, 26, 16], [118, 3.9, 306, 0xffe2c4, 26, 16]] },
     padD1: padSchleuse('D1', [115, 313, 121, 319], 'z1'), padD2: padSchleuse('D2', [115, 281, 121, 287], 'z0'),
 });
+// Teil 7: kompakter Aufbau – die neuen Räume rücken an den Hub, der Betrieb zieht ein Deck tiefer
+const versetze = (id, dx, dz, y0 = 0) => { const r = RAEUME[id], p = q => { q[0] += dx; q[1] += dz; }; r.y0 = y0; r.grundriss = [r.grundriss[0] + dx, r.grundriss[1] + dz, r.grundriss[2] + dx, r.grundriss[3] + dz];
+    for (const k of ['einrichtung', 'zonen', 'figuren', 'modelle']) (r[k] || []).forEach(e => p(e.pos)); (r.schilder || []).forEach(e => { e.pos[0] += dx; e.pos[2] += dz; }); (r.lichter || []).forEach(l => { l[0] += dx; l[2] += dz; });
+    (r.fenster || []).forEach(f => { if (f.von != null) { const d = f.seite[0] === 'z' ? dx : dz; f.von += d; f.bis += d; } }); if (r.drohnenplaetze) { r.drohnenplaetze.x0 += dx; r.drohnenplaetze.z0 += dz; } };
+versetze('loungeA', -21, -46); versetze('loungeB', 0, 66); versetze('loungeC', 76, 0); versetze('loungeD', -76, 0); versetze('drohnenbucht', 33, -11); versetze('frachtlager', -2, 55, ETAGEN[3]);
+const kurz = (id, g, schilder) => { const r = RAEUME[id]; r.grundriss = g; r.lichter = gangLichter(...g); r.schilder = schilder; };
+kurz('gangA', [-3, 314, 3, 334], [{ text: 'LOUNGE A · PADS A1 A2', farbe: '#38bdf8', pos: [0, 3.6, 333.25], blick: PI, w: 4.6, h: 0.5 }]);
+kurz('gangB', [-3, 266, 3, 286], [{ text: 'LOUNGE B · PADS B1 B2', farbe: '#38bdf8', pos: [0, 3.6, 266.75], blick: 0, w: 4.6, h: 0.5 }]);
+kurz('gangC', [-34, 297, -24, 303], [{ text: 'LOUNGE C · PADS C1 C2', farbe: '#38bdf8', pos: [-33.25, 3.6, 300], blick: PI / 2, w: 4.6, h: 0.5 }]);
+kurz('gangD', [24, 297, 34, 303], [{ text: 'LOUNGE D · PADS D1 D2', farbe: '#38bdf8', pos: [33.25, 3.6, 300], blick: -PI / 2, w: 4.6, h: 0.5 }]);
+Object.assign(RAEUME, {
+    gangV: { name: 'Betriebsgang', neu: true, y0: ETAGEN[3], grundriss: [-5, 282, 1, 314], hoehe: 4.5, stil: DEPOT_STIL(0x5fe08a, 'BETRIEB'), lichter: gangLichter(-5, 282, 1, 314) },
+    padA1: padSchleuse('A1', [-19, 344, -13, 350], 'z1'), padA2: padSchleuse('A2', [13, 344, 19, 350], 'z1'),
+    padB1: padSchleuse('B1', [-19, 250, -13, 256], 'z0'), padB2: padSchleuse('B2', [13, 250, 19, 256], 'z0'),
+    padC1: padSchleuse('C1', [-50, 313, -44, 319], 'x0'), padC2: padSchleuse('C2', [-50, 281, -44, 287], 'x0'),
+    padD1: padSchleuse('D1', [44, 313, 50, 319], 'x1'), padD2: padSchleuse('D2', [44, 281, 50, 287], 'x1'),
+});
+{ const A = RAEUME.annahme; A.grundriss = [3, 274, 23, 286];
+  A.einrichtung = [{ teil: 'konsole', pos: [8, 274.4], blick: 0, breite: 2.4, schirme: 2 }, { teil: 'konsole', pos: [18, 274.4], blick: 0, breite: 2.4, schirme: 2, arten: ['radar', 'welle'] }, { teil: 'stuhl', pos: [8, 275.8], blick: PI }, { teil: 'stuhl', pos: [18, 275.8], blick: PI },
+    { teil: 'terminal', pos: [22.85, 280], blick: -PI / 2, text: 'ANNAHME', zeilen: ['4 Abgabeports · außen', 'Brecher läuft', 'Zahlung sofort'] }, { teil: 'container', pos: [6, 285.8], blick: PI, laenge: 4.2, aufschrift: 'SCHROTT', farbe: 0xb34d22 },
+    { teil: 'bodentext', pos: [13, 280], blick: PI, text: 'WERTSTOFF-ANNAHME // PORTS 1–4', breite: 7, hoehe: 0.6, farbe: 'rgba(46,230,197,.75)' }];
+  A.lichter = [[8, 4.4, 280, 0xe0f2ff, 20, 12], [18, 4.4, 280, 0xe0f2ff, 20, 12]]; }
+// Aufzug: je Deck eine Kabine; Tür zu, Fahrt, Tür auf (die Kabinen liegen dort, wo das Deck sie braucht)
+export const AUFZUG = { zeit: 5, kabinen: [] };
+for (const [e, g, seite] of [[0, [-10.5, 314, -6.5, 318], 'z0'], [1, [24, 315, 28, 319], 'x0'], [2, [1, 276, 5, 280], 'x0'], [3, [-4, 278, 0, 282], 'z1'], [4, [-42, 283, -38, 287], 'x1']]) { const id = 'aufzug' + e;
+    RAEUME[id] = { name: 'Aufzug', neu: true, y0: ETAGEN[e], grundriss: g, hoehe: 3.2, stil: SCHLEUSE_STIL(0x2ee6c5), lichter: [[(g[0] + g[2]) / 2, 2.9, (g[1] + g[3]) / 2, 0xe9f0ff, 8, 7]] }; AUFZUG.kabinen.push({ id, etage: e, g, seite }); }
+// Café an der Nordwand rückt nach Osten, die Mitte gehört jetzt Strebe A
+{ const A = RAEUME.atrium, C = new Set(['cafetheke', 'hocker', 'saeule', 'sitzecke']); for (const e of A.einrichtung) if (C.has(e.teil)) e.pos[0] += 13.5; for (const b of A.bewohner) if (b.id === 'barista') b.weg = [[13.5, 40.2]]; else b.weg = [[9, 17.5], [9, 34], [3, 38], [0, 43], [0, 56]]; A.zonen[0].pos = [13.5, 39];
+  for (const S of A.schilder) { if (S.text.startsWith('STREBE A')) { S.pos[0] = 0; S.sub = 'Pads A1 A2 · Aussicht'; } if (S.text.startsWith('STREBE B')) S.sub = 'Pads B1 B2 · Frachter'; if (S.text.startsWith('TREPPE')) S.w = 4.4; } }
 // Lagerplatz der Frachtkisten (Versorgungsfrachter) im Frachtlager
-export const FRACHTPLATZ = { x: [9, 11.4], z: [229, 231.4, 233.8, 236.2, 238.6], kiste: 1.6 };
+export const FRACHTPLATZ = { x: [7, 9.4], z: [284, 286.4, 288.8, 291.2, 293.6], kiste: 1.6 };
 
 // Durchgänge zwischen zwei Räumen (Stationskoordinaten): Wand in Achse („z“ = Wand bei z = bei, läuft in x), von–bis entlang der Wand, Höhe ab Etagenboden
 export const TUEREN = [
-    // Hub
+    // Hauptdeck
     { id: 'atrium-werner', zwischen: ['atrium', 'werner'], achse: 'x', bei: -24, von: 288.6, bis: 294.4, hoehe: 3.8 },
     { id: 'atrium-rumms', zwischen: ['atrium', 'rumms'], achse: 'x', bei: -24, von: 305.6, bis: 311.4, hoehe: 3.8, rahmen: 'warn' },
     { id: 'atrium-gangC', zwischen: ['atrium', 'gangC'], achse: 'x', bei: -24, von: 297, bis: 303, hoehe: 4.5 },
     { id: 'atrium-gangD', zwischen: ['atrium', 'gangD'], achse: 'x', bei: 24, von: 297, bis: 303, hoehe: 4.5 },
-    { id: 'atrium-gangA', zwischen: ['atrium', 'gangA'], achse: 'z', bei: 314, von: 18, bis: 24, hoehe: 4.5 },
+    { id: 'atrium-gangA', zwischen: ['atrium', 'gangA'], achse: 'z', bei: 314, von: -3, bis: 3, hoehe: 4.5 },
     { id: 'atrium-gangB', zwischen: ['atrium', 'gangB'], achse: 'z', bei: 286, von: -3, bis: 3, hoehe: 4.5 },
     { id: 'atrium-treppenhaus', zwischen: ['atrium', 'treppenhaus'], achse: 'z', bei: 314, von: -15.6, bis: -12.4, hoehe: 3.4 },
+    { id: 'atrium-drohnenbucht', zwischen: ['atrium', 'drohnenbucht'], achse: 'z', bei: 286, von: -19, bis: -13, hoehe: 4.4 },
+    { id: 'atrium-annahme', zwischen: ['atrium', 'annahme'], achse: 'z', bei: 286, von: 11, bis: 15, hoehe: 3.6 },
+    { id: 'gangA-loungeA', zwischen: ['gangA', 'loungeA'], achse: 'z', bei: 334, von: -3, bis: 3, hoehe: 4.5 },
+    { id: 'loungeA-padA1', zwischen: ['loungeA', 'padA1'], achse: 'x', bei: -13, von: 345.5, bis: 348.5, hoehe: 3, art: 'schleuse' },
+    { id: 'loungeA-padA2', zwischen: ['loungeA', 'padA2'], achse: 'x', bei: 13, von: 345.5, bis: 348.5, hoehe: 3, art: 'schleuse' },
+    { id: 'gangB-loungeB', zwischen: ['gangB', 'loungeB'], achse: 'z', bei: 266, von: -3, bis: 3, hoehe: 4.5 },
+    { id: 'loungeB-padB1', zwischen: ['loungeB', 'padB1'], achse: 'x', bei: -13, von: 251.5, bis: 254.5, hoehe: 3, art: 'schleuse' },
+    { id: 'loungeB-padB2', zwischen: ['loungeB', 'padB2'], achse: 'x', bei: 13, von: 251.5, bis: 254.5, hoehe: 3, art: 'schleuse' },
+    { id: 'gangC-loungeC', zwischen: ['gangC', 'loungeC'], achse: 'x', bei: -34, von: 297, bis: 303, hoehe: 4.5 },
+    { id: 'loungeC-padC1', zwischen: ['loungeC', 'padC1'], achse: 'z', bei: 313, von: -48.5, bis: -45.5, hoehe: 3, art: 'schleuse' },
+    { id: 'loungeC-padC2', zwischen: ['loungeC', 'padC2'], achse: 'z', bei: 287, von: -48.5, bis: -45.5, hoehe: 3, art: 'schleuse' },
+    { id: 'gangD-gang', zwischen: ['gangD', 'gang'], achse: 'z', bei: 297, von: 26, bis: 32, hoehe: 4.5 },
+    { id: 'schleuse-innen', zwischen: ['schleuse', 'gang'], achse: 'z', bei: 287, von: 27.1, bis: 30.9, hoehe: 3.6, art: 'schleuse' },
+    { id: 'gangD-loungeD', zwischen: ['gangD', 'loungeD'], achse: 'x', bei: 34, von: 297, bis: 303, hoehe: 4.5 },
+    { id: 'loungeD-padD1', zwischen: ['loungeD', 'padD1'], achse: 'z', bei: 313, von: 45.5, bis: 48.5, hoehe: 3, art: 'schleuse' },
+    { id: 'loungeD-padD2', zwischen: ['loungeD', 'padD2'], achse: 'z', bei: 287, von: 45.5, bis: 48.5, hoehe: 3, art: 'schleuse' },
+    { id: 'aufzug0-tuer', zwischen: ['atrium', 'aufzug0'], achse: 'z', bei: 314, von: -10, bis: -7, hoehe: 2.8, art: 'schleuse', lift: 0 },
+    // Oberdeck
     { id: 'galerie-leitstelle', zwischen: ['galerie', 'leitstelle'], achse: 'z', bei: 320, von: -18, bis: -6, hoehe: 3.6, etage: 1 },
     { id: 'galerie-aussichtsdeck', zwischen: ['galerie', 'aussichtsdeck'], achse: 'z', bei: 320, von: 6, bis: 22, hoehe: 3.8, etage: 1 },
-    // Strebe A
-    { id: 'gangA-wohnring', zwischen: ['gangA', 'wohnring'], achse: 'x', bei: 18, von: 334, bis: 338, hoehe: 3.4 },
-    { id: 'wohnring-quartier', zwischen: ['wohnring', 'quartier'], achse: 'z', bei: 330, von: -6, bis: -2, hoehe: 3.2 },
-    { id: 'wohnring-krankenstation', zwischen: ['wohnring', 'krankenstation'], achse: 'z', bei: 342, von: -4, bis: -1, hoehe: 3.0 },
-    { id: 'gangA-schauraum', zwischen: ['gangA', 'schauraum'], achse: 'x', bei: 24, von: 321, bis: 341, hoehe: 4.4 },
-    { id: 'gangA-loungeA', zwischen: ['gangA', 'loungeA'], achse: 'z', bei: 380, von: 18, bis: 24, hoehe: 4.5 },
-    { id: 'loungeA-padA1', zwischen: ['loungeA', 'padA1'], achse: 'x', bei: 8, von: 386.5, bis: 389.5, hoehe: 3, art: 'schleuse' },
-    { id: 'loungeA-padA2', zwischen: ['loungeA', 'padA2'], achse: 'x', bei: 34, von: 386.5, bis: 389.5, hoehe: 3, art: 'schleuse' },
-    // Strebe B
-    { id: 'gangB-garten', zwischen: ['gangB', 'garten'], achse: 'x', bei: -3, von: 235, bis: 238.5, hoehe: 3.6 },
-    { id: 'gangB-frachtlager', zwischen: ['gangB', 'frachtlager'], achse: 'x', bei: 3, von: 232, bis: 238, hoehe: 4.4 },
-    { id: 'lager-garten', zwischen: ['lager', 'garten'], achse: 'x', bei: -13, von: 234, bis: 238, hoehe: 3.6 },
-    { id: 'lager-maschinen', zwischen: ['lager', 'maschinen'], achse: 'x', bei: -31, von: 233, bis: 237, hoehe: 3.6, rahmen: 'warn' },
-    { id: 'gangB-loungeB', zwischen: ['gangB', 'loungeB'], achse: 'z', bei: 200, von: -3, bis: 3, hoehe: 4.5 },
-    { id: 'loungeB-padB1', zwischen: ['loungeB', 'padB1'], achse: 'x', bei: -13, von: 190.5, bis: 193.5, hoehe: 3, art: 'schleuse' },
-    { id: 'loungeB-padB2', zwischen: ['loungeB', 'padB2'], achse: 'x', bei: 13, von: 190.5, bis: 193.5, hoehe: 3, art: 'schleuse' },
-    // Strebe C
-    { id: 'gangC-werkstatt', zwischen: ['gangC', 'werkstatt'], achse: 'z', bei: 303, von: -53.5, bis: -48.5, hoehe: 4.4, rahmen: 'warn' },
-    { id: 'gangC-drohnenbucht', zwischen: ['gangC', 'drohnenbucht'], achse: 'z', bei: 297, von: -52, bis: -46, hoehe: 4.4 },
-    { id: 'gangC-loungeC', zwischen: ['gangC', 'loungeC'], achse: 'x', bei: -110, von: 297, bis: 303, hoehe: 4.5 },
-    { id: 'loungeC-padC1', zwischen: ['loungeC', 'padC1'], achse: 'z', bei: 313, von: -119.5, bis: -116.5, hoehe: 3, art: 'schleuse' },
-    { id: 'loungeC-padC2', zwischen: ['loungeC', 'padC2'], achse: 'z', bei: 287, von: -119.5, bis: -116.5, hoehe: 3, art: 'schleuse' },
-    // Strebe D
-    { id: 'gangD-gang', zwischen: ['gangD', 'gang'], achse: 'z', bei: 297, von: 40, bis: 46, hoehe: 4.5 },
-    { id: 'schleuse-innen', zwischen: ['schleuse', 'gang'], achse: 'z', bei: 287, von: 41.1, bis: 44.9, hoehe: 3.6, art: 'schleuse' },
-    { id: 'gangD-annahme', zwischen: ['gangD', 'annahme'], achse: 'z', bei: 303, von: 67, bis: 71, hoehe: 3.6 },
-    { id: 'gangD-loungeD', zwischen: ['gangD', 'loungeD'], achse: 'x', bei: 110, von: 297, bis: 303, hoehe: 4.5 },
-    { id: 'loungeD-padD1', zwischen: ['loungeD', 'padD1'], achse: 'z', bei: 313, von: 116.5, bis: 119.5, hoehe: 3, art: 'schleuse' },
-    { id: 'loungeD-padD2', zwischen: ['loungeD', 'padD2'], achse: 'z', bei: 287, von: 116.5, bis: 119.5, hoehe: 3, art: 'schleuse' },
+    { id: 'aufzug1-tuer', zwischen: ['galerie', 'aufzug1'], achse: 'x', bei: 24, von: 315.5, bis: 318.5, hoehe: 2.8, art: 'schleuse', lift: 1, etage: 1 },
+    // Wohndeck
+    { id: 'wohnring-quartier', zwischen: ['wohnring', 'quartier'], achse: 'z', bei: 272, von: -23, bis: -19, hoehe: 3.2, etage: 2 },
+    { id: 'wohnring-krankenstation', zwischen: ['wohnring', 'krankenstation'], achse: 'z', bei: 284, von: -21, bis: -18, hoehe: 3.0, etage: 2 },
+    { id: 'aufzug2-tuer', zwischen: ['wohnring', 'aufzug2'], achse: 'x', bei: 1, von: 276.5, bis: 279.5, hoehe: 2.8, art: 'schleuse', lift: 2, etage: 2 },
+    // Betriebsdeck
+    { id: 'gangV-garten', zwischen: ['gangV', 'garten'], achse: 'x', bei: -5, von: 287, bis: 290.5, hoehe: 3.6, etage: 3 },
+    { id: 'lager-garten', zwischen: ['lager', 'garten'], achse: 'x', bei: -15, von: 286, bis: 290, hoehe: 3.6, etage: 3 },
+    { id: 'gangV-frachtlager', zwischen: ['gangV', 'frachtlager'], achse: 'x', bei: 1, von: 287, bis: 293, hoehe: 4.4, etage: 3 },
+    { id: 'gangV-maschinen', zwischen: ['gangV', 'maschinen'], achse: 'x', bei: -5, von: 303, bis: 307, hoehe: 3.6, rahmen: 'warn', etage: 3 },
+    { id: 'gangV-werkstatt', zwischen: ['gangV', 'werkstatt'], achse: 'z', bei: 314, von: -4.5, bis: 0.5, hoehe: 4.4, rahmen: 'warn', etage: 3 },
+    { id: 'aufzug3-tuer', zwischen: ['gangV', 'aufzug3'], achse: 'z', bei: 282, von: -3.5, bis: -0.5, hoehe: 2.8, art: 'schleuse', lift: 3, etage: 3 },
+    // Luxx-Deck
+    { id: 'aufzug4-tuer', zwischen: ['schauraum', 'aufzug4'], achse: 'x', bei: -38, von: 283.5, bis: 286.5, hoehe: 2.8, art: 'schleuse', lift: 4, etage: 4 },
 ];
 // Teil 5: Türrahmen an Räumen im neuen Look sind glatt und dunkel
 for (const t of TUEREN) if (!t.rahmen && t.zwischen.some(r => RAEUME[r].stil.look === 'depot')) t.rahmen = 'depotRahmen';
@@ -508,13 +541,13 @@ for (const [id, r] of Object.entries(RAEUME)) if (r.pad && r.tuerSeite) { const 
 // Hilfen für den Stationsbau
 // Lage eines Raums: Verschiebung der Vorlage und Etage; null = Raum ist nicht (mehr) in der Station
 export function lage(id) { const r = RAEUME[id]; if (!r || r.entfernt) return null; if (r.neu) return { dx: 0, dz: 0, y0: r.y0 || 0 }; const L = LAGE[id]; return L ? { dx: L.d[0], dz: L.d[1], y0: L.y0 || 0 } : null; }
-export const etageVon = id => { const L = lage(id); return L ? (L.y0 >= ETAGEN[1] - 0.1 ? 1 : 0) : 0; };
+export const etageVon = id => { const L = lage(id); return L ? Math.max(0, ETAGEN.findIndex(y => Math.abs(y - L.y0) < 0.1)) : 0; };
 // Grundriss in Stationskoordinaten
 export function weltBox(id) { const r = RAEUME[id], L = lage(id); if (!L) return null; const [x0, z0, x1, z1] = r.grundriss; return [x0 + L.dx, z0 + L.dz, x1 + L.dx, z1 + L.dz]; }
 export const WELT_IDS = Object.keys(RAEUME).filter(id => lage(id));
 export const raumBox = id => { const b = weltBox(id); return b && [...b, RAEUME[id].hoehe]; };
 // Raum an einer Stelle der Station; y wählt bei übereinanderliegenden Räumen die Etage (ohne y: Erdgeschoss)
-export function raumBei(x, z, y = 0) { let best = null, by = -1; for (const id of WELT_IDS) { const [x0, z0, x1, z1] = weltBox(id), y0 = lage(id).y0; if (x > x0 && x < x1 && z > z0 && z < z1 && y0 <= Math.max(y, 0) + 1 && y0 > by) { best = id; by = y0; } } return best; }
+export function raumBei(x, z, y = 0) { let best = null, by = -1e9; for (const id of WELT_IDS) { const [x0, z0, x1, z1] = weltBox(id), y0 = lage(id).y0; if (x > x0 && x < x1 && z > z0 && z < z1 && y0 <= y + 1 && y0 > by && y < y0 + RAEUME[id].hoehe + 3) { best = id; by = y0; } } return best; }
 // Vorlage, in der ein Punkt (alte Koordinaten) liegt – zum Einsortieren beim Aufbau
 export function vorlageBei(x, z, rand = 0.8) { for (const [id, r] of Object.entries(RAEUME)) { if (r.neu) continue; const [x0, z0, x1, z1] = r.grundriss; if (x > x0 - rand && x < x1 + rand && z > z0 - rand && z < z1 + rand) return id; } return null; }
 // Fenster in Stationskoordinaten (für die Außenhülle): Wand (achse 'z' = Wand bei z = at, läuft in x), Bereich von–bis, Höhe unten–oben absolut, aussen = Richtung nach draußen (±1)
