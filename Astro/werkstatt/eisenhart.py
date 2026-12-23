@@ -38,6 +38,7 @@ class _Kanten:
         bm.edges.ensure_lookup_table(); kanten = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(winkel)]
         if kanten: bmesh.ops.bevel(bm, geom=kanten, offset=breite, segments=segmente, profile=.5, affect='EDGES', clamp_overlap=True, material=1)
     def _rein(self, mat, teil, *a):
+        mat = {'stoff_petrol': 'stoff_leder', 'leucht_tuerkis': BE}.get(mat, mat)     # Türkis gibt es bei Eisenhart nicht
         if self.blank and mat in (ST, OK, RO, 'eisen_innen') and any(f.material_index == 1 for f in teil.faces):
             k = teil.copy(); bmesh.ops.delete(k, geom=[f for f in k.faces if f.material_index != 1], context='FACES'); bmesh.ops.delete(teil, geom=[f for f in teil.faces if f.material_index == 1], context='FACES')
             for f in k.faces: f.material_index = 0
@@ -162,3 +163,26 @@ def schnitt(ring, z, k=1.0, um=None):                           # Ring als 3D-Pu
     c = um or (sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)); return [(c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k, z) for x, y in ring]
 def achteck(x, y, a, h, c): return [(x + u, y + v) for u, v in ((-a + c, -h), (a - c, -h), (a, -h + c), (a, h - c), (a - c, h), (-a + c, h), (-a, h - c), (-a, -h + c))]
 B.Bau = Bau; I.Innen = Innen; innen_farben()                     # Einstieg und Innenausbau bauen damit auch im Eisenhart-Look
+
+# ---------- Texturen (js/eisenlook.js): jede Platte bekommt einen eigenen Ausschnitt der Textur und einen eigenen Ton ----------
+B.MIT_TEXTUR = (*B.MIT_TEXTUR, 'eisen_', 'stoff_', 'gummi', 'polster')
+def inseln(me):                                                  # Nummer der zusammenhängenden Teile je Schleife und eine Zufallszahl 0..1 daraus (aus der Lage, in allen Detailstufen gleich)
+    import numpy as np
+    n = len(me.vertices); e = np.zeros(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); l = np.arange(n)
+    while True:
+        m = np.minimum(l[e[:, 0]], l[e[:, 1]]); k = l.copy(); np.minimum.at(k, e[:, 0], m); np.minimum.at(k, e[:, 1], m); k = k[k]
+        if (k == l).all(): break
+        l = k
+    co = np.zeros(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); z = np.bincount(l, minlength=n).clip(1); mitte = np.stack([np.bincount(l, co[:, i], n) / z for i in range(3)], -1)
+    h = np.abs(np.sin(np.round(mitte, 1) @ np.array([12.9898, 78.233, 37.719])) * 43758.5453) % 1; v = np.zeros(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', v); return h[l[v]]
+_uv, _ao, _licht = B.uv_wie_spiel, B.ao_backen, I.licht_backen
+def uv_je_platte(ob, kachel=2.0):
+    import numpy as np
+    _uv(ob, kachel); me = ob.data; h = inseln(me); lay = me.uv_layers.active.data; u = np.zeros(len(me.loops) * 2, np.float32); lay.foreach_get('uv', u); u = u.reshape(-1, 2); u[:, 0] += np.floor(h * 97) / 8; u[:, 1] += np.floor((h * 53.7 % 1) * 89) / 8; lay.foreach_set('uv', u.ravel())
+def toenen(ob):                                                  # Platten verschieden stark verwittert
+    import numpy as np
+    me = ob.data; h = inseln(me); name = [m.name for m in me.materials]; stark = np.array([.26 if n in (ST, OK, RO, 'eisen_dunkel') else .16 if n.startswith('eisen_') and 'fels' not in n else 0 for n in name]); pm = np.zeros(len(me.polygons), np.int32); me.polygons.foreach_get('material_index', pm); pl = np.zeros(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', pl)
+    k = 1 - stark[np.repeat(pm, pl)] * h; ca = me.color_attributes['ao'].data; c = np.zeros(len(me.loops) * 4, np.float32); ca.foreach_get('color', c); c = c.reshape(-1, 4); c[:, :3] *= k[:, None]; ca.foreach_set('color', c.ravel())
+def ao_je_platte(ob, *a, **k): _ao(ob, *a, **k); toenen(ob)
+def licht_je_platte(ob, *a, **k): _licht(ob, *a, **k); toenen(ob)
+B.uv_wie_spiel, B.ao_backen, I.licht_backen = uv_je_platte, ao_je_platte, licht_je_platte

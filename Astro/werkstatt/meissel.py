@@ -13,7 +13,7 @@ import einstieg, meissel_innen
 RING = [(-2.5, 1.45), (2.5, 1.45), (3.4, 2.15), (3.4, 4.35), (2.5, 5.2), (-2.5, 5.2), (-3.4, 4.35), (-3.4, 2.15)]   # Querschnitt des Arbeitsraums
 KAB = dict(x=1.55, b=1.6, z0=3.3, z1=7.3)                        # Kabine: Mitte, halbe Breite, Länge
 GELENK = dict(MEISSEL=(-1.95, 3.1, 4.75))
-KISTEN = [(sx * .74, y, -4.75 - i * 1.28) for y in (2.42, 3.66) for i in range(5) for sx in (-1, 1)]        # 20 Kisten im Gestell
+KISTEN = [(sx * .74, y, -4.75 - i * 1.28) for y in (1.72, 2.96) for i in range(5) for sx in (-1, 1)]        # 20 Kisten im Gestell
 
 # ---------- Ausleger mit Bohrlaser (o = Lage des Drehlagers) ----------
 def meissel(b, o=(0, 0, 0)):
@@ -108,14 +108,17 @@ def kabine(b):
         S.tafel(b, 'glas_kanzel', [P(s * .98, 3.05, z1 + .06), P(s * .8, 3.05, z1 + .5), P(s * .86, 4.45, z1 + .88), P(s * .98, 4.45, z1 + .1)], (s, 0, .6), .05, .02)
         # Schutzbügel außen
         rohr(b, [P(s * 1.14, 2.6, z0 + .3), P(s * 1.14, 2.6, z1 - .4)], .055, OK, 0); b.stab(DU, P(s * 1.0, 2.6, z0 + .6), P(s * 1.14, 2.6, z0 + .6), .04); b.stab(DU, P(s * 1.0, 2.6, z1 - .7), P(s * 1.14, 2.6, z1 - .7), .04)
-    # Frontscheibe zweigeteilt, unten schmal, oben nach vorn geneigt
-    for a, c in ((-.75, -.03), (.03, .75)): S.tafel(b, 'glas_kanzel', [P(a, 3.05, z1 + .56), P(c, 3.05, z1 + .56), P(c * 1.08, 4.45, z1 + .96), P(a * 1.08, 4.45, z1 + .96)], (0, -.2, 1), .05, .02)
-    S.traeger(b, ST, P(0, 3.0, z1 + .58), P(0, 4.5, z1 + .99), (.14, .16), fase=.03); b.kasten(ST, (2 * w * .8, .16, .18), P(0, 3.02, z1 + .55), fase=.04)
+    # Frontscheibe dreigeteilt (Mitte frei zum Zielen), unten schmal, oben nach vorn geneigt
+    for a, c in ((-.75, -.35), (-.29, .29), (.35, .75)): S.tafel(b, 'glas_kanzel', [P(a, 3.05, z1 + .56), P(c, 3.05, z1 + .56), P(c * 1.08, 4.45, z1 + .96), P(a * 1.08, 4.45, z1 + .96)], (0, -.2, 1), .05, .02)
+    for s in (-1, 1): S.traeger(b, ST, P(s * .32, 3.0, z1 + .58), P(s * .345, 4.5, z1 + .99), (.14, .16), fase=.03)
+    b.kasten(ST, (2 * w * .8, .16, .18), P(0, 3.02, z1 + .55), fase=.04)
     felder(b, [P(-.78, 2.42, z1 + .56), P(.78, 2.42, z1 + .56), P(.78, 2.95, z1 + .56), P(-.78, 2.95, z1 + .56)], (0, 0, 1), 3, 1, (ST, OK, ST), .09)
     # Dach mit Überstand und Strahlern
     dach = lambda y, k, d: [P(-1.03 * k, y, z0 - .02), P(1.03 * k, y, z0 - .02), P(1.03 * k, y, z1 + .05), P(.9 * k, y, z1 + 1.02 + d), P(-.9 * k, y, z1 + 1.02 + d), P(-1.03 * k, y, z1 + .05)]
-    block(b, DU, dach(4.46, 1, 0), dach(4.66, 1.0, .05), .03); block(b, ST, dach(4.66, 1.03, .1), dach(4.95, .9, -.12), .05)
-    platte(b, OK, [P(-.55, 4.95, z0 + .5), P(.55, 4.95, z0 + .5), P(.55, 4.95, z1 - .2), P(-.55, 4.95, z1 - .2)], (0, 1, 0), .09)
+    alt = b.loch; b.loch = alt if b.nur else (x - .95, x + .95, 4.3, 5.2, z1 - .6, z1 + .2)                      # Ausschnitt für das Steinschlagfenster
+    block(b, DU, dach(4.46, 1, 0), dach(4.66, 1.0, .05), .03); block(b, ST, dach(4.66, 1.03, .1), dach(4.95, .9, -.12), .05); b.loch = alt
+    b.kasten('glas_kanzel', (1.9, .03, .8), (x, 4.72, z1 - .2), fase=0); [b.kasten(OK, g, p, fase=.02) for g, p in (((2.1, .5, .1), (x, 4.75, z1 - .63)), ((2.1, .5, .1), (x, 4.75, z1 + .23)), ((.1, .5, .9), (x - .98, 4.75, z1 - .2)), ((.1, .5, .9), (x + .98, 4.75, z1 - .2)))]; [b.stab(DU, (x - .57 + i * .38, 4.97, z1 - .62), (x - .57 + i * .38, 4.97, z1 + .22), .035, 10) for i in range(4)]
+    platte(b, OK, [P(-.55, 4.95, z0 + .5), P(.55, 4.95, z0 + .5), P(.55, 4.95, z1 - .75), P(-.55, 4.95, z1 - .75)], (0, 1, 0), .09)
     for i in range(4): strahler(b, P(-.72 + i * .48, 5.13, z1 + .5), (0, -.12, 1), .46, .24)
     b.kasten(DU, (2 * w * .92, .1, .3), P(0, 4.98, z1 + .38), fase=.03)
     # Saugmaul unter der Kabine mit Zähnen, Schlauch zum Erzgestell
@@ -125,17 +128,20 @@ def kabine(b):
     for i in range(6): xx = mx - 1.0 + i * .4; block(b, MB, [(xx - .15, .92, z1 + .5), (xx + .15, .92, z1 + .5), (xx + .15, 1.06, z1 + .5), (xx - .15, 1.06, z1 + .5)], [(xx - .05, .88, z1 + .98), (xx + .05, .88, z1 + .98), (xx + .05, .93, z1 + .98), (xx - .05, .93, z1 + .98)], .015)
     warnleiste(b, (mx - 1.1, my + .59, z1 + .35), (mx + 1.1, my + .59, z1 + .35), .24, (0, 1, 0)); b.kasten(ST, (2.0, .7, 2.6), (mx, 1.42, z1 - 2.7), fase=.08); rohr(b, [(mx, 1.3, z1 - 3.8), (mx, 1.25, -3.6), (.3, 1.5, -4.4)], .3, DU, .8, 16)
 
+def kistenladung(b, reihen=5, auf=0.0):                         # auch in meissel_innen.py: dort etwas größer und mit Licht, für den Blick aus dem Heckfenster
+    for i, (x, y, z) in enumerate(KISTEN):
+        if -z < 4.8 + 1.28 * (reihen - .5): kiste(b, (x, y, z), (1.34 + auf, 1.18 + auf, 1.2 + auf), y > 2 and i % 7 != 3, (RO, 'eisen_innen', OK, RO, ST)[i * 3 % 5], i)
 # Offenes Gestell für 20 Erzkisten: Fachwerk mit Portalrahmen, hinten die Heckplatte mit Klappe
 def gestell(b):
-    a, u, o = 1.62, 1.6, 4.7; Q = lambda z: [(-a, u, z), (a, u, z), (a, o, z), (-a, o, z)]
-    fachwerk(b, Q(-3.8), Q(-10.9), 5, .13, DU, .075, seiten=(0, 1, 3)); b.kasten(DU, (3.1, .12, 7.1), (0, 1.72, -7.35), fase=.02)
+    a, u, o = 1.62, .95, 4.7; Q = lambda z: [(-a, u, z), (a, u, z), (a, o, z), (-a, o, z)]
+    fachwerk(b, Q(-3.8), Q(-10.9), 5, .13, DU, .075, seiten=(0, 1, 3)); b.kasten(DU, (3.1, .12, 7.1), (0, 1.05, -7.35), fase=.02)
     for i in range(6): z = -4.05 - i * 1.33; [b.kasten(OK, (.24, o - u + .3, .24), (s * a, (u + o) / 2, z), fase=.04) for s in (-1, 1)]; (b.kasten(OK, (2 * a + .24, .24, .24), (0, o + .1, z), fase=.04) if i in (0, 5) else None)
-    for i, (x, y, z) in enumerate(KISTEN): kiste(b, (x, y, z), (1.34, 1.18, 1.2), y > 3 and i % 7 != 3, (RO, 'eisen_innen', OK, RO, ST)[i * 3 % 5], i)
+    kistenladung(b)
     for s in (-1, 1): strahler(b, (s * 1.25, 4.62, -4.0), (0, -.6, -1), .4, .2); strahler(b, (s * 1.25, 4.62, -10.75), (0, -.6, 1), .4, .2)     # Strahler über den Kisten
     # Krankatze, Heckplatte
     b.kasten(ST, (.2, .2, 6.6), (0, 5.06, -7.35), fase=.04); b.kasten(OK, (.9, .5, .9), (0, 5.2, -6.3), fase=.08); b.kasten(DU, (1.2, .16, .3), (0, 5.5, -6.3), fase=.03); b.stab(MB, (0, 4.95, -6.3), (0, 4.6, -6.3), .05)
-    b.kasten(DU, (3.7, 3.5, .3), (0, 3.15, -11.05), fase=.08); felder(b, [(-1.75, 1.6, -11.2), (1.75, 1.6, -11.2), (1.75, 4.75, -11.2), (-1.75, 4.75, -11.2)], (0, 0, -1), 2, (0, .3, .72, 1), (ST, ST, OK, OK, ST, ST), .1)
-    warnleiste(b, (-1.7, 1.42, -11.2), (1.7, 1.42, -11.2), .3, (0, 0, -1)); b.schrift(DU, 'M5', .8, (0, 3.0, -11.33), (0, 0, -1), (-1, 0, 0), fett=True)
+    b.kasten(DU, (3.7, 4.2, .3), (0, 2.8, -11.05), fase=.08); felder(b, [(-1.75, .92, -11.2), (1.75, .92, -11.2), (1.75, 4.75, -11.2), (-1.75, 4.75, -11.2)], (0, 0, -1), 2, (0, .3, .72, 1), (ST, ST, OK, OK, ST, ST), .1)
+    warnleiste(b, (-1.7, .76, -11.2), (1.7, .76, -11.2), .3, (0, 0, -1)); b.schrift(DU, 'M5', .8, (0, 3.0, -11.33), (0, 0, -1), (-1, 0, 0), fett=True)
     for s in (-1, 1): b.kasten('leucht_rot', (.5, .16, .06), (s * 1.35, 4.95, -11.2), fase=0); b.kasten(DU, (.62, .28, .3), (s * 1.35, 4.95, -11.05), fase=.03)
 
 def bauen(b): rumpf(b); meissel(b, GELENK['MEISSEL'])

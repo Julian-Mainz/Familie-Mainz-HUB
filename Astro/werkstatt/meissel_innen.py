@@ -2,6 +2,7 @@
 # Aufruf: blender -b -P Astro/werkstatt/meissel_innen.py -- Astro/modelle/si-m5.glb
 # Schiffskoordinaten wie meissel.py. Ein Deck auf y 2,1: Arbeitsraum z −3,4..3,05 mit Schleuse rechts (z −1,9..−0,24), Fenster nach hinten
 # auf die Erzkisten, Prüfbank und Laserkern rechts vorn, links Koje und Küche. Durch die Tür links vorn geht es in die Kabine (Mitte x 1,55).
+# Wege, Türen und Bildschirme: js/daten/eisenhart.js (gleiche Zahlen). Der Pilotenplatz kommt aus meissel_cockpit.py (Auge bei 1,55 / 3,7 / 6,15).
 import sys, os, math, random
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -73,38 +74,38 @@ def innen(b):
     b.lampe((-1.62, 3.32, 2.2), GLUT, 1.6, 3.2); schild(b, 'LASERKERN', (-1.62, 4.5, z - .06), PI, 1.2, g=.11)
     for x in (-2.75, -.5): b.stab(OK, (x, HD, 2.25), (x, HD + 1.0, 2.25), .035, 10)
     b.stab(OK, (-2.75, HD + 1.0, 2.25), (-.5, HD + 1.0, 2.25), .035, 10); b.stab(OK, (-2.75, HD + .55, 2.25), (-.5, HD + .55, 2.25), .025, 10); warnleiste(b, (-2.8, HD + .004, 2.12), (-.45, HD + .004, 2.12), .2, (0, 1, 0), .004)
-    kabine(b, rnd)
+    kabine(b, rnd); ausblick(b)
 
-# ---------- Kabine: Führerstand mit Blick auf den Ausleger rechts ----------
+# ---------- Kabine: hinten Zusatzpult und Klappsitz, vorn das Podest. Pult, Fenster und Dach ab z 6,05 kommen aus meissel_cockpit.py ----------
 def kabine(b, rnd):
-    X = lambda u: CX + u; z0, z1 = 3.15, 7.3
-    I.boden(b, X(-CW), X(CW), z0 - .1, 7.75, HD, 1.0, licht=None, mats=(ST, DU))
+    X = lambda u: CX + u; z0, z1 = 3.15, 6.06; PO = HD + .3
+    I.boden(b, X(-CW), X(CW), z0 - .1, 7.6, HD, 1.0, licht=None, mats=(ST, DU))
     for s in (-1, 1):
         P = lambda ya, yb, za, zb: [(X(s * CW), ya, za), (X(s * CW), ya, zb), (X(s * CW), yb, zb), (X(s * CW), yb, za)][::1 if s > 0 else -1]
         def W(art, ya, yb, za, zb): q = P(ya, yb, za, zb); q = q if s > 0 else [q[3], q[2], q[1], q[0]]; q = q if s > 0 else [q[1], q[0], q[3], q[2]]; flaeche(b, DU, q, hoch=-.02); wandfeld(b, art, q, rnd)
-        W('g', HD, 2.98, z0, 5.2); W('m', HD, 2.98, 5.2, 7.3); W('g', 2.98, 4.44, z0, 3.72); b.kasten(ST, (.12, .1, 4.1), (X(s * (CW - .02)), 3.0, 5.3), fase=.025); b.kasten(BE, (.012, .02, 3.6), (X(s * (CW - .09)), 2.96, 5.4), fase=0)
-        for z, br in ((3.8, .22), (5.45, .2), (7.3, .26)): b.kasten(ST, (.14, 1.46, br), (X(s * (CW + .02)), 3.72, z), fase=.03)
-        # Schräge Frontecke
-        P2 = [(X(s * CW), HD, 7.3), (X(s * CW * .82), HD, 7.72), (X(s * CW * .82), 2.98, 7.72), (X(s * CW), 2.98, 7.3)]; P2 = P2 if s > 0 else [P2[1], P2[0], P2[3], P2[2]]; flaeche(b, DU, P2, hoch=-.02); feld(b, ST, P2)
-        S.traeger(b, ST, (X(s * 1.2), 3.0, 7.72), (X(s * 1.3), 4.45, 8.1), (.16, .16), fase=.03)
-        for za, zb in ((3.92, 5.34), (5.56, 7.16)): b.kasten('glas_kanzel', (.02, 1.4, zb - za), (X(s * (CW + .08)), 3.74, (za + zb) / 2), fase=0)
-        # Seitenpult mit Reglern und Bildschirm
-        b.kasten(ST, (.46, .78, 1.7), (X(s * 1.16), HD + .39, 6.15), fase=.04); b.kasten(DU, (.48, .05, 1.72), (X(s * 1.16), HD + .8, 6.15), fase=.015)
-        for i in range(7): b.kasten((BE, MD, OK, MD, 'leucht_gruen', MD, RO)[i], (.07, .035, .07), (X(s * 1.22), HD + .84, 5.5 + i * .13), fase=.01); b.zylinder(MB, .025, .025, .05, (X(s * 1.07), HD + .845, 5.5 + i * .13), LIEGE, 10)
-        schirm(b, Matrix.Translation(Vector((X(s * 1.18), 3.34, 6.75))) @ Matrix.Rotation(-s * PI / 2 - s * .35, 4, 'Y') @ Matrix.Rotation(-.1, 4, 'X'), .54, .36, 'ERZ' if s > 0 else 'BOHRLASER', 'leucht_anzeige' if s > 0 else BE, 3 + s)
-    # Hebel für Bohrlaser: dicker Griff rechts am Sitz
-    for s in (-1, 1): b.stab(MB, (X(s * .98), HD + .8, 5.95), (X(s * .92), HD + 1.0, 6.02), .022, 10); b.kasten(DU, (.07, .16, .08), (X(s * .91), HD + 1.08, 6.04), (.2, 0, 0), fase=.02); b.kasten(RO if s < 0 else BE, (.03, .03, .02), (X(s * .91), HD + 1.15, 6.09), fase=.006)
-    # Frontwand, Armaturenbrett, Scheibe
-    P = [(X(1.16), HD, 7.72), (X(-1.16), HD, 7.72), (X(-1.16), 2.98, 7.72), (X(1.16), 2.98, 7.72)]; flaeche(b, DU, P, hoch=-.02); feld(b, ST, P); b.kasten(DU, (2.5, .16, .7), (CX, 2.88, 7.42), (.16, 0, 0), fase=.04); b.kasten(OK, (2.52, .04, .03), (CX, 2.88, 7.07), fase=.01)
-    for i, (w, m) in enumerate(((.46, 'leucht_anzeige'), (.62, BE), (.46, 'leucht_anzeige'))): x = (-.66, 0, .66)[i]; schirm(b, Matrix.Translation(Vector((X(-x), 3.11, 7.33))) @ Matrix.Rotation(PI, 4, 'Y') @ Matrix.Rotation(-.35, 4, 'X'), w, .29, ('SCANNER', 'LEISTUNG', 'KISTEN')[i], m, i + 7)
-    b.kasten('glas_kanzel', (2.5, 1.5, .02), (CX, 3.74, 7.95), (.26, 0, 0), fase=0); S.traeger(b, ST, (CX, 3.0, 7.74), (CX, 4.45, 8.12), (.09, .12), fase=.02)
-    # Decke mit Schalterfeld
-    P = [(X(CW + .05), 4.44, z0), (X(CW + .05), 4.44, 8.15), (X(-CW - .05), 4.44, 8.15), (X(-CW - .05), 4.44, z0)]; flaeche(b, DU, P); [feld(b, m, [(X(CW), 4.44, za), (X(CW), 4.44, zb), (X(-CW), 4.44, zb), (X(-CW), 4.44, za)]) for m, za, zb in ((IN, z0, 4.4), (ST, 4.4, 5.8), (IN, 5.8, 7.1), (ST, 7.1, 8.1))]
-    b.kasten(DU, (.9, .1, .7), (CX, 4.36, 6.3), fase=.02); [b.kasten((OK, MB, RO, BE, MB, MB)[(i + j * 2) % 6], (.05, .05, .07), (X(-.34 + i * .136), 4.29, 6.05 + j * .2), fase=.01) for i in range(6) for j in range(3)]
-    for s in (-1, 1): kaefig(b, X(s * .75), 4.42, 4.6, .75, WARM, 3.4)
-    b.lampe((CX, 3.4, 6.9), BERNSTEIN, .5, 2.2); b.lampe((CX, 4.0, 7.2), KALT, .5, 2.6)
-    b.rahmen((CX, HD, 5.95)); I.sitz(b, .52); b.rahmen(); b.kasten(OK, (.42, .5, .035), (CX, HD + 1.0, 5.56), (-.16, 0, 0), fase=.014); K = Matrix.Translation(Vector((CX, HD + 1.06, 5.53))) @ Matrix.Rotation(PI, 4, 'Y') @ Matrix.Rotation(.16, 4, 'X'); text_an(b, DU, K, 'M5', .2, (0, 0, .012))
-    b.kasten(RO, (.16, .5, .16), (X(-1.2), HD + .3, 3.75), fase=.05); b.kasten(ST, (.34, .6, .5), (X(1.18), HD + .3, 3.9), fase=.04)       # Feuerlöscher, Werkzeugkiste
+        W('g', HD, 2.98, z0, 4.4); W('m', HD, 2.98, 4.4, 5.4); W('g', HD, 2.98, 5.4, z1); W('g', 2.98, 4.44, z0, 3.72); b.kasten(ST, (.12, .1, 2.9), (X(s * (CW - .02)), 3.0, 4.6), fase=.025)
+        for z, br in ((3.8, .22), (5.45, .2)): b.kasten(ST, (.14, 1.46, br), (X(s * (CW + .02)), 3.72, z), fase=.03)
+        if s > 0: b.kasten('glas_kanzel', (.02, 1.4, 1.42), (X(s * (CW + .08)), 3.74, 4.63), fase=0)
+        else: W('m', 2.98, 3.7, 3.72, 5.4); W('l', 3.7, 4.44, 3.72, 4.56); W('g', 3.7, 4.44, 4.56, 5.4)      # rechts sitzt draußen das Drehlager, dort ist Wand
+        b.kasten('glas_kanzel', (.02, 1.4, .5), (X(s * (CW + .08)), 3.74, 5.8), fase=0)
+    # Rechts das Zusatzpult: zwei lebende Bildschirme (Erzprobe und Laser), darüber Rohre
+    b.rahmen((X(-CW) + .04, HD, 4.5), PI / 2); I.pult(b, 1.6, 2, .95, .5, (.14, -.05)); b.rahmen(); b.lampe((X(-CW) + .75, 3.45, 4.5), BERNSTEIN, .4, 2.0); schild(b, 'BOHRWARTE', (X(-CW) + .1, 3.98, 4.5), PI / 2, .9, g=.1)
+    rohr(b, [(X(-CW) + .12, 4.3, 3.2), (X(-CW) + .12, 4.3, 5.7)], .05, RO, .8); rohr(b, [(X(-CW) + .24, 4.34, 3.2), (X(-CW) + .24, 4.34, 5.7)], .035, MB, .8)
+    # Links ein Klappsitz unter dem Fenster, Feuerlöscher, Werkzeugkiste
+    b.rahmen((X(CW) - .03, HD, 4.55), -PI / 2); b.kasten(DU, (.62, .1, .1), (0, .4, .05), fase=.02); b.kasten('stoff_leder', (.56, .09, .46), (0, .46, .28), fase=.03); b.kasten(ST, (.6, .04, .5), (0, .4, .27), fase=.01); b.kasten('stoff_leder', (.56, .34, .07), (0, .66, .06), fase=.03); [b.stab(MB, (s * .24, .1, .06), (s * .24, .38, .42), .016, 8) for s in (-1, 1)]; b.rahmen()
+    b.zylinder(RO, .075, .075, .42, (X(1.24), HD + .36, 3.4), LIEGE, 16, fase=.02); b.zylinder(DU, .03, .03, .1, (X(1.24), HD + .62, 3.4), LIEGE, 10); b.kasten(DU, (.05, .06, .22), (X(1.32), HD + .4, 3.4), fase=.01)
+    b.kasten(OK, (.3, .3, .55), (X(1.2), HD + .16, 5.12), fase=.03); b.stab(DU, (X(1.2), HD + .36, 4.96), (X(1.2), HD + .36, 5.28), .016, 8); b.kasten(MB, (.02, .05, .06), (X(1.04), HD + .22, 5.12), fase=.006)
+    # Decke
+    P = [(X(CW + .05), 4.44, z0), (X(CW + .05), 4.44, 5.8), (X(-CW - .05), 4.44, 5.8), (X(-CW - .05), 4.44, z0)]; flaeche(b, DU, P); [feld(b, m, [(X(CW), 4.44, za), (X(CW), 4.44, zb), (X(-CW), 4.44, zb), (X(-CW), 4.44, za)]) for m, za, zb in ((IN, z0, 4.2), (ST, 4.2, 5.1), (IN, 5.1, 5.78))]
+    kaefig(b, CX, 4.42, 4.45, 1.3, WARM, 3.8); b.lampe((CX, 4.2, 6.1), KALT, .5, 2.6)
+    # Podest mit Pilotensitz
+    b.kasten(ST, (2.0, .3, 1.75), (CX, HD + .14, 6.35), fase=.03); b.kasten('gummi', (1.8, .012, 1.5), (CX, HD + .292, 6.35), fase=0); b.kasten(DU, (1.3, .15, .26), (CX, HD + .075, 5.35), fase=.02); warnleiste(b, (X(-.64), HD + .15, 5.26), (X(.64), HD + .15, 5.26), .06, (0, 1, 0), .004, .1); b.kasten(BE, (1.7, .02, .012), (CX, HD + .2, 5.468), fase=0)
+    b.rahmen((CX, PO, 5.93)); I.sitz(b, .33); b.rahmen(); b.kasten(OK, (.42, .5, .035), (CX, PO + .82, 5.55), (-.14, 0, 0), fase=.014); K = Matrix.Translation(Vector((CX, PO + .87, 5.522))) @ Matrix.Rotation(PI, 4, 'Y') @ Matrix.Rotation(.14, 4, 'X'); text_an(b, DU, K, 'M5', .2, (0, 0, .012))
+# Blick aus dem Heckfenster: die ersten Reihen der Erzkisten noch einmal, einen Hauch größer als draußen und mit eingerechnetem Licht der Strahler
+def ausblick(b):
+    import meissel; meissel.kistenladung(b, 3, .03); b.kasten(ST, (3.0, .03, 5.0), (0, 1.13, -6.3), fase=0)
+    for x in (-1.25, 1.25): b.kasten(DU, (.5, .3, .2), (x, 4.62, -3.95), fase=.02); b.kasten('leucht_licht', (.4, .2, .03), (x, 4.6, -4.06), (.5, 0, 0), fase=0); b.lampe((x * .9, 4.7, -4.5), WARM, 3.0, 7); b.lampe((x * .7, 4.95, -6.6), WARM, 2.6, 6)
+    b.lampe((0, 3.9, -3.95), WARM, 1.6, 3); b.lampe((0, 2.4, -3.95), WARM, 1.0, 3)
 def tuer(name, w, h, seite):
     b = I.Innen('TUER_%s_%s' % (name, 'A' if seite < 0 else 'B')); I.tuerfluegel(b, w, h, seite); b.lampe((0, h, 1.2), WARM, .8); b.lampe((0, h, -1.2), KALT, .8); return b
 

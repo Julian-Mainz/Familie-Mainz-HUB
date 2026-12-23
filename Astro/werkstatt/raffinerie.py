@@ -13,12 +13,13 @@ DECK = [(-56, -30), (-50, -36), (78, -36), (84, -30), (84, 24), (78, 30), (-50, 
 PADS = {'VERLADUNG': (-93, -3, 72, 46), 'ERZANNAHME': (-22, 54, 42, 46), 'EISENHART': (53, 54, 46, 46)}      # Mitte x, z, Breite x, Tiefe z
 TUERME = [(-27, -17), (-7, -17), (13, -17)]
 HALLE = [(27, 0), (27, 13.5), (34, 20.5), (73, 20.5), (80, 13.5), (80, 0)]; HZ = (-31, 16)
+MEISTEREI = dict(x0=20.8, x1=26.3, z0=-15.2, z1=-6.0, h=4.6, fenster=(-13.2, -7.6, 1.0, 3.9), tuer=(21.9, 25.1, 3.1))      # Raum im Fuß des Leitstands: Innenmaße, Fenster (z, z, y, y), Eingang (x, x, Höhe)
 def eck(x, z, r, n=6, d=0.0, k=1.0): return [(x + math.sin(2 * PI * (i + d) / n) * r * k, z + math.cos(2 * PI * (i + d) / n) * r * k) for i in range(n)]
 def flach(pts, y): return [(x, y, z) for x, z in pts]
 
 # ---------- Asteroid ----------
 def fels(b):
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=6 if b.stufe == 0 else 5 if b.stufe == 1 else 4, radius=1.0); M_ = Vector((3.1, 7.7, 1.3))
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=5 if b.stufe < 2 else 4, radius=1.0); M_ = Vector((3.1, 7.7, 1.3))
     krater = [(Vector(v).normalized(), r, t) for v, r, t in (((.8, -.1, .7), .34, .16), ((-.5, -.5, .8), .42, .17), ((.1, -.8, .7), .3, .12), ((-.95, -.1, .2), .3, .14), ((.4, -.3, -.9), .4, .15), ((.95, -.5, -.1), .28, .1), ((-.2, -.2, .97), .2, .09), ((.45, -.55, .72), .16, .07))]
     for v in bm.verts:
         d = v.co.normalized(); k = 1 + .26 * noise.noise(d * 1.5 + M_) + .13 * noise.noise(d * 3.4 + M_) + .055 * noise.noise(d * 8 + M_) + .025 * noise.noise(d * 19 + M_)
@@ -136,8 +137,14 @@ def erzweg(b):
 # ---------- Leitstand: kantiger Turm mit überhängender Kanzel wie die Kabine des Meißels ----------
 def leitstand(b):
     x0, x1, z0, z1 = 20.5, 26.6, -30, -6; K = lambda k, y: [(x0 - k, y, z0), (x1 + k, y, z0), (x1 + k, y, z1 + k), (x0 - k, y, z1 + k)]
-    block(b, DU, K(0, 0), K(0, 25), .15); felder(b, [(x0, 0, z1), (x1, 0, z1), (x1, 24, z1), (x0, 24, z1)], (0, 0, 1), 2, 6, (ST, ST, OK, ST, ST, DU, ST), .3, .08, aus=((0, 0), (1, 0)), schrauben=False, fase=.08)
-    b.kasten(DU, (5.4, 4, .8), (23.5, 2, z1 + .2), fase=.15); b.kasten(BE, (3.6, 2.9, .2), (23.5, 1.6, z1 + .55), fase=0); b.kasten(DU, (.2, 3, .3), (23.5, 1.6, z1 + .6), fase=.03); b.kasten(DU, (6, 1.3, .5), (23.5, 4.9, z1 + .5), fase=.1); b.schrift(BE, 'SCHMELZMEISTEREI', .5, (23.5, 4.9, z1 + .77), (0, 0, 1), (1, 0, 0), fett=True)
+    m0, m1, mh = MEISTEREI['z0'], MEISTEREI['z1'], 4.9; tx = 23.5
+    block(b, DU, K(0, mh), K(0, 25), .15); block(b, DU, [(x0, 0, z0), (x1, 0, z0), (x1, 0, m0 - .3), (x0, 0, m0 - .3)], [(x0, mh, z0), (x1, mh, z0), (x1, mh, m0 - .3), (x0, mh, m0 - .3)], .1)
+    b.kasten(DU, (.3, mh, m1 - m0 + .3), (x1 - .15, mh / 2, (m0 + m1) / 2), fase=.03); a, c, u, o = MEISTEREI['fenster']              # rechte Wand; links das Fenster zu den Öfen
+    for za, zb, ya, yb in ((m0 - .3, a, 0, mh), (c, m1, 0, mh), (a, c, 0, u), (a, c, o, mh)): b.kasten(DU, (.3, yb - ya, zb - za), (x0 + .15, (ya + yb) / 2, (za + zb) / 2), fase=.02)
+    b.kasten('glas_kanzel', (.05, o - u, c - a), (x0 + .15, (u + o) / 2, (a + c) / 2), fase=0); [b.kasten(OK, (.5, o - u + .3, .2), (x0 + .1, (u + o) / 2, z), fase=.04) for z in (a, (a + c) / 2, c)]; [b.kasten(OK, (.5, .2, c - a + .2), (x0 + .1, y, (a + c) / 2), fase=.04) for y in (u, o)]
+    felder(b, [(x0, 0, z1), (x1, 0, z1), (x1, 24, z1), (x0, 24, z1)], (0, 0, 1), 2, 6, (ST, ST, OK, ST, ST, DU, ST), .3, .08, aus=((0, 0), (1, 0)), schrauben=False, fase=.08)
+    for s in (-1, 1): b.kasten(DU, (1.45, 4, .8), (tx + s * 2.33, 2, z1 + .1), fase=.1); b.kasten(BE, (.1, 2.7, .1), (tx + s * 1.68, 1.5, z1 + .52), fase=0)          # Eingang, 3,2 m breit
+    b.kasten(DU, (3.4, .9, .8), (tx, 3.55, z1 + .1), fase=.08); warnleiste(b, (tx - 1.6, .02, z1 + .8), (tx + 1.6, .02, z1 + .8), .3, (0, 1, 0), .02, .4); b.kasten(DU, (6, 1.3, .5), (23.5, 4.9, z1 + .5), fase=.1); b.schrift(BE, 'SCHMELZMEISTEREI', .5, (23.5, 4.9, z1 + .77), (0, 0, 1), (1, 0, 0), fett=True)
     for j in range(4): [b.kasten('leucht_licht' if (j + i) % 3 else BE, (1.3, .7, .12), (22.2 + i * 2.6, 9 + j * 3.6, z1 + .36), fase=0) for i in range(2)]
     block(b, DU, K(0, 25), K(2.6, 28), .15); block(b, ST, K(2.7, 27.8), K(2.9, 29.4), .15)
     k0, k1 = K(2.6, 29.4), K(3.8, 34); block(b, DU, [(23.5 + (p[0] - 23.5) * .9, p[1], p[2] - .5) for p in k0], [(23.5 + (p[0] - 23.5) * .92, p[1], p[2] - .7) for p in k1], .1)
@@ -153,13 +160,12 @@ def halle(b):
     for (xa, ya), (xc, yc) in zip(R, R[1:]):                      # Wände und Dach
         m = Vector(((xa + xc) / 2 - 53.5, (ya + yc) / 2 - 8, 0)); n = Vector((yc - ya, xa - xc, 0)).normalized(); n = n if n.dot(m) > 0 else -n; P = [Vector((xa, ya, z0)), Vector((xc, yc, z0)), Vector((xc, yc, z1)), Vector((xa, ya, z1))]
         S.tafel(b, DU, P, tuple(-n), .5, 0, 0, 0); quer_ = max(1, round((Vector((xc, yc)) - Vector((xa, ya))).length / 6.5)); felder(b, P, tuple(n), quer_, 7, (ST, ST, DU, ST, OK if ya != yc else ST, ST, ST, ST, RO if xa == 34 else ST), .34, .1, schrauben=False, fase=.08)
-        S.tafel(b, IN, P, tuple(-n), .56, .05, 0, 0)
     for i in range(8):                                           # Rippen außen und Träger innen
         z = z0 + 1 + i * (z1 - z0 - 2) / 7
         for (xa, ya), (xc, yc) in zip(R, R[1:]): p, q = Vector((xa, ya, z)), Vector((xc, yc, z)); S.traeger(b, OK if i in (0, 7) else DU, p, q, (1.3, 1.5), quer=(0, 0, 1), fase=.15)
-        if 0 < i < 7: k = lambda p: (53.5 + (p[0] - 53.5) * .965, p[1] * .955, z); [S.traeger(b, OK if i % 2 else ST, k(p), k(q), (.7, .9), quer=(0, 0, 1), fase=.08) for p, q in zip(R, R[1:])]; b.kasten('leucht_licht', (10, .2, .5), (45, 18.7, z + 2.4), fase=0); b.kasten('leucht_licht', (10, .2, .5), (62, 18.7, z + 2.4), fase=0)
-    b.kasten(DU, (52, 20, .6), (53.5, 10, z0 + .4), fase=0); felder(b, [(28, .2, z0 + .8), (79, .2, z0 + .8), (79, 13, z0 + .8), (28, 13, z0 + .8)], (0, 0, 1), 8, 3, (ST, IN, IN, OK, IN), .16, .06, schrauben=False)
-    b.kasten(DU, (52, .12, z1 - z0), (53.5, .0, (z0 + z1) / 2), fase=0); [b.kasten(ST if (i * 3 + j * 5) % 7 > 1 else 'eisen_boden', (6.3, .1, 5.6), (30.8 + i * 6.5, .06, z0 + 3.6 + j * 5.8), fase=.03) for i in range(8) for j in range(8)]
+    b.kasten(DU, (52, 20, .6), (53.5, 10, z0 + .1), fase=0); b.kasten(DU, (52, .12, z1 - z0), (53.5, -.06, (z0 + z1) / 2), fase=0)
+    if b.stufe:                                                  # aus der Ferne: Licht in der Halle, der Innenausbau (raffinerie_innen.py) lädt erst in der Nähe
+        for i in range(6): [b.kasten('leucht_licht', (9, .2, .5), (x, 17.4, z0 + 5 + i * 7.4), fase=0) for x in (45, 62)]
     # Stirnseite mit Tor und Schriftzug
     x0, x1, yt = TOR; platte(b, ST, [(27, 0, z1), (x0, 0, z1), (x0, yt, z1), (28, yt, z1), (27, 13.5, z1)], (0, 0, 1), .8, .05, .15, False); platte(b, ST, [(x1, 0, z1), (80, 0, z1), (80, 13.5, z1), (79, yt, z1), (x1, yt, z1)], (0, 0, 1), .8, .05, .15, False); platte(b, OK, [(28, yt, z1), (79, yt, z1), (73, 20.5, z1), (34, 20.5, z1)], (0, 0, 1), .9, .05, .15, False)
     for x, s in ((x0, 1), (x1, -1)): b.kasten(DU, (1.2, yt, 1.8), (x, yt / 2, z1 + .4), fase=.15); b.kasten(BE, (.2, yt - 2, .2), (x + s * .5, yt / 2, z1 + 1.35), fase=0); warnleiste(b, (x - s * 2.6, .6, z1 + .82), (x - s * 2.6, 9, z1 + .82), 1.6, (0, 0, 1), .05, 1.4)
@@ -167,16 +173,6 @@ def halle(b):
     # großes Firmenzeichen auf dem Dach: Amboss
     A = [(-9, 0), (9, 0), (7, 2), (3.4, 3.2), (3.4, 5.4), (6, 7), (14, 9.2), (14, 10.4), (-9, 10.4), (-9, 8), (-5, 7), (-3.4, 5.4), (-3.4, 3.2), (-7, 2)]; b.platte(OK, [(x * .8, y * .8) for x, y in A], 1.2, (52, 23, 10), fase=.15); b.platte(DU, [(x * .86, y * .86 - .3) for x, y in A], .8, (52, 23, 9.6), fase=.1); [S.traeger(b, DU, (52 + s * 5, 20.5, 6), (52 + s * 5, 26, 9.2), (.6, .6), fase=.05) for s in (-1, 1)]; b.kasten(ST, (18, 2.4, 2), (52, 21.8, 9.8), fase=.2)
     for i in range(3): b.kasten(DU, (7, 1.6, 5), (42 + i * 11.5, 21.4, -20), fase=.2); [b.zylinder(MD, 1.7, 1.7, .3, (40.4 + i * 11.5 + j * 3.4, 22.3, -20), LIEGE, 20) for j in range(2)]
-    # Hallenkran, Werkbänke, Sockel für das Ausstellungsschiff
-    for x in (36, 71): b.kasten(OK, (.8, .9, 42), (x, 14.6, -8), fase=.1)
-    b.kasten(OK, (35, 1.2, 1.4), (53.5, 15.4, -22), fase=.12); b.kasten(DU, (3, 1.8, 2.2), (60, 14.6, -22), fase=.2); b.stab(MB, (60, 14, -22), (60, 9, -22), .08, 6); b.kasten(OK, (1, .8, .6), (60, 8.8, -22), fase=.1)
-    for z in (-26, 10): warnleiste(b, (43, .13, z), (64, .13, z), .8, (0, 1, 0), .02, 1.2)
-    for x in (43, 64): warnleiste(b, (x, .13, -26), (x, .13, 10), .8, (0, 1, 0), .02, 1.2)
-    for i in range(4): z = -26 + i * 8; b.kasten(ST, (1.6, 1.0, 5.6), (77.6, .6, z), fase=.08); b.kasten(KA, (1.9, .16, 5.8), (77.5, 1.18, z), fase=.04); b.kasten(DU, (.2, 1.6, 5.2), (78.4, 2.4, z), fase=.04); b.kasten('leucht_licht', (.2, .1, 4.6), (78.1, 3.3, z), fase=0); [b.kasten((OK, RO, MB, ST)[(i + j) % 4], (.7, .5, .8), (77.6, 1.5, z - 2 + j * 1.3), (0, j, 0), fase=.05) for j in range(4)]
-    for i in range(6): kiste(b, (70.5 + (i % 2) * 1.6, .72 + (i // 4) * 1.2, -28 + (i % 4) * 1.5), offen=i > 3, mat=(OK, ST, RO)[i % 3], seed=i)
-    # Tresen des Händlers links vorn: Stahlblock mit Amboss
-    b.kasten(DU, (1.6, 1.1, 8), (37.5, .6, 4), fase=.1); b.kasten(KA, (2.0, .16, 8.4), (37.5, 1.2, 4), fase=.05); [b.kasten(OK if j % 2 else ST, (.12, .8, 1.8), (38.36, .62, .8 + j * 2.13), fase=.04) for j in range(4)]; b.kasten(BE, (.06, .06, 8), (38.42, 1.06, 4), fase=0)
-    for t, z in (('MEISSEL M5', 5.9), ('RAMMBOCK R40', 1.9)): b.kasten(DU, (.3, 2.5, 3.6), (31, 4.2, z), fase=.08); b.kasten(MD, (.06, 2.2, 3.3), (31.18, 4.2, z), fase=0); b.schrift(BE, t, .34, (31.24, 4.9, z), (1, 0, 0), (0, 0, -1), fett=True); [b.kasten(BE if j % 2 else OK, (.03, .1, 2.6 - j * .4), (31.22, 4.3 - j * .3, z + j * .2), fase=0) for j in range(4)]
 def rest(b):
     for x, z, h in ((-54, 28, 14), (22, 28, 14), (82, 28, 14), (-54, -34, 22), (82, -34, 24)):
         b.kasten(DU, (2, 1.6, 2), (x, .8, z), fase=.2); fachwerk(b, [(x - .7, 1, z - .7), (x + .7, 1, z - .7), (x + .7, 1, z + .7), (x - .7, 1, z + .7)], [(x - .5, h, z - .5), (x + .5, h, z - .5), (x + .5, h, z + .5), (x - .5, h, z + .5)], int(h / 2), .12, ST, .07); d = Vector((14 - x, 0, -z)).normalized(); [strahler(b, (x + d.z * q * 1.1, h + .6, z - d.x * q * 1.1), (d.x, -.7, d.z), 1.7, .9) for q in (-1, 1)]; b.kugel('leucht_rot', .3, (x, h + 1.6, z), seg=10)
