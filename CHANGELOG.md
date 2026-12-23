@@ -2,6 +2,30 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 24.12.2026
+
+### Astro räumt auf 1.70: Wal W56 und neue Oberflächen für alle Schiffe (Teil 12, Schritt T12-5)
+- Wal W56 (56 m, 250.000 Teile, 7 Mio. ★) steht auf der Nordstern-Werft in Dock 3 statt des Rohbaus: begehbar mit Panoramadeck, Quartier, Laderaum und Drohnendeck, eigenes Cockpit, Probeflug und Kauf wie bei Libelle und Skorpion.
+- Vier Schiffsdrohnen (Taste G oder Leitstand) sammeln rund um den Wal. Der Recycler (Taste R oder Pult im Laderaum) verkauft die Ladung unterwegs gegen 10 % Gebühr.
+- Die Oberflächen aus 1.68 gelten jetzt für alle Schiffe, Cockpits, Innenräume und Werkzeuge. Außen Hüllplatten und Gebrauchsspuren, gerippte Container ohne Plattenfugen, innen Tränenblech, Stoff, Leder, Holz und gebürstetes Metall.
+- Innenräume: Aus den Deckenleuchten werden Lampen, die Glanzlichter geben (die nächsten acht, niedrige Grafik drei). Metall wird im Lampenlicht nicht mehr schwarz.
+- Strukturbilder laden früher. Bis sie da sind, gilt eine neutrale Fläche statt einer dunklen.
+- Libelle, Skorpion, B1 und MF-40: Wände reichen unter den Boden (keine hellen Punkte mehr am Rand), die Lichtleiste sitzt auf den Türen.
+- Neuer Test twal.
+- Geänderte Dateien: Astro/js/walbord.js (neu), Astro/js/bord.js, Astro/js/cockpit.js, Astro/js/interior.js, Astro/js/main.js, Astro/js/shipfly.js, Astro/js/ships.js, Astro/js/ui.js, Astro/js/werft.js, Astro/js/werkzeug-glb.js, Astro/js/wirtschaft.js, Astro/js/daten/schiffsraeume.js, Astro/js/daten/werft.js, Astro/js/kern/ (asset, oberflaeche, vertrag), Astro/modelle/ (w56, cp-w56, si-w56 neu; si-b1, si-l3, si-mf40, si-s8, werft, werft-halle), Astro/tests/, Astro/werkstatt/, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
+## 23.12.2026 (18)
+
+### Astro räumt auf 1.69: Drohnen einteilen, Drohnenbericht und neue Preise (Teil 13, Schritt T13-2)
+- Hank: Sammler mit − und + auf Rand, Mitte und Kern verteilen, alle in eine Zone schicken oder Hank verteilen lassen (bestmöglich). Neue Drohnen werden gleich eingeteilt. Eine in 1.67 gewählte Zone bleibt.
+- Bericht bei Hank: Verdienst heute, letzte sieben Tage und insgesamt, je Zone, Greifer und Anteil ohne Spiel. „Willkommen zurück“ zeigt den Verdienst je Zone.
+- Sammler bekommen in jeder Zone höchstens 40 % des Nachschubs (vorher 25 % und nur in einer Zone).
+- Preise: Sammler, Ladung und Antrieb zusammen 1,73 statt 3,2 Mio. ★. Schild-Generator, Strahlungsschild und Harpune ab Stufe 2 billiger, Anzug-Akku Stufe 2 bis 4 teurer, Tagesaufträge zahlen mehr, Schrott in der Mitte ist wertvoller. Schiffspreise unverändert. Tabelle in Astro/konzept/WIRTSCHAFT.md.
+- Spielstand bleibt Version 9, neue Felder droneZonen und drohnenBuch. Neuer Test tdrohnen.
+- Geänderte Dateien: Astro/js/data.js, Astro/js/daten/betrieb.js, Astro/js/daten/gebiete.js, Astro/js/daten/schrott.js, Astro/js/drones.js, Astro/js/main.js, Astro/js/save.js, Astro/js/schrott.js, Astro/js/ui.js, Astro/js/wirtschaft.js, Astro/style.css, Astro/konzept/WIRTSCHAFT.md, Astro/tests/tdrohnen.cjs (neu), Astro/tests/README.md, Astro/tests/tbetrieb.mjs, Astro/tests/tfeld.cjs, Astro/tests/tschaufunde.cjs, Astro/tests/twirtschaft.mjs, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (17)
 
 ### Astro räumt auf 1.68: Nordstern-Werft mit feinen Teilen, echten Oberflächen und Lampenlicht (Teil 12)

@@ -22,6 +22,7 @@ import { Sound } from './audio.js';
 import * as Save from './save.js';
 import { pruefe as pruefeVertrag } from './kern/vertrag.js';
 import { RAEUME, TUEREN, AUFZUG } from './daten/raeume.js';
+import { buche, drohneDazu } from './daten/schrott.js';
 import { schritt as betriebSchritt, laeuft, recyclerFaktor, raffinerieAbzweig, sturmAktiv } from './daten/betrieb.js';
 import { Frachter } from './frachter.js';
 import { PadLeben } from './padleben.js';
@@ -105,8 +106,8 @@ function newGame(state) {
     G.world.update(G.camera.position, 0); G.drones.sync();
     // Das Feld hat sich inzwischen aufgefüllt, die Drohnen haben weitergearbeitet
     const off = state.lastSave ? G.schrott.nachholen((Date.now() - state.lastSave) / 1000) : null;
-    if (off) { const v = Math.floor(off.value * UP.rec.vals[state.up.rec]); state.credits += v; state.stat.earned += v; state.total += off.parts; state.stat.drone += off.parts;
-        G.pendingDialog = `<h2>Willkommen zurück</h2><p>Während du weg warst (${off.sec >= 3600 ? (off.sec / 3600).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Std.' : Math.round(off.sec / 60) + ' Min.'}), haben deine Drohnen <b>${fmt(off.parts)} Teile</b> eingesammelt.</p><p style="font-family:var(--head);font-size:26px;color:var(--acc)">+ ${fmt(v)} ★</p><button type="button" class="btn pri" data-act="ok">Weiter</button>`; }
+    if (off) { const rec = UP.rec.vals[state.up.rec], v = Math.floor(off.value * rec), zonen = off.zonen.map((z, i) => ({ ...z, i, v: Math.floor(z.value * rec) })).filter(z => z.parts); zonen.forEach(z => G.drohnenBuch(z.i, z.v, z.parts, true)); state.credits += v; state.stat.earned += v; state.total += off.parts; state.stat.drone += off.parts;
+        G.pendingDialog = `<h2>Willkommen zurück</h2><p>Während du weg warst (${off.sec >= 3600 ? (off.sec / 3600).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Std.' : Math.round(off.sec / 60) + ' Min.'}), haben deine Drohnen <b>${fmt(off.parts)} Teile</b> eingesammelt.</p><p style="margin:0;font-family:var(--head);font-size:26px;color:var(--acc)">+ ${fmt(v)} ★</p>${zonen.length > 1 ? `<ul style="margin:0 0 12px">${zonen.map(z => `<li>${SECTORS[z.i].name}: ${fmt(z.parts)} Teile, <b>+&nbsp;${fmt(z.v)}&nbsp;★</b></li>`).join('')}</ul>` : ''}<button type="button" class="btn pri" data-act="ok">Weiter</button>`; }
     if (state.umzug) G.pendingDialog = umzugText(state, off ? Math.floor(off.value * UP.rec.vals[state.up.rec]) : 0);
     G.ui.hotbar(); G.ui.mission(); G.tools.select(state.tool);
     syncSectors();
@@ -138,7 +139,8 @@ G.checkStar = (range, kescher) => {
         st.found.push(i); stern.obj.visible = false; const v = 1000 * (i + 1) * (i + 1); st.credits += v; st.stat.earned += v; G.sound.star(); G.ui.flash(`Sternsplitter gefunden! + ${fmt(v)} ★`, true); G.radio('star', 1, st.found.length === 1 ? RADIO.star[0] : RADIO.star[1]); G.scanMarks = G.scanMarks.filter(m => !m.star); }); });
 };
 G.raffinerie = v => raffinerieAbzweig(G.state, v);     // Teil 2: ein Teil des Schrotts geht als Rohstoff in den Schmelzofen
-G.droneDeliver = (parts, value) => { const v = G.raffinerie(Math.floor(value * UP.rec.vals[G.state.up.rec])); G.state.credits += v; G.state.stat.earned += v; };
+G.droneDeliver = (parts, value, art) => { const v = G.raffinerie(Math.floor(value * UP.rec.vals[G.state.up.rec])); G.state.credits += v; G.state.stat.earned += v; if (art !== undefined) G.drohnenBuch(art, v, parts); };
+G.drohnenBuch = (art, wert, teile = 0, weg = false) => buche(G.state, art, wert, teile, weg);   // für den Bericht bei Hank: art = Zone 0 bis 2, 'greifer' oder 'schuerf'
 G.onDroneTake = (s, got) => { const st = G.state; st.total += got * s.def.per; st.stat.drone += got * s.def.per; };
 G.sectorDone = s => sectorDone(s);
 function sectorDone(s) { if (performance.now() - (G.leerT || -1e9) < 60000) return; G.leerT = performance.now(); G.ui.flash(`${s.def.name}: für den Moment leergeräumt!`, true); G.radio('sector', 1); }
@@ -155,7 +157,7 @@ G.teleportBag = () => { sell(true); };
 G.afterBuy = id => {
     if (id === 'akku') G.state.akku = G.akkuMax();
     if (id === 'dgreif' || id === 'dscout') G.drones.sync();
-    if (id === 'drones') { G.drones.sync(); if (G.state.up.drones === 1) G.radio('drone', 1, RADIO.drone[0]); }
+    if (id === 'drones') { drohneDazu(G.state); G.drones.sync(); if (G.state.up.drones === 1) G.radio('drone', 1, RADIO.drone[0]); }
     if (['vac', 'beam', 'nade'].includes(id) && G.state.up[id] === 1) { G.tools.select(id); G.ui.flash(`Neues Werkzeug: ${TOOLS.find(t => t.id === id).name}`, true); }
     G.ui.hotbar(); check(); save();
 };

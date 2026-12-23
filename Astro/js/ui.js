@@ -6,7 +6,7 @@ import { padUeberWerft, WERFT_ORT } from './werft.js';
 import { PORTS, AIRLOCK, GATE_POS, DOCK } from './station.js';
 import { PREIS } from './wirtschaft.js';
 import { strahlung } from './daten/gebiete.js';
-import { annehmen, fortschritt, auftragTitel, drohnenReicht } from './daten/schrott.js';
+import { annehmen, fortschritt, auftragTitel, drohnenReicht, drohnenEinsatz, drohnenFrei, drohnenVerdienst, drohnenEinteilen, vonHand, sauberBuch, buchSumme, heute, DROHNEN } from './daten/schrott.js';
 import { STERNE } from './world.js';
 import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, BESTELLUNG, FRACHT, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa, bestelle, lagerSumme, korbSumme, korbPreis, K, MODULE, stufe, baueModul, bewohnerAktiv, garten, solarKw, reaktorKw, SCHAEDEN, RAFF, RAFF_PRODUKTE, DROHNE_REP , stationsStrahlung, SCHILD_SCHUTZ, sturmPhase } from './daten/betrieb.js';
 const uhrzeit = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
@@ -126,7 +126,7 @@ export class UI {
         const sec = G.world.sectorAt(G.camera.position), tag = $('h-sector');
         if (sec) { tag.hidden = false; tag.innerHTML = `Schrottfeld · ${esc(sec.def.name)} <em>${Math.floor(sec.voll * 100)} % voll</em>`; } else tag.hidden = true;
         const sp = $('h-speed'); sp.innerHTML = `<b>${Math.round(G.player.vel.length())}</b> m/s`; sp.classList.toggle('boost', G.player.boosting);
-        const dr = $('h-drones'); if (st.up.drones) { const t = G.drones.target(); dr.hidden = false; dr.innerHTML = `Sammler <b>${st.up.drones}</b>${st.up.dgreif ? ` · Greifer <b>${st.up.dgreif}</b>` : ''}${st.up.dscout ? ` · Scout <b>${st.up.dscout}</b>` : ''} · ${t ? 'Einsatz: ' + t.def.name : 'warten'}`; } else dr.hidden = true;
+        const dr = $('h-drones'); if (st.up.drones) { const t = G.drones.target(); dr.hidden = false; dr.innerHTML = `Sammler <b>${st.up.drones}</b>${st.up.dgreif ? ` · Greifer <b>${st.up.dgreif}</b>` : ''}${st.up.dscout ? ` · Scout <b>${st.up.dscout}</b>` : ''} · ${t ? drohnenEinsatz(st).map((n, i) => n ? `${SECTORS[i].name} ${n}` : '').filter(Boolean).join(', ') : 'warten'}`; } else dr.hidden = true;
         // Hinweis in der Mitte
         const pr = $('prompt');
         if (G.inside) { const n = G.bedienung.hinweis(); pr.hidden = !n || G.interior.airlock.state !== 'idle'; if (n) pr.innerHTML = `<kbd>F</kbd>${esc(n)}${(st.stat.zeiger || 0) < 3 ? '<small>F halten: Mauszeiger</small>' : ''}`;
@@ -302,7 +302,7 @@ if (!onScreen) { const dx = x - mx, dy = y - my, s = 1 / Math.max(1e-6, Math.hyp
         else if (this.tab === 'ausbau') main.innerHTML = this.ausbauHtml();
         else if (this.tab === 'tag') main.innerHTML = this.tagHtml();
         else if (this.tab === 'erfolge') main.innerHTML = this.achHtml();
-        else main.innerHTML = `<div class="cards">${UPGRADES.filter(u => u.tab === this.tab && (!u.req || u.req(st))).map(u => this.card(u)).join('')}${this.tab === 'waffen' ? this.chargeCard() : ''}</div>`;
+        else main.innerHTML = `${this.tab === 'automatik' ? this.drohnenHtml() : ''}<div class="cards">${UPGRADES.filter(u => u.tab === this.tab && (!u.req || u.req(st))).map(u => this.card(u)).join('')}${this.tab === 'waffen' ? this.chargeCard() : ''}</div>`;
         main.scrollTop = keep;
     }
     card(u) {
@@ -318,14 +318,36 @@ if (!onScreen) { const dx = x - mx, dy = y - my, s = 1 / Math.max(1e-6, Math.hyp
         return `<div class="card charge${ok && st.credits >= p ? ' can' : ''}"><div class="ch"><span class="ic">${ICON.charge}</span><div><h4>Sprengladungen kaufen</h4><div class="lv"><small style="color:var(--mut)">im Gepäck: ${n}</small></div></div></div>
             <div class="val">${ok ? `${fmt(UP.boom.vals[st.up.boom])} Schaden je Ladung` : 'Erst die Sprengladung (oben) kaufen'}</div><p>Einzeln nachkaufen. Stärkere Ladungen kosten etwas mehr.</p><div class="row2">${b(1)}${b(5)}${b(20)}</div></div>`;
     }
+    // Hank: Sammler auf die Zonen verteilen und Bericht, was alle Drohnen verdient haben
+    drohnenHtml() {
+        const st = this.G.state, n = st.up.drones | 0; if (!n) return '';
+        const W = this.G.world, z = drohnenEinsatz(st), hand = vonHand(st), frei = drohnenFrei(st), b = st.betrieb, rs = b ? stufe(b, 'raffinerie') : 0, netto = rs && b.raff && b.raff.an !== false && laeuft(st, 'raffinerie') ? 1 - RAFF.anteil[rs] : 1, strom = !b || laeuft(st, 'drohnen');
+        const proStd = z.map((k, i) => drohnenVerdienst(st, i, k) * netto), summe = proStd.reduce((a, v) => a + v, 0), auto = hand ? drohnenEinsatz({ up: st.up, droneTarget: -1 }).reduce((a, k, i) => a + drohnenVerdienst(st, i, k) * netto, 0) : summe, farbe = d => '#' + d.tint.toString(16).padStart(6, '0');
+        const zeilen = SECTORS.map((d, i) => { const reicht = drohnenReicht(st, i), s = W.sectors[i];
+            return `<tr class="${reicht ? '' : 'zu'}" style="--c:${farbe(d)}"><td><b class="dz">${esc(d.name)}</b><small>${reicht ? `${Math.round(s.voll * 100)} % voll` : `ab Drohnen-Antrieb Stufe ${d.antrieb}`}</small></td><td>${z[i] ? `≈ ${fmt(proStd[i])} ★/h` : '–'}</td>
+                <td class="bt-menge"><button type="button" data-einsatz="${i}:-1" aria-label="Eine Drohne weniger: ${esc(d.name)}"${z[i] ? '' : ' disabled'}>−</button><b>${z[i]}</b><button type="button" data-einsatz="${i}:1" aria-label="Eine Drohne mehr: ${esc(d.name)}"${reicht && frei ? '' : ' disabled'}>+</button></td>
+                <td><button type="button" class="tgl" data-einsatz="${i}:alle"${reicht && z[i] < n ? '' : ' disabled'}>Alle hierher</button></td></tr>`; }).join('');
+        const rat = !strom ? '<b class="neg">Kein Strom für die Drohnen, sie stehen gerade.</b>' : frei ? `<b class="neg">${frei} ${frei === 1 ? 'Sammler wartet' : 'Sammler warten'} in der Bucht.</b> Teil sie mit + einer Zone zu.` : hand && auto > summe * 1.03 ? `So verteilt, wie Hank es machen würde, wären es etwa ${fmt(auto)} ★ je Stunde.` : hand ? 'Gute Einteilung, besser könnte Hank es auch nicht.' : 'Hank schickt jede Drohne dorthin, wo sie am meisten bringt. Mit − und + teilst du selbst ein.';
+        const plan = `<div class="card dr-plan"><div class="ch"><div><h4>Einsatz der Sammler</h4><small style="color:var(--mut)">${n} Sammler · zusammen etwa ${fmt(summe)} ★ je Stunde</small></div><div class="dr-wahl"><button type="button" class="tgl${hand ? '' : ' on'}" data-einsatz="auto">Hank teilt ein</button><button type="button" class="tgl${hand ? ' on' : ''}" data-einsatz="hand">Selbst einteilen</button></div></div>
+            <table class="bt-tab">${zeilen}</table><p>${rat} Je mehr Drohnen in einer Zone sammeln, desto weniger bringt jede einzelne.</p></div>`;
+        // Bericht
+        const B = st.drohnenBuch || sauberBuch(), t = B.tage[0] && B.tage[0].d === heute() ? B.tage[0] : null, sum = x => x ? buchSumme(x) : 0;
+        const reihen = [...SECTORS.map((d, i) => [`Sammler ${d.name}`, farbe(d), x => x.z[i]]), ...(st.up.dgreif || B.ges.g ? [['Greifer', '#fdba74', x => x.g]] : []), ...(B.ges.s ? [['Schürfdrohnen', '#a3aab1', x => x.s]] : [])];
+        const max = Math.max(1, ...B.tage.map(sum)), tag = d => d === heute() ? 'Heute' : new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+        const bericht = sum(B.ges) ? `<div class="stats dr-zahlen"><div><b>${fmt(sum(t))} ★</b><small>heute verdient</small></div><div><b>${fmt(t ? t.weg : 0)} ★</b><small>davon, während das Spiel zu war</small></div><div><b>${fmt(sum(B.ges))} ★</b><small>verdient seit ${new Date(B.seit + 'T12:00:00').toLocaleDateString('de-DE')}</small></div></div>
+            <div class="cards dr-bericht"><div class="card"><h4>Wer hat was verdient?</h4><table class="bt-tab"><tr><th>Drohnen</th><th>heute</th><th>insgesamt</th></tr>${reihen.map(([name, c, w]) => `<tr style="--c:${c}"><td><b class="dz">${esc(name)}</b></td><td>${fmt(t ? w(t) : 0)} ★</td><td>${fmt(w(B.ges))} ★</td></tr>`).join('')}</table></div>
+            <div class="card"><h4>Die letzten Tage</h4><div class="dr-tage">${B.tage.map(x => `<span>${tag(x.d)}</span><div class="bar"><i style="width:${(sum(x) / max * 100).toFixed(1)}%"></i></div><b>${fmt(sum(x))} ★</b>`).join('')}</div></div></div>`
+            : `<p class="bt-leer">Noch nichts abgeliefert. Sobald die erste Drohne zurück ist, steht hier ihr Verdienst.</p>`;
+        return `${plan}<h3 class="bt-h">Bericht: was deine Drohnen verdienen</h3>${bericht}<p class="bt-hinweis">Ist das Spiel zu, sammeln die Sammler halb so schnell weiter, höchstens ${DROHNEN.hoechstens / 3600} Stunden.</p><h3 class="bt-h">Drohnen kaufen und ausbauen</h3>`;
+    }
     // Das Schrottfeld bei Kowalski und am Sprungtor: Zonen mit Füllstand, Sprung und Einsatz der Drohnen
     secHtml() {
-        const G = this.G, st = G.state, W = G.world, tgt = G.drones.target();
+        const G = this.G, st = G.state, W = G.world, einsatz = drohnenEinsatz(st);
         return `<p class="note" style="margin-top:0">Das Schrottfeld liegt ${fmt(SECTORS[0].dist - SECTORS[0].r)} bis ${fmt(SECTORS[2].dist + SECTORS[2].r)} m vor der Station und füllt sich laufend auf: Eine leere Zone ist nach rund einer Stunde wieder voll, auch wenn das Spiel zu ist.${st.up.gate ? '' : ' Mit dem <b>Sprungtor</b> (Station) springst du von hier aus direkt hinein.'}</p>` + SECTORS.map((d, i) => {
             const s = W.sectors[i], c = '#' + d.tint.toString(16).padStart(6, '0'), sterne = (s.sterne || []).filter(x => st.found.includes(x.id)).length, reicht = drohnenReicht(st, i); let acts = '';
             if (st.up.gate) acts += `<button type="button" class="buy" data-jump="${i}" style="width:auto"><span>Hinspringen</span></button>`;
-            if (st.up.drones) acts += `<button type="button" class="tgl${tgt === s ? ' on' : ''}" data-target="${i}"${reicht ? '' : ' disabled'}>${tgt === s ? 'Drohnen hier' : reicht ? 'Drohnen hierhin' : `Drohnen-Antrieb Stufe ${d.antrieb} nötig`}</button>`;
-            const meta = `${esc(d.text)}<br>${fmt(s.left * d.per)} von ${fmt(d.parts)} Teilen da${d.per > 1 ? ` · Klumpen zählen ${d.per}-fach` : ''} · Sternsplitter ${sterne} von ${(s.sterne || []).length}`;
+            if (st.up.drones) acts += `<button type="button" class="tgl${einsatz[i] === st.up.drones ? ' on' : ''}" data-einsatz="${i}:alle"${reicht ? '' : ' disabled'}>${einsatz[i] === st.up.drones ? 'Alle Drohnen hier' : reicht ? 'Alle Drohnen hierher' : `Drohnen-Antrieb Stufe ${d.antrieb} nötig`}</button>`;
+            const meta = `${esc(d.text)}<br>${fmt(s.left * d.per)} von ${fmt(d.parts)} Teilen da${d.per > 1 ? ` · Klumpen zählen ${d.per}-fach` : ''} · Sternsplitter ${sterne} von ${(s.sterne || []).length}${st.up.drones ? ` · ${einsatz[i]} Sammler im Einsatz` : ''}`;
             return `<div class="sec" style="--c:${c}"><div class="no">${i + 1}</div><div><h4>${esc(d.name)}</h4><div class="meta">${meta}</div><div class="bar"><i style="width:${s.voll * 100}%"></i></div></div><div class="acts">${acts}</div></div>`;
         }).join('');
     }
@@ -349,7 +371,7 @@ if (!onScreen) { const dx = x - mx, dy = y - my, s = 1 / Math.max(1e-6, Math.hyp
         if (b.dataset.bestellen) { const grund = bestelle(st, this.korb || {}); if (grund) { this.flash(grund); G.sound.deny(); } else { G.sound.buy(); this.ereignis(`Bestellt: ${FRACHT.name} startet – Ankunft in ${uhrzeit(FRACHT.lieferzeit)}`, 'ok'); this.korb = {}; G.save && G.save(); } this.renderShop(); return; }
         if (b.dataset.liefer) { if (kaufe(st, b.dataset.liefer)) { G.sound.buy(); this.ereignis(`Notlieferung: ${LIEFERUNG.find(x => x.id === b.dataset.liefer).name}`, 'ok'); G.save && G.save(); } else G.sound.deny(); this.renderShop(); return; }
         if (b.dataset.schalt) { if (schalte(st, b.dataset.schalt)) G.sound.tone(800, 0.06, 'square', 0.05, 1, 0); this.renderShop(); return; }
-        if (b.dataset.target) { const i = +b.dataset.target; st.droneTarget = i; G.sound.tone(800, 0.06, 'square', 0.05, 1, 0); this.renderShop(); return; }
+        if (b.dataset.einsatz) { const [i, d] = b.dataset.einsatz.split(':'); if (!(d === undefined ? drohnenEinteilen(st, i) : drohnenEinteilen(st, +i, d))) { G.sound.deny(); return; } G.save && G.save(); G.sound.tone(800, 0.06, 'square', 0.05, 1, 0); this.renderShop(); return; }
         if (b.dataset.jump) { G.jump(+b.dataset.jump); return; }
         if (b.dataset.charge) { const k = +b.dataset.charge, c = CHARGE_PRICE(st) * k; if (!st.up.boom || st.credits < c) { G.sound.deny(); return; } st.credits -= c; st.charges = (st.charges || 0) + k; G.sound.buy(); this.renderShop(); this.hotbar(); return; }
     }

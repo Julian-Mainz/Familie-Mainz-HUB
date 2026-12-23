@@ -87,7 +87,7 @@ const lauf = (st, sek, h = 1) => { const ev = []; for (let t = 0; t < sek; t += 
 // voll ausgebaut: Strom reicht auch mit allen Drohnen
 { const st = voll(); schritt(st, 0.1); st.credits = 1e8; MODULE.forEach(m => { for (let i = 0; i < m.preise.length; i++) baueModul(st, m.id); });
   const bl = bilanz(st); check(bl.saldo > 0, `alles ausgebaut: +${Math.round(bl.saldo)} kW mit allen Drohnen`);
-  check(bewohnerAktiv(st.betrieb).length === 16, '16 Bewohner'); const summe = MODULE.reduce((a, m) => a + m.preise.reduce((x, y) => x + y, 0), 0); check(summe > 5e6 && summe < 1.2e7, `alle Module zusammen ${summe.toLocaleString('de-DE')} ★`); }
+  check(bewohnerAktiv(st.betrieb).length === 16, '16 Bewohner'); const summe = MODULE.reduce((a, m) => a + m.preise.reduce((x, y) => x + y, 0), 0); check(summe > 4e6 && summe < 1.2e7, `alle Module zusammen ${summe.toLocaleString('de-DE')} ★`); }
 // T13-1: fester Ort am Mond – keine Reise, kein Antrieb, immer Sonne
 { const st = voll(); schritt(st, 0.1); const b = st.betrieb; check(!MODULE.some(m => m.id === 'antrieb') && !('reise' in b), 'kein Antrieb und keine Reise mehr');
   const s2 = sauberBetrieb(JSON.parse(JSON.stringify(Object.assign(b, { reise: { ziel: 'polar', t: 42, von: 'orbit1' } })))); check(!s2.reise, 'alte Reise wird verworfen');

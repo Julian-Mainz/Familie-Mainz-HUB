@@ -1,3 +1,21 @@
+**Der Wal ist da, und alle Schiffe sehen besser aus (1.70)**
+
+- **Neues Schiff: Wal W56.** 56 Meter lang, 250.000 Teile Laderaum. Er steht auf der Nordstern-Werft in Dock 3 und kostet 7.000.000 ★
+- **Vier eigene Drohnen:** Drück im All **G**, dann fliegen sie los und bringen Schrott in den Laderaum
+- **Recycler an Bord:** Mit **R** verkauft er die Ladung schon unterwegs. Biber behält 10 % Gebühr
+- **Zum Reingehen:** Panoramadeck, Quartier, Laderaum und Drohnendeck. Erst ansehen, dann Probeflug, dann kaufen
+- **Alle Schiffe außen:** Feine Platten, Nieten und Gebrauchsspuren auf dem Lack, auch bei Pelikan und Eigenbau
+- **Alle Schiffe innen:** Die Deckenlampen beleuchten jetzt wirklich den Raum. Boden, Lack, Stoff, Leder und Holz haben echte Oberflächen, und Metall ist nicht mehr schwarz
+
+**Drohnen einteilen und neue Preise (1.69)**
+
+- **Du bestimmst, wo deine Drohnen sammeln:** Bei Hank verteilst du die Sammler auf Rand, Mitte und Kern. Wenn du nichts einstellst, verteilt Hank sie so, dass sie am meisten verdienen
+- **Drohnenbericht:** Hank zeigt dir, was deine Drohnen heute, in den letzten sieben Tagen und insgesamt verdient haben. Je Zone und auch, wie viel davon kam, während das Spiel zu war
+- **Drohnen lohnen sich mehr:** Sammler, Ladung und Antrieb sind billiger, und sie dürfen in jeder Zone mehr mitnehmen
+- **Die Mitte** des Schrottfelds ist wertvoller, dort liegen mehr Kabel, Solarpanels und Goldbolzen
+- **Billiger:** Schild-Generator, Strahlungsschild und die oberen Stufen der Harpune. **Teurer:** Anzug-Akku Stufe 2 bis 4
+- **Tagesaufträge** zahlen mehr
+
 **Die Nordstern-Werft in neuem Glanz (1.68)**
 
 - **Viel mehr Details:** Bodenplatten mit Fugen und Tränenblech, Kabelkanäle, Wandtafeln, Gitter, Leuchtfeuer und echte Technik an Kränen und Toren. Die Werft ist jetzt so fein gebaut wie Depot-01
