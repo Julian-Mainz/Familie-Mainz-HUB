@@ -56,7 +56,7 @@ export class Bedienung {
     // ---------- Jedes Bild (aus interior.update, nachdem die Kamera steht) ----------
     update(dt) {
         const G = this.G, I = this.I, cam = G.camera, P = G.player;
-        if (this.f >= 0) { this.f += dt; if (!this.frei && this.f > HALTEN) { this.frei = true; this.x = innerWidth / 2; this.y = innerHeight / 2; this.zeigen(); } }
+        if (this.f >= 0) { this.f += dt; if (!this.frei && this.f > HALTEN) { this.frei = true; const S = G.state.stat; S.zeiger = (S.zeiger || 0) + 1; this.x = innerWidth / 2; this.y = innerHeight / 2; this.zeigen(); } }
         if (this.ansicht) { for (const c of this.gehalten) if (!P.keys.has(c)) this.gehalten.delete(c); if (GEHEN.some(c => P.keys.has(c) && !this.gehalten.has(c))) this.verlassen(); }   // loslaufen beendet die Ansicht
         // Sicht gleitet vor den Bildschirm und zurück
         this.k = Math.max(0, Math.min(1, this.k + (this.ansicht ? dt : -dt) / 0.35)); if (this.k > 0) { const e = this.k * this.k * (3 - 2 * this.k); cam.position.lerp(this.ziel.p, e); cam.quaternion.slerp(this.ziel.q, e); }

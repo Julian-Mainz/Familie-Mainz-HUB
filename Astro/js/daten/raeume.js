@@ -266,7 +266,7 @@ export const RAEUME = {
             { teil: 'laufkran', pos: [-6, -24], spannweite: 23, hoehe: 7.8, bahn: 9.6, seil: 1, hub: 0.5, last: false, frei: 4.2 },
             { teil: 'lochwand', pos: [-12, -12.15], blick: PI, breite: 8, hoehe: 2.6, unten: 1.1 },
             { teil: 'werkbank', pos: [-12, -13.1], blick: PI, breite: 6.5 },
-            { teil: 'terminal', pos: [-2.5, -12.15], blick: PI, text: 'WERKSTATT', zeilen: ['Selberbauen aus festen Bauteilen', 'Bezahlt wird beim Bauen', 'E: Bau-Editor öffnen'] },
+            { teil: 'terminal', pos: [-2.5, -12.15], blick: PI, text: 'WERKSTATT', zeilen: ['Selberbauen aus festen Bauteilen', 'Bezahlt wird beim Bauen', 'F: Bau-Editor öffnen'] },
             { teil: 'hochregal', pos: [-14, -35.85], hoehe: 4.5, ebenen: 3 },
             { teil: 'container', pos: [-3.5, -35.83], laenge: 6.06, aufschrift: 'BAUTEILE', farbe: 0x2a5578 },
             { teil: 'kiste', pos: [-17.4, -24.5], blick: PI / 2, farbe: 0xeaa81b, breite: 1, hoehe: 0.8, tiefe: 0.8 }, { teil: 'kiste', pos: [-17.4, -24.5], y: 0.8, blick: PI / 2, farbe: 0xb34d22, breite: 0.8, hoehe: 0.6, tiefe: 0.6 },

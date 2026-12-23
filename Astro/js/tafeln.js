@@ -111,7 +111,8 @@ function asopTafel(I, pad, raum) {
     const G = I.G, W = { schiff: null, pad: null, selbst: false };           // Auswahl an diesem Terminal
     const schiffe = () => (G.state.ships || []).filter(id => G.shipDef(id));
     const wunschPad = id => { const paar = pad[0] + (pad[1] === '1' ? '2' : '1'); return [pad, paar].find(p => I.padPasst(p, id)) || I.freiesPad(id); };
-    const wahl = () => { const L = schiffe(); if (!L.includes(W.schiff)) { W.schiff = L.includes(G.state.shipSel) ? G.state.shipSel : L[0] || null; W.selbst = false; } if (W.schiff && (!W.selbst || !I.padPasst(W.pad, W.schiff))) W.pad = wunschPad(W.schiff); return W; };
+    const wahl = () => { const L = schiffe(), aktiv = G.state.shipSel; if (aktiv !== W.aktiv) { W.aktiv = aktiv; if (W.schiff !== aktiv) { W.schiff = aktiv; W.selbst = false; } }   // anderes Schiff im Einsatz (gekauft, woanders gerufen): Auswahl folgt
+        if (!L.includes(W.schiff)) { W.schiff = L.includes(aktiv) ? aktiv : L[0] || null; W.selbst = false; } if (W.schiff && (!W.selbst || !I.padPasst(W.pad, W.schiff))) W.pad = wunschPad(W.schiff); return W; };
     const wo = id => { const st = G.state; if (st.shipSel !== id) return ['EINGELAGERT', FARBE.matt]; if (st.shipAt === 'space') return ['TREIBT DRAUSSEN', FARBE.orange]; if (I.lift) return ['LIFT FÄHRT', FARBE.orange]; return st.shipPad ? ['AUF PAD ' + st.shipPad, FARBE.tuerkis] : ['EINGELAGERT', FARBE.matt]; };
     const tank = id => { const f = (G.state.shipFuel || {})[id]; return f == null ? 1 : f; };
     const laderaum = id => Math.round(G.shipDef(id).cargo * (1 + SCHIFF_AUSBAU.find(a => a.id === 'lader').faktor * ausbauStufe(G.state, id, 'lader')));

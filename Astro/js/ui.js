@@ -121,7 +121,7 @@ export class UI {
         const dr = $('h-drones'); if (st.up.drones) { const t = G.drones.target(); dr.hidden = false; dr.innerHTML = `Sammler <b>${st.up.drones}</b>${st.up.dgreif ? ` · Greifer <b>${st.up.dgreif}</b>` : ''}${st.up.dscout ? ` · Scout <b>${st.up.dscout}</b>` : ''} · ${t ? 'Einsatz: Sektor ' + (t.def.i + 1) : 'warten'}`; } else dr.hidden = true;
         // Hinweis in der Mitte
         const pr = $('prompt');
-        if (G.inside) { const n = G.bedienung.hinweis(); pr.hidden = !n || G.interior.airlock.state !== 'idle'; if (n) pr.innerHTML = `<kbd>F</kbd>${esc(n)}`;
+        if (G.inside) { const n = G.bedienung.hinweis(); pr.hidden = !n || G.interior.airlock.state !== 'idle'; if (n) pr.innerHTML = `<kbd>F</kbd>${esc(n)}${(st.stat.zeiger || 0) < 3 ? '<small>F halten: Mauszeiger</small>' : ''}`;
             if (G.interior.airlock.state !== 'idle') { pr.hidden = false; pr.innerHTML = 'Schleuse arbeitet …'; } }
         else if (G.entering) { pr.hidden = false; pr.innerHTML = 'Schleuse öffnet …'; }
         else if (fly) { const pad = G.flight.landung ? null : G.flight.canLand(); if (G.flight.landung) { pr.hidden = false; pr.innerHTML = 'Landehilfe – Anflug läuft'; } else if (pad) { pr.hidden = false; pr.innerHTML = `<kbd>E</kbd>Auf Pad ${pad} landen (Landehilfe)`; } else if (bn >= cap) { pr.hidden = false; pr.innerHTML = 'Laderaum voll – ab zur Station'; } else pr.hidden = true; }

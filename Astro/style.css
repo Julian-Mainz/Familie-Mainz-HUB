@@ -255,3 +255,4 @@ body.ankunft-blitz::before { content: ''; position: fixed; inset: 0; pointer-eve
 #bed-tipp { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 7px 14px; background: rgba(5, 12, 14, .78); font-size: 14px; color: #c3ced6; white-space: nowrap; } #bed-tipp kbd { margin: 0 6px 0 10px; } #bed-tipp kbd:first-child { margin-left: 0; }
 body.bedienen #cross, body.bedienen #prompt { display: none; } body.zielt #cross { width: 18px; height: 18px; margin: -9px; border: 1.5px solid #2ee6c5; border-radius: 50%; }
 body.terminal .hud-tl, body.terminal .hud-tr, body.terminal #feed, body.terminal .hud-br, body.terminal #stationbox { opacity: 0; transition: opacity .25s; }
+#prompt small { margin-left: 14px; padding-left: 12px; border-left: 1px solid var(--line2); font-size: 13px; color: var(--mut); }
