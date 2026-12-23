@@ -1,3 +1,13 @@
+**Das Asteroidenfeld ist offen (1.71)**
+
+- **111 Asteroiden** liegen 1.900 bis 2.900 m vom Depot, auf der anderen Seite vom Schrottfeld. Neun davon sind riesig. Mit dem Sprungtor springst du direkt zur **Bergbau-Boje**, sie lädt Akku und Sauerstoff
+- **Fünf Erze:** Eisen und Kupfer gibt es überall, Titan und Platin weiter hinten, **Helium-3** nur ganz außen. Dort herrscht Strahlung, der Strahlenschutz ist wieder bei Werner zu haben
+- **Scannen:** Mit **F** siehst du, welche Erze in einem Asteroiden stecken, und die Adern leuchten auf
+- **Bohren:** Mit dem Bohrer (Taste **9**) brichst du Erz heraus, es fliegt in deine Kisten. Zu Fuß trägst du drei Kisten, an Bord kommt alles in den Laderaum. Der Skorpion bohrt kleine Asteroiden vom Pilotensitz aus
+- **Verkaufen:** Der Recycler in Depot-01 kauft rohes Erz an den Abgabeports und nach der Landung
+- **Viel billiger:** Der Bohrer kostet 15.000 ★ statt 1.500.000 ★ und geht auch ohne Schiff. **Schürfdrohnen** gibt es ab 250.000 ★, sie fliegen jetzt ins Asteroidenfeld
+- Die Mondbrocken im Schrottfeld gibt es nicht mehr. Dazu zwei neue Aufträge und drei Erfolge
+
 **Der Wal ist da, und alle Schiffe sehen besser aus (1.70)**
 
 - **Neues Schiff: Wal W56.** 56 Meter lang, 250.000 Teile Laderaum. Er steht auf der Nordstern-Werft in Dock 3 und kostet 7.000.000 ★

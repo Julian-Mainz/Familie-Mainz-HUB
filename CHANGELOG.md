@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 24.12.2026 (2)
+
+### Astro räumt auf 1.71: Asteroidenfeld mit fünf Erzen (Teil 13, Schritt T13-3)
+- 111 Asteroiden zwischen 1.900 und 2.900 m, drei Teile, neun Riesen. Eigene Formen und Oberflächen mit Staub, Rissen, Erzadern und Eigenschatten. Weit entfernte Asteroiden werden gemeinsam gezeichnet.
+- Fünf Erze (Eisen, Kupfer, Titan, Platin, Helium-3). Der Scanner zeigt den Inhalt, der Bohrer bricht Brocken heraus, das Erz liegt sichtbar in bis zu drei Kisten am Anzug und zählt im Schiff als Laderaum (eine Kiste = 500 Teile).
+- Der Recycler in Depot-01 kauft Erz roh für 45 % des Barrenpreises. Abgebautes Erz wächst nach einer Stunde nach.
+- Bergbau-Boje als Sprungziel, sie lädt Akku und Sauerstoff. Strahlung nur im äußeren Teil. Weltgrenze 4.000 m.
+- Schürfdrohnen fliegen ins Asteroidenfeld, ihr Verdienst steht im Drohnenbericht. Der Skorpion bohrt kleine Asteroiden. Mondbrocken im Schrottfeld entfernt.
+- Preise: Bohrer 15.000 / 120.000 / 600.000 ★, Schürfdrohnen 250.000 / 750.000 / 2.000.000 ★. Zwei neue Aufträge, drei Erfolge. Tabelle in Astro/konzept/WIRTSCHAFT.md.
+- Spielstand bleibt Version 9, neue Felder erz, erzfeld und erzArten. Neuer Test tasteroiden.
+- Geänderte Dateien: Astro/js/asteroiden.js, Astro/js/erzkiste.js, Astro/js/felslook.js, Astro/js/daten/erz.js (neu), Astro/js/ (bergung, bohrer, bord, data, funde, harpune, interior, main, player, save, shipfly, ships, truemmer, ui, walbord, werft, wirtschaft, wrecks), Astro/js/daten/gebiete.js, Astro/js/kern/asset.js, Astro/modelle/ (asteroiden.bin, boje.glb, erze.glb neu), Astro/tex/ast-*.jpg (neu), Astro/tex/erzeugen_asteroid.py, Astro/werkstatt/ (asteroiden, boje, erze), Astro/tests/, Astro/hud.css, Astro/index.html, Astro/konzept/WIRTSCHAFT.md, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 24.12.2026
 
 ### Astro räumt auf 1.70: Wal W56 und neue Oberflächen für alle Schiffe (Teil 12, Schritt T12-5)
