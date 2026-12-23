@@ -1,3 +1,14 @@
+**Der Skorpion ist fertig (1.65)**
+
+- **Neues Schiff: Skorpion S8.** 38 Meter lang, 40.000 Teile Laderaum, 80 m/s. Er steht auf der Nordstern-Werft in Dock 2 und kostet 4.000.000 ★
+- **Bergen vom Pilotensitz:** Halt die **rechte Maustaste**, das Schiff nimmt von selbst das richtige Werkzeug. Der Anzug braucht dafür keinen Strom
+- **Harpune im Schwanz** für Funksatelliten. Sie reicht 150 m und reißt ein Stück nach dem anderen ab
+- **Bohrer am linken Arm** für Mondbrocken. Flieg auf rund 20 m heran, dann fährt er aus
+- **Laser in der Schere** für alle anderen Wracks
+- **Zum Reingehen:** Laderaum mit Harpunenwinde, Werkstatt mit Küche und die Brücke mit großen Fenstern. Durch die Scheiben siehst du Schere und Bohrer arbeiten
+- Erst ansehen, dann 3 Minuten **Probeflug**, dann kaufen, wie bei der Libelle
+- Der **Wal** wächst weiter im Gerüst
+
 **Die Nordstern-Werft (1.64)**
 
 - **Zweite Station:** Weit draußen schwebt jetzt die Nordstern-Werft, ein Stern mit fünf Docks und einer großen Glaskuppel. Du läufst frei durch die Halle und über alle Docks

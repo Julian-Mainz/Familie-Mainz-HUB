@@ -10,7 +10,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  await p.keyboard.press('KeyN');await W(1500);
  const ab=await p.evaluate(()=>{const G=ASTRO;return {inside:G.inside,flying:G.flying,at:G.state.shipAt,fuel:G.flight.fuel,cr:G.state.credits,tank:G.state.stat.treibstoff||0,tankPreis:G.flight.def.id};});
  check(ab.inside&&!ab.flying&&ab.at==='hangar'&&ab.fuel===1&&tf.cr-ab.cr-ab.tank===tf.fee&&ab.tank>0,'Taste N: abgeschleppt, Gebühr bezahlt, vollgetankt (gegen Bezahlung) '+JSON.stringify(ab));
- for(const id of ['k1','b1','mf40','l3']){
+ for(const id of ['k1','b1','mf40','l3','s8']){
   const r=await p.evaluate(async id=>{const G=ASTRO,F=G.flight,T=await import('./three.module.min.js');G.inside=false;document.body.classList.remove('inside');G.gfx.setInside(null);G.state.shipSel=id;F.setShip(id);F.view='cockpit';
    const g=G.station.group,sp=g.localToWorld(new T.Vector3(0,-33,0)),aus=g.localToWorld(new T.Vector3(1,0,0)).sub(g.localToWorld(new T.Vector3(0,0,0))).normalize();
    const K=F.def.kollision,hl=Math.max(0,K.laenge/2-K.radius);F.place(sp.clone().addScaledVector(aus,hl+K.radius+50.9+15),Math.atan2(aus.x,aus.z),0);G.player.yaw=F.yaw;G.player.pitch=0;G.flying=true;G.state.flying=true;F.board();G.player.vel.set(0,0,0);F.fuel=1;

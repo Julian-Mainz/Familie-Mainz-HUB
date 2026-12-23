@@ -13,11 +13,12 @@ export const MODELLE = {
     'b1': { datei: 'modelle/b1.glb', groesse: [18.5, 7.8, 28], vorwaerts: '+z', kollision: 'box' },
     'mf40': { datei: 'modelle/mf40.glb', groesse: [16.4, 11.2, 56], vorwaerts: '+z', kollision: 'box' },
     'l3': { datei: 'modelle/l3.glb', groesse: [17, 5.26, 16.88], vorwaerts: '+z', kollision: 'box' },                           // Teil 12: Kundschafter Libelle von der Nordstern-Werft
+    's8': { datei: 'modelle/s8.glb', groesse: [19.14, 15.97, 37.81], vorwaerts: '+z', kollision: 'box' },                        // Teil 12: Bergungsschiff Skorpion
     'vf2': { datei: 'modelle/vf2.glb', groesse: [9, 7, 25], vorwaerts: '+z', kollision: 'box' },                            // T6-4: Versorgungsfrachter „Pelikan“
     'bauteile': { datei: 'modelle/bauteile.glb', roh: true },                                                                  // T6-4: Teile der Werkstatt für eigene Schiffe
     'wracks': { datei: 'modelle/wracks.glb', roh: true }, 'schrott': { datei: 'modelle/schrott.glb', roh: true },             // Teil 11: Wracks, Segmente und Kleinteile (js/truemmer.js)
-    'cp-k1': { datei: 'modelle/cp-k1.glb', roh: true }, 'cp-b1': { datei: 'modelle/cp-b1.glb', roh: true }, 'cp-mf40': { datei: 'modelle/cp-mf40.glb', roh: true }, 'cp-l3': { datei: 'modelle/cp-l3.glb', roh: true },   // Teil 6: Cockpit von innen (js/cockpit.js)
-    'si-b1': { datei: 'modelle/si-b1.glb', roh: true }, 'si-mf40': { datei: 'modelle/si-mf40.glb', roh: true }, 'si-l3': { datei: 'modelle/si-l3.glb', roh: true },                                                                        // T6-5: Schiffsinnenräume (js/bord.js)
+    'cp-k1': { datei: 'modelle/cp-k1.glb', roh: true }, 'cp-b1': { datei: 'modelle/cp-b1.glb', roh: true }, 'cp-mf40': { datei: 'modelle/cp-mf40.glb', roh: true }, 'cp-l3': { datei: 'modelle/cp-l3.glb', roh: true }, 'cp-s8': { datei: 'modelle/cp-s8.glb', roh: true },   // Teil 6: Cockpit von innen (js/cockpit.js)
+    'si-b1': { datei: 'modelle/si-b1.glb', roh: true }, 'si-mf40': { datei: 'modelle/si-mf40.glb', roh: true }, 'si-l3': { datei: 'modelle/si-l3.glb', roh: true }, 'si-s8': { datei: 'modelle/si-s8.glb', roh: true },                                                                        // T6-5: Schiffsinnenräume (js/bord.js)
     'werft': { datei: 'modelle/werft.glb', roh: true }, 'werft-halle': { datei: 'modelle/werft-halle.glb', roh: true },          // Teil 12: Nordstern-Werft (js/werft.js)
     // T4-5: Bauteile der Station (roh: schon im richtigen Rahmen gebaut, nicht verschieben oder skalieren)
     'st-kran': { datei: 'modelle/st-kran.glb', roh: true }, 'st-antenne': { datei: 'modelle/st-antenne.glb', roh: true }, 'st-triebwerk': { datei: 'modelle/st-triebwerk.glb', roh: true },

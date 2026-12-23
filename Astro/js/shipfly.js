@@ -1,5 +1,5 @@
 // Astro räumt auf – eigene Schiffe fliegen: Steuerung (Maus lenkt, W/S/A/D/Leertaste/Strg schieben, Umschalt Boost),
-// Cockpit- und Außenansicht (Taste V), eingebaute Saugdüse (linke Maustaste), Schneidlaser beim B1 (rechte Maustaste),
+// Cockpit- und Außenansicht (Taste V), eingebaute Saugdüse (linke Maustaste), Schneidlaser beim B1 (rechte Maustaste; beim Skorpion auch Harpune und Bohrer, js/bergung.js),
 // Laderaum, Abgabe an der Station, Starten und Landen im Hangar, Aussteigen und Einsteigen im All.
 // Je Schiff ein eigenes Cockpit nach den Konzeptbildern 28–30, Treibstoff (Tank), Ausbaustufen und Kollisionskapsel.
 import * as THREE from '../three.module.min.js';
@@ -40,21 +40,25 @@ export class Flight {
     setShip(id) {
         if (!id) { this.id = null; this.holder.clear(); this.holder.visible = false; return; }
         if (this.id === id && this.model) return;
-        this.id = id; this.holder.clear(); const m = this.model = buildShip(id); m.rotation.y = Math.PI; this.holder.add(m);
+        this.id = id; this.holder.clear(); this.model = buildShip(id); this.model.rotation.y = Math.PI; this.holder.add(this.model); this.messen(); this.useCockpit(id); this.drawDash(true);
+    }
+    // Maße, Saugpunkt und Sitz am Modell abnehmen. Läuft noch einmal, wenn die Modelldatei das Code-Modell ablöst.
+    messen() {
+        const id = this.id, m = this.model, d = this.def; m.position.set(0, 0, 0);
         const q = this.holder.quaternion.clone(), p = this.holder.position.clone(); this.holder.quaternion.identity(); this.holder.position.set(0, 0, 0); this.holder.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(m), size = box.getSize(V()), c = box.getCenter(V());
         m.position.y -= c.y; box.translate(V(0, -c.y, 0));
         this.L = size.z; this.H = size.y; this.halb = size.clone().multiply(V().set(0.4, 0.42, 0.48)); this.radius = Math.max(size.x, size.z, size.y) * 0.42;
         const P3 = (x, y, z) => new THREE.Vector3(x, y, z);                                 // (V() nimmt keine Zahlen – Düse und Sitz lagen bisher in der Schiffsmitte)
         this.nozzle = P3(0, 0, box.min.z - 0.3); this.seat = id === 'mf40' ? P3(0, box.max.y + 2.5, box.max.z - 8) : P3(0, box.max.y - size.y * 0.3, box.min.z + size.z * 0.22);   // MF-40: über der Kommandobrücke auf dem Antriebsblock, damit das Frachtdeck gut zu sehen ist
+        { const l = (d.sitz || d.duese) && m.getObjectByName('LUKE'); if (l) { m.updateWorldMatrix(true, true); const an = v => P3(...v).applyMatrix4(l.parent.matrixWorld); if (d.sitz) this.seat = an(d.sitz); if (d.duese) this.nozzle = an(d.duese); } }       // genaue Punkte in Schiffskoordinaten (js/ships.js)
         this.gluehen();
-        this.holder.quaternion.copy(q); this.holder.position.copy(p);
+        this.holder.quaternion.copy(q); this.holder.position.copy(p); this.holder.updateMatrixWorld(true);
         if (id === 'eigen') {   // Eigenbau: Sitz im Cockpit-Teil, Saugpunkt an der vordersten Saugdüse
             const T = EIGEN_TEILE() || [], cock = T.find(t => t[0] === 'cockpit'), ds = T.filter(t => t[0] === 'duese'), vorn = ds.length ? Math.min(...ds.map(t => t[3])) : 0, front = ds.filter(t => t[3] === vorn);
             const vs = m.userData.versatz || [0, 0, 0], welt = t => P3(t[1] * 2 - vs[0], t[2] * 2 + vs[1] - c.y, t[3] * 2 - vs[2]);   // Modell ist um 180° gedreht: Raster und Flugrichtung stimmen überein
             if (cock) this.seat = welt(cock).add(P3(0, 0.55, 0));
             if (front.length) { const mx = front.reduce((a, t) => a + t[1], 0) / front.length * 2, my = front.reduce((a, t) => a + t[2], 0) / front.length * 2 - c.y; this.nozzle = P3(mx - vs[0], my + vs[1], box.min.z - 0.3); } }
-        this.useCockpit(id); this.drawDash(true);
     }
     // Triebwerksglühen: leuchtende Düsenflächen und Strahl. Wird neu gesammelt, wenn die Modelldatei das Code-Modell ablöst.
     gluehen() {
@@ -166,6 +170,14 @@ export class Flight {
             c.fillStyle = '#e2e8f0'; c.font = FONT(600, H * 0.1); c.fillText(`${Math.floor(cg.n).toLocaleString('de-DE')} / ${this.cap.toLocaleString('de-DE')} TEILE`, W * 0.05, H * 0.94); });
         draw('nav', (c, W, H) => { bg(c, W, H, 'NAVIGATION MF-40', '#67e8f9'); c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.3); c.fillText(sp, W * 0.06, H * 0.58); c.font = FONT(500, H * 0.11); c.fillStyle = '#94a3b8'; c.fillText('m/s', W * 0.06 + c.measureText(String(sp)).width * 2.9, H * 0.58);
             c.fillText(`DEPOT-01: ${Math.round(G.player.pos.distanceTo(AIRLOCK))} m`, W * 0.5, H * 0.45, W * 0.45); c.fillStyle = tankFarbe; c.fillText(`TANK ${Math.round(fu * 100)} %`, W * 0.5, H * 0.65); bar(c, W * 0.06, H * 0.8, W * 0.88, H * 0.07, fu, tankFarbe); });
+        // Skorpion: Stand der Harpune im Schwanz und des Bohrers am Arm (js/bergung.js)
+        const B = G.bergung, Z = B && B.ziel, wieWeit = (art, weit) => Z && Z.art === art ? `${Z.d <= weit ? 'ZIEL' : 'ZU WEIT'} ${Math.round(Z.d)} m` : 'KEIN ZIEL';
+        draw('harpune', (c, W, H) => { bg(c, W, H, 'HARPUNE', '#f97316'); const los = B.zustand !== 'bereit', x0 = W * 0.08, x1 = W * 0.92, y = H * 0.47, x = x0 + (x1 - x0) * (B.fest ? 0.86 : los ? 0.55 : 0.12); c.strokeStyle = los ? '#e2e8f0' : '#475569'; c.lineWidth = 4; c.beginPath(); c.moveTo(x0, y); c.quadraticCurveTo((x0 + x) / 2, y + (1 - B.spannung) * (los ? H * 0.1 : 0), x, y); c.stroke();
+            c.fillStyle = '#f97316'; c.beginPath(); c.moveTo(x + W * 0.06, y); c.lineTo(x, y - H * 0.06); c.lineTo(x, y + H * 0.06); c.fill(); c.strokeStyle = B.fest ? '#4ade80' : '#334155'; c.strokeRect(x1 - W * 0.02, y - H * 0.1, W * 0.02, H * 0.2);
+            c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.12); c.fillText(B.fest ? `ZUG ${Math.round(B.spannung * 100)} %` : B.zustand === 'flug' ? 'SCHUSS' : los ? 'SPULT AUF' : 'BEREIT', W * 0.06, H * 0.76); c.textAlign = 'right'; c.fillStyle = Z && Z.art === 'harpune' ? '#4ade80' : '#94a3b8'; c.font = FONT(600, H * 0.09); c.fillText(wieWeit('harpune', 150), W * 0.94, H * 0.76, W * 0.45); c.textAlign = 'left'; bar(c, W * 0.06, H * 0.85, W * 0.88, H * 0.06, B.spannung, '#f97316'); });
+        draw('bohrer', (c, W, H) => { bg(c, W, H, 'BOHRER', '#2ee6c5'); const cx = W * 0.24, cy = H * 0.56, r = H * 0.22; c.strokeStyle = '#1e293b'; c.lineWidth = 9; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); c.strokeStyle = '#2ee6c5'; c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, B.fort)); c.stroke();
+            c.strokeStyle = B.aktiv ? '#e2e8f0' : '#64748b'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { const a = B.dreh + i * Math.PI * 2 / 3; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * r * 0.75, cy + Math.sin(a) * r * 0.75); c.stroke(); }
+            c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.13); c.fillText(B.aktiv ? `${Math.round(B.fort * 100)} %` : B.vor > 0 ? 'FÄHRT AUS' : 'BEREIT', W * 0.47, H * 0.52, W * 0.5); c.fillStyle = Z && Z.art === 'bohrer' ? '#4ade80' : '#94a3b8'; c.font = FONT(600, H * 0.09); c.fillText(wieWeit('bohrer', 21), W * 0.47, H * 0.7, W * 0.5); });
         draw('kran', (c, W, H) => { bg(c, W, H, 'BORDKRAN', '#eaa81b'); c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.12); c.fillText('BEREIT · LAST 0 t', W * 0.06, H * 0.55); });
         const sb = document.getElementById('fuel'); if (sb) { sb.textContent = `Tank ${Math.round(fu * 100)} %`; sb.classList.toggle('low', fu < 0.2); }
     }
@@ -238,13 +250,13 @@ export class Flight {
         const dp2 = P.pos.clone().sub(EARTH_C), dl = dp2.length(); if (dl < EARTH_R + 250) P.pos.copy(EARTH_C).addScaledVector(dp2.normalize(), EARTH_R + 250);
         const ol = P.pos.length(); if (ol > 2600) P.pos.multiplyScalar(2600 / ol);
         this.holder.position.copy(P.pos);
-        this.glows.forEach(m => m.emissiveIntensity = 1 + this.thrust * 7); if (this.glowQuelle !== this.model.userData.quelle) this.gluehen();
+        this.glows.forEach(m => m.emissiveIntensity = 1 + this.thrust * 7); if (this.glowQuelle !== this.model.userData.quelle) this.messen();
         strahlSetzen(this.strahlen, this.thrust);
         G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0.04 + this.thrust * 0.12, 0.2);
         // Kamera
         const cam = G.camera; this.holder.updateMatrixWorld(true);
-        if (this.view === 'cockpit') { cam.position.copy(this.seat).applyMatrix4(this.holder.matrixWorld); cam.quaternion.copy(this.holder.quaternion); this.holder.visible = d.id === 'mf40';
-            if (d.id === 'mf40') cam.quaternion.multiply(this.tmpQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.3)); }   // MF-40: Blick von der erhöhten Brücke leicht nach unten aufs Frachtdeck   // MF-40: das Frachtdeck vor der Brücke bleibt sichtbar
+        if (this.view === 'cockpit') { cam.position.copy(this.seat).applyMatrix4(this.holder.matrixWorld); cam.quaternion.copy(this.holder.quaternion); this.holder.visible = d.id === 'mf40' || !!d.sichtbar;
+            if (d.id === 'mf40') cam.quaternion.multiply(this.tmpQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.3)); }   // MF-40: Blick von der erhöhten Brücke leicht nach unten aufs Frachtdeck   // MF-40: das Frachtdeck vor der Brücke bleibt sichtbar, beim Skorpion (sichtbar) Schere und Bohrer
         else {
             const want = P.pos.clone().addScaledVector(this.fwd, -(this.L * 0.75 + 5)).addScaledVector(this.up, this.H * 0.8 + 1.8);
             if (!this.camInit) { cam.position.copy(want); this.camInit = true; } else cam.position.lerp(want, 1 - Math.exp(-dt * 7));
@@ -274,7 +286,8 @@ export class Flight {
             if (t >= 1) { this.flyers.splice(i, 1); continue; } this.fly.setMatrixAt(c++, o.matrix); }
         this.fly.count = c; this.fly.instanceMatrix.needsUpdate = true;
         // Schneidlaser (B7)
-        if (d.laser) { const on = mouse.r; G.wrecks.beam(on, noz.clone().addScaledVector(this.up, -0.4), noz, this.fwd, d.laserRange, d.laser, dt); }
+        if (d.bergung) G.bergung.update(dt, mouse.r);
+        else if (d.laser) { const on = mouse.r; G.wrecks.beam(on, noz.clone().addScaledVector(this.up, -0.4), noz, this.fwd, d.laserRange, d.laser, dt); }
         // Abgabe an der Station
         if (cg.n && (PORTS.some(q => q.distanceTo(P.pos) < 30 + this.radius) || P.pos.distanceTo(DOCK) < 50 + this.radius)) this.sell(true);
         this.drawDash(false);

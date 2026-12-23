@@ -30,11 +30,16 @@ export const SHIPS = [
     { id: 'l3', haendler: 'biber', name: 'Libelle L3', sub: 'Kundschafter', price: SCHIFF_PREIS.l3, cargo: 6000, speed: 130, rate: 240, range: 36, cone: 0.52, laser: 0, tank: 260, scan: 400, goldsieb: 1.5, agi: 2.6, acc: 1.5, kollision: { laenge: 17, radius: 3.6 },
         specs: [['Maße', '17 × 17 × 5,3 m'], ['Besatzung', '1'], ['Laderaum', '6.000 Teile'], ['Saugring', '240 Teile/s, mit Goldsieb'], ['Scanner', 'Gold und Splitter bis 400 m'], ['Tempo', '130 m/s']],
         text: 'Der schnellste Kundschafter im Orbit. Vier Flügel voller Solarzellen, zwei Glasaugen mit freier Sicht und ein Scanner, der Goldbolzen und Sternsplitter auf 400 m findet. Das Goldsieb holt aus jedem Goldbolzen die Hälfte mehr heraus.' },
+    // bergung = Werkzeuge vom Pilotensitz aus (js/bergung.js): Gelenke in Schiffskoordinaten, wie GELENK in werkstatt/skorpion.py; sitz und duese ebenso
+    { id: 's8', haendler: 'biber', name: 'Skorpion S8', sub: 'Berger', price: SCHIFF_PREIS.s8, cargo: 40000, speed: 80, rate: 450, range: 48, cone: 0.55, laser: 8000, laserRange: 120, tank: 300, agi: 1.5, acc: 0.95, greif: 6, kollision: { laenge: 38, radius: 8 }, hoehe: 16, sichtbar: true,
+        sitz: [0, 6.2, 8.3], duese: [0, 3.3, 12.4], bergung: { hand: [-6, 4.6, 17.4], bohrer: [6, 4.6, 17.35], muendung: [0, 14.0, -1.6], neig: 0.22 },
+        specs: [['Maße', '38 × 19 × 16 m'], ['Laderaum', '40.000 Teile'], ['Saugdüse', '450 Teile/s'], ['Schneidlaser', '8.000 Schaden/s'], ['Harpune und Bohrer', 'vom Pilotensitz aus'], ['Tempo', '80 m/s']],
+        text: 'Der Berger fürs Grobe. Im Schwanz sitzt die schwere Harpune, am linken Arm der Bohrer, in der Schere der Schneidlaser. Funksatelliten und Mondbrocken zerlegst du vom Pilotensitz aus, ohne Strom aus dem Anzug. Innen warten Brücke, Werkstatt und Laderaum.' },
 ];
 export const haendlerVon = id => (SHIPS.find(s => s.id === id) || {}).haendler || 'luxx';
 
 let MAT = null;
-const HAUT = { k1: ['rumpf', 0.3, 0], b1: ['rumpf-b1', 0.3, 0], mf40: ['rumpf-mf40', 0.25, 0], l3: ['rumpf', 0.3, 0], eigen: ['bauteil', 1, 0.5] };   // jedes Schiff hat seine eigene Außenhaut
+const HAUT = { k1: ['rumpf', 0.3, 0], b1: ['rumpf-b1', 0.3, 0], mf40: ['rumpf-mf40', 0.25, 0], l3: ['rumpf', 0.3, 0], s8: ['rumpf', 0.3, 0], eigen: ['bauteil', 1, 0.5] };   // jedes Schiff hat seine eigene Außenhaut
 const MATS = {};
 function mats(art = 'k1') {
     if (MATS[art]) return MATS[art];
@@ -212,10 +217,10 @@ export function buildShip(id) {
 
 // ---------- Teil 4 (T4-1): Schiffe aus der Modell-Werkstatt (.glb mit drei Detailstufen) ----------
 // Solange die Datei lädt (oder wenn sie fehlt), steht das Code-Modell da; danach wird in allen gebauten Schiffen getauscht.
-export const DATEI_SCHIFFE = ['k1', 'b1', 'mf40', 'l3'];
+export const DATEI_SCHIFFE = ['k1', 'b1', 'mf40', 'l3', 's8'];
 const GLB = {}, WARTEND = [];
 export const LOD_ABSTAND = [0, 45, 140];                              // ab diesen Metern die nächste Detailstufe (für 12,9 m Länge, wächst mit der Schiffslänge)
-const MASSE_Z = { k1: 12.9, b1: 28, mf40: 56, l3: 17, vf2: 25 };
+const MASSE_Z = { k1: 12.9, b1: 28, mf40: 56, l3: 17, s8: 38, vf2: 25 };
 const LEUCHT = { duese: 3, kern: 2.2, licht: 5, rot: 5, gruen: 5, anzeige: 1.6, bernstein: 2.5, tuerkis: 2.2, raum: 1.5 };
 // Teil 6: glatter Lack ohne Textur wie die Außenhaut der Station: Farbe, Rauheit, Metall, Klarlack
 const GLATT = { haut_hell: [0x9ba3ab, 0.5, 0.2, 0.25], haut_mittel: [0x59636e, 0.48, 0.3, 0.2], haut_dunkel: [0x23292f, 0.45, 0.55, 0], haut_signal: [0xcf5f18, 0.45, 0.12, 0.3],
@@ -256,6 +261,7 @@ function glbSchiff(id, g) {
 }
 // Austrittspunkte der Triebwerke im Modell [x, y, z, Radius]: hier sitzt der Strahl (strahlBauen)
 export const DUESEN = { k1: [[-3.16, 2.1, -6.3, 0.42], [3.16, 2.1, -6.3, 0.42], [0, 2.22, -5.35, 0.36]], b1: [[-6.65, 2.72, -13.4, 0.72], [-6.65, 4.48, -13.4, 0.72], [6.65, 2.72, -13.4, 0.72], [6.65, 4.48, -13.4, 0.72]], mf40: [[-5.98, 3.05, -27.8, 1], [-5.98, 7.15, -27.8, 1], [5.98, 3.05, -27.8, 1], [5.98, 7.15, -27.8, 1]], l3: [[-2.62, 3.05, -3.5, 0.4], [2.62, 3.05, -3.5, 0.4]],
+    s8: [[-7.9, 4.6, -16.4, 0.9], [7.9, 4.6, -16.4, 0.9], [-1.15, 4.1, -15.7, 0.62], [1.15, 4.1, -15.7, 0.62]],
     vf2: [[-3.5, 1.69, 2.1, 0.46], [3.5, 1.69, 2.1, 0.46], [-3.5, 2.14, -8.3, 0.46], [3.5, 2.14, -8.3, 0.46]] };
 DATEI_SCHIFFE.forEach(vorlage); vorlage('vf2');
 // Strahl der Triebwerke aus Austrittspunkten [x, y, z, Radius]: je zwei Kegel (außen blau, innen hell), beim Gasgeben sichtbar (strahlSetzen)
