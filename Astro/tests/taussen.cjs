@@ -46,4 +46,8 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
  check(dr.zweit,'Drinnen: die Station außen wird mitgezeichnet (Blick durch die Fenster) '+JSON.stringify(dr));
  await p.evaluate(()=>{const G=ASTRO;G.interior.platz(...G.interior.ausVorlage(0,3));G.step(0.1);G.interior.startExit();for(let i=0;i<60&&G.inside;i++)G.step(0.1);});await W(1500);await p.evaluate(()=>{for(let i=0;i<10;i++)ASTRO.step(0.1);});
  const raus=await p.evaluate(async()=>{const G=ASTRO,m=await import('./js/station.js');return {inside:G.inside,d:+G.player.pos.distanceTo(m.AIRLOCK).toFixed(1)};});check(!raus.inside&&raus.d<12,'Wieder hinaus vor die Schleuse '+JSON.stringify(raus));
+ // 1.65.1: Glühen gedeckelt (Sonnenglanz) und im Sonnensturm nur wenig stärker – sonst liegt ein weißer Schleier über der Station
+ const gl=await p.evaluate(async()=>{const {gluehDeckel}=await import('./js/gfx.js'),{LuminosityHighPassShader:L}=await import('./vendor/shaders/LuminosityHighPassShader.js');const m={uniforms:{},fragmentShader:L.fragmentShader};gluehDeckel(m);
+  const G=ASTRO,S=G.sturm,alt=[G.gfx.bloom,S.bloomBasis,S.k];G.gfx.bloom={strength:0.3};S.bloomBasis=undefined;S.k=0;S.update(0);S.k=1;S.update(0);const st=G.gfx.bloom.strength/0.3;[G.gfx.bloom,S.bloomBasis,S.k]=alt;return {deckel:/uniform float uDeckel/.test(m.fragmentShader)&&/min\( 1\., uDeckel/.test(m.fragmentShader)&&m.uniforms.uDeckel.value<=3,sturm:+st.toFixed(2)};});
+ check(gl.deckel&&gl.sturm>=1&&gl.sturm<=1.3,'Glühen gedeckelt, auch im Sonnensturm '+JSON.stringify(gl));
  await ende();})();

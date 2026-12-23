@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 23.12.2026 (14)
+
+### Astro räumt auf 1.65.1: Station blendet nicht mehr, HUD im Windows-Programm wieder da
+- Ursache: Der Sonnensturm hat das Glühen auf das 2,4-Fache verstärkt, auch drinnen und auf den Pads. Dazu zählte der Sonnenglanz auf Pad-Rändern und Wänden ungebremst mit. Jetzt sind es im Sturm nur noch 25 % mehr.
+- Das Glühen hat einen Deckel (BLOOM_DECKEL in js/gfx.js), draußen ist es schwächer (0,3 statt 0,4) und beginnt später (Schwelle 1,15 statt 0,95). Im Inneren der Räume bleibt die Schwelle gleich.
+- Außenhaut und Pad-Ränder matter und etwas dunkler, weiße Außenlampen und Fensterbänder schwächer.
+- HUD im Windows-Programm wieder da: hud.css wurde seit 1.58 nicht mit eingepackt. Der Kurztest beim Bauen prüft jetzt Stylesheets und HUD (HUD=ok).
+- Test taussen prüft Deckel und Sturmstärke.
+- Geänderte Dateien: Astro/js/gfx.js, Astro/js/sturm.js, Astro/js/station.js, Astro/tests/taussen.cjs, Astro/index.html, Astro/exe/package.json, Astro/exe/main.js, .github/workflows/astro.yml, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (13)
 
 ### Astro räumt auf 1.65: Skorpion S8, der Berger (Teil 12, Schritt T12-4)
