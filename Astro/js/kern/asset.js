@@ -22,6 +22,7 @@ export const MODELLE = {
     'st-pad': { datei: 'modelle/st-pad.glb', roh: true }, 'st-luke': { datei: 'modelle/st-luke.glb', roh: true }, 'st-container': { datei: 'modelle/st-container.glb', roh: true },   // T4-6
     // T4-7: Geräte und Möbel innen (roh, im Rahmen des Möbels; js/kern/moebel-glb.js setzt die Teile)
     ...Object.fromEntries(['m-terminal', 'm-konsole', 'm-theke', 'm-werkbank', 'm-reaktor', 'm-akku', 'm-tank', 'm-ofen'].map(id => [id, { datei: `modelle/${id}.glb`, roh: true }])),
+    'werkzeuge': { datei: 'modelle/werkzeuge.glb', roh: true }, 'hand': { datei: 'modelle/hand.glb', roh: true },              // Teil 10: Werkzeuge und Handschuhe (js/werkzeug-glb.js)
 };
 
 const ACHSEN = { '+z': 0, '-x': Math.PI / 2, '-z': Math.PI, '+x': -Math.PI / 2 };       // Drehung um Y, damit die Achse nach +Z zeigt

@@ -1,3 +1,13 @@
+**Neue Werkzeuge in deiner Hand (1.60)**
+
+- **Alle neun Werkzeuge** sind komplett neu, im Look von Station und Schiffen: helle Platten, Graphit, Orange und türkise Lichtlinien
+- Du siehst jetzt **deine Hände**: Handschuhe und Ärmel vom Raumanzug halten jedes Werkzeug richtig fest, die großen mit beiden Händen
+- **Alles bewegt sich:** Beim Saugi dreht die Turbine und der Schrott wirbelt im Glastank, der Traktorstrahl öffnet drei Greiffinger, der Schneidlaser glüht beim Schneiden, an der Harpune läuft die Seiltrommel
+- **Kleiner Bildschirm am Werkzeug:** Rucksack, Hitze, Reichweite, Seilspannung oder Bohrung. Wird dein Akku knapp, warnt er rot
+- Die **Sprengladung** zählt am Wrack sichtbar herunter
+- Kescher und Netzgranate haben ein **türkises Energienetz**
+- **Strahlen** kommen jetzt genau aus der Mündung. Bedienung, Werte und Preise bleiben gleich
+
 **Neue Menüs und Läden (1.59)**
 
 - **Startbildschirm, Pause, Läden, Reisekarte und Werkstatt** haben jetzt denselben Look wie das neue HUD und die Bildschirme der Station

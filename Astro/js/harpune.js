@@ -7,6 +7,7 @@ import * as THREE from '../three.module.min.js';
 import { UP } from './data.js';
 import { STROM } from './tools.js';
 import { harpunenSpeer } from './werkzeug-modelle.js';
+import { ladeWerkzeuge, bauSpeer } from './werkzeug-glb.js';
 
 export const HARPUNE = { tempo: 90, zugZeit: 3, nachlassen: 0.35, rueck: 140, reissen: 1.4 };
 const V = () => new THREE.Vector3();
@@ -15,6 +16,7 @@ export class Harpune {
     constructor(G) {
         this.G = G; this.zustand = 'bereit'; this.spannung = 0; this.vorher = false; this.anker = null; this.p = V(); this.v = V();
         this.speer = harpunenSpeer(); this.speer.scale.setScalar(2.6); this.speer.visible = false; G.scene.add(this.speer);
+        ladeWerkzeuge().then(() => { const neu = bauSpeer(); if (neu) { neu.scale.setScalar(2.6); neu.visible = this.speer.visible; G.scene.remove(this.speer); G.scene.add(neu); this.speer = neu; } });          // Teil 10: Speer aus der Werkstatt
         this.seil = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0xd8c79c, roughness: 0.85, metalness: 0.05 }));
         this.seil.visible = false; this.seil.frustumCulled = false; G.scene.add(this.seil);
     }

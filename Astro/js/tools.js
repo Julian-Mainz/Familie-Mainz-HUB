@@ -11,13 +11,16 @@ import { KINDS, UP, TOOLS } from './data.js';
 import { dotTexture } from './world.js';
 import { SUN_DIR } from './gfx.js';
 import { BAU } from './werkzeug-modelle.js';
+import { ladeWerkzeuge, bauWerkzeug, haende, beleben, TUERKIS } from './werkzeug-glb.js';
 
 const V = () => new THREE.Vector3();
 // Stromverbrauch (Energie je Sekunde bzw. je Einsatz)
 export const STROM = { net: 0.15, vac: 1.5, beam: 2.5, nade: 6, laser: 3, rep: 2, harp: 2.5, harpSchuss: 4, bohr: 3 };
 // Lage in der Hand: Maßstab, Griffpunkt vor der Kamera, Drehung
-const HAND = { net: { s: 0.46, p: [0.27, -0.3, -0.5], r: [0.14, 0.26, -0.1] }, vac: { s: 0.52, p: [0.3, -0.3, -0.5], r: [0.08, 0.34, -0.08] }, beam: { s: 0.62, p: [0.31, -0.28, -0.5], r: [0.08, 0.34, -0.08] },
-    nade: { s: 1.15, p: [0.31, -0.26, -0.6], r: [0.35, 0.6, 0.25] }, laser: { s: 0.54, p: [0.3, -0.27, -0.48], r: [0.08, 0.34, -0.08] }, charge: { s: 0.8, p: [0.31, -0.3, -0.7], r: [0.45, -0.6, 0.05] }, rep: { s: 0.6, p: [0.3, -0.27, -0.5], r: [0.08, 0.34, -0.08] }, harp: { s: 0.56, p: [0.3, -0.28, -0.48], r: [0.08, 0.34, -0.08] }, bohr: { s: 0.6, p: [0.3, -0.27, -0.5], r: [0.08, 0.32, -0.08] } };
+export const HAND = { net: { s: 0.5, p: [0.27, -0.2, -0.5], r: [0.1, 0.27, -0.06] }, vac: { s: 0.5, p: [0.27, -0.15, -0.5], r: [0.07, 0.3, -0.05] }, beam: { s: 0.56, p: [0.26, -0.17, -0.5], r: [0.07, 0.32, -0.05] },
+    nade: { s: 0.9, p: [0.27, -0.2, -0.6], r: [0.1, 0.5, 0.15] }, laser: { s: 0.52, p: [0.26, -0.17, -0.48], r: [0.06, 0.32, -0.05] }, charge: { s: 0.7, p: [0.24, -0.2, -0.68], r: [0.45, 0.25, -0.05] },
+    rep: { s: 0.62, p: [0.26, -0.18, -0.52], r: [0.07, 0.34, -0.05] }, harp: { s: 0.52, p: [0.27, -0.18, -0.48], r: [0.06, 0.3, -0.05] }, bohr: { s: 0.52, p: [0.28, -0.17, -0.5], r: [0.06, 0.32, -0.05] } };
+const bau = id => bauWerkzeug(id) || BAU[id]();                                   // aus der Modell-Werkstatt, sonst das Code-Modell
 const GOLD_KRATZER = 0.25;   // Goldbolzen, die nicht mit dem Kescher gefangen werden, bringen nur ein Viertel
 
 export class Tools {
@@ -25,13 +28,14 @@ export class Tools {
         this.G = G; this.cur = G.state.tool || 'net'; this.cool = 0; this.nadeCool = 0; this.holding = false; this.swingT = 1; this.budget = 0;
         // Eigene Szene für das Werkzeug in der Hand (wird über die Welt gezeichnet)
         this.vs = new THREE.Scene(); this.vc = new THREE.PerspectiveCamera(60, 1, 0.01, 10);
-        this.vs.add(new THREE.AmbientLight(0x1a2033, 0.4)); this.vSun = new THREE.DirectionalLight(0xfff1dc, 3.6); this.vEarth = new THREE.DirectionalLight(0x4f7dcc, 0.6); this.vs.add(this.vSun, this.vEarth);
-        this.vFill = new THREE.DirectionalLight(0xdfe8ff, 1.1); this.vFill.position.set(-1, 1.4, 1.2); this.vs.add(this.vFill);   // Aufhelllicht von oben links, damit das Werkzeug immer lesbar ist
+        this.vs.add(new THREE.AmbientLight(0x1a2033, 0.4)); this.vSun = new THREE.DirectionalLight(0xfff1dc, 2.1); this.vEarth = new THREE.DirectionalLight(0x4f7dcc, 0.6); this.vs.add(this.vSun, this.vEarth);
+        this.vFill = new THREE.DirectionalLight(0xe6ecff, 1.5); this.vFill.position.set(-1, 1.4, 1.2); this.vs.add(this.vFill);   // Aufhelllicht von oben links, damit das Werkzeug immer lesbar ist
         if (G.gfx) G.gfx.envSetzen(this.vs);
         this.models = Object.fromEntries(Object.entries(BAU).map(([id, bau]) => [id, bau()]));
         Object.entries(this.models).forEach(([id, m]) => { m.visible = false; m.scale.setScalar(HAND[id].s); this.vs.add(m); });
         if (G.gfx) G.gfx.setViewModel(this.vs, this.vc);
-        this.models[this.cur].visible = true;
+        this.models[this.cur].visible = true; this.traeg = { x: 0, y: 0 };
+        this.fertig = ladeWerkzeuge().then(da => !!da && this.einsetzen());
         // Fliegende Teile (Pool)
         this.FMAX = 600; this.flyGeo = new THREE.IcosahedronGeometry(0.22, 0);
         this.fly = new THREE.InstancedMesh(this.flyGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.8, roughness: 0.35 }), this.FMAX); this.fly.frustumCulled = false; this.fly.count = 0;
@@ -45,12 +49,15 @@ export class Tools {
         this.nades = []; this.nadeGeo = new THREE.IcosahedronGeometry(1, 1); this.hinweise = {};
         this.tmp = new THREE.Object3D(); this.col = new THREE.Color();
     }
+    // Modelle aus der Werkstatt einsetzen, sobald sie geladen sind (Teil 10), mit Handschuhen
+    einsetzen() { for (const id of Object.keys(this.models)) { const neu = bauWerkzeug(id), alt = this.models[id]; if (!neu) continue; haende(neu, id, HAND[id]); neu.scale.setScalar(HAND[id].s); neu.visible = alt.visible; this.vs.remove(alt); this.vs.add(neu); this.models[id] = neu; } return true; }
     // ---------- Wechseln ----------
     has(id) { const t = TOOLS.find(x => x.id === id); return t && t.need(this.G.state); }
     select(id) { if (!this.has(id) || id === this.cur) return; this.models[this.cur].visible = false; this.cur = id; this.G.state.tool = id; this.models[id].visible = true; this.swapT = 0; this.G.ui.hotbar(); this.G.sound.tone(700, 0.05, 'square', 0.04, 1, 0); }
     cycle(d) { const list = TOOLS.filter(t => t.need(this.G.state)).map(t => t.id); const i = list.indexOf(this.cur); this.select(list[(i + d + list.length) % list.length]); }
     // Spitze des Werkzeugs in der Welt (dahin fliegen die Teile)
-    tipWorld(out) { const cam = this.G.camera, m = this.models[this.cur]; m.updateMatrix(); return out.copy(m.userData.tip).applyMatrix4(m.matrix).applyQuaternion(cam.quaternion).add(cam.position); }
+    tipWorld(out) { const cam = this.G.camera, m = this.models[this.cur], W = Math.PI / 360, k = Math.tan(cam.fov * W) / Math.tan(Math.min(70, cam.fov) * W); m.updateMatrix(); out.copy(m.userData.tip).applyMatrix4(m.matrix); out.x *= k; out.y *= k;          // Das Werkzeug hat höchstens 70° Bildwinkel, die Welt oft mehr: sonst säße der Strahl neben der Mündung
+        return out.applyQuaternion(cam.quaternion).add(cam.position); }
     hinweis(id, text, ms = 12000) { const t = performance.now(); if (t - (this.hinweise[id] || -1e9) < ms) return; this.hinweise[id] = t; this.G.ui.flash(text); }
     strom(id, menge) { return this.G.strom(menge, id); }
     // ---------- Einfangen ----------
@@ -112,7 +119,7 @@ export class Tools {
     }
     throwNade() {
         const G = this.G, cam = G.camera; this.nadeCool = 5; G.sound.swing();
-        const m = BAU.nade(); m.scale.setScalar(2.5);
+        const m = bau('nade'); m.scale.setScalar(2.5);
         m.position.copy(this.tipWorld(V())); G.scene.add(m);
         this.nades.push({ m, v: G.player.dir.clone().multiplyScalar(26).add(G.player.vel), t: 0, boom: -1 });
         G.ui.hotbar();
@@ -127,10 +134,19 @@ export class Tools {
         this.swingT = Math.min(1, this.swingT + dt * 3.2); this.swapT = Math.min(1, (this.swapT ?? 1) + dt * 4);
         const sw = Math.sin(Math.min(1, this.swingT) * Math.PI), t = performance.now() / 1000, mv = G.player.moving ? 1 : 0.3;
         m.position.set(base[0] + Math.sin(t * 2.1) * 0.006 * mv - sw * 0.12, base[1] + Math.cos(t * 4.2) * 0.005 * mv - (1 - this.swapT) * 0.3 + sw * 0.06, base[2] - sw * 0.1);
-        m.rotation.set(H.r[0] - sw * 0.7 + (this.sucking ? Math.sin(t * 40) * 0.01 : 0), H.r[1] + sw * 0.35, H.r[2] + sw * 0.4);
+        // Trägheit: das Werkzeug läuft der Blickdrehung leicht nach
+        const Tr = this.traeg, dy = Math.atan2(Math.sin(G.player.yaw - (Tr.yaw ?? G.player.yaw)), Math.cos(G.player.yaw - (Tr.yaw ?? G.player.yaw))), dp = G.player.pitch - (Tr.pitch ?? G.player.pitch), kl = v => Math.max(-0.07, Math.min(0.07, v)); Tr.yaw = G.player.yaw; Tr.pitch = G.player.pitch;
+        const zurueck = Math.exp(-dt * 9); Tr.x = kl(Tr.x * zurueck - dy * 0.35); Tr.y = kl(Tr.y * zurueck - dp * 0.35); const ruettelt = this.sucking || (G.bohrer && G.bohrer.aktiv && this.cur === 'bohr') ? 0.006 : 0;
+        m.position.x += Tr.x * 0.12; m.position.y -= Tr.y * 0.12;
+        m.rotation.set(H.r[0] - sw * 0.7 + Tr.y + Math.sin(t * 47) * ruettelt, H.r[1] + sw * 0.35 + Tr.x, H.r[2] + sw * 0.4 + Math.sin(t * 39) * ruettelt);
         if (this.cur === 'nade') m.visible = this.nadeCool <= 0;
         if (this.cur === 'charge') m.visible = (st.charges || 0) > 0;
         const akku = G.akkuAnteil(), blink = (performance.now() % 900) < 120;
+        if (u.glb) {
+            const h = G.harpune, bo = G.bohrer, an = h && this.cur === 'harp'; if (this.firing) m.position.x += (Math.random() - 0.5) * 0.003;
+            beleben(m, { dt, t, akku, blink, schwung: this.swingT, saugt: this.sucking && this.cur === 'vac', strahlt: this.sucking && this.cur === 'beam', brennt: this.firing, repariert: this.repariert, rucksack: st.bag.n / Math.max(1, G.cap()), reichweite: UP.beam.range[st.up.beam] || 0,
+                fest: an && h.fest, spannung: an ? h.spannung : 0, speer: !an || h.zustand === 'bereit', seil: !an ? 0 : h.zustand === 'flug' ? 30 : h.zustand === 'zurueck' ? -34 : h.fest && G.mouse.l ? -3 : 0, bohrt: bo && bo.aktiv, fort: bo ? bo.fort : 0 });
+        } else {
         if (u.led) u.led.material.emissiveIntensity = akku < 0.2 ? (blink ? 6 : 0.2) : 2.5;
         if (u.led && u.led.material.emissive) u.led.material.emissive.setHex(akku < 0.2 ? 0xff3030 : 0x00ff66);
         if (u.ring) u.ring.material.emissiveIntensity = blink ? 5 : 2;
@@ -139,7 +155,7 @@ export class Tools {
         if (u.spulen) u.spulen.forEach((sp, i) => { sp.material.emissiveIntensity = this.sucking && this.cur === 'beam' ? 4 + Math.sin(t * 25 - i * 1.4) * 3 : 2.4; });
         if (u.kern) u.kern.scale.setScalar(this.sucking && this.cur === 'beam' ? 1.4 + Math.sin(t * 40) * 0.3 : 1);
         if (u.plasma) { const on = this.firing; u.plasma.material.emissiveIntensity = on ? 7 + Math.sin(t * 60) * 2 : 2.5; u.linse.material.emissive.setHex(on ? 0xffa030 : 0x00ff66); u.linse.material.emissiveIntensity = on ? 9 : 3; if (on) m.position.x += (Math.random() - 0.5) * 0.004; }
-        if (u.leds) u.leds.forEach((l, i) => { l.material.emissiveIntensity = (t * 3 + i * 0.33) % 1 < 0.3 ? 5 : 1; });
+        if (u.leds) u.leds.forEach((l, i) => { l.material.emissiveIntensity = (t * 3 + i * 0.33) % 1 < 0.3 ? 5 : 1; }); }
         // Strahl / Saug-Effekt in der Welt
         const tip = this.tipWorld(V());
         if (this.sucking && this.cur === 'beam') {
@@ -160,7 +176,7 @@ export class Tools {
                 const sec = G.world.sectorAt(n.m.position); let hit = false;
                 if (sec && n.t > 0.1) { const R0 = UP.nade.vals[st.up.nade]; hit = sec.sphere(n.m.position, R0 * 0.45, 4).length >= 4; }
                 if (n.t > 1.0 || hit) { n.boom = 0; G.sound.nade(); const R = UP.nade.vals[st.up.nade], s2 = G.world.sectorAt(n.m.position), pos = n.m.position.clone();
-                    G.scene.remove(n.m); n.m = new THREE.Mesh(this.nadeGeo, new THREE.MeshBasicMaterial({ color: 0x00ff66, wireframe: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); n.m.position.copy(pos); G.scene.add(n.m);
+                    G.scene.remove(n.m); n.m = new THREE.Mesh(this.nadeGeo, new THREE.MeshBasicMaterial({ color: TUERKIS, wireframe: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); n.m.position.copy(pos); G.scene.add(n.m);
                     if (s2) { const list = s2.sphere(pos, R, 60 * st.up.nade); let k = 0, teile = 0, wert = 0, gold = 0;
                         const sorten = [0, 0, 0, 0, 0, 0]; for (const i of list) { if (!s2.take(i)) continue; const kd = s2.kind[i]; k++; sorten[kd]++; teile += s2.def.per; wert += KINDS[kd].value * s2.def.per * (kd === 4 ? GOLD_KRATZER : 1); if (kd === 4) gold++; }
                         if (k) { if (k > st.stat.bestNade) st.stat.bestNade = k; st.stat.nadeTeile = (st.stat.nadeTeile || 0) + k; G.funde.paket(pos, k, teile, wert, gold, sorten);
