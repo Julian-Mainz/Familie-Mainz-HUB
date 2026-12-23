@@ -7,42 +7,53 @@
 <meta name="theme-color" content="#05060f">
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css?v=b1560001">
+<link rel="stylesheet" href="hud.css?v=b1560001">
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="Spielfeld"></canvas>
 
-<!-- HUD -->
+<!-- HUD (Aussehen: hud.css) -->
 <div id="hud" hidden>
   <div class="hud-tl">
     <div class="money"><span class="coin">★</span><b id="h-money">0</b></div>
-    <div class="bag"><div class="bag-top"><span id="h-baglbl">Rucksack</span><b id="h-bag">0 / 25</b></div><div class="bar"><i id="h-bagbar"></i></div><div class="bag-sub"><span id="h-bagwert">Wert 0 ★</span></div><div class="bag-sorten" id="h-sorten" hidden></div><div class="bag-warn" id="h-bagwarn" hidden>Rucksack beinah voll → zum Abgabeport</div></div>
-    <div class="akku" id="h-akkubox"><div class="bag-top"><span>Anzug-Akku</span><b id="h-akku">100 %</b></div><div class="bar"><i id="h-akkubar"></i></div>
-      <div class="bag-top o2"><span>Sauerstoff</span><b id="h-o2">100 %</b></div><div class="bar o2"><i id="h-o2bar"></i></div><div class="strahl-zeile" id="h-staubbox" hidden><div class="bag-top strahl"><span>Saugi-Staub</span><b id="h-staub">0 %</b></div><div class="bar staub"><i id="h-staubbar"></i></div></div><div class="strahl-zeile" id="h-strahlbox" hidden><div class="bag-top strahl"><span>Strahlung</span><b id="h-strahl">0 %</b></div><div class="bar strahl"><i id="h-strahlbar"></i></div></div><div class="bag-sub" id="h-akkuinfo" hidden></div></div>
     <div class="station-box" id="h-station" hidden></div>
   </div>
   <div class="hud-tc">
     <div class="kompass" aria-hidden="true"><div class="k-band" id="h-kband"></div><b id="h-kurs">0°</b></div>
     <div class="k-ziel" id="h-kziel">Wertstoffhof Orbit 1 — 0 m</div>
-    <div class="prog-label"><span>Orbit gereinigt</span><b id="h-pct">0 %</b></div>
-    <div class="bar wide"><i id="h-progbar"></i></div>
-    <div class="prog-sub" id="h-total">0 von 1.000.000 Teilen</div>
+    <div class="fortschritt"><div class="prog-label"><span>Orbit gereinigt</span><b id="h-pct">0 %</b></div><div class="bar wide"><i id="h-progbar"></i></div><div class="prog-sub" id="h-total">0 von 1.000.000 Teilen</div></div>
     <div class="sector-tag" id="h-sector" hidden></div>
   </div>
-  <div class="hud-tr" id="h-mission"></div>
-  <div id="feed" aria-live="polite"></div>
-  <div class="hud-br">
-    <div class="radar-box" id="h-radarbox"><canvas id="radar" width="220" height="190" aria-label="Orbit-Radar"></canvas><small>DEPOT-01 ● Sektoren ● Drohnen ● Wracks</small></div>
-    <div id="h-speed">0 m/s</div>
-    <div id="h-drones" hidden></div>
+  <div class="hud-tr"><div class="auftrag" id="h-mission"></div><div id="feed" aria-live="polite"></div></div>
+  <div class="hud-bl">
+    <div id="radio" hidden><div class="r-av" id="r-av">K</div><div><small id="r-who">Kowalski · Leitstelle</small><p id="r-text"></p></div></div>
+    <div class="anzug">
+      <div class="bag">
+        <div class="bag-warn" id="h-bagwarn" hidden>Rucksack beinah voll → zum Abgabeport</div>
+        <div class="wert"><span id="h-baglbl">Rucksack</span><div class="bar"><i id="h-bagbar"></i></div><b id="h-bag">0 / 25</b></div>
+        <div class="bag-sub"><span id="h-bagwert">Wert 0 ★</span></div><div class="bag-sorten" id="h-sorten" hidden></div>
+      </div>
+      <div class="akku" id="h-akkubox">
+        <div class="wert"><span>Akku</span><div class="bar"><i id="h-akkubar"></i></div><b id="h-akku">100 %</b></div>
+        <div class="wert o2"><span>Sauerstoff</span><div class="bar"><i id="h-o2bar"></i></div><b id="h-o2">100 %</b></div>
+        <div class="wert staub" id="h-staubbox" hidden><span>Saugi-Staub</span><div class="bar"><i id="h-staubbar"></i></div><b id="h-staub">0 %</b></div>
+        <div class="wert strahl" id="h-strahlbox" hidden><span>Strahlung</span><div class="bar"><i id="h-strahlbar"></i></div><b id="h-strahl">0 %</b></div>
+        <div class="bag-sub" id="h-akkuinfo" hidden></div>
+      </div>
+      <div class="wert tank" id="h-tankbox" hidden><span>Tank</span><div class="bar"><i id="h-tankbar"></i></div><b id="h-tank">100 %</b></div>
+    </div>
   </div>
+  <div class="hud-br">
+    <div class="radar-box" id="h-radarbox"><canvas id="radar" width="440" height="300" aria-label="Orbit-Radar"></canvas><small><i class="depot"></i>Depot<i class="sektor"></i>Sektor<i class="wrack"></i>Wrack<i class="drohne"></i>Drohne</small></div>
+    <div class="tempo"><div id="h-drones" hidden></div><div id="h-speed">0 m/s</div></div>
+  </div>
+  <div id="markers"></div>
   <div id="cross"><i></i></div>
   <div id="prompt" hidden></div>
   <div id="wreckbar" class="wreck-bar" hidden></div>
   <div id="flash"></div>
-  <div id="radio" hidden><div class="r-av" id="r-av">K</div><div><small id="r-who">Kowalski · Leitstelle</small><p id="r-text"></p></div></div>
   <div id="hotbar"></div>
   <div id="shipbar" hidden></div>
-  <div id="markers"></div>
   <div id="scanfx"></div>
 </div>
 
@@ -91,6 +102,7 @@
       <label>Maus-Empfindlichkeit <output id="o-sens"></output><input type="range" id="i-sens" min="0.2" max="3" step="0.05"></label>
       <label class="chk"><input type="checkbox" id="i-invert"> Maus-Y umkehren</label>
       <label>Sichtfeld <output id="o-fov"></output><input type="range" id="i-fov" min="60" max="110" step="1"></label>
+      <label>Größe der Anzeigen <output id="o-hud"></output><input type="range" id="i-hud" min="0.7" max="1.4" step="0.05"></label>
       <label>Effekte <output id="o-sfx"></output><input type="range" id="i-sfx" min="0" max="1" step="0.05"></label>
       <label>Musik <output id="o-music"></output><input type="range" id="i-music" min="0" max="1" step="0.05"></label>
       <label>Grafik<select id="i-quality"><option value="low">Niedrig (schwacher PC)</option><option value="mid">Mittel</option><option value="high">Hoch</option></select></label>

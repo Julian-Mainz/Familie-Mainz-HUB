@@ -1,0 +1,104 @@
+/* Astro räumt auf – Anzeigen im Spiel (Teil 9). Gleiche Sprache wie die Bildschirme der Station (js/tafeln.js FARBE):
+   Graphit und Türkis, Orange für „gerade aktiv“ und Achtung, Rot nur bei Gefahr. Größe: --hz setzt js/ui.js (Fensterhöhe × Einstellung). */
+#hud {
+    --t: #2ee6c5; --o: #ffa22e; --r: #ff6b5e; --g: #5fe08a; --hell: #e8edf0; --matt: #a3b3bc; --feld: rgba(7, 17, 19, .68); --rille: rgba(163, 190, 200, .2); --hz: 1;
+    --ecke: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+    position: fixed; inset: 0; pointer-events: none; z-index: 5; font-family: var(--head); font-size: 14px; color: var(--hell); perspective: 1100px;
+}
+.hud-tl, .hud-tr, .hud-tc, .hud-bl, .hud-br, #hotbar, #shipbar, #prompt, #wreckbar, #flash { zoom: var(--hz); }
+/* Ecken leicht zum Auge gedreht: wirkt wie auf die Innenseite des Visiers gezeichnet */
+.hud-tl, .hud-bl { position: absolute; left: 26px; width: 272px; transform: rotateY(5deg); transform-origin: left center; }
+.hud-tr, .hud-br { position: absolute; right: 26px; width: 272px; transform: rotateY(-5deg); transform-origin: right center; }
+.hud-tl, .hud-tr { top: 22px; display: grid; gap: 10px; } .hud-bl, .hud-br { bottom: 24px; display: grid; gap: 12px; } .hud-bl { grid-template-columns: 272px; }
+
+/* Balken in Kästchen: der Füllstand ist auch aus dem Augenwinkel abzählbar */
+#hud .bar { height: 8px; border-radius: 0; background: var(--rille); -webkit-mask: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 10px); mask: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 10px); }
+#hud .bar i { background: var(--t); transition: width .25s linear; }
+
+/* ---------- oben links: Geld, Station ---------- */
+#hud .money { gap: 8px; font-size: 27px; letter-spacing: 0; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); } #hud .money b { font-weight: 600; }
+#hud .coin { width: auto; height: auto; background: none; box-shadow: none; color: var(--o); font-size: 21px; text-shadow: inherit; }
+.station-box { padding: 9px 12px 10px; background: var(--feld); clip-path: var(--ecke); display: grid; gap: 4px; }
+.sw-kopf { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; } .sw-kopf em { font-style: normal; font-weight: 500; color: var(--t); } .sw-kopf em.neg { color: var(--r); }
+.sw { display: grid; grid-template-columns: 66px 1fr 66px; gap: 8px; align-items: center; font-size: 13px; color: var(--matt); }
+.sw i { height: 4px; background: var(--rille); } .sw i b { display: block; height: 100%; background: var(--t); } .sw em { font-style: normal; text-align: right; color: var(--hell); }
+.sw.low i b { background: var(--o); } .sw.low em { color: var(--o); } .sw.krit i b, .sw.leer i b { background: var(--r); } .sw.krit em, .sw.leer em, .sw.leer span { color: var(--r); }
+.sw-fracht { font-size: 13px; line-height: 1.35; color: var(--hell); } .sw-reise, .sw-strahl { color: var(--o); } .sw-schatten { color: #b9c6ff; } .sw-schaden { color: var(--r); } .sw-sturm { color: var(--o); font-weight: 700; }
+body:not(.inside) .sw.gut { display: none; }                          /* draußen nur, was knapp wird */
+
+/* ---------- oben Mitte: Kompass, Fortschritt, Sektor ---------- */
+.hud-tc { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); width: 440px; text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.kompass { position: relative; height: 48px; }
+.k-band { position: absolute; inset: 0; border-bottom: 1.5px solid rgba(46, 230, 197, .5); -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); }
+.k-band span { position: absolute; transform: translateX(-50%); } .k-band span.h { bottom: 9px; font-size: 16px; font-weight: 700; } .k-band span.z { bottom: 10px; font-size: 12px; color: var(--matt); }
+.k-band span.t { bottom: 0; width: 1.5px; height: 6px; background: rgba(163, 190, 200, .55); } .k-band span.h::after, .k-band span.z::after { content: ''; position: absolute; left: 50%; bottom: -9px; width: 1.5px; height: 8px; margin-left: -.75px; background: var(--hell); } .k-band span.z::after { bottom: -10px; }
+.k-band span.ziel { bottom: -1px; width: 0; height: 0; border: 6px solid transparent; border-top: 0; border-bottom: 9px solid var(--t); }
+.kompass #h-kurs { position: absolute; left: 50%; top: 0; transform: translateX(-50%); padding: 1px 8px 2px; min-width: 46px; font-size: 14px; font-weight: 600; background: #0b1a1d; color: var(--t); }
+.k-ziel { margin-top: 5px; font-size: 14px; color: var(--t); }
+.fortschritt { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin: 5px auto 0; width: 340px; font-size: 13px; color: var(--matt); }
+.prog-label { display: contents; } .prog-label b { order: 3; font-weight: 600; color: var(--hell); } #hud .bar.wide { order: 2; height: 4px; -webkit-mask: none; mask: none; } .prog-sub { display: none; }
+.sector-tag { display: inline-block; margin-top: 8px; padding: 4px 14px; font-size: 14px; background: var(--feld); clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%); } .sector-tag em { font-style: normal; color: var(--t); margin-left: 6px; }
+
+/* ---------- oben rechts: Auftrag, Meldungen ---------- */
+.auftrag { padding: 10px 14px 12px; background: var(--feld); clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px)); }
+.auftrag small { display: block; font-size: 13px; color: var(--matt); } .auftrag h3 { margin: 1px 0 3px; font-size: 18px; font-weight: 600; line-height: 1.2; } .auftrag p { margin: 0; font-size: 14px; line-height: 1.38; color: #c3ced6; text-wrap: pretty; }
+.auftrag .rw { margin-top: 5px; font-size: 14px; color: var(--o); } .auftrag.done { animation: erledigt .9s; } @keyframes erledigt { 25% { background: rgba(46, 230, 197, .75); } }
+#feed { display: grid; gap: 5px; justify-items: end; }
+#feed div { padding: 5px 12px 6px; font-size: 14px; background: var(--feld); color: var(--hell); clip-path: polygon(7px 0, 100% 0, 100% 100%, 0 100%, 0 7px); animation: feedrein .25s ease-out; transition: opacity .6s; }
+#feed div.port, #feed div.ok, #feed div.scout { color: var(--t); } #feed div.drohne, #feed div.greifer { color: var(--o); } #feed div.warn { color: #fff; background: rgba(176, 44, 34, .85); } #feed div.weg { opacity: 0; }
+@keyframes feedrein { from { transform: translateX(20px); opacity: 0; } }
+
+/* ---------- unten links: Funk, Anzug oder Schiff ---------- */
+#radio { display: flex; gap: 11px; align-items: flex-start; width: 350px; padding: 10px 14px 11px 11px; background: rgba(7, 17, 19, .8); clip-path: var(--ecke); animation: rin .3s; } @keyframes rin { from { opacity: 0; transform: translateX(-12px); } }
+.r-av { flex: none; width: 36px; height: 36px; display: grid; place-items: center; font-size: 19px; font-weight: 700; color: #06100f; background: #9fb4ff; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+.r-av.v-werner { background: #f2bd55; } .r-av.v-rumms { background: #f58a7c; } .r-av.v-luxx { background: #c9b6fb; } .r-av.v-hank { background: #86dfa4; }
+#radio small { font-size: 13px; color: var(--matt); } #radio p { margin: 1px 0 0; font-size: 15px; line-height: 1.38; text-wrap: pretty; }
+.anzug { padding: 11px 13px 12px; background: var(--feld); clip-path: var(--ecke); display: grid; gap: 7px; } .akku { display: grid; gap: 7px; }
+.wert { display: grid; grid-template-columns: 76px 1fr auto; gap: 9px; align-items: center; } .wert span { color: var(--matt); } .wert b { min-width: 46px; text-align: right; font-size: 15px; font-weight: 600; }
+.bag-sub { margin-top: 1px; padding-left: 85px; font-size: 13px; color: var(--matt); } .bag-sorten { display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: 2px; padding-left: 85px; font-size: 12.5px; color: var(--matt); } .bag-sorten b { color: var(--hell); font-weight: 600; }
+.bag-warn { margin: 0 0 7px; font-size: 14px; font-weight: 600; color: var(--o); } .bag-warn:not([hidden]) + .wert .bar i { background: var(--o) !important; }
+.bag.full .bar i, .akku.low .wert:first-child .bar i, .akku.o2low .o2 .bar i, .wert.hoch .bar i, .tank.low .bar i { background: var(--r) !important; } .bag.full b, .akku.low .wert:first-child b, .akku.o2low .o2 b, .wert.hoch b, .tank.low b { color: var(--r); }
+.akku.leer .wert:first-child b, .akku.o2low .o2 b, .wert.hoch b, .tank.low b { animation: akkublink 1s steps(2) infinite; } @keyframes akkublink { 50% { opacity: .3; } }
+.akku.laedt .wert:first-child b::before { content: '▲ '; font-size: 10px; color: var(--t); vertical-align: 2px; } .wert.staub .bar i { background: #b9b2a8 !important; } .wert.strahl .bar i { background: var(--o) !important; }
+#hud.gefahr::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 110px rgba(255, 60, 45, .5); animation: gefahr 1.6s ease-in-out infinite; } @keyframes gefahr { 50% { opacity: .35; } }
+
+/* ---------- unten rechts: Radar, Tempo, Drohnen ---------- */
+.radar-box { display: grid; justify-items: end; } .radar-box canvas { width: 230px; height: 157px; } .radar-box small { display: flex; align-items: center; font-size: 12px; color: var(--matt); text-shadow: 0 1px 2px #000; }
+.radar-box small i { width: 7px; height: 7px; margin: 0 5px 0 11px; } .radar-box .depot { background: var(--t); transform: rotate(45deg); } .radar-box .sektor { background: #ffc42e; border-radius: 50%; } .radar-box .wrack { background: #ff8a4c; } .radar-box .drohne { background: var(--hell); border-radius: 50%; }
+.tempo { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 7px 13px 8px; background: var(--feld); clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px)); } #h-speed { margin-left: auto; font-size: 14px; color: var(--matt); white-space: nowrap; } #h-speed b { font-size: 30px; line-height: 1; font-weight: 600; color: var(--hell); } #h-speed.boost b { color: var(--o); }
+#h-drones { font-size: 13px; line-height: 1.35; color: var(--matt); } #h-drones b { color: var(--hell); }
+
+/* ---------- Mitte ---------- */
+#cross { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; } #cross i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fff; box-shadow: 0 0 4px rgba(0, 0, 0, .8); }
+#cross.ring { border: 1.5px solid rgba(255, 255, 255, .6); border-radius: 50%; } #cross.beam { width: 12px; height: 12px; margin: -6px; border: 1.5px solid var(--t); border-radius: 50%; } #cross.hit i { background: var(--o); transform: scale(1.8); transition: transform .1s; }
+body.zielt #cross { width: 18px; height: 18px; margin: -9px; border: 1.5px solid var(--t); border-radius: 50%; } body.bedienen #cross, body.bedienen #prompt { display: none; }
+#prompt, #flash, .wreck-bar { left: 50%; transform: translateX(-50%); } #prompt { position: absolute; top: calc(50% + 46px); padding: 7px 16px 8px 9px; font-size: 16px; white-space: nowrap; background: rgba(7, 17, 19, .82); clip-path: var(--ecke); }
+#hud kbd { min-width: 24px; padding: 1px 7px 2px; margin-right: 9px; border: 0; background: var(--t); color: #06100f; font-size: 14px; font-weight: 700; } #prompt > small { margin-left: 14px; padding-left: 13px; border-left: 1px solid var(--rille); font-size: 14px; color: var(--matt); }
+#flash { position: absolute; top: 21%; display: grid; gap: 6px; justify-items: center; } #flash div { padding: 7px 18px 8px; font-size: 18px; white-space: nowrap; background: rgba(7, 17, 19, .82); clip-path: var(--ecke); animation: fl 2.6s forwards; } #flash div.good { color: var(--t); }
+@keyframes fl { 0% { opacity: 0; transform: translateY(8px); } 10%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
+.wreck-bar { position: absolute; top: calc(50% - 92px); min-width: 250px; padding: 6px 14px 9px; text-align: center; font-size: 15px; background: var(--feld); clip-path: var(--ecke); } .wreck-bar em { font-style: normal; color: var(--t); } .wreck-bar small { display: block; font-size: 13px; color: var(--matt); } .wreck-bar .bar { margin-top: 5px; }
+#scanfx { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; border: 2px solid var(--t); opacity: 0; } #scanfx.go { animation: scan 1.2s ease-out; } @keyframes scan { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(160); } }
+
+/* ---------- unten Mitte: Werkzeuge, Tasten im Schiff ---------- */
+#hotbar { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 5px; }
+.slot { position: relative; width: 54px; height: 50px; display: grid; place-items: center; background: var(--feld); color: #c3ced6; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); } .slot svg { width: 27px; height: 27px; margin-top: 9px; }
+#hud .slot kbd { position: absolute; right: 5px; top: 2px; min-width: 0; margin: 0; padding: 0; background: none; color: var(--matt); font-size: 12px; font-weight: 600; } .slot span { display: none; } .slot em { position: absolute; left: 7px; bottom: 3px; font-style: normal; font-size: 12px; font-weight: 700; color: var(--o); }
+.slot.on { background: var(--t); color: #06100f; } #hud .slot.on kbd, .slot.on em { color: #06100f; } .slot.locked { width: 26px; opacity: .55; } .slot.locked svg { width: 14px; height: 14px; } #hud .slot.locked kbd { right: auto; }
+.slot .cd { position: absolute; inset: 0; background: rgba(0, 0, 0, .6); transform: scaleY(0); transform-origin: bottom; }
+#hotbar .wz { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); font-size: 15px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, .8); }
+#shipbar { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 7px 16px 8px; font-size: 14px; white-space: nowrap; background: rgba(7, 17, 19, .76); clip-path: var(--ecke); animation: tasten 16s forwards; } #shipbar b { font-size: 15px; font-weight: 600; } #hud #shipbar kbd { margin-right: 6px; font-size: 13px; } #shipbar #fuel { display: none; }
+@keyframes tasten { 0%, 92% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- Zielmarken ---------- */
+#markers { position: absolute; inset: 0; } .mk { position: absolute; transform: translate(-50%, -7px); display: grid; justify-items: center; font-size: calc(14px * var(--hz)); line-height: 1.2; white-space: nowrap; text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 9px rgba(0, 0, 0, .9); }
+.mk i { width: 11px; height: 11px; margin-bottom: 5px; border: 2px solid currentColor; transform: rotate(45deg); background: rgba(7, 17, 19, .55); box-shadow: 0 0 5px rgba(0, 0, 0, .7); } .mk.st i { border-radius: 50%; transform: none; } .mk span { color: var(--hell); } .mk small { font-size: .93em; color: #c3ced6; }
+.mk.edge i { width: 0; height: 0; background: none; box-shadow: none; border: 7px solid transparent; border-top: 0; border-bottom: 12px solid currentColor; transform: rotate(var(--r)); } .mk.gold i { width: 8px; height: 8px; } .mk.eng span, .mk.eng small { display: none; }
+
+/* ---------- je nach Lage ---------- */
+body.inside #hotbar, body.inside .hud-br, body.inside #markers, body.inside .hud-tc, body.inside #scanfx, body.inside #shipbar { display: none !important; }
+body.inside .bag.leerlauf, body.inside .akku.leerlauf, body.inside .anzug:not(:has(> :not([hidden]):not(.leerlauf))) { display: none; }          /* in der Station: nur was nicht voll ist oder etwas enthält */
+body.inside #hud { --feld: rgba(7, 17, 19, .8); }
+body.flying #hotbar { display: none !important; }
+body.cockpit .anzug, body.cockpit:not(.mitradar) .radar-box, body.cockpit .tempo, body.cockpit .hud-tc { display: none; }                                      /* zeigen die Bildschirme im Cockpit schon selbst */
+body.terminal .hud-tl, body.terminal .hud-tr, body.terminal .hud-bl { opacity: 0; transition: opacity .25s; }
+@media (prefers-reduced-motion: reduce) { #hud *, #hud::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; } #shipbar { animation: none !important; } }

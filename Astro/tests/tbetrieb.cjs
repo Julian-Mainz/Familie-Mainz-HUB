@@ -7,7 +7,7 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
  const vor=await p.evaluate(()=>{const G=ASTRO;G.step(2);G.ui.t=1;G.ui.hud(1);return {box:document.getElementById('h-station').hidden,betrieb:G.state.betrieb,tabs:G.ui.tabs.call(Object.assign(Object.create(G.ui),{vendor:{tabs:['sektoren','station','betrieb']}})).map(t=>t[0])};});
  check(vor.box&&vor.betrieb===null&&!vor.tabs.includes('betrieb'),'vor Teil 2 keine Stationsanzeige '+JSON.stringify(vor.tabs));
  // Orbit sauber → Teil 2 beginnt
- const an=await p.evaluate(()=>{const G=ASTRO,st=G.state;st.finished=true;G.step(0.5);G.ui.t=1;G.ui.hud(1);const el=document.getElementById('h-station');return {box:!el.hidden,txt:el.innerText,b:!!st.betrieb,feed:[...document.querySelectorAll('#feed div')].map(d=>d.textContent)};});
+ const an=await p.evaluate(()=>{const G=ASTRO,st=G.state;st.finished=true;G.step(0.5);G.ui.t=1;G.ui.hud(1);const el=document.getElementById('h-station');return {box:!el.hidden,txt:el.textContent,b:!!st.betrieb,feed:[...document.querySelectorAll('#feed div')].map(d=>d.textContent)};});
  check(an.box&&an.b&&/Energie/.test(an.txt)&&/Zustand/.test(an.txt)&&an.feed.some(t=>/Teil 2/.test(t)),'Teil 2 startet, Stationsanzeige sichtbar '+JSON.stringify(an.feed));
  // Spielstand v8 mit Betrieb
  const sv=await p.evaluate(()=>{ASTRO.save();const o=JSON.parse(localStorage.getItem('astro-aufraeumen-v1'));return {v:o.v,b:!!o.betrieb,bew:Object.keys(o.betrieb.bew).length};});
