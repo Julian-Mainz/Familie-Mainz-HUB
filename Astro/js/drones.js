@@ -1,9 +1,11 @@
 // Astro räumt auf – Drohnen nach Konzeptbild 26. Drei Typen mit eigener Aufgabe:
-//   D-01 „Sammler“  – kompakte Sammeldrohne: fliegt ins Einsatzgebiet, sammelt Kleinschrott, bringt ihn zum Recycler (arbeitet auch offline)
+//   D-01 „Sammler“  – kompakte Sammeldrohne: fliegt in ihre Zone (Einteilung bei Hank), sammelt Kleinschrott, bringt ihn zum Recycler (arbeitet auch offline)
 //   D-02 „Greifer“  – schwere Bergungsdrohne: holt Wracksegmente und Netzpakete selbstständig zur Station
 //   D-03 „Scout“    – Sensordrohne: kreist über dem Einsatzgebiet, markiert Goldbolzen und spürt Sternsplitter auf
 import * as THREE from '../three.module.min.js';
 import { KINDS, UP } from './data.js';
+import { MOND } from './daten/gebiete.js';
+import { drohnenZone, drohnenRate, drohnenEinsatz } from './daten/schrott.js';
 import { pbr } from './gfx.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 
@@ -73,19 +75,18 @@ function scout() {
 export const DROHNEN_BAU = { sammler, greifer, scout };
 
 export class Drones {
-    constructor(G) { this.G = G; this.list = []; this.proto = sammler(); this.scanT = 0; }
+    constructor(G) { this.G = G; this.list = []; this.proto = sammler(); this.scanT = 0; this.vorrat = MOND.zonen.map(() => 0); this.plan = ''; }
     cap() { return UP.dcap.vals[this.G.state.up.dcap]; }
     speed() { return UP.dspd.vals[this.G.state.up.dspd]; }
     anzahl(typ) { const u = this.G.state.up; return typ === 'sammler' ? u.drones || 0 : typ === 'greifer' ? u.dgreif || 0 : u.dscout || 0; }
-    // Einsatzgebiet: gewählter Sektor, sonst der erste freigeschaltete mit Schrott
-    target() {
-        const st = this.G.state, W = this.G.world, t = st.droneTarget;
-        if (t >= 0 && t < st.unlocked && W.sectors[t].built && W.sectors[t].left > 0) return W.sectors[t];
-        for (let i = 0; i < st.unlocked; i++) if (W.sectors[i].built && W.sectors[i].left > 0) return W.sectors[i];
-        return null;
+    // Zone i als Ziel (ohne Angabe die mit den meisten Sammlern); null, wenn dort gerade nichts zu holen ist
+    target(i = drohnenZone(this.G.state)) { const s = this.G.world.sectors[i]; return s && s.built && s.left > 0 ? s : null; }
+    // Jeden Sammler seiner Zone zuteilen; wer schon richtig ist, bleibt dort. zone −1 = nicht eingeteilt, wartet in der Bucht
+    einteilen() {
+        const soll = drohnenEinsatz(this.G.state), sammler = this.list.filter(d => d.typ === 'sammler'), plan = soll.join() + '/' + sammler.length; if (plan === this.plan) return; this.plan = plan;
+        const frei = soll.slice(), neu = sammler.filter(d => { if (frei[d.zone] > 0) { frei[d.zone]--; return false; } return true; });
+        for (const d of neu) { const i = frei.findIndex(n => n > 0); if (i >= 0) frei[i]--; if (d.zone === i) continue; d.zone = i; if (d.st === 'go' || d.st === 'work') d.st = 'out'; }
     }
-    // Reise ohne Neuladen (T3-1): alle Drohnen zurück ans Hangartor und neu losschicken
-    neu() { for (const d of this.list) { this.G.scene.remove(d.m); if (d.fund) d.fund.drohne = null; } this.list = []; this.sync(); }
     sync() {
         for (const typ of ['sammler', 'greifer', 'scout']) {
             const soll = this.anzahl(typ), ist = this.list.filter(d => d.typ === typ);
@@ -101,7 +102,8 @@ export class Drones {
         dir.multiplyScalar(1 / l); m.position.addScaledVector(dir, step); m.lookAt(m.position.clone().add(dir)); return false;
     }
     update(dt) {
-        const G = this.G, dock = G.station.dock, sp = this.speed();
+        const G = this.G, dock = G.station.dock, sp = this.speed(), einsatz = drohnenEinsatz(G.state); this.einteilen();
+        einsatz.forEach((n, i) => { const rate = drohnenRate(G.state, i, n); if (n && this.target(i)) this.vorrat[i] = Math.min(this.vorrat[i] + rate * dt, Math.max(MOND.zonen[i].per, rate * 120)); });   // so viele Teile dürfen die Sammler einer Zone zusammen holen
         for (const d of this.list) {
             const m = d.m; d.glowS = (d.glowS || 0) + ((d.glow || 0) - (d.glowS || 0)) * Math.min(1, dt * 4); d.glow = 0; m.userData.jets.forEach(j => j.material.emissiveIntensity = d.glowS * 4);
             if (d.typ === 'sammler') this.sammlerTick(d, dt, dock, sp);
@@ -111,16 +113,17 @@ export class Drones {
     }
     sammlerTick(d, dt, dock, sp) {
         const G = this.G, m = d.m;
-        if (d.st === 'out') { const s = this.target(); if (!s) { d.st = 'idle'; return; }
+        if (d.st === 'out') { const s = this.target(d.zone); if (!s) { d.st = 'idle'; return; }
             d.sec = s; const i = s.cursor < s.n ? s.cursor : 0; d.to.fromArray(s.pos, Math.min(i, s.n - 1) * 3).add(V((Math.random() - .5) * 6, (Math.random() - .5) * 6, (Math.random() - .5) * 6)); d.st = 'go'; }
-        if (d.st === 'idle') { if (this.target()) d.st = 'out'; m.position.lerp(dock, 1 - Math.exp(-dt)); return; }
+        if (d.st === 'idle') { if (this.target(d.zone)) d.st = 'out'; m.position.lerp(d.zone < 0 ? dock.clone().add(V(Math.sin(d.nr * 2.4) * 7, 3 + d.nr % 3, Math.cos(d.nr * 2.4) * 7)) : dock, 1 - Math.exp(-dt)); return; }
         if (d.st === 'go' || d.st === 'back') {
             if (this.fliegen(d, d.st === 'go' ? d.to : dock, dt, sp)) {
                 if (d.st === 'go') { d.st = 'work'; d.t = 6; }
-                else { if (d.load) { G.droneDeliver(d.load, d.value); G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: ${d.load.toLocaleString('de-DE')} Teile abgeliefert`, 'drohne'); } d.load = 0; d.value = 0; d.st = 'out'; }
+                else { if (d.load) { G.droneDeliver(d.load, d.value, d.sec.def.i); G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: ${d.load.toLocaleString('de-DE')} Teile ${d.sec.def.im === 'am Rand' ? 'vom Rand' : d.sec.def.im.replace('in der', 'aus der').replace('im ', 'aus dem ')} abgeliefert`, 'drohne'); } d.load = 0; d.value = 0; d.st = 'out'; }
             }
         } else if (d.st === 'work') { d.glow = 0.3; d.t -= dt; m.rotation.y += dt * 4; m.position.y += Math.sin(performance.now() / 150) * 0.02;
-            if (d.t <= 0) { let v = 0; const got = d.sec.takeRun(this.cap(), i => { v += KINDS[d.sec.kind[i]].value * d.sec.def.per; }); d.load = got * d.sec.def.per; d.value = v; G.onDroneTake(d.sec, got); d.st = 'back'; } }
+            if (d.t <= 0) { const per = d.sec.def.per, z = d.sec.def.i, da = this.list.filter(x => x.st === 'work' && x.sec === d.sec).length, n = Math.min(this.cap(), Math.ceil(this.vorrat[z] / per / da)); if (n < 1 || this.vorrat[z] < per) { d.t = 2; return; }   // gerade nichts frei: kurz weitersuchen
+                let v = 0; const got = d.sec.takeRun(n, i => { v += KINDS[d.sec.kind[i]].value * d.sec.def.per; }); this.vorrat[z] -= got * per; d.load = got * per; d.value = v; G.onDroneTake(d.sec, got); d.st = 'back'; } }
     }
     // Greifer: nächstes freies Fundstück holen und zur Station bringen
     greiferTick(d, dt, dock, sp) {
@@ -136,12 +139,12 @@ export class Drones {
         if (d.st === 'zurueck') {
             const f = d.fund, fertig = this.fliegen(d, dock, dt, sp * 0.75); f.p.copy(m.position).add(V(0, -f.r - 0.8, 0)); f.v.set(0, 0, 0);
             if (fertig) { const st = G.state;
-                if (f.art === 'seg') { const v = G.raffinerie ? G.raffinerie(Math.floor(f.wert * UP.rec.vals[st.up.rec])) : Math.floor(f.wert * UP.rec.vals[st.up.rec]); st.credits += v; st.stat.earned += v; st.stat.segmente = (st.stat.segmente || 0) + 1; G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: Wracksegment geborgen · + ${v.toLocaleString('de-DE')} ★`, 'greifer'); }
-                else { st.total += f.teile; st.stat.drone += f.teile; G.droneDeliver(f.teile, f.wert); G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: Netzpaket mit ${f.n.toLocaleString('de-DE')} Teilen abgeliefert`, 'greifer'); }
+                if (f.art === 'seg') { const v = G.raffinerie ? G.raffinerie(Math.floor(f.wert * UP.rec.vals[st.up.rec])) : Math.floor(f.wert * UP.rec.vals[st.up.rec]); st.credits += v; st.stat.earned += v; G.drohnenBuch && G.drohnenBuch('greifer', v); st.stat.segmente = (st.stat.segmente || 0) + 1; G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: Wracksegment geborgen · + ${v.toLocaleString('de-DE')} ★`, 'greifer'); }
+                else { st.total += f.teile; st.stat.drone += f.teile; G.droneDeliver(f.teile, f.wert, 'greifer'); G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: Netzpaket mit ${f.n.toLocaleString('de-DE')} Teilen abgeliefert`, 'greifer'); }
                 G.sound.cash && G.sound.cash(); F.weg(f); d.fund = null; d.st = 'idle'; G.save && G.save(); }
         }
     }
-    // Scout: kreist über dem Einsatzgebiet (oder dem Sektor, in dem Astro gerade ist) und ortet
+    // Scout: kreist über dem Einsatzgebiet (oder der Zone, in der Astro gerade ist) und ortet
     scoutTick(d, dt, dock, sp) {
         const G = this.G, st = G.state, m = d.m, s = G.world.sectorAt(G.camera.position) || this.target(); if (m.userData.schale) m.userData.schale.rotation.y += dt * 2;
         if (!s) { this.fliegen(d, dock.clone().add(V(0, 8 + d.nr * 3, 0)), dt, sp); return; }
@@ -151,19 +154,7 @@ export class Drones {
         const p = m.position, gold = s.sphere(p, 70, 4000).filter(i => s.kind[i] === 4 && !G.scanMarks.some(x => x.sec === s && x.i === i)).slice(0, 8);
         gold.forEach(i => G.scanMarks.push({ p: V().fromArray(s.pos, i * 3), t: 30, sec: s, i, scout: true }));
         if (gold.length) G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: ${gold.length} Goldbolzen geortet`, 'scout');
-        const si = s.def.i; if (!st.found.includes(si) && p.distanceTo(s.star) < 90 && !G.scanMarks.some(x => x.star)) { const fz = p.distanceTo(s.star) * 0.15; G.scanMarks.push({ p: s.star.clone().add(V((Math.random() - .5) * fz, (Math.random() - .5) * fz, (Math.random() - .5) * fz)), t: 30, star: true, scout: true });
-            G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: Sternsplitter-Signal in Sektor ${si + 1}!`, 'scout'); }
-    }
-    // Was die Sammler in der Zeit ohne Spiel geschafft hätten (höchstens 8 Stunden)
-    offline(seconds) {
-        const st = this.G.state; if (!st.up.drones) return null; const sec = Math.min(seconds, 8 * 3600); if (sec < 60) return null;
-        let parts = 0, value = 0, left = sec * st.up.drones * 0.5;                       // Drohnen-Sekunden (ohne dich halb so schnell)
-        while (left > 0) {
-            const s = this.target(); if (!s) break;
-            const trip = 2 * s.center.distanceTo(this.G.station.dock) / this.speed() + 6, trips = Math.floor(left / trip); if (trips < 1) break;
-            const want = trips * this.cap(); let v = 0; const got = s.takeRun(want, i => { v += KINDS[s.kind[i]].value * s.def.per; });
-            parts += got * s.def.per; value += v; left -= Math.ceil(got / this.cap()) * trip; this.G.onDroneTake(s, got, true); if (got < want && s.left > 0) break;
-        }
-        return parts ? { parts, value, sec } : null;
+        const stern = s.sterne.find(x => !st.found.includes(x.id) && p.distanceTo(x.p) < 90); if (stern && !G.scanMarks.some(x => x.star)) { const fz = p.distanceTo(stern.p) * 0.15; G.scanMarks.push({ p: stern.p.clone().add(V((Math.random() - .5) * fz, (Math.random() - .5) * fz, (Math.random() - .5) * fz)), t: 30, star: true, scout: true });
+            G.ui.ereignis && G.ui.ereignis(`${this.name(d)}: Sternsplitter-Signal ${s.def.im}!`, 'scout'); }
     }
 }

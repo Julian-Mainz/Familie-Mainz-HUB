@@ -45,6 +45,7 @@ Das Skript meldet Maße, Dreiecke je Stufe und Anzahl der Materialien. `AO_PROBE
 | `skorpion.py`, `skorpion_innen.py` | Skorpion S8 (38 × 19,1 × 16 m) außen (`s8.glb`) und innen (`si-s8.glb`), Cockpit in `cockpit.py` (`cp-s8`). Bewegliche Teile `BOHRER`, `SCHERE_A`, `SCHERE_B`, `SPEER`: Die Gelenke (`GELENK`) stehen mit denselben Zahlen unter `bergung` in `js/ships.js`, bewegt werden sie von `js/bergung.js` |
 | `wal.py` | Rumpf des nächsten Tierschiffs. Steht als Rohbau in Dock 3 und als kleines Modell in der Halle |
 | `werft.py` | Nordstern-Werft: `NUR=A` → `werft.glb` (außen, drei Stufen), `NUR=HB` → `werft-halle.glb` (Kuppelhalle und Biber). Maße für Laufwege und Kollision stehen noch einmal in `js/daten/werft.js` |
+| `werftteile.py` | Feine Teile für die Werft: Decksplatten, Roste, Kisten, Wandtafeln, Masten, Tore, Hallenwand, Hallenboden, Tresen, Beete, Bänke, Leuchter. Maßstab: Fugen alle 1 bis 2,5 m, Kleinteile an jeder Fläche, Lichtlinien 2 bis 7 cm breit. |
 | `pelikan.py` | Versorgungsfrachter VF-2 „Pelikan“ (25 × 9 × 7 m), Teil 6: eigener Entwurf → `vf2.glb` |
 | `bauteile.py` | Teil 6: die 12 Bauteile der Werkstatt für Eigenbauten → `bauteile.glb`. Zelle 2 m, Lichtlinie auf y = 0, `<teil>_LOD0…2`; `js/ships.js` fasst sie zum Schiff zusammen |
 | `station.py` | Bauteile der Station außen: Kran, Antenne, Triebwerksblock, Ringknoten, Andockmodul, Ring, Speiche, Solarmast, Abgabeport, Landepad, Lukenring des Lifts, Container (`st-*.glb`, Aufruf mit Zielordner `Astro/modelle`, `NUR=st-kran` baut nur ein Teil) |
@@ -54,3 +55,10 @@ Das Skript meldet Maße, Dreiecke je Stufe und Anzahl der Materialien. `AO_PROBE
 | `truemmer.py` | Teil 11: Bausteine für Schrott: `haut` (Fläche mit Riss und Loch aus einem Störfeld), Folie, Solarzellen, Schläuche, Kabelbüschel, Fachwerk, `russ`; Farben (`<art>.<farbe>`) und Ruß wandern in die Eckfarben, `packen` verkleinert die Datei |
 | `wracks.py` | Teil 11: neun Wrackarten, acht Segmente, Panzerplatte, Netz, Bergungsbake → `wracks.glb` (`NUR=stufe,sat` baut nur diese). Lage und Größe wie die Code-Modelle in `js/wrecks.js`; `js/truemmer.js` setzt sie ein |
 | `schrott.py` | Teil 11: 16 Kleinteile und vier Schrottballen für die Trümmerfelder → `schrott.glb`. Nah höchstens rund 900 Dreiecke, fern bis 26, ein Material je Form |
+
+
+## Oberflächen
+
+Alle Materialien mit den Namen `haut_`, `container_`, `boden_`, `stoff_`, `polster`, `gummi` und `blech` bekommen im Spiel ihre Struktur (Paneelfugen, Kratzer, Tränenblech, Gewebe, Leder) aus `js/kern/oberflaeche.js`, berechnet aus der Lage im Modell in Metern. Die Modelle brauchen dafür keine Texturkoordinaten. Welche Struktur ein Name bekommt, steht dort in `WERKSTOFF`; die Bilder erzeugt `tex/erzeugen_flaechen.py`. In begehbaren Schiffen werden die Leuchtflächen `leucht_raum` und `leucht_licht` außerdem zu echten Lampen (`lampenAus`).
+
+Zwei Fallen: Flächen, die in der Halle genau auf y = 0 liegen, flackern mit der Außenhülle (Platten auf 0,025 legen). Bei `I.feld` müssen die Ecken so liegen, dass die Normale nach oben zeigt, sonst wird das Licht zu dunkel gebacken.

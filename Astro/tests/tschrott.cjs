@@ -1,20 +1,20 @@
-// Teil 2, Schritt T2-9: Der Schrott kommt wieder – Nachschub, Kollision, trudelnder Satellit, Meteoritenschauer, Tagesaufträge – node Astro/tests/tschrott.cjs low [shots]
+// Ereignisse im Schrottfeld (T2-9, T13-1): Nachschub, Kollision, trudelnder Satellit, Meteoritenschauer, Tagesaufträge – node Astro/tests/tschrott.cjs low [shots]
 const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process.argv[3]==='shots';const W=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{const {p,check,ende}=await start(Q);
  await p.click('#b-play');
- await p.evaluate(()=>{const G=ASTRO,st=G.state;G.player.locked=true;G.paused=false;st.intro=true;document.querySelectorAll('#pause,#clicktip,#radio').forEach(e=>e.hidden=true);st.finished=true;st.credits=3000000;st.unlocked=3;st.up.laser=3;G.step(0.5);
-  const b=st.betrieb;b.metT=1e9;b.mod={solar:2};st.schrott={nachT:1e9,ereignisT:1e9,letzte:''};G.step(0.5);if(G.inside)G.exitStation();});
+ await p.evaluate(()=>{const G=ASTRO,st=G.state;G.player.locked=true;G.paused=false;st.intro=true;document.querySelectorAll('#pause,#clicktip,#radio').forEach(e=>e.hidden=true);st.ships=['k1'];st.credits=3000000;st.up.laser=3;G.step(0.5);
+  const b=st.betrieb;b.metT=1e9;b.sturm={phase:'ruhe',t:1e9};b.mod={solar:2};st.schrott={nachT:1e9,ereignisT:1e9,letzte:''};G.step(0.5);if(G.inside)G.exitStation();});
  await W(1500);
- // Sektor 1 ganz sauber machen
- const sauber=await p.evaluate(()=>{const G=ASTRO,st=G.state,s=G.world.sectors[0];s.build();s.takeRun(s.n);G.paused=false;G.step(0.1);G.world.sectors.forEach((x,i)=>{if(x.built)st.sec[i].done=x.done;});return {left:s.left,n:s.n};});
- check(sauber.left===0,'Sektor 1 ganz sauber '+JSON.stringify(sauber));
+ // Rand ganz leer machen
+ const sauber=await p.evaluate(()=>{const G=ASTRO,st=G.state,s=G.world.sectors[0];s.build();G.world.sectors.forEach(x=>x.takeRun(x.n));G.paused=false;G.step(0.1);G.world.sectors.forEach((x,i)=>{if(x.built)st.sec[i].done=x.done;});return {left:s.left,n:s.n};});
+ check(sauber.left===0,'Rand ganz leer '+JSON.stringify(sauber));
  // Nachschub
  const nach=await p.evaluate(()=>{const G=ASTRO,st=G.state,s=G.world.sectors[0];st.schrott.nachT=0.05;G.paused=false;G.step(0.1);G.ui.t=1;G.ui.hud(1);return {left:s.left,done:st.sec[0].done,n:s.n,far:s.far.visible||s.near};});
- check(nach.left===Math.round(nach.n*0.004)&&nach.done===nach.n-nach.left&&nach.far,'Nachschub: 0,4 % der Teile kommen zurück und sind zu sehen '+JSON.stringify(nach));
+ check(nach.left===Math.round(nach.n*10/3600)&&nach.done===nach.n-nach.left&&nach.far,'Nachschub: alle zehn Sekunden kommen Teile zurück und sind zu sehen '+JSON.stringify(nach));
  // Kollision
- const kol=await p.evaluate(()=>{const G=ASTRO,st=G.state,s=G.world.sectors[0],l0=s.left,f0=G.funde.list.length;const ok=G.schrott.kollision();const k=G.schrott.letzteKollision;
-  let maxD=0;for(let i=0;i<s.n;i++)if(s.alive[i]){};return {ok,neu:s.left-l0,soll:Math.round(s.n*0.02),seg:G.funde.list.length-f0,sek:k&&k.sek};});
- check(kol.ok&&kol.sek===0&&Math.abs(kol.neu-kol.soll)<=1&&kol.seg===3,'Kollision: dichtes Trümmerfeld (2 %) und drei Segmente '+JSON.stringify(kol));
+ const kol=await p.evaluate(()=>{const G=ASTRO,l=G.world.sectors.map(s=>s.left),f0=G.funde.list.length;const ok=G.schrott.kollision();const k=G.schrott.letzteKollision,s=G.world.sectors[k.sek],l0=l[k.sek];
+  return {ok,neu:s.left-l0,soll:Math.round(s.n*0.02),seg:G.funde.list.length-f0,sek:k&&k.sek};});
+ check(kol.ok&&Math.abs(kol.neu-kol.soll)<=1&&kol.seg===3,'Kollision: dichtes Trümmerfeld (2 %) und drei Segmente '+JSON.stringify(kol));
  // Trudler zerlegen
  const tr=await p.evaluate(()=>{const G=ASTRO,st=G.state;G.schrott.trudlerStarten();const t=G.schrott.trudler,d0=t.c.length();for(let i=0;i<20;i++){G.paused=false;G.step(0.1);}const d1=t.c.length();G.ui.t=1;G.ui.hud(1);const hud=document.getElementById('h-station').innerText;
   const normal=t.reward/2;return {d0:Math.round(d0),d1:Math.round(d1),hud:/Satellit im Anflug/.test(hud),liste:G.wrecks.list.includes(t),doppelt:t.reward===normal*2};});

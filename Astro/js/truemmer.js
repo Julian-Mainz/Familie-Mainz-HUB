@@ -49,7 +49,6 @@ function setze(ziel, name, p, r, s, weit) { const t = truemmerTeil(name, weit); 
 export function wrackTauschen(g, art, groesse = 1, opt = {}) {
     if (!bereit('wracks')) return false; const w = [0, 32 * groesse, 110 * groesse], raus = o => [...o.children].forEach(c => { if (c.isMesh) o.remove(c); });
     if (art === 'funksat') g.userData.stuecke.forEach((s, k) => { raus(s); setze(s, ...FUNKSAT[k].concat([null, null, null].slice(FUNKSAT[k].length - 1)), w); });
-    else if (art === 'brocken') g.userData.stuecke.forEach((s, k) => { const o = s.userData.ort; raus(s); if (!k) setze(s, 'bk_kern', null, null, [1.12, 0.84, 1], w); else { const t = setze(s, 'bk_ader', o.p, null, o.s, w); t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...o.n)); t.rotateY(o.d); } });
     else { raus(g); setze(g, art, null, null, null, w); if (art === 'sonde' && !opt.ohneMast) setze(g, 'sonde_mast', null, null, null, w).name = 'mast'; }
     g.userData.werkstatt = true; return true;
 }

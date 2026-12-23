@@ -34,6 +34,12 @@ export function pbr(name, o = {}) {
     return m;
 }
 
+// Deckel fürs Glühen: Sonnenglanz auf Lack und Platten ist hundertmal heller als eine Lampe und legte sonst einen weißen Schleier über die halbe Station
+const BLOOM_DECKEL = 2.5;   // heller zählt fürs Glühen nichts (Lampen liegen bei 2 bis 5)
+export function gluehDeckel(m) {
+    m.uniforms.uDeckel = { value: BLOOM_DECKEL };
+    m.fragmentShader = m.fragmentShader.replace('void main()', 'uniform float uDeckel;\nvoid main()').replace('gl_FragColor = mix( outputColor, texel, alpha );', 'gl_FragColor = mix( outputColor, vec4( texel.rgb * min( 1., uDeckel / max( v, 1e-4 ) ), texel.a ), alpha );');
+}
 const LOGV = ''; // (ferne Szene hat eine eigene Kamera mit großem Sichtbereich – keine logarithmische Tiefe nötig)
 
 export class Gfx {
@@ -173,7 +179,7 @@ void main(){
         s.add(new THREE.AmbientLight(0x1a2033, 0.35));
     }
     // Spiegelungen und Grundlicht: Umgebungsbild aus dem echten Sternenhimmel, der beleuchteten Erde (mit Nachtlichtern und Lufthülle), der Sonne und im Mondorbit dem Mond.
-    // T4-4: vorher nur ein Farbverlauf. Wird bei jedem Gebietswechsel neu gerechnet (Erde kleiner, Mond nah).
+    // T4-4: vorher nur ein Farbverlauf. Wird beim Start für den Ort am Mond gerechnet.
     buildEnv() {
         const env = new THREE.Scene(), C = this.erdeC || EARTH_C, R = this.erdeR || EARTH_R, D = C.length(), A = 60, kipp = this.earth ? this.earth.rotation.x : 0;
         env.add(new THREE.Mesh(new THREE.SphereGeometry(90, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { tSky: { value: this.skyTex } },
@@ -208,7 +214,8 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
         if (this.q === 'high') { this.aoPass = new AOPass(this, size.x, size.y); c.addPass(this.aoPass); }   // T4-4: Umgebungsverdeckung nur auf „Hoch“
         this.vmPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()); this.vmPass.clear = false; this.vmPass.clearDepth = true; c.addPass(this.vmPass);
         const fp = this.flarePass = new RenderPass(this.flareScene, this.flareCam); fp.clear = false; fp.clearDepth = true; c.addPass(fp);
-        this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.4, 0.5, 0.95); c.addPass(this.bloom);   // Schwelle wechselt drinnen/draußen (update)
+        this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.3, 0.5, 1.15); c.addPass(this.bloom);   // Schwelle wechselt drinnen/draußen (update)
+        gluehDeckel(this.bloom.materialHighPassFilter);
         c.addPass(new OutputPass());
     }
     // Drinnen: eigene Szene; durch die Fenster sieht man die echte Außenwelt (T3-3 „Eine Welt“)
@@ -244,22 +251,20 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
     auflSetzen(k) { const A = this.aufl; A.k = Math.round(k * 100) / 100; A.t = 0; this.renderer.setPixelRatio(A.basis * A.k); this.resize(); }
     auflProzent() { return this.aufl ? this.aufl.k * 100 : 100; }
     setFov(f) { [this.camera, this.farCam].forEach(c => { c.fov = f; c.updateProjectionMatrix(); }); }
-    // Teil 2: Gebiet (Polarbahn: Erde gekippt, Pole im Blick) und Erdschatten (k = 1 Sonne, 0 Schatten)
-    gebiet(g) { const k = (g && g.erdeKippen) || 0; this.earth.rotation.x = k; this.clouds.rotation.x = k; this.sonneBasis = this.sonneBasis || this.sun.intensity;
-        // weiter draußen (GEO-Friedhof): Erde kleiner und weiter weg, weniger Erdlicht
+    // Ort am Himmel (daten/gebiete.js: MOND): wo Erde und Mond stehen und wie groß sie sind
+    gebiet(g) { this.sonneBasis = this.sonneBasis || this.sun.intensity;
+        // Erde klein und weit weg, weniger Erdlicht
         const e = g && g.erde, s = e ? e.r : 1, c = e && e.pos ? new THREE.Vector3(...e.pos) : EARTH_C.clone().multiplyScalar(e ? e.abstand : 1); this.erdeC = c; this.erdeR = EARTH_R * s;
         // Mondorbit: der Mond rückt groß unter die Station
         const mo = g && g.mond; this.moon.position.copy(mo ? new THREE.Vector3(...mo.pos) : this.mondBasis); this.moon.scale.setScalar(mo ? mo.r / 900 : 1); this.mondLicht.position.copy(SUN_DIR).multiplyScalar(mo ? 8000 : 1000).add(this.moon.position);
         [this.earth, this.clouds, this.atm].forEach(m => { m.scale.setScalar(s); m.position.copy(c); }); this.atm.material.uniforms.uC.value = c; this.atm.material.uniforms.uR.value = this.erdeR;
         this.erdlichtBasis = this.erdlichtBasis || this.earthshine.intensity; this.earthshine.intensity = this.erdlichtBasis * (e ? 0.35 : 1);
         this.buildEnv(); }
-    schatten(k) { this.sonneK = k; this.sonneBasis = this.sonneBasis || this.sun.intensity; this.sun.intensity = this.sonneBasis * (0.12 + 0.88 * k);
-        if (this.expBasis === undefined) this.expBasis = this.renderer.toneMappingExposure; }
     // T3-8: Belichtung gleitet beim Wechsel zwischen drinnen (Räume mit Luft) und draußen (All, Stege, Pads) – kein Sprung mehr an Schleuse und Pad-Rand.
     // imFreien: drinnen, aber auf einem Steg oder Pad (setzt main.js)
     belichtung(dt) {
         if (this.expBasis === undefined) this.expBasis = this.renderer.toneMappingExposure;
-        const k = this.sonneK === undefined ? 1 : this.sonneK, ziel = this.expBasis * (!this.inside || this.imFreien ? 0.55 + 0.45 * k : 1), e = this.renderer.toneMappingExposure;
+        const ziel = this.expBasis, e = this.renderer.toneMappingExposure;
         this.renderer.toneMappingExposure = Math.abs(ziel - e) < 1e-3 ? ziel : e + (ziel - e) * Math.min(1, dt * 2.2);
     }
     // Jedes Bild: ferne Kamera folgt der Drehung (Position mit), Schattenbereich folgt dem Spieler, Blendflecken
@@ -273,7 +278,7 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
         if (this.innenScene && this.lichtWahl && (this.inside || zweitAn)) this.lichtWahl(this.inside ? this.camera : this.cam2, dt);   // T3-8: Lampen drinnen auf die sichtbaren Lichter
         this.zweitAn = zweitAn; if (this.zweitPass) { this.zweitPass.enabled = zweitAn; this.nearPass.clearDepth = !zweitAn; }
         // T4-4: drinnen glühen nur Lampen und Bildschirme; helle, beleuchtete Wände lagen über der Schwelle und verschleierten den ganzen Raum
-        if (this.bloom) { const ziel = this.bord ? 1.15 : this.inside && !this.imFreien ? 2.0 : 0.95, b = this.bloom; const drin = !!(this.inside || this.bord), sprung = this.bloomDrin !== drin; this.bloomDrin = drin; b.threshold += (ziel - b.threshold) * (sprung ? 1 : Math.min(1, dt * 3)); }
+        if (this.bloom) { const ziel = this.bord ? 1.15 : this.inside && !this.imFreien ? 2.0 : 1.15, b = this.bloom; const drin = !!(this.inside || this.bord), sprung = this.bloomDrin !== drin; this.bloomDrin = drin; b.threshold += (ziel - b.threshold) * (sprung ? 1 : Math.min(1, dt * 3)); }
         this.belichtung(dt); this.farCam.position.copy(cam.position); this.farCam.quaternion.copy(cam.quaternion);
         this.earthU.uTime.value = t; this.earth.rotation.y += dt * 0.0006; this.clouds.rotation.y += dt * 0.00068;
         this.sun.position.copy(cam.position).addScaledVector(SUN_DIR, 300); this.sun.target.position.copy(cam.position);
@@ -281,10 +286,9 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
         const ro = cam.position.clone().sub(this.erdeC || EARTH_C), b = ro.dot(SUN_DIR), c = ro.lengthSq() - (this.erdeR || EARTH_R) ** 2 * 1.02, hidden = b < 0 && b * b - c > 0;
         const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.farCam.quaternion), sp = SUN_DIR.clone().multiplyScalar(40000).add(this.farCam.position).project(this.farCam), on = !this.inside && !this.bord && !hidden && fwd.dot(SUN_DIR) > 0.2 && Math.abs(sp.x) < 1.3 && Math.abs(sp.y) < 1.3;
         const fade = on ? Math.max(0, 1 - Math.hypot(sp.x, sp.y) / 1.6) : 0; this.sunVisible = !hidden;
-        const imSchatten = this.sonneK !== undefined && this.sonneK < 0.5;
-        this.sunCore.visible = this.sunHalo.visible = this.sunRays.visible = !hidden && !imSchatten; this.sunRays.material.rotation += dt * 0.01; if (imSchatten) this.flares.forEach(m => { m.visible = false; });
+        this.sunCore.visible = this.sunHalo.visible = this.sunRays.visible = !hidden; this.sunRays.material.rotation += dt * 0.01;
         const asp = this.camera.aspect;
-        if (!imSchatten) this.flares.forEach(m => { const u = m.userData; m.visible = fade > 0.01; m.position.set(sp.x * (1 - u.t * 2) , sp.y * (1 - u.t * 2), 0); m.scale.set(u.s * 2 / asp, u.s * 2, 1); m.material.opacity = 0.32 * fade; });
+        this.flares.forEach(m => { const u = m.userData; m.visible = fade > 0.01; m.position.set(sp.x * (1 - u.t * 2) , sp.y * (1 - u.t * 2), 0); m.scale.set(u.s * 2 / asp, u.s * 2, 1); m.material.opacity = 0.32 * fade; });
     }
     render() {
         if (this.composer) { this.composer.render(); return; }

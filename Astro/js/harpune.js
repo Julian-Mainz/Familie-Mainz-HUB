@@ -1,4 +1,4 @@
-// Astro räumt auf – Harpune (Teil 2, T2-6, GEO-Friedhof).
+// Astro räumt auf – Harpune (Teil 2, T2-6), für die Funksatelliten im Kern des Schrottfelds.
 // Die Funksatelliten dort sind zu groß für Schneidlaser und Ladungen. Linksklick schießt den Speer ins Wrack, er hakt sich
 // am nächsten Stück fest (Parabolantenne, Solarpaneel, Antennenturm, Radiator, zuletzt der Kern). Maustaste halten zieht am
 // Seil: die Spannung steigt, das Stück ruckelt, Funken fliegen – bei voller Spannung reißt es ab und fliegt als Fundstück zu Astro.
@@ -32,7 +32,6 @@ export class Harpune {
     }
     treffen(h) {
         const G = this.G, w = h.w;
-        if (w.type.gestein) { G.ui.flash(`${w.type.name}: Fels hält die Harpune nicht – nimm den Bohrer (Taste 9)`); for (let k = 0; k < 6; k++) G.wrecks.spark(h.point, 5); this.zustand = 'zurueck'; return; }
         if (!w.type.riesig) { G.ui.flash(`${w.type.name}: zu klein für die Harpune – das macht der Schneidlaser (Taste 5)`); for (let k = 0; k < 6; k++) G.wrecks.spark(h.point, 5); this.zustand = 'zurueck'; return; }
         const stueck = G.wrecks.naechstesStueck(w, h.point); if (!stueck) { this.zustand = 'zurueck'; return; }
         const p = new THREE.Box3().setFromObject(stueck).getCenter(V()).lerp(h.point, 0.3);

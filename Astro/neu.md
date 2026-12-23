@@ -1,3 +1,64 @@
+**Das Asteroidenfeld ist offen (1.71)**
+
+- **111 Asteroiden** liegen 1.900 bis 2.900 m vom Depot, auf der anderen Seite vom Schrottfeld. Neun davon sind riesig. Mit dem Sprungtor springst du direkt zur **Bergbau-Boje**, sie lädt Akku und Sauerstoff
+- **Fünf Erze:** Eisen und Kupfer gibt es überall, Titan und Platin weiter hinten, **Helium-3** nur ganz außen. Dort herrscht Strahlung, der Strahlenschutz ist wieder bei Werner zu haben
+- **Scannen:** Mit **F** siehst du, welche Erze in einem Asteroiden stecken, und die Adern leuchten auf
+- **Bohren:** Mit dem Bohrer (Taste **9**) brichst du Erz heraus, es fliegt in deine Kisten. Zu Fuß trägst du drei Kisten, an Bord kommt alles in den Laderaum. Der Skorpion bohrt kleine Asteroiden vom Pilotensitz aus
+- **Verkaufen:** Der Recycler in Depot-01 kauft rohes Erz an den Abgabeports und nach der Landung
+- **Viel billiger:** Der Bohrer kostet 15.000 ★ statt 1.500.000 ★ und geht auch ohne Schiff. **Schürfdrohnen** gibt es ab 250.000 ★, sie fliegen jetzt ins Asteroidenfeld
+- Die Mondbrocken im Schrottfeld gibt es nicht mehr. Dazu zwei neue Aufträge und drei Erfolge
+
+**Der Wal ist da, und alle Schiffe sehen besser aus (1.70)**
+
+- **Neues Schiff: Wal W56.** 56 Meter lang, 250.000 Teile Laderaum. Er steht auf der Nordstern-Werft in Dock 3 und kostet 7.000.000 ★
+- **Vier eigene Drohnen:** Drück im All **G**, dann fliegen sie los und bringen Schrott in den Laderaum
+- **Recycler an Bord:** Mit **R** verkauft er die Ladung schon unterwegs. Biber behält 10 % Gebühr
+- **Zum Reingehen:** Panoramadeck, Quartier, Laderaum und Drohnendeck. Erst ansehen, dann Probeflug, dann kaufen
+- **Alle Schiffe außen:** Feine Platten, Nieten und Gebrauchsspuren auf dem Lack, auch bei Pelikan und Eigenbau
+- **Alle Schiffe innen:** Die Deckenlampen beleuchten jetzt wirklich den Raum. Boden, Lack, Stoff, Leder und Holz haben echte Oberflächen, und Metall ist nicht mehr schwarz
+
+**Drohnen einteilen und neue Preise (1.69)**
+
+- **Du bestimmst, wo deine Drohnen sammeln:** Bei Hank verteilst du die Sammler auf Rand, Mitte und Kern. Wenn du nichts einstellst, verteilt Hank sie so, dass sie am meisten verdienen
+- **Drohnenbericht:** Hank zeigt dir, was deine Drohnen heute, in den letzten sieben Tagen und insgesamt verdient haben. Je Zone und auch, wie viel davon kam, während das Spiel zu war
+- **Drohnen lohnen sich mehr:** Sammler, Ladung und Antrieb sind billiger, und sie dürfen in jeder Zone mehr mitnehmen
+- **Die Mitte** des Schrottfelds ist wertvoller, dort liegen mehr Kabel, Solarpanels und Goldbolzen
+- **Billiger:** Schild-Generator, Strahlungsschild und die oberen Stufen der Harpune. **Teurer:** Anzug-Akku Stufe 2 bis 4
+- **Tagesaufträge** zahlen mehr
+
+**Die Nordstern-Werft in neuem Glanz (1.68)**
+
+- **Viel mehr Details:** Bodenplatten mit Fugen und Tränenblech, Kabelkanäle, Wandtafeln, Gitter, Leuchtfeuer und echte Technik an Kränen und Toren. Die Werft ist jetzt so fein gebaut wie Depot-01
+- **Echte Oberflächen:** Lack, Metall, Holz und Leder haben feine Kratzer und Gebrauchsspuren und glänzen im Licht
+- **Neues Licht:** Leuchter in der Kuppelhalle, Lampenmasten an den Docks. Der Hallenboden spiegelt sie
+- **Biber** steht an einem neuen Tresen, mit Pflanzen und Bänken drumherum
+- Am Aufbau, an den Wegen und an den Preisen ändert sich nichts
+
+**Kein Durchfallen mehr an der Luke (1.67.1)**
+
+- **Der Boden hält:** Beim Öffnen und Schließen der Luke fällst du nicht mehr durch den Schleusenboden. Das gilt für Libelle, Skorpion, B1 und MF-40, auf der Nordstern-Werft und in Depot-01
+- **Rampe:** Du gehst erst hinaus, wenn sie liegt. Stehst du beim Öffnen darunter, schiebt sie dich sanft nach vorne weg
+- **Bett in der Libelle:** Das Flackern an der Wand ist weg. Dahinter ist jetzt durchgehend Polster, mit Regal, Bildschirm und Lampe
+- Auch die Küche der Libelle und ein Lüftungsgitter im MF-40 sind aufgeräumt
+
+**Ab zum Mond: das große Schrottfeld (1.67)**
+
+- **Depot-01 steht jetzt fest am Mond.** Die Reisekarte ist weg, der Antrieb am Bauch der Station ist nur noch zum Anschauen
+- **Ein großes Schrottfeld** liegt 300 bis 900 Meter vor der Station, mit drei Zonen: **Rand, Mitte und Kern**. Alle sind von Anfang an offen, nach innen wird es dicker
+- **Der Schrott kommt immer wieder.** Eine leere Zone ist nach rund einer Stunde voll, auch wenn das Spiel zu ist. Zerlegte Wracks kommen ebenfalls nach
+- **Im Kern** treiben Funksatelliten, alte Raumsonden, Lander und Mondbrocken
+- **21 Aufträge**, passend zum neuen Feld
+- Der Stationsbetrieb startet jetzt mit deinem **ersten eigenen Schiff**
+- Das Stationsmodul „Raffinerie“ heißt jetzt **Schmelzofen**
+- **Dein Spielstand zieht mit um.** Münzen, Schiffe, Ausrüstung, Module und Erfolge bleiben. Was du für den Stationsantrieb bezahlt hast, bekommst du **voll zurück**
+
+**Die Station blendet nicht mehr (1.65.1)**
+
+- **Kein weißer Schleier mehr:** Im Sonnensturm haben Lampen, Fenster und Pad-Ränder alles überstrahlt. Jetzt bleibt die Station gut zu sehen
+- Lampen, Fenster und Leuchtstreifen glühen draußen **ruhiger**
+- Die Außenwände und Pad-Ränder sind **matter** und spiegeln die Sonne nicht mehr so grell
+- **HUD wieder da:** Im Windows-Programm lagen die Anzeigen unsichtbar hinter dem Spielbild
+
 **Der Skorpion ist fertig (1.65)**
 
 - **Neues Schiff: Skorpion S8.** 38 Meter lang, 40.000 Teile Laderaum, 80 m/s. Er steht auf der Nordstern-Werft in Dock 2 und kostet 4.000.000 ★

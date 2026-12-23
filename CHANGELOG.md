@@ -2,6 +2,87 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 24.12.2026 (2)
+
+### Astro räumt auf 1.71: Asteroidenfeld mit fünf Erzen (Teil 13, Schritt T13-3)
+- 111 Asteroiden zwischen 1.900 und 2.900 m, drei Teile, neun Riesen. Eigene Formen und Oberflächen mit Staub, Rissen, Erzadern und Eigenschatten. Weit entfernte Asteroiden werden gemeinsam gezeichnet.
+- Fünf Erze (Eisen, Kupfer, Titan, Platin, Helium-3). Der Scanner zeigt den Inhalt, der Bohrer bricht Brocken heraus, das Erz liegt sichtbar in bis zu drei Kisten am Anzug und zählt im Schiff als Laderaum (eine Kiste = 500 Teile).
+- Der Recycler in Depot-01 kauft Erz roh für 45 % des Barrenpreises. Abgebautes Erz wächst nach einer Stunde nach.
+- Bergbau-Boje als Sprungziel, sie lädt Akku und Sauerstoff. Strahlung nur im äußeren Teil. Weltgrenze 4.000 m.
+- Schürfdrohnen fliegen ins Asteroidenfeld, ihr Verdienst steht im Drohnenbericht. Der Skorpion bohrt kleine Asteroiden. Mondbrocken im Schrottfeld entfernt.
+- Preise: Bohrer 15.000 / 120.000 / 600.000 ★, Schürfdrohnen 250.000 / 750.000 / 2.000.000 ★. Zwei neue Aufträge, drei Erfolge. Tabelle in Astro/konzept/WIRTSCHAFT.md.
+- Spielstand bleibt Version 9, neue Felder erz, erzfeld und erzArten. Neuer Test tasteroiden.
+- Geänderte Dateien: Astro/js/asteroiden.js, Astro/js/erzkiste.js, Astro/js/felslook.js, Astro/js/daten/erz.js (neu), Astro/js/ (bergung, bohrer, bord, data, funde, harpune, interior, main, player, save, shipfly, ships, truemmer, ui, walbord, werft, wirtschaft, wrecks), Astro/js/daten/gebiete.js, Astro/js/kern/asset.js, Astro/modelle/ (asteroiden.bin, boje.glb, erze.glb neu), Astro/tex/ast-*.jpg (neu), Astro/tex/erzeugen_asteroid.py, Astro/werkstatt/ (asteroiden, boje, erze), Astro/tests/, Astro/hud.css, Astro/index.html, Astro/konzept/WIRTSCHAFT.md, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
+## 24.12.2026
+
+### Astro räumt auf 1.70: Wal W56 und neue Oberflächen für alle Schiffe (Teil 12, Schritt T12-5)
+- Wal W56 (56 m, 250.000 Teile, 7 Mio. ★) steht auf der Nordstern-Werft in Dock 3 statt des Rohbaus: begehbar mit Panoramadeck, Quartier, Laderaum und Drohnendeck, eigenes Cockpit, Probeflug und Kauf wie bei Libelle und Skorpion.
+- Vier Schiffsdrohnen (Taste G oder Leitstand) sammeln rund um den Wal. Der Recycler (Taste R oder Pult im Laderaum) verkauft die Ladung unterwegs gegen 10 % Gebühr.
+- Die Oberflächen aus 1.68 gelten jetzt für alle Schiffe, Cockpits, Innenräume und Werkzeuge. Außen Hüllplatten und Gebrauchsspuren, gerippte Container ohne Plattenfugen, innen Tränenblech, Stoff, Leder, Holz und gebürstetes Metall.
+- Innenräume: Aus den Deckenleuchten werden Lampen, die Glanzlichter geben (die nächsten acht, niedrige Grafik drei). Metall wird im Lampenlicht nicht mehr schwarz.
+- Strukturbilder laden früher. Bis sie da sind, gilt eine neutrale Fläche statt einer dunklen.
+- Libelle, Skorpion, B1 und MF-40: Wände reichen unter den Boden (keine hellen Punkte mehr am Rand), die Lichtleiste sitzt auf den Türen.
+- Neuer Test twal.
+- Geänderte Dateien: Astro/js/walbord.js (neu), Astro/js/bord.js, Astro/js/cockpit.js, Astro/js/interior.js, Astro/js/main.js, Astro/js/shipfly.js, Astro/js/ships.js, Astro/js/ui.js, Astro/js/werft.js, Astro/js/werkzeug-glb.js, Astro/js/wirtschaft.js, Astro/js/daten/schiffsraeume.js, Astro/js/daten/werft.js, Astro/js/kern/ (asset, oberflaeche, vertrag), Astro/modelle/ (w56, cp-w56, si-w56 neu; si-b1, si-l3, si-mf40, si-s8, werft, werft-halle), Astro/tests/, Astro/werkstatt/, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
+## 23.12.2026 (18)
+
+### Astro räumt auf 1.69: Drohnen einteilen, Drohnenbericht und neue Preise (Teil 13, Schritt T13-2)
+- Hank: Sammler mit − und + auf Rand, Mitte und Kern verteilen, alle in eine Zone schicken oder Hank verteilen lassen (bestmöglich). Neue Drohnen werden gleich eingeteilt. Eine in 1.67 gewählte Zone bleibt.
+- Bericht bei Hank: Verdienst heute, letzte sieben Tage und insgesamt, je Zone, Greifer und Anteil ohne Spiel. „Willkommen zurück“ zeigt den Verdienst je Zone.
+- Sammler bekommen in jeder Zone höchstens 40 % des Nachschubs (vorher 25 % und nur in einer Zone).
+- Preise: Sammler, Ladung und Antrieb zusammen 1,73 statt 3,2 Mio. ★. Schild-Generator, Strahlungsschild und Harpune ab Stufe 2 billiger, Anzug-Akku Stufe 2 bis 4 teurer, Tagesaufträge zahlen mehr, Schrott in der Mitte ist wertvoller. Schiffspreise unverändert. Tabelle in Astro/konzept/WIRTSCHAFT.md.
+- Spielstand bleibt Version 9, neue Felder droneZonen und drohnenBuch. Neuer Test tdrohnen.
+- Geänderte Dateien: Astro/js/data.js, Astro/js/daten/betrieb.js, Astro/js/daten/gebiete.js, Astro/js/daten/schrott.js, Astro/js/drones.js, Astro/js/main.js, Astro/js/save.js, Astro/js/schrott.js, Astro/js/ui.js, Astro/js/wirtschaft.js, Astro/style.css, Astro/konzept/WIRTSCHAFT.md, Astro/tests/tdrohnen.cjs (neu), Astro/tests/README.md, Astro/tests/tbetrieb.mjs, Astro/tests/tfeld.cjs, Astro/tests/tschaufunde.cjs, Astro/tests/twirtschaft.mjs, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
+## 23.12.2026 (17)
+
+### Astro räumt auf 1.68: Nordstern-Werft mit feinen Teilen, echten Oberflächen und Lampenlicht (Teil 12)
+- Die Werft hatte glatte Farbflächen ohne Struktur und kein Lampenlicht. Jetzt hat sie die Teilung und den Detailgrad von Depot-01: Bodenplatten mit Fugen und Tränenblech, Kabelkanäle, Wandtafeln, Gitter, Landezeichen, Masten, Leuchtfeuer, Tore, Hallenboden, Tresen, Pflanzen und Bänke. Aufbau, Wege und Hindernisse sind gleich geblieben.
+- Neue Oberflächen (js/kern/oberflaeche.js): Fugen, Kratzer, Tränenblech, Stoff, Leder, Gummi und Guss rechnet der Shader aus der Lage im Modell. Sie gelten vorerst nur für die Werft, die Schiffe sehen aus wie bisher.
+- Lampen: Leuchterring in der Kuppelhalle, Masten an den Docks, Leuchten über den Toren. Sie beleuchten nur die Werft, draußen zählen die nächsten acht (niedrige Grafik: vier). Der Hallenboden spiegelt die Halle.
+- Geänderte Dateien: Astro/js/kern/oberflaeche.js (neu), Astro/js/werft.js, Astro/js/ships.js, Astro/tex/s-*.jpg (neu), Astro/tex/erzeugen_flaechen.py (neu), Astro/modelle/werft.glb, Astro/modelle/werft-halle.glb, Astro/werkstatt/werftteile.py (neu), Astro/werkstatt/werft.py, Astro/werkstatt/innenausbau.py, Astro/werkstatt/README.md, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
+## 23.12.2026 (16)
+
+### Astro räumt auf 1.67.1: Kein Durchfallen mehr an der Schiffsluke, Bett in der Libelle flackert nicht mehr
+- Ursache: Der Boden der Schleusenkammer trug nur, solange die Luke mehr als 60 % offen war. Beim Schließen fiel Astro rund eine Sekunde lang durch. Jetzt trägt er immer, solange Astro in der Kammer steht (alle begehbaren Schiffe, Depot-01 und Nordstern-Werft).
+- Aussteigen erst, wenn die Rampe liegt. Unter der ausfahrenden Rampe wird Astro nach vorne weggeschoben. Oben in der Kammer und auf der Rampe bleibt man nicht mehr am Rand hängen. Die Augenhöhe springt beim Wechsel an Bord nicht mehr.
+- Libelle: Die Rückwand der Koje lag genau in der Bordwand. Koje und Küche richten sich jetzt nach der schrägen Wand, Deckenlichter sitzen frei, Dosen stecken nicht mehr in der Kaffeemaschine. MF-40: schiefes Lüftungsgitter entfernt.
+- Neuer Test tluke (Luke Bild für Bild bei jedem begehbaren Schiff) und Prüfskript werkstatt/flackern.py (sucht Flächen in derselben Ebene).
+- Geänderte Dateien: Astro/js/bord.js, Astro/js/interior.js, Astro/js/werft.js, Astro/modelle/si-l3.glb, Astro/modelle/si-mf40.glb, Astro/werkstatt/innenausbau.py, Astro/werkstatt/libelle_innen.py, Astro/werkstatt/mf40_innen.py, Astro/werkstatt/flackern.py (neu), Astro/tests/tluke.cjs (neu), Astro/tests/README.md, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
+## 23.12.2026 (15)
+
+### Astro räumt auf 1.67: Fester Ort am Mond und ein großes Schrottfeld (Teil 13, Schritt T13-1)
+- Depot-01 steht fest am Mond. Die acht Sektoren, die Gebiete L1, Mondorbit und GEO-Friedhof und die Reisekarte sind weg. Der Stationsantrieb bleibt sichtbar, hat aber keine Funktion.
+- Ein Schrottfeld 300 bis 900 m vor der Station mit den Zonen Rand (30.000 Teile), Mitte (45.000) und Kern (120.000). Alles ist von Anfang an offen, 40 Wracks, nach innen größer.
+- Nachschub: Eine leere Zone ist nach rund einer Stunde wieder voll, auch bei geschlossenem Spiel. Zerlegte Wracks kommen nach einer Stunde neu, aber nie direkt vor Astro.
+- 21 Aufträge für das neue Feld, erreichte Aufträge und Erfolge bleiben. Der Stationsbetrieb startet mit dem ersten eigenen Schiff. Das Modul „Raffinerie“ heißt jetzt Schmelzofen.
+- Spielstand Version 9: automatische Umwandlung aller alten Stände, der Stationsantrieb wird voll erstattet. Der alte Stand bleibt als Sicherung unter „astro-aufraeumen-v1-sicherung“ auf dem Gerät. Ein Fenster zeigt einmal, was sich geändert hat.
+- Radar: Liegen Zonen übereinander, trägt nur die nähere ihren Namen.
+- Spiele-Seite: Erfolge und Spielstand-Anzeige für Astro angepasst.
+- Neue Tests: tumzug (Umwandlung mit echten Ständen aus 1.65), tfeld, tkern (vorher tgeo), tsturm (vorher tl1). tmond und treise entfallen.
+- Geänderte Dateien: Astro/exe/package.json, Astro/hud.css, Astro/index.html, Astro/js/bohrer.js, Astro/js/data.js, Astro/js/daten/bauteile.js, Astro/js/daten/betrieb.js, Astro/js/daten/gebiete.js, Astro/js/daten/raeume.js, Astro/js/daten/schrott.js, Astro/js/daten/werft.js, Astro/js/deko.js, Astro/js/depot.js, Astro/js/drones.js, Astro/js/frachter.js, Astro/js/gfx.js, Astro/js/harpune.js, Astro/js/interior.js, Astro/js/kern/moebel.js, Astro/js/kern/vertrag.js, Astro/js/main.js, Astro/js/save.js, Astro/js/schaufunde.js, Astro/js/schrott.js, Astro/js/shipfly.js, Astro/js/station.js, Astro/js/sturm.js, Astro/js/tools.js, Astro/js/ui.js, Astro/js/wirtschaft.js, Astro/js/world.js, Astro/js/wrecks.js, Astro/konzept/VERTRAG.md, Astro/konzept/WIRTSCHAFT.md, Astro/neu.md, Astro/style.css, Astro/tests/README.md, Astro/tests/staende/anfang-1.65.json (neu), Astro/tests/staende/geo-1.65.json (neu), Astro/tests/staende/mond-1.65.json (neu), Astro/tests/tanzeige.cjs, Astro/tests/tbau.cjs, Astro/tests/tbergung.cjs, Astro/tests/tbetrieb.cjs, Astro/tests/tbetrieb.mjs, Astro/tests/tfeld.cjs (neu), Astro/tests/tfund.cjs, Astro/tests/tgeo.cjs (weg), Astro/tests/tkern.cjs (neu), Astro/tests/tkosten.cjs, Astro/tests/tleistung.cjs, Astro/tests/tmond.cjs (weg), Astro/tests/treise.cjs (weg), Astro/tests/tschaufunde.cjs, Astro/tests/tschiffe.cjs, Astro/tests/tschrott.cjs, Astro/tests/tspiel.cjs, Astro/tests/tsturm.cjs (vorher tl1.cjs), Astro/tests/tumzug.cjs (neu), Astro/tests/twartung.cjs, Astro/tests/twerkzeug.cjs, Astro/tests/twirtschaft.mjs, Spiele/index.html, CHANGELOG.md
+- Firestore-Regeln: keine Änderung
+
+## 23.12.2026 (14)
+
+### Astro räumt auf 1.65.1: Station blendet nicht mehr, HUD im Windows-Programm wieder da
+- Ursache: Der Sonnensturm hat das Glühen auf das 2,4-Fache verstärkt, auch drinnen und auf den Pads. Dazu zählte der Sonnenglanz auf Pad-Rändern und Wänden ungebremst mit. Jetzt sind es im Sturm nur noch 25 % mehr.
+- Das Glühen hat einen Deckel (BLOOM_DECKEL in js/gfx.js), draußen ist es schwächer (0,3 statt 0,4) und beginnt später (Schwelle 1,15 statt 0,95). Im Inneren der Räume bleibt die Schwelle gleich.
+- Außenhaut und Pad-Ränder matter und etwas dunkler, weiße Außenlampen und Fensterbänder schwächer.
+- HUD im Windows-Programm wieder da: hud.css wurde seit 1.58 nicht mit eingepackt. Der Kurztest beim Bauen prüft jetzt Stylesheets und HUD (HUD=ok).
+- Test taussen prüft Deckel und Sturmstärke.
+- Geänderte Dateien: Astro/js/gfx.js, Astro/js/sturm.js, Astro/js/station.js, Astro/tests/taussen.cjs, Astro/index.html, Astro/exe/package.json, Astro/exe/main.js, .github/workflows/astro.yml, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 23.12.2026 (13)
 
 ### Astro räumt auf 1.65: Skorpion S8, der Berger (Teil 12, Schritt T12-4)

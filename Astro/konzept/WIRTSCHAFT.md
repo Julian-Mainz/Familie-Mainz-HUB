@@ -1,6 +1,6 @@
 # Wirtschaft – Astro räumt auf
 
-Fahrplan Schritt 6. Alles läuft in Sternmünzen (★). Alle Preise für laufende Kosten und Gebühren stehen in `js/wirtschaft.js`. Die Preise für Ausbau und Sektoren stehen in `js/data.js`.
+Fahrplan Schritt 6. Alles läuft in Sternmünzen (★). Alle Preise für laufende Kosten und Gebühren stehen in `js/wirtschaft.js`. Die Preise für den Ausbau stehen in `js/data.js`, die Zonen des Schrottfelds in `js/daten/gebiete.js`.
 
 ## Laufende Kosten und Gebühren
 
@@ -24,7 +24,7 @@ Fahrplan Schritt 6. Alles läuft in Sternmünzen (★). Alle Preise für laufend
 
 | Drohne | Aufgabe | Preise |
 |---|---|---|
-| Sammler D-01 | sammelt Kleinschrott im Einsatzgebiet, auch offline | ab 1.000 ★, je Drohne 20 % mehr, höchstens 30 |
+| Sammler D-01 | sammelt Kleinschrott in der Zone, die man bei Hank einteilt, auch offline (halb so schnell, höchstens 8 Stunden) | ab 1.000 ★, je Drohne 17 % mehr, höchstens 30 |
 | Greifer D-02 | holt Wracksegmente und Netzpakete zur Station | 15.000 / 40.000 / 100.000 / 250.000 / 600.000 ★ (bis 5) |
 | Scout D-03 | markiert Goldbolzen, spürt Sternsplitter auf | 8.000 / 30.000 / 90.000 ★ (bis 3) |
 
@@ -45,33 +45,84 @@ Bauteile kauft man in der Werkstatt. Bezahlt wird beim Bauen; abgebaute Teile ge
 | Solarflügel | 6.000 ★ | −8 % Treibstoff (höchstens −40 %) |
 | Scheinwerfer | 800 ★ | Optik |
 
-Die Vorlage „Einfacher Sammler“ kostet 117.900 ★ (69 m/s, 1.400 Teile, 80 Teile/s) und ist am Ende von Sektor 4 bezahlbar. Ein Eigenbau mit den Werten des K1 kostet etwa 94 % des K1-Preises.
+Die Vorlage „Einfacher Sammler“ kostet 117.900 ★ (69 m/s, 1.400 Teile, 80 Teile/s) und kostet damit gut die Hälfte vom K1. Ein Eigenbau mit den Werten des K1 kostet etwa 94 % des K1-Preises.
 
-## Durchrechnung über alle 8 Sektoren
+## Das Schrottfeld am Mond (ab 1.67)
 
-Ein typischer Spielverlauf (Einkaufsliste `SPIELPLAN` in `js/wirtschaft.js`). Der Test `tests/twirtschaft.mjs` rechnet ihn bei jeder Änderung neu und prüft:
+| Zone | Teile | Abstand | Wracks | Drohnen-Antrieb ab |
+|---|---|---|---|---|
+| Rand | 30.000 | 295–445 m | 8 kleine | Stufe 0 |
+| Mitte | 45.000 | 465–665 m | 14 mittlere | Stufe 1 |
+| Kern | 120.000 (Klumpen zählen doppelt) | 670–910 m | 18 große, darunter Funksatelliten, Sonden, Lander | Stufe 3 |
 
-- Jeder Sektor ist bezahlbar, sobald der vorige zur Hälfte sauber ist.
-- Eine Freischaltung kostet 5 bis 40 % dessen, was der vorige Sektor eingebracht hat.
-- Strom und Treibstoff kosten 0,2 bis 8 % der Einnahmen.
-- Die Schiffe kommen zur richtigen Zeit: K1 in Sektor 4 bis 5, B1 in Sektor 5 bis 6, MF-40 in Sektor 6 bis 7.
-- Am Ende ist alles kaufbar.
-- Jeder Sektor dauert 3 bis 60 Minuten.
+- Alle Zonen sind von Anfang an offen, nichts muss freigeschaltet werden.
+- Eine leere Zone ist nach einer Stunde wieder voll, ein zerlegtes Wrack kommt nach einer Stunde neu. Beides zählt auch, wenn das Spiel zu ist.
+- Sammeldrohnen bekommen in jeder Zone höchstens 40 % des Nachschubs. Auf mehrere Zonen verteilt verdienen sie deshalb mehr als alle in einer. Ohne eigene Einteilung verteilt Hank sie bestmöglich.
 
-| Sektor | frei bei | Teile | Wracks | Strom/Treibstoff | Recycler | Zeit | gekauft |
+## Asteroidenfeld und Erz (T13-3)
+
+Alle Werte stehen in `js/daten/erz.js`. 100 Stück füllen eine Kiste, eine Kiste belegt im Schiff den Platz von 500 Teilen Schrott.
+
+| Erz | Barren je Kiste (ab T13-4) | Roh im Recycler | Fundort |
+|---|---|---|---|
+| Eisen | 4.000 ★ | 1.800 ★ | überall |
+| Kupfer | 7.000 ★ | 3.150 ★ | überall |
+| Titan | 15.000 ★ | 6.750 ★ | mittlerer und äußerer Teil |
+| Platin | 40.000 ★ | 18.000 ★ | mittlerer (selten) und äußerer Teil |
+| Helium-3 | 90.000 ★ | 40.500 ★ | nur außen, sehr selten |
+
+- Der Rohpreis ist fest (45 % der Barren), der Recycler-Ausbau zählt nur für Schrott.
+- Zu Fuß trägt Astro drei Kisten. Laderaum: K1 5 Kisten, B1 16, MF-40 240, Libelle 12, Skorpion 80, Wal 500 (geteilt mit dem Schrott).
+- Bohrer 15.000 / 120.000 / 600.000 ★ (vorher ab 1.500.000), Schürfdrohnen 200.000 / 600.000 / 1.500.000 ★.
+- Bergbau zu Fuß bringt je Stunde etwa 95.000 bis 200.000 ★ mit dem ersten Bohrer und bis 470.000 ★ mit voller Ausrüstung. Er lohnt sich also vor dem ersten Schiff; mit Schiff ist Schrott schneller. Das ändern Raffinerie (T13-4) und Bergbauschiff (T13-5).
+- Eine Schürfdrohne bringt rund 88.000 ★ je Stunde.
+- Ein abgebauter Asteroid wächst nach einer Stunde nach, aber nie näher als 300 m an Astro.
+
+## Durchrechnung
+
+Ein typischer Spielverlauf, Minute für Minute (Einkaufsliste `SPIELPLAN` in `js/wirtschaft.js`). Der Test `tests/twirtschaft.mjs` rechnet ihn bei jeder Änderung neu und prüft:
+
+- Zu Fuß geht es am Rand los, jede Zone weiter innen ist mehr wert.
+- In den ersten drei Stunden gibt es spätestens alle 30 Minuten etwas zu kaufen.
+- Strom und Treibstoff kosten 0,2 bis 8 % der Einnahmen, Drohnen bringen 2 bis 30 %.
+- Die Schiffe kommen der Reihe nach: K1 nach 1 bis 3 Stunden, Skorpion nach 4 bis 10 Stunden.
+- Die Einnahmen bleiben auch nach Stunden stabil, weil das Feld nachwächst.
+
+| Stunde | Minuten in Rand / Mitte / Kern | Teile | Wracks | Drohnen | Aufträge | Strom/Treibstoff | Käufe |
 |---|---|---|---|---|---|---|---|
-| 1 Parkbucht am Wertstoffhof | 50 % | 4.070 ★ | 2.345 ★ | 300 ★ (4.7 %) | × 1 | 20 min | 5 Käufe |
-| 2 Satelliten-Friedhof | 50 % | 20.146 ★ | 14.294 ★ | 767 ★ (2.2 %) | × 1,25 | 49 min | 8 Käufe |
-| 3 Ring der Schrauben | 50 % | 60.541 ★ | 45.568 ★ | 2.723 ★ (2.6 %) | × 1,5 | 46 min | 12 Käufe |
-| 4 Kabelsalat-Nebel | 50 % | 158.730 ★ | 123.838 ★ | 8.228 ★ (2.9 %) | × 2 | 27 min | 10 Käufe |
-| 5 Raketenstufen-Allee | 50 % | 325.600 ★ | 217.152 ★ | 16.589 ★ (3.1 %) | × 2 | 34 min | 9 Käufe, K1 |
-| 6 Panel-Schwarm | 50 % | 885.225 ★ | 518.154 ★ | 16.044 ★ (1.1 %) | × 3 | 22 min | 3 Käufe, B1 |
-| 7 Die Große Wolke | 50 % | 1.831.500 ★ | 769.517 ★ | 59.110 ★ (2.3 %) | × 3 | 26 min | 8 Käufe, MF40 |
-| 8 Kern des Chaos | – | 3.357.750 ★ | 1.629.518 ★ | 24.538 ★ (0.5 %) | × 4,5 | 6 min | 15 Käufe |
+| 1 | 17 / 6 / 35 | 80.314 ★ | 34.714 ★ | 4.160 ★ | 25.120 ★ | 3.179 ★ | 29 |
+| 2 | 0 / 0 / 60 | 1.232.762 ★ | 280.519 ★ | 91.914 ★ | 265.000 ★ | 43.891 ★ | 29, K1, B1 |
+| 3 | 1 / 20 / 39 | 2.450.614 ★ | 1.334.362 ★ | 428.770 ★ | 0 ★ | 64.722 ★ | 14, MF40 |
+| 4 | 5 / 15 / 40 | 2.404.268 ★ | 2.792.570 ★ | 460.097 ★ | 800.000 ★ | 31.792 ★ | 16, L3 |
+| 5 | 6 / 16 / 38 | 2.056.898 ★ | 1.536.918 ★ | 465.761 ★ | 0 ★ | 19.055 ★ | 6, S8 |
+| 6 | 5 / 15 / 40 | 1.935.360 ★ | 1.532.712 ★ | 654.632 ★ | 1.000.000 ★ | 17.434 ★ | 15 |
+| 7 | 5 / 15 / 40 | 1.926.897 ★ | 1.532.712 ★ | 758.300 ★ | 0 ★ | 17.325 ★ | 3 |
 
-Teilwert im Schnitt 2.03 ★, Einnahmen gesamt 10.403.637 ★, Spielplan 10.818.090 ★, Spielzeit etwa 3.8 h
+Teilwert im Schnitt 2,03 / 2,96 / 2,79 ★ (Rand / Mitte / Kern), Einkaufsliste fertig nach etwa 6,7 h
 
-Die Zeiten sind Schätzungen aus Sammelleistung, Flugwegen, Drohnen und Schiffen. Die Wracks bringen etwa ein Drittel der Einnahmen, der Schrott selbst den Rest.
+FEHLER:
+ - Einkaufsliste (115 Punkte) fertig nach 6,7 h
+
+Die Zeiten sind Schätzungen für jemanden, der ohne Pause sammelt.
+
+## Was sich mit T13-2 geändert hat (Drohnen-Zonen und neue Preise)
+
+| Was | vorher | jetzt |
+|---|---|---|
+| Sammler D-01, je weitere Drohne | +20 % (die 30. kostet 197.810 ★) | +17 % (die 30. kostet 94.930 ★) |
+| Drohnen-Ladung, Teile je Flug | 5 / 10 / 20 / 40 / 80 / 160 | 8 / 14 / 25 / 45 / 85 / 160 |
+| Drohnen-Ladung, Preise | 2.500 / 15.000 / 80.000 / 300.000 / 500.000 | 2.500 / 12.000 / 60.000 / 180.000 / 350.000 |
+| Drohnen-Antrieb, m/s | 10 / 16 / 25 / 40 / 65 / 100 | 12 / 18 / 26 / 40 / 65 / 100 |
+| Drohnen-Antrieb, Preise | 2.500 / 12.000 / 60.000 / 250.000 / 800.000 | 2.500 / 12.000 / 45.000 / 120.000 / 300.000 |
+| Anteil der Sammler am Nachschub | 25 %, eine Zone | 40 %, in jeder Zone |
+| Mitte, Wert je Teil im Schnitt | 2,60 ★ | 2,96 ★ (mehr Kabel, Solarpanels und Gold) |
+| Anzug-Akku, Stufe 2 bis 4 | 1.500 / 6.000 / 25.000 | 3.000 / 9.000 / 30.000 |
+| Schild-Generator | 500.000 / 2.000.000 / 5.000.000 | 150.000 / 500.000 / 1.500.000 (Sonnenstürme sind selten geworden) |
+| Strahlungsschild der Station | 400.000 / 1.500.000 / 5.000.000 | 200.000 / 700.000 / 2.000.000 |
+| Harpune, Stufe 2 und 3 | 1.200.000 / 3.000.000 | 800.000 / 2.000.000 |
+| Tagesaufträge mit einem Schiff (Teile sammeln) | 33.000 ★ | 48.000 ★, wächst mit jedem Schiff stärker |
+
+Schiffspreise bleiben, wie sie im Konzept zu Teil 13 stehen. Bohrer, Schürfdrohne und Erz kommen mit dem Asteroidenfeld (T13-3).
 
 ## Was sich mit 1.14 geändert hat
 

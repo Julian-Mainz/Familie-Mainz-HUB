@@ -6,10 +6,13 @@ import * as THREE from '../three.module.min.js';
 import { schleppGebuehr as schleppPreis, tankKosten } from './wirtschaft.js';
 import { SHIPS, buildShip, SCHIFF_AUSBAU, ausbauStufe, schiffDef, EIGEN, DUESEN, strahlBauen, strahlSetzen } from './ships.js';
 import { cockpitBauen, SCHIRME } from './cockpit.js';
+import { WAL, ZUSTAND as WAL_ZUSTAND } from './walbord.js';
 const EIGEN_TEILE = () => EIGEN.teile;
 import { KINDS, UP } from './data.js';
 import { DOCK, DOCK_AUS, PORTS, AIRLOCK } from './station.js';
 import { EARTH_C, EARTH_R, SUN_DIR, pbr } from './gfx.js';
+import { WELTRAND } from './daten/gebiete.js';
+import { teileVon, stueckIn } from './daten/erz.js';
 
 export const shipDef = id => schiffDef(id);
 const V = () => new THREE.Vector3();
@@ -32,6 +35,8 @@ export class Flight {
     // Werte mit Ausbaustufen
     faktor(art) { const a = SCHIFF_AUSBAU.find(x => x.id === art); return 1 + a.faktor * ausbauStufe(this.G.state, this.id, art); }
     get cap() { if (this.G.werft && this.G.werft.probe) return 500; return this.def ? Math.round(this.def.cargo * this.faktor('lader')) : 0; }
+    // belegter Laderaum in Teilen: Schrott und Erzkisten zusammen
+    get belegt() { const st = this.G.state; return (st.cargo ? st.cargo.n : 0) + (st.erz && !(this.G.werft && this.G.werft.probe) ? teileVon(st.erz.schiff) : 0); }
     get rate() { return this.def ? this.def.rate * this.faktor('duese') : 0; }
     get tankSek() { return this.def ? this.def.tank * this.faktor('tank') : 1; }
     get fuel() { const f = (this.G.state.shipFuel || {})[this.id]; return f == null ? 1 : f; }
@@ -127,7 +132,7 @@ export class Flight {
     // Bildschirme im Cockpit (alle 0,2 s)
     drawDash(force) {
         if (!this.def || !this.ck) return; const now = performance.now(); if (!force && now - (this.dashT || 0) < 200) return; this.dashT = now;
-        const G = this.G, st = G.state, cg = st.cargo || { n: 0 }, sp = Math.round(G.player.vel.length()), S = this.ck.schirme, f = Math.min(1, cg.n / this.cap), fu = this.fuel;
+        const G = this.G, st = G.state, cg = st.cargo || { n: 0 }, sp = Math.round(G.player.vel.length()), S = this.ck.schirme, n = this.belegt, f = Math.min(1, n / this.cap), fu = this.fuel;
         const bg = (c, W, H, titel, farbe) => { const v = c.createLinearGradient(0, 0, 0, H); v.addColorStop(0, '#0a141c'); v.addColorStop(1, '#05090e'); c.fillStyle = v; c.fillRect(0, 0, W, H);
             c.fillStyle = 'rgba(148,190,210,.10)'; for (let x = W * 0.05; x < W; x += W * 0.06) for (let y = H * 0.28; y < H; y += W * 0.06) c.fillRect(x, y, 2, 2);                    // feines Punktraster
             c.fillStyle = farbe; c.fillRect(W * 0.04, H * 0.07, W * 0.012, H * 0.11); c.font = FONT(700, H * 0.1); c.fillText(titel, W * 0.07, H * 0.165);
@@ -141,7 +146,7 @@ export class Flight {
             c.beginPath(); c.moveTo(mitte, H * 0.68); c.lineTo(mitte - 9, H * 0.82); c.lineTo(mitte + 9, H * 0.82); c.fill();
             c.font = FONT(700, H * 0.36); c.textAlign = 'right'; c.fillText(sp, W * 0.17, H * 0.68); c.textAlign = 'left'; c.fillText(Math.round(fu * 100), W * 0.83, H * 0.68); c.font = FONT(600, H * 0.15); c.fillText('m/s', W * 0.02, H * 0.92); c.fillText('TANK %', W * 0.83, H * 0.92); });
         draw('lader', (c, W, H) => { bg(c, W, H, 'LADERAUM / CARGO', '#facc15'); bar(c, W * 0.05, H * 0.3, W * 0.9, H * 0.16, f, f >= 1 ? '#ef4444' : '#22c55e');
-            c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.15); c.fillText(`${Math.floor(cg.n).toLocaleString('de-DE')} / ${this.cap.toLocaleString('de-DE')} TEILE`, W * 0.05, H * 0.66, W * 0.9);
+            c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.15); c.fillText(`${Math.floor(n).toLocaleString('de-DE')} / ${this.cap.toLocaleString('de-DE')} TEILE`, W * 0.05, H * 0.66, W * 0.9);
             c.font = FONT(500, H * 0.1); c.fillStyle = tankFarbe; tankZeile(c, W, H * 0.86, W * 0.05); });
         draw('saug', (c, W, H) => { bg(c, W, H, 'SAUGDÜSE / INTAKE', '#4ade80'); const an = G.mouse && G.mouse.l, cx = W * 0.3, cy = H * 0.58, r = H * 0.28;
             c.strokeStyle = '#14532d'; c.lineWidth = 8; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); c.strokeStyle = an ? '#4ade80' : '#22c55e'; c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (an ? 0.9 : 0.25)); c.stroke();
@@ -150,8 +155,8 @@ export class Flight {
             c.strokeStyle = 'rgba(56,189,248,.5)'; c.lineWidth = 1.5; [1, 0.6].forEach(k => { c.beginPath(); c.ellipse(cx, cy, r * k * 1.4, r * k * 0.6, 0, 0, 7); c.stroke(); });
             const inv = this.holder.quaternion.clone().invert(), punkt = (p, farbe, rr) => { const d = p.clone().sub(G.player.pos).applyQuaternion(inv), dist = d.length(), k = Math.min(1, Math.log10(1 + dist) / 3.4), n = d.normalize();
                 c.fillStyle = farbe; c.beginPath(); c.arc(cx + n.x * r * 1.4 * k, cy + n.z * r * 0.6 * k - n.y * r * 0.4 * k, rr, 0, 7); c.fill(); };
-            punkt(AIRLOCK, '#4ade80', 5); punkt(G.werft.group.position, '#c9b6fb', 5); if (G.world) G.world.sectors.forEach((sc, i) => { if (i < st.unlocked) punkt(sc.center, '#facc15', 3); });
-            c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx - 5, cy + 5); c.fill(); c.font = FONT(500, H * 0.09); c.fillStyle = '#94a3b8'; c.fillText('DEPOT-01 ●  WERFT ●  SEKTOREN ●', W * 0.05, H * 0.95, W * 0.9); });
+            punkt(AIRLOCK, '#4ade80', 5); punkt(G.werft.group.position, '#c9b6fb', 5); if (G.world) G.world.sectors.forEach(sc => punkt(sc.center, '#facc15', 3));
+            c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx - 5, cy + 5); c.fill(); c.font = FONT(500, H * 0.09); c.fillStyle = '#94a3b8'; c.fillText('DEPOT-01 ●  WERFT ●  SCHROTTFELD ●', W * 0.05, H * 0.95, W * 0.9); });
         draw('bauplan', (c, W, H) => { const T = EIGEN_TEILE() || [], d = this.def; bg(c, W, H, ((d && d.name) || 'Eigenbau').toUpperCase().slice(0, 18), '#22d3ee'); if (!T.length) return;
             const xs = T.map(t => t[1]), zs = T.map(t => t[3]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), z = Math.min(W * 0.9 / (x1 - x0 + 1), H * 0.66 / (z1 - z0 + 1)), ox = W / 2 - (x0 + x1 + 1) / 2 * z, oy = H * 0.24 + (H * 0.68 - (z1 - z0 + 1) * z) / 2 - z0 * z;
             const oben = new Map(); T.forEach(t => { const k = t[1] + ',' + t[3]; if (!oben.has(k) || oben.get(k)[2] < t[2]) oben.set(k, t); });
@@ -167,8 +172,8 @@ export class Flight {
             c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.1); c.fillText(`${sp} m/s · ${this.boost ? 'BOOST' : 'REISE'}`, W * 0.06, H * 0.85); });
         draw('container', (c, W, H) => { bg(c, W, H, 'CONTAINERBELEGUNG', '#38bdf8'); const voll = Math.round(f * 24);
             for (let i = 0; i < 24; i++) { const x = W * 0.05 + (i % 8) * W * 0.112, y = H * 0.26 + Math.floor(i / 8) * H * 0.2; c.fillStyle = i < voll ? ['#1c3d5a', '#b34d22', '#2f5fa8'][i % 3] : '#1e293b'; c.fillRect(x, y, W * 0.1, H * 0.16); }
-            c.fillStyle = '#e2e8f0'; c.font = FONT(600, H * 0.1); c.fillText(`${Math.floor(cg.n).toLocaleString('de-DE')} / ${this.cap.toLocaleString('de-DE')} TEILE`, W * 0.05, H * 0.94); });
-        draw('nav', (c, W, H) => { bg(c, W, H, 'NAVIGATION MF-40', '#67e8f9'); c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.3); c.fillText(sp, W * 0.06, H * 0.58); c.font = FONT(500, H * 0.11); c.fillStyle = '#94a3b8'; c.fillText('m/s', W * 0.06 + c.measureText(String(sp)).width * 2.9, H * 0.58);
+            c.fillStyle = '#e2e8f0'; c.font = FONT(600, H * 0.1); c.fillText(`${Math.floor(n).toLocaleString('de-DE')} / ${this.cap.toLocaleString('de-DE')} TEILE`, W * 0.05, H * 0.94); });
+        draw('nav', (c, W, H) => { bg(c, W, H, 'NAVIGATION ' + this.def.name.split(' ').pop(), '#67e8f9'); c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.3); c.fillText(sp, W * 0.06, H * 0.58); c.font = FONT(500, H * 0.11); c.fillStyle = '#94a3b8'; c.fillText('m/s', W * 0.06 + c.measureText(String(sp)).width * 2.9, H * 0.58);
             c.fillText(`DEPOT-01: ${Math.round(G.player.pos.distanceTo(AIRLOCK))} m`, W * 0.5, H * 0.45, W * 0.45); c.fillStyle = tankFarbe; c.fillText(`TANK ${Math.round(fu * 100)} %`, W * 0.5, H * 0.65); bar(c, W * 0.06, H * 0.8, W * 0.88, H * 0.07, fu, tankFarbe); });
         // Skorpion: Stand der Harpune im Schwanz und des Bohrers am Arm (js/bergung.js)
         const B = G.bergung, Z = B && B.ziel, wieWeit = (art, weit) => Z && Z.art === art ? `${Z.d <= weit ? 'ZIEL' : 'ZU WEIT'} ${Math.round(Z.d)} m` : 'KEIN ZIEL';
@@ -178,6 +183,14 @@ export class Flight {
         draw('bohrer', (c, W, H) => { bg(c, W, H, 'BOHRER', '#2ee6c5'); const cx = W * 0.24, cy = H * 0.56, r = H * 0.22; c.strokeStyle = '#1e293b'; c.lineWidth = 9; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); c.strokeStyle = '#2ee6c5'; c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, B.fort)); c.stroke();
             c.strokeStyle = B.aktiv ? '#e2e8f0' : '#64748b'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { const a = B.dreh + i * Math.PI * 2 / 3; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * r * 0.75, cy + Math.sin(a) * r * 0.75); c.stroke(); }
             c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.13); c.fillText(B.aktiv ? `${Math.round(B.fort * 100)} %` : B.vor > 0 ? 'FÄHRT AUS' : 'BEREIT', W * 0.47, H * 0.52, W * 0.5); c.fillStyle = Z && Z.art === 'bohrer' ? '#4ade80' : '#94a3b8'; c.font = FONT(600, H * 0.09); c.fillText(wieWeit('bohrer', 21), W * 0.47, H * 0.7, W * 0.5); });
+        // Wal: Leitstand der vier Schiffsdrohnen und Recycler im Laderaum (js/walbord.js)
+        const WB = G.walbord;
+        draw('drohnen', (c, W, H) => { bg(c, W, H, 'SCHIFFSDROHNEN', '#2ee6c5'); const D = WB.drohnen; for (let i = 0; i < 4; i++) { const d = D[i], weg = d && d.st !== 'ruht', x = W * (0.05 + (i % 2) * 0.47), y = H * (0.26 + (i >> 1) * 0.3), w = W * 0.43, h = H * 0.27; c.fillStyle = weg ? 'rgba(46,230,197,.14)' : 'rgba(100,116,139,.14)'; c.fillRect(x, y, w, h); c.fillStyle = weg ? '#2ee6c5' : '#64748b'; c.font = FONT(700, H * 0.17); c.fillText(i + 1, x + w * 0.05, y + h * 0.66);
+                c.font = FONT(600, H * 0.085); c.fillStyle = weg ? '#e2e8f0' : '#94a3b8'; c.fillText(d ? WAL_ZUSTAND[d.st] : 'AN BORD', x + w * 0.24, y + h * 0.42, w * 0.72); bar(c, x + w * 0.24, y + h * 0.62, w * 0.7, h * 0.14, d ? d.load / WAL.last : 0, '#2ee6c5'); }
+            c.fillStyle = WB.los ? '#4ade80' : '#94a3b8'; c.font = FONT(600, H * 0.085); c.fillText(WB.los ? 'SAMMELN RUND UMS SCHIFF' : WB.draussen ? 'KOMMEN ZURÜCK' : 'BEREIT // TASTE G', W * 0.05, H * 0.94, W * 0.9); });
+        draw('recycler', (c, W, H) => { bg(c, W, H, 'RECYCLER AN BORD', '#f97316'); const an = WB.recyceln, cx = W * 0.2, cy = H * 0.55, r = H * 0.17; for (const s of [-1, 1]) { c.strokeStyle = an ? '#f97316' : '#475569'; c.lineWidth = 5; c.beginPath(); for (let k = 0; k <= 16; k++) { const a = k / 16 * Math.PI * 2 + s * WB.dreh * 2.4 + (s > 0 ? 0.2 : 0), q = r * (k % 2 ? 0.62 : 0.78), x = cx + s * r * 0.7 + Math.cos(a) * q, y = cy + Math.sin(a) * q; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+            c.fillStyle = an ? '#4ade80' : '#94a3b8'; c.font = FONT(700, H * 0.13); c.fillText(an ? (cg.n ? 'VERKAUFT' : 'WARTET') : 'AUS', W * 0.42, H * 0.41, W * 0.54); c.fillStyle = '#e2e8f0'; c.font = FONT(600, H * 0.1); c.fillText(`+ ${Math.floor(WB.gesamt.v).toLocaleString('de-DE')} ★`, W * 0.42, H * 0.57, W * 0.54);
+            c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.085); c.fillText(`${Math.floor(WB.gesamt.n).toLocaleString('de-DE')} TEILE`, W * 0.42, H * 0.7, W * 0.54); bar(c, W * 0.05, H * 0.77, W * 0.9, H * 0.06, f, '#f97316'); c.fillText(`${Math.round((this.def.recycler || 0) * 100)} % GEBÜHR // ${an ? 'LÄUFT' : 'TASTE R'}`, W * 0.05, H * 0.94, W * 0.9); });
         draw('kran', (c, W, H) => { bg(c, W, H, 'BORDKRAN', '#eaa81b'); c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.12); c.fillText('BEREIT · LAST 0 t', W * 0.06, H * 0.55); });
         const sb = document.getElementById('fuel'); if (sb) { sb.textContent = `Tank ${Math.round(fu * 100)} %`; sb.classList.toggle('low', fu < 0.2); }
     }
@@ -211,8 +224,8 @@ export class Flight {
     landehilfe(ziel, yaw, fertig) { const up = new THREE.Vector3(0, 1, 0); this.landung = { von: this.holder.position.clone(), ueber: ziel.clone().addScaledVector(up, 14), ziel: ziel.clone(), yaw0: this.yaw, yaw, pitch0: this.pitch, t: 0, fertig }; this.G.player.vel.set(0, 0, 0); }
     canEnter() { const st = this.G.state; return !this.G.flying && st.shipAt === 'space' && this.id && this.holder.visible && this.G.player.pos.distanceTo(this.holder.position) < this.radius + 7; }
     sell(auto) {
-        const G = this.G, st = G.state, cg = st.cargo; if (!cg || !cg.n) return 0; if (G.laeuft && !G.laeuft('recycler')) { G.ui.flash('Recycler ohne Strom – Ladung bleibt an Bord'); return 0; }
-        const b = st.betrieb; let v = Math.floor(cg.value * UP.rec.vals[st.up.rec] * (b && b.z < 0.3 ? 0.7 : 1));
+        const G = this.G, st = G.state, cg = st.cargo || (st.cargo = { n: 0, value: 0 }), erz = !G.werft.probe && stueckIn(st.erz.schiff); if (!cg.n && !erz) return 0; if (G.laeuft && !G.laeuft('recycler')) { G.ui.flash('Recycler ohne Strom – Ladung bleibt an Bord'); return 0; }
+        if (erz) { G.erzladung.verkaufen('schiff'); this.drawDash(true); } if (!cg.n) return 0; const b = st.betrieb; let v = Math.floor(cg.value * UP.rec.vals[st.up.rec] * (b && b.z < 0.3 ? 0.7 : 1));
         v = G.raffinerie ? G.raffinerie(v) : v; st.credits += v; st.stat.earned += v; st.stat.sold += cg.n; G.ui.flash(`${cg.n.toLocaleString('de-DE')} Teile aus dem Laderaum abgegeben: + ${v.toLocaleString('de-DE')} ★`, true); G.sound.cash();
         cg.n = 0; cg.value = 0; this.drawDash(true); return v;
     }
@@ -246,9 +259,9 @@ export class Flight {
         P.pos.addScaledVector(P.vel, dt);
         // Kollisionskapsel des Schiffs gegen die Station: Prüfpunkte entlang der Längsachse, höchstens einen Radius auseinander
         const K = d.kollision, hl = Math.max(0, K.laenge / 2 - K.radius), nk = Math.max(1, Math.ceil(2 * hl / K.radius));
-        for (let i = 0; i <= nk; i++) { const q = P.pos.clone().addScaledVector(this.fwd, hl - 2 * hl * i / nk), q0 = q.clone(); G.station.collide(q, P.vel, K.radius); P.pos.add(q.sub(q0)); }
+        for (let i = 0; i <= nk; i++) { const q = P.pos.clone().addScaledVector(this.fwd, hl - 2 * hl * i / nk), q0 = q.clone(); G.station.collide(q, P.vel, K.radius); if (G.asteroiden) G.asteroiden.anstossen(q, P.vel, K.radius * 0.8); P.pos.add(q.sub(q0)); }
         const dp2 = P.pos.clone().sub(EARTH_C), dl = dp2.length(); if (dl < EARTH_R + 250) P.pos.copy(EARTH_C).addScaledVector(dp2.normalize(), EARTH_R + 250);
-        const ol = P.pos.length(); if (ol > 2600) P.pos.multiplyScalar(2600 / ol);
+        const ol = P.pos.length(); if (ol > WELTRAND) P.pos.multiplyScalar(WELTRAND / ol);
         this.holder.position.copy(P.pos);
         this.glows.forEach(m => m.emissiveIntensity = 1 + this.thrust * 7); if (this.glowQuelle !== this.model.userData.quelle) this.messen();
         strahlSetzen(this.strahlen, this.thrust);
@@ -269,13 +282,13 @@ export class Flight {
         if (sucking) {
             const len = d.range, rad = Math.tan(Math.acos(Math.cos(d.cone))) * len * 0.9; this.cone.scale.set(rad, len, rad); this.cone.position.copy(noz).addScaledVector(this.fwd, len / 2); this.cone.quaternion.setFromUnitVectors(V().set(0, -1, 0), this.fwd);
             this.coneMat.opacity = 0.05 + Math.sin(performance.now() / 60) * 0.02;
-            if (cg.n >= this.cap) { if (performance.now() - this.fullT > 3000) { this.fullT = performance.now(); G.sound.full(); G.ui.flash('Laderaum voll – ab zur Station (Abgabeport oder Pad C2)'); } this.budget = 0; }
+            if (this.belegt >= this.cap) { if (performance.now() - this.fullT > 3000) { this.fullT = performance.now(); G.sound.full(); G.ui.flash('Laderaum voll – ab zur Station (Abgabeport oder Pad C2)'); } this.budget = 0; }
             else if (sec) {
                 this.budget = Math.min(this.budget + this.rate * dt, this.rate * 0.3 + 1); const n = Math.floor(this.budget);
                 if (n > 0) { const list = sec.cone(noz, this.fwd, d.range, Math.cos(d.cone), Math.min(n, this.cap - cg.n)); let got = 0;
                     for (const i of list) { if (!sec.take(i)) continue; const kd = sec.kind[i], val = KINDS[kd].value * sec.def.per * (kd === 4 ? d.goldsieb || 1 : 1); cg.n++; cg.value += val; st.total += sec.def.per; st.stat.caught++; got++; if (kd === 4) st.stat.gold++;
                         if (this.flyers.length < this.FMAX) { const p = V().fromArray(sec.pos, i * 3); this.flyers.push({ p, from: p.clone(), t: 0, dur: Math.min(1.1, 0.2 + p.distanceTo(noz) / 40), s: sec.scl[i] / 0.22 * 0.7 }); } }
-                    this.budget -= Math.max(got, n * 0.5); if (got) { G.sound.pop(false); G.onCatch(got); } if (sec.left <= 0 && G.sectorDone) G.sectorDone(sec); }
+                    this.budget -= Math.max(got, n * 0.5); if (got) { G.sound.pop(false); G.onCatch(got, sec); } if (sec.left <= 0 && G.sectorDone) G.sectorDone(sec); }
             }
             G.sound.level(G.sound.vac || { g: { gain: { setTargetAtTime() {} } } }, 0.2, 0.05);
         } else { this.budget = 0; G.sound.level(G.sound.vac || { g: { gain: { setTargetAtTime() {} } } }, 0, 0.05); }
@@ -289,7 +302,7 @@ export class Flight {
         if (d.bergung) G.bergung.update(dt, mouse.r);
         else if (d.laser) { const on = mouse.r; G.wrecks.beam(on, noz.clone().addScaledVector(this.up, -0.4), noz, this.fwd, d.laserRange, d.laser, dt); }
         // Abgabe an der Station
-        if (cg.n && (PORTS.some(q => q.distanceTo(P.pos) < 30 + this.radius) || P.pos.distanceTo(DOCK) < 50 + this.radius)) this.sell(true);
+        if ((cg.n || stueckIn(st.erz.schiff)) && (PORTS.some(q => q.distanceTo(P.pos) < 30 + this.radius) || P.pos.distanceTo(DOCK) < 50 + this.radius)) this.sell(true);
         this.drawDash(false);
         // Cockpit: Licht nach der Sonne, Düse leuchtet beim Saugen, Steuerhorn dreht mit
         const iq = cam.quaternion.clone().invert(); if (this.ck) { this.ck.sun.position.copy(SUN_DIR).applyQuaternion(iq).multiplyScalar(5); const T = this.ck.teile;

@@ -7,10 +7,11 @@ import * as THREE from '../three.module.min.js';
 import { BORD } from './daten/schiffsraeume.js';
 import { ladeModell } from './kern/asset.js';
 import { spielMaterialien } from './ships.js';
+import { LampenWahl, lampenAus } from './kern/oberflaeche.js';
 import { SUN_DIR } from './gfx.js';
 import { INNEN_DREHUNG } from './station.js';
 
-const NULL = new THREE.Vector3(), AUGE = 1.62, RADIUS = 0.3, STUFE = 0.45, HALB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+const NULL = new THREE.Vector3(), AUGE = 1.62, AUGE_DRAUSSEN = 1.65, RADIUS = 0.3, STUFE = 0.45, HALB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
 const GLUT = { leucht_tuerkis: 1.35, leucht_bernstein: 1.6, leucht_anzeige: 1.1, leucht_kern: 1.2 };                                                // Leuchtlinien so hell, dass die Farbe erhalten bleibt
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _m = new THREE.Matrix4();
 const weich = k => k * k * (3 - 2 * k), imFeld = (r, x, z) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
@@ -29,16 +30,20 @@ export class Bord {
         return this.innen[id] = this.innen[id] || ladeModell(D.datei).then(m => { if (!m) return null; return this.bauen(id, D, m); });
     }
     bauen(id, D, m) {
-        const G = this.G; spielMaterialien(m, id); const env = G.interior.scene.environment, g = new THREE.Group(), stat = new THREE.Group(); g.name = 'bord-' + id; g.add(stat); stat.add(m);
-        m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = false; const mt = o.material; if (mt.envMapIntensity !== undefined && !mt.name.startsWith('leucht')) { mt.envMapIntensity = 0.45; if (env) mt.envMap = env; if (mt.clearcoat) mt.clearcoat = 0.12; }
+        const G = this.G; spielMaterialien(m, id, true); const env = G.interior.scene.environment, g = new THREE.Group(), stat = new THREE.Group(); g.name = 'bord-' + id; g.add(stat); stat.add(m);
+        m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = false; const mt = o.material; if (mt.envMapIntensity !== undefined && !mt.name.startsWith('leucht')) { mt.envMapIntensity = 0.6; if (env) mt.envMap = env; if (mt.clearcoat) mt.clearcoat = 0.2; }
             if (GLUT[mt.name]) mt.emissiveIntensity = GLUT[mt.name]; if (mt.name === 'leucht_tuerkis') mt.emissive.setHex(0x14c8b4); });
         const R = { g, tueren: [], stufen: [] };
+        // Die Leuchten an der Decke sind echte Lampen: Glanzlichter und Schatten in Fugen, Naht und Lack. Das weiche Licht im Raum steckt weiter in den Eckfarben
+        const lampen = lampenAus(m), flaechen = new Set(); m.traverse(o => { if (o.isMesh && o.material.isFlaeche) flaechen.add(o.material); });
+        if (lampen.length) { R.lampen = new LampenWahl(lampen, G.settings.quality === 'low' ? 3 : 8); flaechen.forEach(mt => { mt.lampen = R.lampen.licht; mt.needsUpdate = true; }); }
         for (const t of D.tueren) { const h = new THREE.Group(); h.position.set(...t.pos); h.rotation.y = t.dreh; g.add(h); const F = ['A', 'B'].map((k, i) => { const o = m.getObjectByName(`TUER_${t.name}_${k}`); if (o) { h.add(o); o.userData.weg = (i ? 1 : -1) * (t.breite / 2 - 0.03); } return o; }); R.tueren.push({ t, F, auf: 0 }); }
         // Schrottwürfel: zwei Formen, als Instanzen; gezeigt werden so viele, wie der Laderaum voll ist
         R.wuerfel = []; if (D.wuerfel) for (const i of [0, 1]) { const o = m.getObjectByName('WUERFEL_' + i); if (!o) continue; o.removeFromParent(); const plaetze = D.wuerfel.map((p, k) => [p, k]).filter(([, k]) => (k + (k >> 2)) % 2 === i);
             o.traverse(q => { if (!q.isMesh) return; const im = new THREE.InstancedMesh(q.geometry, q.material, plaetze.length); im.frustumCulled = false; plaetze.forEach(([p, k], n) => im.setMatrixAt(n, _m.compose(_v.set(...p), _q.setFromAxisAngle(_s.set(0, 1, 0), D.wuerfelFest ? 0 : (k * 7 % 4) * Math.PI / 2 + ((k * 13) % 7 - 3) * 0.012), _s.set(1, 1, 1)))); im.instanceMatrix.needsUpdate = true; im.count = 0; g.add(im); R.wuerfel.push({ im, nr: plaetze.map(([, k]) => k) }); }); }
+        R.decks = D.decks ? D.decks.map(k => ({ o: m.getObjectByName(k.objekt), sicht: k.sicht })).filter(k => k.o) : [];         // große Schiffe: nur das Deck zeichnen, das man sehen kann
         // Schiffskoordinaten → Cockpit-Rahmen (Auge im Ursprung, Bug nach −z)
-        g.rotation.y = Math.PI; g.position.set(...D.auge).multiplyScalar(-1).applyQuaternion(HALB); g.visible = false; R.schirmPlatz = D.schirme; return R;
+        g.rotation.y = Math.PI; g.position.set(...D.auge).multiplyScalar(-1).applyQuaternion(HALB); g.visible = false; R.schirmPlatz = D.schirme; g.updateMatrixWorld(true); if (R.lampen) R.lampen.alle.forEach(l => l.p.applyMatrix4(g.matrix)); return R;
     }
     // in die (evtl. neu gebaute) Cockpit-Szene einhängen, Bildschirme mit den Bildern des Cockpits
     einhaengen(R) {
@@ -61,14 +66,18 @@ export class Bord {
     welt(p, m = this.matrix()) { return new THREE.Vector3(...p).applyMatrix4(m); }
     // ---------- Einstieg am Pad: Klappe, Rampe, Kammer ----------
     lokal(x, z) { const m = this.geparkt(); if (!m) return null; if (this._von !== m) { m.updateWorldMatrix(true, false); this._inv = m.matrixWorld.clone().invert(); this._von = m; } const o = this.werft ? this.werft.group.position : NULL, p = _v.set(x + o.x, o.y, z + o.z).applyMatrix4(this._inv); return p; }
+    // Steht Astro gerade in der Kammer? Dann seine Lage in Schiffskoordinaten
+    inKammer() { const f = this.fuss, p = this.lokal(f.x, f.z); if (!p) return null; const K = BORD[this.parkId].kammer; return f.y > K.y - 0.4 && imFeld([K.r[0] - 0.05, K.r[1], K.r[2], K.r[3]], p.x, p.z) ? { x: p.x, z: p.z } : null; }
+    // Der Boden der Kammer trägt, solange Astro darin steht, auch wenn die Klappe schon fast zu ist
     hoeheAussen(x, z) {
-        const p = this.lokal(x, z); if (!p) return null; const D = BORD[this.parkId], K = D.kammer, R = D.rampe, hoch = this.hoch;
-        if (this.auf > 0.6 && imFeld([K.r[0] - 0.05, K.r[1], K.r[2], K.r[3]], p.x, p.z)) return K.y + hoch;
+        const drin = this.inKammer(), p = this.lokal(x, z); if (!p) return null; const D = BORD[this.parkId], K = D.kammer, R = D.rampe, hoch = this.hoch;
+        if ((this.auf > 0.6 || drin) && imFeld([K.r[0] - 0.05, K.r[1], K.r[2], K.r[3]], p.x, p.z)) return K.y + hoch;
         if (this.auf > 0.95 && imFeld(R.r, p.x, p.z)) { const t = (R.r[2] - p.x) / (R.r[2] - R.r[0]); return Math.max(0, (R.oben + hoch) * (1 - Math.max(0, t - 0.02) / 0.98)); }
         return null;
     }
-    // Kammer nur bei offener Klappe betreten; während sie sich schließt, bleibt man drin
-    sperrt(x, z) { const p = this.lokal(x, z); if (!p) return false; const D = BORD[this.parkId], K = D.kammer.r; if (p.x < K[0] - 0.4 || p.x > K[2] || p.z < K[1] - 0.1 || p.z > K[3] + 0.1) return false; return this.rein ? p.x < D.kammer.drin + 0.1 : this.auf < 0.95; }
+    // Kammer nur bei offener Klappe betreten; solange sich die Klappe bewegt, bleibt man drin (hinaus erst, wenn die Rampe liegt). Der Platz, an dem man
+    // steht, ist immer frei: Sonst hebt die Werft alle Sperren auf und man läuft durch Rumpf und Rampe
+    sperrt(x, z) { const a = this.inKammer(), p = this.lokal(x, z); if (!p) return false; const D = BORD[this.parkId], K = D.kammer.r; if (a) return ((this.rein || this.auf <= 0.95) && p.x < Math.min(this.rein ? D.kammer.drin + 0.1 : K[0] + 0.3, a.x - 1e-4)) || p.x > Math.max(K[2] - 0.3, a.x + 1e-4) || (p.x > K[0] && (p.z < Math.min(K[1] + 0.3, a.z - 1e-4) || p.z > Math.max(K[3] - 0.3, a.z + 1e-4))); if (p.x < K[0] - 0.4 || p.x > K[2] || p.z < K[1] - 0.1 || p.z > K[3] + 0.1) return false; return this.auf <= 0.95; }
     kollision(koll, m, id) { const D = BORD[id]; if (!D) return false; const v = D.versatz || 0; koll.uebernehmen(D.aussen.map(([x0, z0, x1, z1]) => ({ art: 'box', x0, z0: z0 + v, x1, z1: z1 + v })), m.position.x, m.position.z, m.rotation.y, 'schiff'); this._von = null; return true; }
     // Klappe und Rampe eines Modells auf den Stand auf (0 zu … 1 offen) stellen
     einstiegStellen(m, D, auf) {
@@ -83,8 +92,14 @@ export class Bord {
         if (this.auf !== this.aufWill) { this.auf = this.aufWill ? Math.min(1, this.auf + dt / 2.2) : Math.max(0, this.auf - dt / 1.8); } if (this._gestellt !== this.auf || this._gestelltM !== m) { this.einstiegStellen(m, D, this.auf); this._gestellt = this.auf; this._gestelltM = m; this._gestelltId = id; }
         const p = this.lokal(fuss.x, fuss.z).clone(), K = D.kammer, drin = fuss.y > K.y - 0.4 && p.x > K.drin && imFeld(K.r, p.x, p.z);
         if (!drin) this.warten = false; if (drin && !this.rein && this.aufWill && !this.warten) { this.rein = true; this.klappe(false); }
-        if (this.rein && this.auf <= 0) { this.rein = false; this.anBord(id, p.x, p.z, false); return; }
+        if (this.aufWill && this.auf < 0.95 && !drin) this.rampeRaeumen(dt, D, p);
+        if (this.rein && this.auf <= 0) { this.rein = false; const F = this.werft || this.G.interior, auge = fuss.y - this.hoch + AUGE_DRAUSSEN + (F.stufe || 0); this.anBord(id, p.x, p.z, false); this.bob = F.bob; this.stufe = Math.max(-0.5, Math.min(0.5, auge - this.pos.y - AUGE)); this.update(0); return; }   // die Augen bleiben auf gleicher Höhe
         if (this.aufWill && !this.rein && Math.hypot(p.x - D.rampe.fuss[0], p.z - D.rampe.fuss[1]) > 16) this.klappe(false);
+    }
+    // Steht Astro unter der ausfahrenden Rampe, geht er vor ihr her bis hinter ihr Ende
+    rampeRaeumen(dt, D, p) {
+        const f = this.fuss, r = D.rampe.r, rest = p.x - (r[0] - 0.35); if (f.y > 0.6 || rest <= 0 || p.x > r[2] + 0.3 || p.z < r[1] - 0.3 || p.z > r[3] + 0.3) return;
+        const weg = Math.min(rest, dt * Math.max(1, rest / Math.max(0.1, (0.9 - this.auf) * 2.2))), d = _s.set(-weg, 0, 0).transformDirection(this.matrix()).multiplyScalar(weg); f.x += d.x; f.z += d.z;
     }
     // Hinweis am geparkten Schiff: an der Rampe statt „einsteigen und starten“. undefined = nicht zuständig
     hinweisAussen() {
@@ -97,7 +112,7 @@ export class Bord {
         const G = this.G, F = G.flight, I = G.interior, D = BORD[id]; if (this.an) return; this.laden(id).then(R => { if (R && this.an && this.id === id) { this.einhaengen(R); R.g.visible = true; } });
         if (F.id !== id) F.setShip(id); if (!imAll) F.holder.visible = false; this.id = id; this.imAll = imAll; this.an = true; const m = this.matrix(); m.decompose(_v, _q, _s);
         if (blick != null) { G.player.yaw = blick; G.player.pitch = -0.04; } else { _e.setFromQuaternion(_q, 'YXZ'); G.player.yaw -= _e.y; }
-        const y = this.boden(x, z, 99) ?? D.kammer.y; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.stufe = 0; this.fuellen(true); this.huelleZeigen(D.huelle); if (!imAll) { if (this.werft) this.werft.vel.set(0, 0, 0); else this.steg = { ...I.save() }; I.draussen = null; I.vel.set(0, 0, 0); } this.licht = this.sonneSoll();
+        const y = imFeld(D.kammer.r, x, z) ? D.kammer.y : this.boden(x, z, 99) ?? D.kammer.y; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.stufe = 0; this.fuellen(true); this.huelleZeigen(D.huelle); if (!imAll) { if (this.werft) this.werft.vel.set(0, 0, 0); else this.steg = { ...I.save() }; I.draussen = null; I.vel.set(0, 0, 0); } this.licht = this.sonneSoll();
         G.inside = true; document.body.classList.add('inside'); G.mouse.l = G.mouse.r = false; G.gfx.bord = true; const st = G.state; st.stat.bord = (st.stat.bord || 0) + 1; if (st.stat.bord === 1) setTimeout(() => G.ui.flash(`An Bord: ${G.shipDef(id).name}`, true), 200); this.update(0);
     }
     huelleZeigen(an) { const s = !this.imAll && this.werft && this.werft.schiffNah(), q = this.imAll ? this.G.flight.holder : s ? s.g : this.G.interior.hangarShip; q.visible = an !== false; const f = q.getObjectByName('FENSTERLICHT'); if (f) f.visible = !this.an; }   // Licht hinter den Scheiben nur von außen
@@ -119,6 +134,9 @@ export class Bord {
         koje: { text: () => this.fremd ? null : 'Kurz ausruhen und speichern', f: () => { this.blende = 1; this.G.sound.tone(180, 0.9, 'sine', 0.06, 0.7, 0.4); const st = this.G.state; st.dosis = Math.max(0, (st.dosis || 0) - 0.25); setTimeout(() => { this.G.save(); this.G.ui.flash('Ausgeruht – Spielstand gesichert', true); }, 700); } },
         kaffee: { text: () => 'Kaffee machen', f: () => { const S = this.G.sound; S.noise(1.6, 900, 0.05, 'bandpass'); setTimeout(() => S.tone(1320, 0.12, 'sine', 0.06, 1, 0.2), 1600); setTimeout(() => this.G.ui.flash('Frischer Kaffee. Schmeckt nach Weltraum.', true), 1700); } },
         anzug: { text: () => { const st = this.G.state; return (st.o2 ?? 1) > 0.995 && this.G.akkuAnteil() > 0.995 ? 'Anzug ist voll geladen' : 'Anzug laden: Sauerstoff und Akku'; }, f: () => { const G = this.G; G.state.o2 = 1; G.laden(G.akkuMax(), true); G.sound.hiss && G.sound.hiss(0.8); G.ui.flash('Anzug voll: Sauerstoff und Akku', true); } },
+        // Wal: Recycler im Laderaum und Leitstand der vier Drohnen (js/walbord.js)
+        recycler: { text: () => this.fremd ? null : this.G.walbord.recyceln ? 'Recycler abschalten' : 'Recycler einschalten: verkauft die Ladung (10 % Gebühr)', f: () => this.G.walbord.recyclerTaste() },
+        drohnen: { text: () => !this.imAll ? null : this.G.walbord.los ? 'Drohnen zurückrufen' : 'Vier Drohnen losschicken', f: () => this.G.walbord.drohnenTaste() },
         luke: { text: () => this.imAll ? 'Aussteigen ins All' : 'Luke öffnen', f: () => this.imAll ? this.insAll() : this.hinaus() },
     };
     hinsetzen() {
@@ -128,7 +146,7 @@ export class Bord {
     // Schleuse am Pad: Klappe auf, Astro steht wieder in der Station-Welt in der Kammer
     hinaus() {
         const G = this.G, W = this.werft, I = W || G.interior, p = this.welt([this.pos.x, 0, this.pos.z]); if (W) p.sub(W.group.position); _v.set(0, 0, 0); this.matrix().decompose(_s, _q, _v); _e.setFromQuaternion(_q, 'YXZ'); this.verlassen(); G.player.yaw += _e.y;
-        this.auf = 0; this.rein = false; this.klappe(true); this.auf = 0.62; I.etage = 0; I.pos.set(p.x, this.D.kammer.y + this.hoch, p.z); I.vel.set(0, 0, 0); I.vy = 0; I.onGround = true; I.stufe = 0; this.warten = true;
+        this.auf = 0; this.rein = false; this.klappe(true); this.auf = 0.62; I.etage = 0; I.pos.set(p.x, this.D.kammer.y + this.hoch, p.z); I.vel.set(0, 0, 0); I.vy = 0; I.onGround = true; I.bob = this.bob; I.stufe = AUGE + (this.stufe || 0) - AUGE_DRAUSSEN; this.warten = true;
     }
     aufsPad() { if (this.werft) { const W = this.werft, s = W.schiffNah(); this.verlassen(); const [a, b] = W.amSchiff(s); W.pos.set(a, 0, b); W.vel.set(0, 0, 0); W.blickAuf(s); this.G.sound.door(); W.eigenesZurueck(); this.G.save(); return; } const G = this.G, I = G.interior, [x, z] = this.stegEnde(); this.verlassen(); I.betreten(x, z); const m = I.schiffMitte; if (m) G.player.yaw = Math.atan2(-(m.x - x), -(m.z - z)); G.player.pitch = 0; G.sound.door(); G.save(); }
     insAll() {
@@ -147,7 +165,7 @@ export class Bord {
     }
     raum() { const z = this.pos.z; return this.D.raeume.find(r => z >= r.z[0] && z < r.z[1] && (!r.y || Math.abs(this.pos.y - r.y) < 2)) || this.D.raeume[0]; }
     sonneSoll() { return this.raum().sonne || 0; }
-    fuellen(sofort) { const G = this.G, R = this.R, c = this.fremd ? { n: 0 } : G.state.cargo || { n: 0 }, voll = Math.min(1, c.n / Math.max(1, G.flight.cap || 1)), key = Math.ceil(voll * (this.D.wuerfel || []).length); if (!R || (!sofort && this._voll === key)) return; this._voll = key; for (const w of R.wuerfel) w.im.count = w.nr.filter(k => k < key).length; }
+    fuellen(sofort) { const G = this.G, R = this.R, voll = Math.min(1, (this.fremd ? 0 : G.flight.belegt) / Math.max(1, G.flight.cap || 1)), key = Math.ceil(voll * (this.D.wuerfel || []).length); if (!R || (!sofort && this._voll === key)) return; this._voll = key; for (const w of R.wuerfel) w.im.count = w.nr.filter(k => k < key).length; }
     update(dt) {
         const G = this.G, P = G.player, k = P.keys, cam = G.camera, D = this.D, bedient = G.bedienung.ansicht; P.look();
         const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0), r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), schnell = k.has('ShiftLeft') || k.has('ShiftRight'), sp = (schnell ? 5.6 : 3.4) * (bedient || this.blende > 0.3 ? 0 : 1);
@@ -163,8 +181,8 @@ export class Bord {
         const auge = _s.set(this.pos.x, this.pos.y + AUGE + this.stufe + (G.settings.bob ? Math.sin(this.bob) * 0.03 : 0), this.pos.z), qs = cam.quaternion.clone(), m = this.matrix(), B = this.cam;
         B.position.copy(auge).sub(_v.set(...D.auge)).applyQuaternion(HALB); B.quaternion.copy(HALB).multiply(qs); if (B.fov !== cam.fov || B.aspect !== cam.aspect) { B.fov = cam.fov; B.aspect = cam.aspect; B.updateProjectionMatrix(); } const wq = new THREE.Quaternion(), wp = auge.clone().applyMatrix4(m); m.decompose(new THREE.Vector3(), wq, new THREE.Vector3()); cam.position.copy(wp); cam.quaternion.copy(wq).multiply(qs); cam.updateMatrixWorld(); cam.getWorldDirection(P.dir);
         // Türen öffnen, wenn man davorsteht
-        const R = this.R; if (R) { this.einhaengen(R); if (!R.g.visible) R.g.visible = true; this.fuellen(); for (const T of R.tueren) { const t = T.t, soll = Math.hypot(this.pos.x - t.pos[0], this.pos.z - t.pos[2]) < t.r && Math.abs(this.pos.y - t.pos[1]) < 1.2 ? 1 : 0; if (soll !== T.soll) { if (T.soll !== undefined) G.sound.noise(0.35, 520, 0.09, 'lowpass', 2); T.soll = soll; } T.auf += Math.max(-dt / 0.35, Math.min(dt / 0.35, soll - T.auf)); T.F.forEach(o => { if (o) o.position.x = o.userData.weg * weich(T.auf); }); } }
-        this.beleuchten(dt, wq); G.flight.drawDash(false);
+        const R = this.R; if (R) { this.einhaengen(R); if (!R.g.visible) R.g.visible = true; for (const k of R.decks) k.o.visible = k.sicht(this.pos.y, this.pos.z); this.fuellen(); for (const T of R.tueren) { const t = T.t, soll = Math.hypot(this.pos.x - t.pos[0], this.pos.z - t.pos[2]) < t.r && Math.abs(this.pos.y - t.pos[1]) < 1.2 ? 1 : 0; if (soll !== T.soll) { if (T.soll !== undefined) G.sound.noise(0.35, 520, 0.09, 'lowpass', 2); T.soll = soll; } T.auf += Math.max(-dt / 0.35, Math.min(dt / 0.35, soll - T.auf)); T.F.forEach(o => { if (o) o.position.x = o.userData.weg * weich(T.auf); }); } }
+        if (R && R.lampen) R.lampen.waehle(B.position, 2); this.beleuchten(dt, wq); G.flight.drawDash(false);
         // Was ist in der Nähe?
         this.near = null; let best = 1e9; for (const p of D.punkte) { const T = this.TUN[p.tun], d = Math.hypot(this.pos.x - p.pos[0], this.pos.z - p.pos[1]); if (d > p.r || d / p.r > best || Math.abs(this.pos.y - p.y) > 1) continue; const text = T.text(); if (!text) continue; best = d / p.r; this.near = { label: text, act: T.f, p }; }
         if (this.blende > 0) { this.blende = Math.max(0, this.blende - dt / 1.4); const e = document.getElementById('fade'); if (e) e.classList.toggle('on', this.blende > 0.35); }
@@ -173,7 +191,7 @@ export class Bord {
     // Licht der Cockpit-Szene für den Rundgang: neutrale Grundhelligkeit (die Räume haben ihr Licht in den Eckfarben), Sonne nur dort, wo Fenster sind
     beleuchten(dt, wq) {
         const ck = this.G.flight.ck; if (!ck || !ck.himmel) return; if (!this.himmelAlt) this.himmelAlt = [ck.himmel.color.clone(), ck.himmel.groundColor.clone(), ck.himmel.intensity, ck.sun.intensity];
-        this.licht += (this.sonneSoll() - this.licht) * Math.min(1, dt * 3); ck.himmel.color.setHex(0xe6e9ee); ck.himmel.groundColor.setHex(0xb4b7bc); ck.himmel.intensity = 3.0; ck.sun.intensity = 1.2 * this.licht;
+        this.licht += (this.sonneSoll() - this.licht) * Math.min(1, dt * 3); ck.himmel.color.setHex(0xe6e9ee); ck.himmel.groundColor.setHex(0xb4b7bc); ck.himmel.intensity = this.R && this.R.lampen ? 2.9 : 3.0; ck.sun.intensity = 1.2 * this.licht;
         const d = _v.copy(SUN_DIR); if (!this.imAll && !this.werft) d.applyQuaternion(_q.copy(INNEN_DREHUNG).invert()); d.applyQuaternion(_q.copy(wq).invert()).applyQuaternion(HALB); ck.sun.position.copy(d).multiplyScalar(5);
     }
     // Schilder zum Anklicken (F halten): alle Punkte in Reichweite, in der Welt der Kamera

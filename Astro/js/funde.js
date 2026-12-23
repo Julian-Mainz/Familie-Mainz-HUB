@@ -64,12 +64,12 @@ export class Funde {
     imKegel(o, dir, range, cosA, arten) { return this.list.filter(f => !f.zug && !f.getragen && arten.includes(f.art) && (() => { const d = f.p.clone().sub(o), l = d.length(); return l - f.r < range && (l < f.r || d.dot(dir) / l >= cosA); })()); }
     aufStrahl(o, dir, range, rad, arten) { return this.list.filter(f => { if (f.zug || f.getragen || !arten.includes(f.art)) return false; const d = f.p.clone().sub(o), t = d.dot(dir); if (t < -f.r || t > range + f.r) return false; return d.lengthSq() - t * t < (rad + f.r) * (rad + f.r); }); }
     ziehen(f, dauer) { if (f.zug || f.getragen) return false; if (f.drohne) { f.drohne.fund = null; f.drohne.st = 'heim'; f.drohne = null; }   /* Astro ist schneller als der Greifer */ if (f.art === 'paket' && this.raum() <= 0) { this.hinweis(this.G.flying ? 'Laderaum voll – das Paket wartet hier' : 'Rucksack voll – das Paket wartet hier'); return false; } f.zug = { t: 0, von: f.p.clone(), dur: dauer || Math.min(1.6, 0.4 + f.p.distanceTo(this.G.camera.position) / 30) }; this.G.sound.tone(f.art === 'seg' ? 220 : 330, 0.12, 'sine', 0.05, 1.5, 0); return true; }
-    raum() { const G = this.G, st = G.state; return G.flying ? G.flight.cap - (st.cargo ? st.cargo.n : 0) : G.cap() - st.bag.n; }
+    raum() { const G = this.G, st = G.state; return G.flying ? Math.max(0, Math.floor(G.flight.cap - G.flight.belegt)) : G.cap() - st.bag.n; }
     einsammeln(f) {
         const G = this.G, st = G.state;
         if (f.art === 'seg') {
             const v0 = Math.floor(f.wert * UP.rec.vals[st.up.rec]), v = this.G.raffinerie ? this.G.raffinerie(v0) : v0; st.credits += v; st.stat.earned += v; st.stat.segmente = (st.stat.segmente || 0) + 1;
-            G.ui.flash(`${f.typ === 'funksat' ? 'Satellitenteil' : f.typ === 'gestein' ? 'Mondgestein' : 'Wracksegment'} geborgen: + ${fmt(v)} ★`, true); G.sound.cash(); this.weg(f); return true;
+            G.ui.flash(`${f.typ === 'funksat' ? 'Satellitenteil' : 'Wracksegment'} geborgen: + ${fmt(v)} ★`, true); G.sound.cash(); this.weg(f); return true;
         }
         const raum = this.raum(); if (raum <= 0) { f.p.copy(f.zug.von); f.zug = null; this.hinweis(G.flying ? 'Laderaum voll – das Paket wartet hier' : 'Rucksack voll – das Paket wartet hier'); return false; }
         const n = Math.min(raum, f.n), anteil = n / f.n, teile = Math.round(f.teile * anteil), wert = f.wert * anteil, gold = Math.round(f.gold * anteil);
