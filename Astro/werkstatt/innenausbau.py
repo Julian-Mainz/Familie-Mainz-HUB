@@ -67,7 +67,7 @@ def rund_an(b, mat, L, r, h, p=(0, 0, 0), rot=(0, 0, 0), seg=16, r2=None, fase=0
 def punkt_an(b, mat, L, r, p, seg=8):                                    # Schraubenkopf: nur eine kleine Scheibe
     bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=True, segments=seg, radius=r); b._rein(mat, bm, L @ b.matrix(p))
 def text_an(b, mat, L, t, g, p=(0, 0, 0)):
-    N = L.to_3x3(); R = b.R; b.R = None
+    N = L.to_3x3(); R = getattr(b, 'R', None); b.R = None
     q = L @ Vector(p); n, x = N.col[2], N.col[0]
     if R is not None: q = R @ q; n = R.to_3x3() @ n; x = R.to_3x3() @ x
     b.schrift(mat, t, g, tuple(q), tuple(n), tuple(x), dicke=.0015, fett=True); b.R = R

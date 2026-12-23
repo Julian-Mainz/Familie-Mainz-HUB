@@ -10,13 +10,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bausteine as B, schiffbau as S, innenausbau as I, libelle, skorpion, wal
 from innenausbau import WARM, KALT, TUERKIS, BERNSTEIN
 from nordstern import *
+from werftteile import *
 C = 'container_mittel'
 B.MATERIALIEN['haut_braun'] = ((.17, .075, .03), .5, .12, None, 0)
 
 def gedreht(b, bau, grad, *rest):                    # Teil im Armrahmen bauen und um die Hochachse drehen
     t = B.Bau('t', b.stufe); bau(t, *rest); setzen(b, t, Matrix.Rotation(math.radians(grad), 4, 'Y'))
-def setzen(b, t, L, farben=None):
-    for m, bm in t.bm.items(): b._rein((farben or {}).get(m, m), bm, L)
 def decke(b, mat, pts, dick, y, fase=.12): b.platte(mat, [(x, -z) for x, z in pts][::-1], dick, (0, y - dick / 2, 0), LIEGE, fase=fase)
 def spiegel(r): return r + [(-x, z) for x, z in reversed(r)]
 ARM = [(7.5, 20), (17, 47), (17.5, 74), (9, 101), (2.2, 112)]            # halbe Breite, Abstand von der Mitte
@@ -27,11 +26,8 @@ def breit(z):
         if z0 <= z <= z1: return x0 + (x1 - x0) * (z - z0) / (z1 - z0)
     return 0
 
-def kisten(b, x, z, seed):
-    if b.stufe > 1: return
-    r = random.Random(seed)
-    for i in range(4): w = r.uniform(1.0, 1.8); b.kasten([P, O, H, C][(i + seed) % 4], (w, w * .8, w), (x + (i % 2) * 2.1, w * .4 + (0 if i < 3 else 1.45), z + (i // 2) * 2.2 - (2.2 if i == 3 else 0)), (0, r.uniform(-.2, .2), 0), fase=.06)
 def kran(b, z, x_, hoch=17, last=9.4):
+    if not b.stufe: kranteile(b, z, x_, hoch, last)
     for s in (-1, 1): S.traeger(b, O, (s * 15.6, 0, z), (s * 13.5, hoch, z), (1.2, 1.6), (1.0, 1.2), quer=(0, 0, 1)); b.kasten(D, (2.4, 1.0, 3), (s * 15.6, .5, z), fase=.15)
     S.traeger(b, O, (-14, hoch, z), (14, hoch, z), (1.4, 1.8), quer=(0, 0, 1)); b.kasten(D, (2.2, 1.6, 2.4), (x_, hoch - 1.4, z), fase=.2); b.stab('metall_blank', (x_, hoch - 2, z), (x_, last, z), .1, 6); b.kasten('leucht_bernstein', (.5, .3, .5), (0, hoch + 1.1, z), fase=0); b.kasten(D, (.8, .5, .8), (x_, last, z), fase=.08)
 
@@ -43,9 +39,10 @@ def arm(b, i):
     for s in (-1, 1):
         q = [Vector((s * x, 0, z)) for x, z in ARM]
         for a, c in zip(q, q[1:]):
-            n = max(2, int((c - a).length / 6.5)); b.stab(T, a + Vector((s * .32, -.12, 0)), c + Vector((s * .32, -.12, 0)), .09, 6)
+            n = max(2, int((c - a).length / 6.5)); b.stab(T, a + Vector((s * .3, -.12, 0)), c + Vector((s * .3, -.12, 0)), .035 if not b.stufe else .08, 6)
             if b.stufe > 1: n = 2
-            for j in range(n): S.traeger(b, [H, H, P][j % 3], a.lerp(c, (j + .04) / n) + Vector((0, -.75, 0)), a.lerp(c, (j + .96) / n) + Vector((0, -.75, 0)), (1.9, .55), quer=(0, 1, 0), fase=.1); b.kasten('leucht_bernstein', (.35, .1, .7), a.lerp(c, (j + .5) / n) + Vector((-s * .8, .05, 0)), fase=0)
+            if not b.stufe: kabelkanal(b, a, c, s)
+            for j in range(n): S.traeger(b, [H, H, P][j % 3], a.lerp(c, (j + .04) / n) + Vector((0, -.75, 0)), a.lerp(c, (j + .96) / n) + Vector((0, -.75, 0)), (1.9, .55), quer=(0, 1, 0), fase=.1); kantenlicht(b, a.lerp(c, (j + .5) / n) + Vector((-s * .98, 0, 0)))
         # Geländer am schmalen Hals des Arms
         g = [(s * (breit(z) - .9), z) for z in (25.6, 30, 34.5, 39, 43.5)]
         if b.stufe: g = []
@@ -53,21 +50,19 @@ def arm(b, i):
             for y in (.55, 1.08): b.stab(H if y > 1 else M, (x0, y, z0), (x1, y, z1), .05 if y > 1 else .03, 8)
             b.stab(T, (x0, 1.0, z0), (x1, 1.0, z1), .018, 6)
         for x, z in g: b.zylinder(M, .07, .05, 1.08, (x, .54, z), LIEGE, 10)
-    z = 25.6 if b.stufe < 2 else 200; r_ = 0
-    while z < 103:                       # Bodenplatten in zwei Grautönen
-        w = min(breit(z), breit(z + 5.2)) - 1.9; n = max(1, round(2 * w / 6)); L = 2 * w / n
-        for j in range(n): b.kasten(M if (j + r_) % 3 else C, (L - .22, .06, 5.0), (-w + (j + .5) * L, -.01, z + 2.6), fase=0)
-        z += 5.2; r_ += 1
-    b.drehkoerper(T, [(15.4, 0), (15.75, 0), (15.75, .05), (15.4, .05)], (0, .01, 62), LIEGE, 72)
+    if b.stufe < 2: decksplatten(b, breit, lambda x, z: not 13.3 < math.hypot(x, z - 62) < 17.2)
+    if not b.stufe: padzeichen(b)
+    b.drehkoerper(D, [(15.36, 0), (15.76, 0), (15.76, .032), (15.36, .032)], (0, .015, 62), LIEGE, 90); b.drehkoerper(T, [(15.5, 0), (15.62, 0), (15.62, .04), (15.5, .04)], (0, .015, 62), LIEGE, 90)
     for j in range(24 if b.stufe < 2 else 0): a = j / 24 * 2 * PI; b.kasten('warn' if j % 2 else O, (.5, .04, 1.7), (math.sin(a) * 14.4, .03, 62 + math.cos(a) * 14.4), (0, a + PI / 2, 0), fase=0)
-    for z in range(27, 46, 3): b.kasten(T, (.22, .04, 1.6), (0, .03, z), fase=0)
+    for z in range(27, 46, 3): leitlinie(b, T, 0, z, 1.5)
     b.schrift(H, SCHILD[i].split('  ')[-1] if i else 'BESUCHER', 3.0, (0, .05, 86), (0, 1, 0), (-1, 0, 0), fett=True)
-    b.zylinder(H, .5, .35, 7, (0, 3.5, 109), LIEGE, 14); b.kugel('leucht_licht', .8, (0, 7.4, 109), seg=16)
+    b.zylinder(H, .5, .35, 7, (0, 3.5, 109), LIEGE, 14); leuchtfeuer(b, 109)
     for s in (-1, 1):
-        for z in (44, 80): x = 16.4 if z < 60 else 14.4; b.zylinder(D, .16, .1, 6, (s * x, 3, z), LIEGE, 10); b.kasten('leucht_licht', (1.1, .16, .5), (s * (x - .3), 6, z), fase=0); b.kasten(D, (1.3, .2, .7), (s * (x - .3), 6.15, z), fase=.04)
+        for z in (44, 80): x = 16.4 if z < 60 else 14.4; b.zylinder(D, .16, .1, 6, (s * x, 3, z), LIEGE, 10); mast(b, s, x, z)
     if i < 4:                            # Tafel am Dock (der Bildschirm kommt aus dem Spiel), Blick zum Tor
         for s in (-1, 1): b.kasten(M, (.16, 1.1, .3), (-5.5 + s * 1.2, .55, 40), fase=.03)
-        b.kasten(D, (3.3, 2.1, .22), (-5.5, 1.95, 40.1), fase=.05); b.kasten(H, (3.5, .16, .4), (-5.5, 3.06, 40.05), fase=.04); b.kasten(T, (3.0, .03, .03), (-5.5, 2.965, 39.88), fase=0); b.kasten(O, (3.5, .1, .4), (-5.5, .92, 40.05), fase=.03)
+        b.kasten(D, (3.3, 2.1, .22), (-5.5, 1.95, 40.1), fase=.05); b.kasten(H, (3.5, .16, .4), (-5.5, 3.06, 40.05), fase=.04); b.kasten(T, (3.0, .03, .03), (-5.5, 2.965, 39.88), fase=0); b.kasten(M, (3.5, .1, .4), (-5.5, .92, 40.05), fase=.03); b.kasten(O, (.5, .11, .41), (-6.9, .92, 40.05), fase=.02)
+        if not b.stufe: wandtafel(b, an_wand(-5.5, 1.95, 40.21, 0), 3.1, 1.9, M, 'l')
     if i == 0: kisten(b, 9.5, 41, 3)
     if i == 1:
         for s in (-1, 1): b.kasten(M, (1.4, .8, 2.6), (s * 13.2, .4, 52), fase=.08); b.kasten('leucht_licht', (.9, .1, 2.0), (s * 12.9, .86, 52), (0, 0, s * .5), fase=0)      # Bodenstrahler
@@ -90,15 +85,6 @@ def kp(e, a): return Vector((math.cos(e) * math.sin(a) * R_KUPPEL, 3.7 + math.si
 ES = [PI / 2 * t / 14 for t in range(13)]
 # Tore: fünf zu den Armen, eins zum Fährdock zwischen Arm 0 und 1; halbe lichte Breite 2,7 m, Höhe 3,7 m
 TORE = [0, 36, 72, 144, 216, 288]
-def tor(b, grad):
-    for s in (-1, 1):
-        b.kasten(D, (1.5, 3.7, 3.2), (s * 3.45, 1.85, 21.4), fase=.12)
-        for z in (19.78, 23.02): b.kasten(H, (1.1, 3.0, .08), (s * 3.5, 1.75, z), fase=.03); b.kasten(T, (.05, 3.4, .06), (s * 2.78, 1.85, z), fase=0)
-        b.kasten(O, (.06, .5, 2.6), (s * 2.68, .9, 21.4), fase=0); b.kasten('leucht_licht', (.03, .1, 2.6), (s * 2.68, 3.4, 21.4), fase=0)
-    b.kasten(D, (8.4, 1.9, 3.2), (0, 4.65, 21.4), fase=.25); b.kasten(O, (8.8, .5, 3.6), (0, 5.6, 21.4), fase=.12); b.kasten(T, (5.4, .06, .06), (0, 3.74, 23.03), fase=0); b.kasten(T, (5.4, .06, .06), (0, 3.74, 19.77), fase=0)
-    b.kasten('gummi', (5.2, .03, 3.0), (0, .015, 21.4), fase=0)
-    text = 'FÄHRE  DEPOT-01' if grad == 36 else SCHILD[grad // 72]
-    b.schrift('leucht_licht', text, .56, (0, 4.45, 23.03), (0, 0, 1), (1, 0, 0), fett=True); b.schrift('leucht_licht', text, .56, (0, 4.45, 19.77), (0, 0, -1), (-1, 0, 0), fett=True)
 def feld_rund(b, m, r0, y0, r1, y1, n, luft=.05, auf=.18):
     p = lambda r, y, a: Vector((math.sin(a) * (r + auf * .8), y, math.cos(a) * (r + auf * .8)))
     for j in range(n):
@@ -112,16 +98,14 @@ def bauen(b):
     for j in range(60):                  # Fensterband
         a = 2 * PI * (j + .5) / 60
         if j % 6 != 5: b.kasten('leucht_licht' if j % 4 else 'leucht_bernstein', (1.7, .8, .1), (math.sin(a) * 25.25, -2.75, math.cos(a) * 25.25), (0, a, 0), fase=0)
-    b.drehkoerper(M, [(21.0, .01), (25.0, .01), (25.0, -.4), (21.0, -.4)], (0, 0, 0), LIEGE, 72)
     # Hallenwand: Sockel, Glasband, Ring darüber (zwischen den Toren)
     for j in range(60):
         g = 6 * j + 3; d = min(abs((g - t + 180) % 360 - 180) for t in TORE)
         if d < 11.5 or b.stufe > 1: continue
-        a = math.radians(g); L = 2 * math.pi * 21 / 60
-        b.kasten([H, H, P][j % 3], (L * .97, .86, .9), (math.sin(a) * 21.0, .44, math.cos(a) * 21.0), (0, a, 0), fase=.06); b.kasten('glas_kanzel', (L * 1.02, 2.2, .08), (math.sin(a) * 21.0, 1.95, math.cos(a) * 21.0), (0, a, 0), fase=0)
-        b.stab(H, (math.sin(a + PI / 60) * 21, .8, math.cos(a + PI / 60) * 21), (math.sin(a + PI / 60) * 21, 3.1, math.cos(a + PI / 60) * 21), .1, 8); b.kasten(T, (L * .96, .05, .05), (math.sin(a) * 21.47, .7, math.cos(a) * 21.47), (0, a, 0), fase=0)
-    b.drehkoerper(H, [(20.4, 3.0), (21.7, 3.0), (21.7, 3.5), (21.1, 4.0), (20.4, 4.0), (20.4, 3.0)], (0, 0, 0), LIEGE, 80); b.ring(T, 20.36, .04, (0, 3.2, 0), LIEGE, 80, 6)
-    for g in TORE if b.stufe < 2 else (): gedreht(b, tor, g, g)
+        wandstueck(b, j)
+    if b.stufe < 2: wandring(b)
+    b.drehkoerper(H, [(20.4, 3.0), (21.7, 3.0), (21.7, 3.5), (21.1, 4.0), (20.4, 4.0), (20.4, 3.0)], (0, 0, 0), LIEGE, 80); b.ring(T, 20.38, .022, (0, 3.12, 0), LIEGE, 90, 6)
+    for g in TORE if b.stufe < 2 else (): gedreht(b, tor, g, 'FÄHRE  DEPOT-01' if g == 36 else SCHILD[g // 72])
     b.drehkoerper('glas_kanzel', [(math.cos(e) * R_KUPPEL, 3.7 + math.sin(e) * R_KUPPEL * HOCH) for e in ES], (0, 0, 0), LIEGE, 60)
     for j in range(0, 20, 1 if b.stufe < 2 else 4):
         a = 2 * PI * j / 20
