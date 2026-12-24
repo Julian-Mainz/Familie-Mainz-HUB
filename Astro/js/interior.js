@@ -368,7 +368,7 @@ export class Interior {
         this.hangarShip = new THREE.Group(); this.hangarShip.userData.welt = true; this.scene.add(this.hangarShip);
         // Werkstatt: Montageplatz mit Holo-Ring, darauf der Eigenbau als Modell
         const MO = RAEUME.werkstatt && RAEUME.werkstatt.montage;
-        if (MO) { const [mx, mz] = MO.pos; add(new THREE.CylinderGeometry(MO.r, MO.r, 0.12, 64), M.dunkel, [mx, 0.06, mz]); add(new THREE.TorusGeometry(MO.r - 0.15, 0.05, 8, 120), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x22d3ee, emissiveIntensity: 1.6 }), [mx, 0.13, mz], [Math.PI / 2, 0, 0]);
+        if (MO) { const [mx, mz] = MO.pos; add(new THREE.CylinderGeometry(MO.r, MO.r, 0.12, 64), material('depotStufe'), [mx, 0.06, mz]); add(new THREE.TorusGeometry(MO.r - 0.15, 0.05, 8, 120), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x22d3ee, emissiveIntensity: 1.6 }), [mx, 0.13, mz], [Math.PI / 2, 0, 0]);
             for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(0.5, 0.05, 2.2), M.strip, [mx + Math.cos(k * Math.PI / 2) * (MO.r - 1.5), 0.14, mz + Math.sin(k * Math.PI / 2) * (MO.r - 1.5)], [0, -k * Math.PI / 2, 0]);
             this.hoeheFuer('werkstatt', (a, b) => Math.hypot(a - mx, b - mz) < MO.r ? 0.12 : null); this.montage = { x: mx, z: mz, r: MO.r, g: new THREE.Group() }; this.montage.g.position.set(mx, 0.12, mz); this.scene.add(this.montage.g); this.setWerkstattSchiff(); }
     }
