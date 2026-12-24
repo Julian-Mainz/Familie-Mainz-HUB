@@ -35,8 +35,8 @@ export class Flight {
     // Werte mit Ausbaustufen
     faktor(art) { const a = SCHIFF_AUSBAU.find(x => x.id === art); return 1 + a.faktor * ausbauStufe(this.G.state, this.id, art); }
     get cap() { if (this.G.probe) return 500; return this.def ? Math.round(this.def.cargo * this.faktor('lader')) : 0; }
-    // belegter Laderaum in Teilen: Schrott, Erzkisten und Barren zusammen
-    get belegt() { const st = this.G.state; return (st.cargo ? st.cargo.n : 0) + (st.erz && !this.G.probe ? teileVon(st.erz.schiff) + teileVon(st.barren.schiff) : 0); }
+    // belegter Laderaum in Teilen: Schrott, Erzkisten, Barren und Fracht zusammen
+    get belegt() { const st = this.G.state; return (st.cargo ? st.cargo.n : 0) + (st.erz && !this.G.probe ? teileVon(st.erz.schiff) + teileVon(st.barren.schiff) + (this.G.liefer ? this.G.liefer.fracht : 0) : 0); }
     get rate() { return this.def ? this.def.rate * this.faktor('duese') : 0; }
     get tankSek() { return this.def ? this.def.tank * this.faktor('tank') : 1; }
     get fuel() { const f = (this.G.state.shipFuel || {})[this.id]; return f == null ? 1 : f; }
@@ -157,7 +157,7 @@ export class Flight {
             const inv = this.holder.quaternion.clone().invert(), punkt = (p, farbe, rr) => { const d = p.clone().sub(G.player.pos).applyQuaternion(inv), dist = d.length(), k = Math.min(1, Math.log10(1 + dist) / 3.4), n = d.normalize();
                 c.fillStyle = farbe; c.beginPath(); c.arc(cx + n.x * r * 1.4 * k, cy + n.z * r * 0.6 * k - n.y * r * 0.4 * k, rr, 0, 7); c.fill(); };
             punkt(AIRLOCK, '#4ade80', 5); G.orte.forEach(o => punkt(o.M, o.farbe, 5)); if (G.world) G.world.sectors.forEach(sc => punkt(sc.center, '#facc15', 3));
-            c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx - 5, cy + 5); c.fill(); c.font = FONT(500, H * 0.09); c.fillStyle = '#94a3b8'; c.fillText('DEPOT-01 ●  WERFT ●  HOCHOFEN ●  SCHROTTFELD ●', W * 0.05, H * 0.95, W * 0.9); });
+            c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx - 5, cy + 5); c.fill(); c.font = FONT(500, H * 0.09); c.fillStyle = '#94a3b8'; c.fillText('DEPOT-01 ●  WERFT ●  HOCHOFEN ●  HAFEN ●  SCHROTTFELD ●', W * 0.05, H * 0.95, W * 0.9); });
         draw('bauplan', (c, W, H) => { const T = EIGEN_TEILE() || [], d = this.def; bg(c, W, H, ((d && d.name) || 'Eigenbau').toUpperCase().slice(0, 18), '#22d3ee'); if (!T.length) return;
             const xs = T.map(t => t[1]), zs = T.map(t => t[3]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), z = Math.min(W * 0.9 / (x1 - x0 + 1), H * 0.66 / (z1 - z0 + 1)), ox = W / 2 - (x0 + x1 + 1) / 2 * z, oy = H * 0.24 + (H * 0.68 - (z1 - z0 + 1) * z) / 2 - z0 * z;
             const oben = new Map(); T.forEach(t => { const k = t[1] + ',' + t[3]; if (!oben.has(k) || oben.get(k)[2] < t[2]) oben.set(k, t); });

@@ -48,6 +48,8 @@ const {start}=require('./kopf.cjs');
  // 9 Raffinerie: landet auf einem freien Platz
  const f9=await ev(()=>{const st=G.state,r={};G.bord.verlassen();G.inside=false;document.body.classList.remove('inside');F.holder.visible=true;F.place(R.welt(-22,26,50),0,0);F.board();G.player.vel.set(0,0,0);G.step(.05);r.kann=F.canLand();r.platz=R.naechster().platz;R.landen();for(let i=0;i<300&&G.flying;i++)G.step(.1);r.an=G.bord.an;r.at=st.shipAt;r.pad=st.ortPad;return r;});
  check(f9.kann==='RAFFINERIE'&&f9.an&&f9.at==='raffinerie'&&['erzannahme','verladung'].includes(f9.pad),'Landet bei der Raffinerie '+js(f9));
+ const hafen=await ev(()=>['r40','m5'].map(id=>{const G=ASTRO;G.flight.setShip(id);return G.markt.naechster().platz;}));
+ check(hafen.every(Boolean),'beide Bergbauschiffe passen auch auf einen Liegeplatz der Handelsstation '+js(hafen));
  // 10 lohnt sich: je Zone mehr als doppelt so viel wie der Meißel, bezahlt nach wenigen Stunden Bergbau
  const f10=await ev(async()=>{const W=await import('./js/wirtschaft.js'),d=id=>S.SHIPS.find(s=>s.id===id);return [0,1,2].map(z=>{const a=W.schiffBergbau(d('r40'),z),b=W.schiffBergbau(d('m5'),z);return {mal:+(a.barren/b.barren).toFixed(2),runde:Math.round(a.arbeit/60),std:+(d('r40').price/a.barren/3600).toFixed(1)};});});
  check(f10.length===3&&f10.every(z=>z.mal>2&&z.mal<4&&z.runde>10&&z.runde<35&&z.std>.7&&z.std<5),'Ertrag gegenüber dem Meißel '+js(f10));

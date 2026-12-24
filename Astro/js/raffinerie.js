@@ -12,7 +12,6 @@ import { raumlicht, LampenWahl } from './kern/oberflaeche.js';
 import { eisenMaterialien } from './eisenlook.js';
 import { TAFELN, maleTafel } from './eisentafeln.js';
 import { Ort, RADIUS, STUFE } from './ort.js';
-import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { SHIPS, spielMaterialien, buildShip, modellFertig, haendlerVon, eisenBeleuchten } from './ships.js';
 import { Tafel } from './tafeln.js';
 
@@ -34,16 +33,6 @@ const imKasten = (r, x, z, p = 0) => x >= r[0] - p && x <= r[2] + p && z >= r[1]
 const aufPlatz = ([mx, mz, w, t], x, z) => { const a = w / 2 - Math.abs(x - mx), b = t / 2 - Math.abs(z - mz); return a >= 0 && b >= 0 && a + b >= 5; };      // Ecken abgeschrägt
 const imVieleck = (L, x, z) => { let in_ = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const [a, b] = L[i], [c, d] = L[j]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) in_ = !in_; } return in_; };
 const kisten = n => `${kistenText(n)} ${n === KISTE.stueck ? 'Kiste' : 'Kisten'}`;
-
-// Aus der Ferne: die ganze Station in zwei Zeichenaufrufen statt gut zwanzig. Farbe = Mittelwert der Textur, Leuchtteile bekommen ihre Leuchtkraft gleich mit
-function ferneStufe(o) {
-    const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d', { willReadFrequently: true }), fest = [], hell = [], mittel = m => { const f = m.color.clone(), b = m.map && m.map.image; if (b && b.width) { x.drawImage(b, 0, 0, 1, 1); const [r, g, a] = x.getImageData(0, 0, 1, 1).data; f.multiply(new THREE.Color().setRGB(r / 255, g / 255, a / 255, THREE.SRGBColorSpace)); } return f; };
-    o.updateMatrixWorld(true); const zurueck = o.matrixWorld.clone().invert(); o.traverse(q => {
-        if (!q.isMesh) return; const m = q.material, l = /^leucht_/.test(m.name), f = l ? m.emissive.clone().multiplyScalar(m.emissiveIntensity) : mittel(m), g = new THREE.BufferGeometry(), A = q.geometry.attributes, C = A.color; g.setAttribute('position', A.position.clone()); g.setAttribute('normal', A.normal.clone()); if (q.geometry.index) g.setIndex(q.geometry.index.clone());
-        const F = new Float32Array(A.position.count * 3); for (let i = 0; i < A.position.count; i++) { F[i * 3] = f.r * (l || !C ? 1 : C.getX(i)); F[i * 3 + 1] = f.g * (l || !C ? 1 : C.getY(i)); F[i * 3 + 2] = f.b * (l || !C ? 1 : C.getZ(i)); } g.setAttribute('color', new THREE.BufferAttribute(F, 3)); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(zurueck, q.matrixWorld)); (l ? hell : fest).push(g); });
-    const fern = new THREE.Group(); fern.name = 'RAFFINERIE_FERN'; fern.position.copy(o.position); fern.quaternion.copy(o.quaternion); fern.scale.copy(o.scale);
-    fern.add(new THREE.Mesh(mergeGeometries(fest), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.15, side: THREE.DoubleSide })), new THREE.Mesh(mergeGeometries(hell), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }))); return fern;
-}
 
 export class Raffinerie extends Ort {
     constructor(G) {
@@ -179,7 +168,7 @@ export class Raffinerie extends Ort {
         const st = this.G.state, wo = this.wo, summe = art => Object.fromEntries(ERZE.map(e => [e.id, wo.reduce((a, w) => a + st[art][w][e.id], 0)])), nimmt = waren('raffinerie'), B = summe('barren'), rest = stueckIn(B) - nimmt.reduce((a, id) => a + B[id], 0);
         const zeile = (art, titel, text, n, v) => `<div class="schmelz-zeile"><span><b>${titel}</b> ${n ? kisten(n) : ''}<small>${text}</small></span><button type="button" class="btn${n ? ' pri' : ''}" data-ort="kauf:${art}"${n ? '' : ' disabled'}>${n ? `Verkaufen für ${fmt(v)} ★` : 'nichts dabei'}</button></div>`, E = summe('erz');
         this.G.dialog(`<div class="ship-dlg schmelz-dlg"><small style="color:var(--mut)">${NAME} · Waage</small><h2 style="margin:0">Gleich hier verkaufen</h2><div class="ship-up">${zeile('erz', 'Rohes Erz', 'weniger als die Hälfte vom Barrenpreis, dafür sofort', stueckIn(E), ankaufWert('raffinerie', 'erz', E))}${nimmt.length ? zeile('barren', `Barren aus ${nimmt.map(id => ERZ[id].name).join(' und ')}`, `${nimmt.map(id => `${ERZ[id].name} ${fmt(ankaufPreis('raffinerie', id))}`).join(', ')} ★ je Kiste`, stueckIn(B) - rest, ankaufWert('raffinerie', 'barren', B)) : ''}</div>
-            <p style="margin:0">${rest ? `Du hast noch ${kisten(rest)} andere Barren dabei. ` : ''}${waren('biber').map(id => ERZ[id].name).join(', ').replace(/, ([^,]*)$/, ' und $1')} kauft Biber auf der Nordstern-Werft zum vollen Preis.</p><button type="button" class="btn pri" data-act="ok">Fertig</button></div>`);
+            <p style="margin:0">${rest ? `Du hast noch ${kisten(rest)} andere Barren dabei. ` : ''}${waren('biber').map(id => ERZ[id].name).join(', ').replace(/, ([^,]*)$/, ' und $1')} kauft Biber auf der Nordstern-Werft, ${waren('handel').map(id => ERZ[id].name).join(' und ')} kauft Groschen im ${ANKAUF.handel.name}.</p><button type="button" class="btn pri" data-act="ok">Fertig</button></div>`);
     }
     // ---------- Amboss ----------
     reden() {
@@ -199,11 +188,9 @@ export class Raffinerie extends Ort {
     }
     // ---------- Jedes Bild ----------
     update(dt) { super.update(dt); if (this.an && this.drin && !this.G.bord.an) this.G.laden(12 * dt); }                    // in den Räumen lädt der Anzug
-    // Fernstufe bauen, sobald die Texturen da sind (vorher kennt man ihre Farben nicht)
-    ferne() { const o = this.lod.levels[1].object, da = m => !m.map || m.map.image && (m.map.image.complete ?? true) && m.map.image.width; let ok = true; o.traverse(q => { if (q.isMesh && !da(q.material)) ok = false; }); if (ok) this.lod.addLevel(ferneStufe(o), 1100); }
     // auch aus der Ferne
     leben(dt) {
-        const G = this.G; this.t += dt; if (this.lod && this.lod.levels.length === 2) this.ferne(); const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.oefenMelden(); this.hinweisFunk(dt);
+        const G = this.G; this.t += dt; this.ferne(this.lod, 1100); const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.oefenMelden(); this.hinweisFunk(dt);
         if (!sicht) return; if (d < 900) { this.lampen.waehle(G.camera.position); this.lampen.licht.w.value.forEach((w, i) => { this.deckLicht.w.value[this.fest + i] = w; }); } if (d < 170) this.spiegeln();
         const an = G.state.schmelze.oefen.some(o => o && !ofenStand(o).fertig), soll = an ? 3.3 : 2.1; this.heiss = (this.heiss ?? soll) + (soll - (this.heiss ?? soll)) * Math.min(1, dt * 0.8); this.glut.forEach((m, i) => { m.emissiveIntensity = this.heiss * (1 + 0.09 * Math.sin(this.t * 2.3 + i) + 0.05 * Math.sin(this.t * 7.1 + i * 2)); });
         const hell = this.heiss / 3.3 * (1 + 0.05 * Math.sin(this.t * 3.7)); for (const [v, voll] of this.glutFarbe) v.copy(voll).multiplyScalar(hell);

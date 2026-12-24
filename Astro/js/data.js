@@ -103,6 +103,8 @@ export const MISSIONS = [
     { id: 'erztitan', t: 'Was glänzt denn da?', d: 'Such mit dem Scanner (Taste F) im Asteroidenfeld nach Titan oder Platin und bau etwas davon ab.', check: s => (s.erzArten || []).some(x => x === 'titan' || x === 'platin'), reward: 150000 },
     { id: 'barren1', t: 'Heißes Eisen', d: 'Bring Erz zur Raffinerie „Nyra\'s Hochofen“, 1,7 km vom Depot, und lass es in der Schmelzmeisterei einschmelzen. Hol danach eine volle Kiste Barren ab.', check: s => (s.stat.barren || 0) >= 100, reward: 100000 },
     { id: 'metall1', t: 'Metall für Biber', d: 'Biber braucht Metall für seine Schiffe. Verkauf ihm auf der Nordstern-Werft zehn Kisten Barren aus Eisen, Kupfer oder Titan.', check: s => (s.stat.metallBiber || 0) >= 1000, reward: 200000 },
+    { id: 'markt1', t: 'Auf zum Silberhafen', d: 'Platin, Helium-3, rohes Erz und Schrott kauft Händler Groschen auf der Handelsstation Silberhafen, 2,6 km vom Depot. Flieg hin und verkauf ihm etwas. Bei viel Gleichem sinkt der Preis und erholt sich wieder.', check: s => (s.stat.handelVerkauft || 0) >= 1, reward: 150000 },
+    { id: 'liefer1', t: 'Auslieferung', d: 'Nimm auf der Handelsstation einen Lieferauftrag an der Auftragstafel an und bring die Ware ans Ziel, bevor die Zeit abläuft.', check: s => (s.stat.lieferungen || 0) >= 1, reward: 200000 },
     { id: 'flotte3', t: 'Eine eigene Flotte', d: 'Besitze drei verschiedene Schiffe. Es gibt sie bei Luxx auf Depot-01 und bei Biber auf der Nordstern-Werft.', check: s => (s.ships || []).filter(x => x !== 'eigen').length >= 3, reward: 300000 },
     { id: 't1m', alt: 19, t: 'Eine Million Teile', d: 'Hol zusammen mit deinen Drohnen 1.000.000 Teile aus dem Feld.', check: s => s.total >= TOTAL, reward: 1000000 },
 ];
@@ -147,6 +149,9 @@ export const ACH = [
     { id: 'erz100', e: '📦', n: 'Hundert Kisten', d: 'Verkauf oder schmilz 100 Kisten Erz.', check: s => (s.stat.erzVerkauft || 0) + (s.stat.barren || 0) >= 10000 },
     { id: 'barren1', e: '🧱', n: 'Heißes Eisen', d: 'Hol deine ersten Barren aus Nyra\'s Hochofen.', check: s => (s.stat.barren || 0) >= 1 },
     { id: 'barren200', e: '🏭', n: 'Schmelzmeister', d: 'Hol 200 Kisten Barren aus Nyra\'s Hochofen.', check: s => (s.stat.barren || 0) >= 20000 },
+    { id: 'markt1', e: '⚖️', n: 'Gutes Geschäft', d: 'Verkauf Groschen auf der Handelsstation zum ersten Mal etwas.', check: s => (s.stat.handelVerkauft || 0) >= 1 },
+    { id: 'liefer10', e: '🚚', n: 'Pünktlich', d: 'Schließ zehn Lieferaufträge ab.', check: s => (s.stat.lieferungen || 0) >= 10 },
+    { id: 'liefer50', e: '🗺️', n: 'Spediteur', d: 'Schließ 50 Lieferaufträge ab.', check: s => (s.stat.lieferungen || 0) >= 50 },
     { id: 'boom', e: '💥', n: 'Großer Knall', d: 'Zerleg ein Wrack mit einer Sprengladung.', check: s => (s.stat.boomKill || 0) >= 1 },
 ];
 

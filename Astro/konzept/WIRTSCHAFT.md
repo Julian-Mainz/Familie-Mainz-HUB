@@ -86,12 +86,14 @@ Preise stehen in `js/daten/ankauf.js` (`ankaufPreis(ort, ware, art)`), Schmelzau
 |---|---|---|
 | Recycler auf Depot-01 | rohes Erz | 45 % vom Barrenpreis |
 | Waage bei Nyra's Hochofen | rohes Erz | 45 % vom Barrenpreis |
-| Waage bei Nyra's Hochofen | Barren aus Platin und Helium-3 | 80 %, bis es die Handelsstation gibt (T13-7) |
-| Biber auf der Nordstern-Werft | Barren aus Eisen, Kupfer und Titan | voller Preis |
+| Biber auf der Nordstern-Werft | Barren aus Eisen, Kupfer und Titan | voller Preis, beweglich |
+| Handelsstation (T13-7) | Barren aus Platin und Helium-3 | voller Preis, beweglich |
+| Handelsstation | rohes Erz | 50 % vom Barrenpreis, beweglich |
+| Handelsstation | Schrott aus dem Laderaum | 10 % unter dem Recycler auf Depot-01 |
 
 - Drei Öfen, je Ofen eine Erzsorte und höchstens 120 Kisten. Ein Auftrag dauert 2 Minuten plus 5 Sekunden je Kiste und läuft weiter, wenn das Spiel zu ist.
 - Schmelzen kostet nichts. Der Preis dafür ist der Weg: Asteroidenfeld, Raffinerie, Werft, rund 3,8 km je Runde.
-- Mit Schiff und Raffinerie bringt Bergbau zu Fuß rund doppelt so viel wie roh, je nach Teil des Felds etwa 270.000 bis 780.000 ★ je Stunde (Bohrer Stufe 2, B1). Schrott mit Schiff bringt weiter mehr.
+- Mit Schiff und Raffinerie bringt Bergbau zu Fuß rund doppelt so viel wie roh, je nach Teil des Felds etwa 240.000 bis 780.000 ★ je Stunde (Bohrer Stufe 2, B1, mit nachgebenden Preisen). Schrott mit Schiff bringt weiter mehr.
 - Wer die Raffinerie einmal besucht hat, dessen Erz bleibt beim Landen auf Depot-01 an Bord, statt roh verkauft zu werden.
 
 ## Bergbauschiff Meißel M5 (T13-5)
@@ -116,11 +118,22 @@ Preise stehen in `js/daten/ankauf.js` (`ankaufPreis(ort, ware, art)`), Schmelzau
 
 | Teil des Felds | Rammbock, Barren je Stunde | bezahlt nach |
 |---|---|---|
-| vorn | 1.754.000 ★ | 3,1 Stunden |
-| mitte | 2.526.000 ★ | 2,2 Stunden |
-| außen | 5.152.000 ★ | 1,1 Stunden |
+| vorn | 1.354.000 ★ | 4,1 Stunden |
+| mitte | 1.969.000 ★ | 2,8 Stunden |
+| außen | 4.440.000 ★ | 1,2 Stunden |
 
-- Das ist rund 2,8-mal so viel wie mit dem Meißel. Außen bringt er mehr als Schrott mit großem Schiff, vorn und in der Mitte weniger.
+- Gerechnet mit nachgebenden Preisen (T13-6). Das ist rund 2,5- bis 2,8-mal so viel wie mit dem Meißel. Außen bringt er mehr als Schrott mit großem Schiff, vorn und in der Mitte weniger.
+
+## Markt und Lieferaufträge (T13-6)
+
+Preise in `js/daten/markt.js`, Lieferaufträge in `js/daten/lieferung.js` (Spielseite `js/auslieferung.js`).
+
+- Kurs: Jede Ware schwankt an jeder Station für sich um höchstens 10 % nach oben und unten.
+- Eigene Verkäufe drücken den Preis, schon während des Verkaufs. Zehn Kisten Eisen bringen etwa 3.970 ★ je Kiste, 240 Kisten auf einmal nur noch 3.340 ★. Unter die Hälfte fällt ein Preis durch Verkäufe nie.
+- Der Druck halbiert sich alle 40 Minuten, auch wenn das Spiel zu ist.
+- Lieferaufträge gibt es an der Tafel der Handelsstation: höchstens fünf Angebote, alle zehn Minuten kommt eines dazu, drei dürfen gleichzeitig laufen. Die Frist zählt nur Spielzeit, eine Strafe gibt es nicht.
+- Fracht: 8.000 ★ je km mal Kisten hoch 0,42. Das sind je Stunde höchstens etwa 200.000 ★ (K1), 330.000 ★ (B1) und 1.040.000 ★ (MF-40), weil neue Aufträge nur nach und nach kommen.
+- Bestellte Barren bringen rund 30 % mehr als der Ankauf.
 
 ## Durchrechnung
 
