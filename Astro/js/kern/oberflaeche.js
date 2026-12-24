@@ -41,21 +41,26 @@ const LAMPEN_LICHT = n => `
 { IncidentLight fl; for (int i = 0; i < ${n}; i++) { vec3 v = (viewMatrix * vec4(uLp[i], 1.)).xyz - geometryPosition; float a = length(v), k = clamp(1. - pow(a / uLw[i], 4.), 0., 1.); if (k <= 0.) continue; fl.direction = v / a; fl.color = uLf[i] * k * k / (a * a + .6); fl.visible = true;
     RE_Direct(fl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }`;
 
+const RUHE = { alt: { value: new THREE.Color() }, z: { value: -1e4 }, glut: { value: new THREE.Color(0) } };
 const mitStruktur = Basis => class extends Basis {
-    constructor(p) { super(p); this.isFlaeche = true; this.struktur = null; this.mass = 1; this.eigen = 0; this.lampen = null; }
-    copy(q) { super.copy(q); this.struktur = q.struktur || null; this.mass = q.mass || 1; this.eigen = q.eigen || 0; this.lampen = q.lampen || null; return this; }
-    customProgramCacheKey() { return `fl${this.struktur ? 1 : 0}${KLARLACK.an ? 'n' : ''}${this.lampen ? this.lampen.n : 0}`; }
+    constructor(p) { super(p); this.isFlaeche = true; this.lack = false; this.naht = null; this.struktur = null; this.mass = 1; this.eigen = 0; this.lampen = null; }
+    copy(q) { super.copy(q); this.struktur = q.struktur || null; this.mass = q.mass || 1; this.eigen = q.eigen || 0; this.lampen = q.lampen || null; this.lack = q.lack || false; return this; }
+    customProgramCacheKey() { return `fl${this.struktur ? 1 : 0}${KLARLACK.an ? 'n' : ''}${this.lack && this.struktur ? 'l' : ''}${this.lampen ? this.lampen.n : 0}`; }
     onBeforeCompile(s) {
         const S = this.struktur, L = this.lampen; let f = s.fragmentShader; const ein = (nach, code) => { f = f.replace(`#include <${nach}>`, `#include <${nach}>\n${code}`); };
         s.uniforms.uEigen = this.uEigen = { value: this.eigen };
         if (S) { const m = schicht(S.m), o = schicht(S.o || S.m), k = schicht(S.k || S.m); Object.assign(s.uniforms, { tFm: m.t, uFm: m.v, tFo: o.t, uFo: o.v, tFk: k.t, uFk: k.v, uMass: { value: this.mass } }); if (!S.k) k.v.value.set(k.v.value.x, 0, 0, 0);
             s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFp; varying vec3 vFn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFp = position; vFn = normal;');
             ein('color_fragment', 'fRechnen(); diffuseColor.rgb *= clamp(1. + fZ, .25, 1.7);'); ein('roughnessmap_fragment', 'roughnessFactor = clamp(roughnessFactor + fR, .08, 1.);'); ein('normal_fragment_maps', 'normal = normalize(normal + normalize(normalMatrix[0]) * fD.x * faceDirection + normalize(normalMatrix[1]) * fD.y * faceDirection + normalize(normalMatrix[2]) * fD.z * faceDirection);'); }
-        ein('emissivemap_fragment', 'totalEmissiveRadiance += diffuseColor.rgb * uEigen;');
+        // Umlackieren (js/lack.js): vor der Naht (kleineres z) steht noch die alte Farbe, an der Naht glüht der frische Lack. Ohne Umlackierung liegt die Naht weit hinter dem Heck.
+        // Steckt in allen Schiffslacken, damit beim Umlackieren kein neuer Shader übersetzt werden muss.
+        const naht = S && this.lack; if (naht) { const q = this.naht || RUHE; Object.assign(s.uniforms, { uNahtAlt: q.alt, uNahtZ: q.z, uNahtGlut: q.glut }); }
+        ein('emissivemap_fragment', (naht ? 'float nz = vFp.z + .12 * sin(vFp.y * 5. + vFp.x * 3.) - uNahtZ; totalEmissiveRadiance += uNahtGlut * (exp(-abs(nz) * 7.) * 1.1);' : '') + 'totalEmissiveRadiance += diffuseColor.rgb * uEigen;');
+        if (naht) f = f.replace('#include <color_fragment>', 'if (vFp.z + .12 * sin(vFp.y * 5. + vFp.x * 3.) < uNahtZ) diffuseColor.rgb = uNahtAlt;\n#include <color_fragment>');
         if (L) { Object.assign(s.uniforms, { uLp: L.p, uLf: L.f, uLw: L.w }); ein('lights_fragment_begin', LAMPEN_LICHT(L.n)); }
         // Glanzlichter von Sonne und Lampen weich begrenzen: glatte Böden sollen glänzen, aber nicht als weiße Fläche ausbrennen
         ein('lights_fragment_end', 'reflectedLight.directSpecular /= 1. + max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)) / 0.9;');
-        s.fragmentShader = f.replace('#include <common>', `#include <common>\n${KLARLACK.an ? '#define FL_NAH\n' : ''}${S ? 'uniform mat3 normalMatrix;' + KOPF : 'uniform float uEigen;'}${L ? LAMPEN(L.n) : ''}`);
+        s.fragmentShader = f.replace('#include <common>', `#include <common>\n${KLARLACK.an ? '#define FL_NAH\n' : ''}${S ? 'uniform mat3 normalMatrix;' + KOPF : 'uniform float uEigen;'}${naht ? 'uniform vec3 uNahtAlt, uNahtGlut; uniform float uNahtZ;' : ''}${L ? LAMPEN(L.n) : ''}`);
     }
 };
 export const FlaecheEinfach = mitStruktur(THREE.MeshStandardMaterial), FlaecheLack = mitStruktur(THREE.MeshPhysicalMaterial);

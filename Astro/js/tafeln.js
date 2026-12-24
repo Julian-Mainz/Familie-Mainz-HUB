@@ -5,6 +5,7 @@ import { sammler } from './depot.js';
 import { TUEREN, lage, RAEUME } from './daten/raeume.js';
 import { DECK } from './daten/station.js';
 import { buildShip, SCHIFF_AUSBAU, ausbauStufe } from './ships.js';
+import { LACKE, lackDef, lackVon } from './daten/lack.js';
 
 export const FARBE = { grund: '#071113', feld: '#101c21', feld2: '#16262c', linie: '#33454e', text: '#e8edf0', matt: '#93a3ad', tuerkis: '#2ee6c5', orange: '#ffa22e', rot: '#ff6b5e', gruen: '#5fe08a' };
 export const FONT = (w, s) => `${w} ${s}px "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif`;
@@ -45,6 +46,12 @@ export function knopfMalen(x, T, k, { farbe = FARBE.tuerkis, groesse = 34, voll 
     eckig(x, k.x, k.y, k.w, k.h, 12); x.fillStyle = tief || (voll && an) ? f : ueber ? FARBE.feld2 : FARBE.feld; x.fill(); if (ueber && voll) { x.fillStyle = 'rgba(255,255,255,.28)'; x.fill(); } else if (ueber) { x.globalAlpha = 0.22; x.fillStyle = f; x.fill(); x.globalAlpha = 1; }
     x.lineWidth = ueber ? 5 : 2.5; x.strokeStyle = ueber ? (voll ? '#ffffff' : f) : f; x.stroke();
     if (k.text) { x.fillStyle = tief || (voll && an) ? '#06100f' : an ? FARBE.text : '#5d6f79'; x.textAlign = 'center'; x.textBaseline = 'middle'; passend(x, k.text, k.x + k.w / 2, k.y + k.h / 2 + 2, k.w - 28, 700, groesse); }
+}
+// Farbfelder für den Lack eines Tierschiffs: vier Knöpfe nebeneinander ab (x, y). wahl() → gewählter Lack, tipp = Hinweis beim Anschauen
+export const lackKnoepfe = (schiff, x, y, w, act, tipp = l => 'Lack: ' + l.name) => (LACKE[schiff] || []).map((l, i) => ({ id: 'lack:' + l.id, lack: l, x: x + i * (w + 14), y, w, h: w, act: () => act(l.id), tipp: tipp(l) }));
+export function lackMalen(x, T, schiff, wahl) {
+    const K = T.knoepfe().filter(k => k.lack); if (!K.length) return; const def = lackDef(schiff, wahl), a = K[0]; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = FARBE.matt; x.font = FONT(600, 22); x.fillText('LACK AB WERFT', a.x, a.y - 62); x.fillStyle = FARBE.text; passend(x, def.name, a.x, a.y - 28, 380, 700, 36);
+    for (const k of K) { const an = k.lack.id === wahl, ueber = T.ueber === k.id; eckig(x, k.x, k.y, k.w, k.h, 12); x.save(); x.fillStyle = k.lack.feld[0]; x.fill(); x.clip(); x.fillStyle = k.lack.feld[1]; x.beginPath(); x.moveTo(k.x, k.y + k.h); x.lineTo(k.x + k.w, k.y + k.h * 0.55); x.lineTo(k.x + k.w, k.y + k.h); x.fill(); x.restore(); eckig(x, k.x, k.y, k.w, k.h, 12); x.lineWidth = an ? 7 : ueber ? 5 : 2; x.strokeStyle = an ? FARBE.tuerkis : ueber ? '#ffffff' : FARBE.linie; x.stroke(); }
 }
 function rahmenMalen(x, T, farbe) { x.fillStyle = FARBE.grund; x.fillRect(0, 0, T.W, T.H); x.fillStyle = farbe; x.fillRect(0, 0, T.W, 8); }
 
@@ -162,11 +169,12 @@ function asopTafel(I, pad, raum) {
 
 // Bild eines Schiffs für den Bildschirm: einmal gerendert, neu sobald das fertige Modell geladen oder der Eigenbau geändert ist
 const BILDER = {}; let NR = 0;
-export function schiffBild(I, id) {
-    const G = I.G, r = G.renderer, jetzt = performance.now(), key = id === 'eigen' ? JSON.stringify((G.state.bau || {}).teile || []) : id, alt = BILDER[id]; if (!r) return null;
+// lack: nur bei Tierschiffen, sonst gilt der Lack aus dem Spielstand. Je Lack ein Bild
+export function schiffBild(I, id, lack = lackVon(I.G.state, id)) {
+    const G = I.G, r = G.renderer, jetzt = performance.now(), platz = lack ? id + '/' + lack : id, key = id === 'eigen' ? JSON.stringify((G.state.bau || {}).teile || []) : platz, alt = BILDER[platz]; if (!r) return null;
     if (alt && alt.key === key && (alt.quelle !== 'code' || jetzt - alt.zeit < 3000)) return alt;
     if (!I.inside && !I.G.werft.an && !alt) return null;
-    const m = buildShip(id), quelle = m.userData.quelle; if (alt && alt.key === key && quelle === alt.quelle) { alt.zeit = jetzt; return alt; }
+    const m = buildShip(id, lack || undefined), quelle = m.userData.quelle; if (alt && alt.key === key && quelle === alt.quelle) { alt.zeit = jetzt; return alt; }
     const B = 1140, H = 450, S = new THREE.Scene(); S.environment = I.scene.environment; S.add(m, new THREE.HemisphereLight(0xdfeaff, 0x2a3034, 1.6)); const l = new THREE.DirectionalLight(0xffffff, 3.2); l.position.set(-3, 5, 4); S.add(l); const l2 = new THREE.DirectionalLight(0x2ee6c5, 1.4); l2.position.set(4, 1, -4); S.add(l2);
     const bb = new THREE.Box3().setFromObject(m), mitte = bb.getCenter(new THREE.Vector3()), cam = new THREE.PerspectiveCamera(22, B / H, 0.5, 900), richtung = new THREE.Vector3(-0.92, 0.42, 0.72).normalize();
     // so nah, dass alle Ecken der Hüllbox ins Bild passen (oben bleibt Platz für den Namen)
@@ -177,5 +185,5 @@ export function schiffBild(I, id) {
     r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(); r.render(S, cam); r.readRenderTargetPixels(rt, 0, 0, B, H, px); r.setRenderTarget(z0); r.setClearColor(c0, a0); r.shadowMap.autoUpdate = sch; rt.dispose();
     const c = document.createElement('canvas'); c.width = B; c.height = H; const x = c.getContext('2d'), D = x.createImageData(B, H), T = Uint8ClampedArray.from({ length: 256 }, (_, i) => 255 * Math.pow(1 - Math.exp(-i / 255 * 2.2), 1 / 2.2) * 1.06);   // linear → Bildschirm, helle Stellen weich
     for (let y = 0; y < H; y++) for (let i = 0; i < B; i++) { const a = ((H - 1 - y) * B + i) * 4, b = (y * B + i) * 4; D.data[b] = T[px[a]]; D.data[b + 1] = T[px[a + 1]]; D.data[b + 2] = T[px[a + 2]]; D.data[b + 3] = px[a + 3]; } x.putImageData(D, 0, 0);
-    return BILDER[id] = { c, key, quelle, zeit: jetzt, nr: ++NR };
+    return BILDER[platz] = { c, key, quelle, zeit: jetzt, nr: ++NR };
 }

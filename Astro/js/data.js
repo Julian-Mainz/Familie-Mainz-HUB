@@ -1,5 +1,7 @@
 // Astro räumt auf – feste Spieldaten: Schrottarten, Sektoren, Upgrades, Aufträge, Erfolge, Funksprüche.
 import { MOND, FELD_RICHTUNG } from './daten/gebiete.js';
+import { LACKE, lackVon } from './daten/lack.js';
+import { LEHRLINGE } from './daten/werft.js';
 export const SAVE_KEY = 'astro-aufraeumen-v1';
 export const TOTAL = 1000000;                                           // Meilenstein „1.000.000 Teile“ (das Feld selbst wird nie leer)
 
@@ -76,6 +78,7 @@ export const TOOLS = [
     { id: 'bohr', key: '9', name: 'Bohrer', need: s => s.up.bohr > 0 },
 ];
 
+const TIERE = Object.keys(LACKE);                                            // die Tierschiffe von Biber
 // Aufträge (der Reihe nach). Jeder hat eine feste ID, im Spielstand steht die Liste der erledigten (st.missionen).
 // check(s) → erledigt; reward in ★. alt = Nummer des Auftrags bis Version 1.66: War er dort schon bezahlt, gilt er als erledigt.
 const zone = (s, i) => (s.stat.zone || [])[i] || 0;                       // so viele Teile hat Astro selbst in dieser Zone gesammelt
@@ -97,11 +100,14 @@ export const MISSIONS = [
     { id: 'kapitaen', alt: 18, t: 'Kapitän', d: 'Kauf bei Luxx (Schauraum) dein erstes Schiff und starte es am ASOP-Terminal.', check: s => (s.ships || []).length >= 1 && (s.stat.shipFlights || 0) >= 1, reward: 25000 },
     { id: 'betrieb', t: 'Die Station läuft', d: 'Mit deinem ersten Schiff kommen Bewohner auf die Station. Bestell bei Kowalski unter „Stationsbetrieb“ eine Lieferung oder bau ein Modul.', check: s => !!s.betrieb && (!!s.betrieb.flug || Object.keys(s.betrieb.mod || {}).length > 0 || (s.stat.bestellt || 0) > 0), reward: 30000 },
     { id: 'kern1000', alt: 17, t: 'Ab in den Kern', d: 'Sammle selbst 1.000 Teile im Kern des Schrottfelds.', check: s => zone(s, 2) >= 1000, reward: 150000 },
+    { id: 'biber', t: 'Besuch beim Biber', d: 'Auf der Nordstern-Werft baut Biber Schiffe nach Tieren. Nimm an einem Schiffsterminal die Fähre (gratis) und rede mit ihm.', check: s => (s.stat.biber || 0) >= 1, reward: 10000 },
+    { id: 'probeflug', t: 'Drei Minuten Flügel', d: 'Such dir auf der Werft ein Tierschiff aus und mach einen Probeflug. Der Knopf ist an der Tafel vor dem Dock.', check: s => (s.stat.probeflug || 0) >= 1, reward: 20000 },
     { id: 'erz1', t: 'Glück auf', d: 'Kauf bei Werner den Bohrer und flieg ins Asteroidenfeld, 1,9 km vom Depot, auf der anderen Seite. Bohr Erz heraus und bring eine volle Kiste zum Recycler.', check: s => (s.stat.erzVerkauft || 0) >= 100, reward: 20000 },
     { id: 'funksat', t: 'Harpunier', d: 'Im Kern treiben riesige Funksatelliten. Berg einen davon ganz, mit der Harpune von Werner oder mit dem Skorpion.', check: s => (s.stat.riesen || 0) >= 1, reward: 200000 },
     { id: 'schaufund', t: 'Ein Stück für die Ausstellung', d: 'Im Feld treibt ab und zu etwas Besonderes, erkennbar am gelben Leuchtfeuer. Berg ein Fundstück für den Schauraum.', check: s => (s.schauFunde || []).length >= 1, reward: 150000 },
     { id: 'erztitan', t: 'Was glänzt denn da?', d: 'Such mit dem Scanner (Taste F) im Asteroidenfeld nach Titan oder Platin und bau etwas davon ab.', check: s => (s.erzArten || []).some(x => x === 'titan' || x === 'platin'), reward: 150000 },
     { id: 'flotte3', t: 'Eine eigene Flotte', d: 'Besitze drei verschiedene Schiffe. Es gibt sie bei Luxx auf Depot-01 und bei Biber auf der Nordstern-Werft.', check: s => (s.ships || []).filter(x => x !== 'eigen').length >= 3, reward: 300000 },
+    { id: 'tierschiff', t: 'Ein Schiff mit Seele', d: 'Kauf bei Biber dein erstes Tierschiff und such dir den Lack dazu aus. Vier Farben sind im Preis drin.', check: s => (s.ships || []).some(x => LACKE[x]), reward: 100000 },
     { id: 't1m', alt: 19, t: 'Eine Million Teile', d: 'Hol zusammen mit deinen Drohnen 1.000.000 Teile aus dem Feld.', check: s => s.total >= TOTAL, reward: 1000000 },
 ];
 // der erste noch offene Auftrag
@@ -140,6 +146,13 @@ export const ACH = [
     { id: 'cap', e: '⚓', n: 'Kapitän', d: 'Kauf dein erstes Schiff.', check: s => (s.ships || []).length >= 1 },
     { id: 'fleet', e: '🚢', n: 'Flotte', d: 'Besitze drei Schiffe.', check: s => (s.ships || []).length >= 3 },
     { id: 'bau', e: '🛠️', n: 'Selbst gebaut', d: 'Bau dein erstes eigenes Schiff in der Werkstatt.', check: s => !!(s.bau && s.bau.teile && s.bau.teile.length) },
+    // Nordstern-Werft (Teil 12)
+    { id: 'biber', e: '🦫', n: 'Moin, Biber', d: 'Lern Biber auf der Nordstern-Werft kennen.', check: s => (s.stat.biber || 0) >= 1 },
+    { id: 'lehrlinge', e: '✋', n: 'High five', d: 'Klatsch alle sechs Lehrlinge auf der Werft ab.', check: s => LEHRLINGE.every(l => (s.lehrlinge || []).includes(l.id)) },
+    { id: 'probe3', e: '🧪', n: 'Nur mal schauen', d: 'Flieg alle drei Tierschiffe Probe.', check: s => TIERE.every(id => (s.probiert || []).includes(id)) },
+    { id: 'lack1', e: '🎨', n: 'Farbe bekennen', d: 'Flieg ein Tierschiff in einem anderen Lack als ab Werk.', check: s => (s.ships || []).some(id => LACKE[id] && lackVon(s, id) !== LACKE[id][0].id) },
+    { id: 'lack12', e: '🌈', n: 'Einmal alle Farben', d: 'Sieh dir auf der Werft alle zwölf Lacke an.', check: s => TIERE.every(id => LACKE[id].every(l => (s.lackProbe || []).includes(id + '/' + l.id))) },
+    { id: 'tier3', e: '🐋', n: 'Tierpark', d: 'Besitze Libelle, Skorpion und Wal.', check: s => TIERE.every(id => (s.ships || []).includes(id)) },
     { id: 'erz1', e: '⛏️', n: 'Glück auf', d: 'Bohr deinen ersten Erzbrocken heraus.', check: s => (s.erzArten || []).length >= 1 },
     { id: 'erz5', e: '💎', n: 'Alle fünf', d: 'Bau jede der fünf Erzsorten einmal ab.', check: s => (s.erzArten || []).length >= 5 },
     { id: 'erz100', e: '📦', n: 'Hundert Kisten', d: 'Bring dem Recycler 100 Kisten Erz.', check: s => (s.stat.erzVerkauft || 0) >= 10000 },

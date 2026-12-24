@@ -112,6 +112,7 @@ export function durchrechnen(stunden = 24) {
         let dn = 0, dv = 0; drohnenEinsatz(st).forEach((k, j) => { const m = Math.min(voll[j] * SECTORS[j].per, drohnenRate(st, j, k) * 60); dn += m; dv += m * teilwertIn(SECTORS[j], 1) * rec; voll[j] -= m / SECTORS[j].per; });
         const erzD = Math.min(erzDa[0] + erzDa[1], UP.schuerf.vals[st.up.schuerf] * schuerfRate() * 60); erzDa[1] -= erzD / 2; erzDa[0] -= erzD / 2; const miete = st.schiffe.length ? 8 * 40 * 0.7 - UNTERHALT / 60 : 0;
         st.credits += wahl.netto + dv + erzD + miete; st.total += wahl.n * s.per + dn; stat.caught += wahl.n; stat.sold += wahl.n; stat.zone[i] += wahl.n * s.per; if (wahl.h) stat.wrecks += wahl.h / (hp[i] / s.wracks.anzahl); if (wahl.schiff) stat.shipFlights++; if (st.up.harp && min % 30 === 0) stat.riesen++;
+        if (st.schiffe.length && st.total > 60000) { stat.biber = 1; stat.probeflug = 1; }          // nach dem ersten Schiff einmal zur Werft (Teil 12)
         const sicht = { up: st.up, total: st.total, stat, ships: st.schiffe, found: min >= 30 ? [0] : [], betrieb: st.schiffe.length ? { mod: st.mod } : null, erzArten: [...arten], schauFunde: st.schiffe.length && st.total > 60000 ? ['wettersat'] : [] };
         let lohn = 0; for (let m = MISSIONS[missionen.length]; m && m.check(sicht); m = MISSIONS[missionen.length]) { lohn += m.reward; missionen.push([m.id, min]); } st.credits += lohn;
         sum.teile += wahl.teile; sum.wracks += wahl.wracks; sum.erz += graebt ? gang.v : 0; sum.drohnen += dv + erzD; sum.auftraege += lohn; sum.laufend += wahl.kosten;

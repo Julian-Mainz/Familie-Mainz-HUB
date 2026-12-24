@@ -6,6 +6,8 @@ import * as THREE from '../three.module.min.js';
 import { schleppGebuehr as schleppPreis, tankKosten } from './wirtschaft.js';
 import { SHIPS, buildShip, SCHIFF_AUSBAU, ausbauStufe, schiffDef, EIGEN, DUESEN, strahlBauen, strahlSetzen } from './ships.js';
 import { cockpitBauen, SCHIRME } from './cockpit.js';
+import { lackieren } from './lack.js';
+import { lackVon } from './daten/lack.js';
 import { WAL, ZUSTAND as WAL_ZUSTAND } from './walbord.js';
 const EIGEN_TEILE = () => EIGEN.teile;
 import { KINDS, UP } from './data.js';
@@ -42,10 +44,11 @@ export class Flight {
     get fuel() { const f = (this.G.state.shipFuel || {})[this.id]; return f == null ? 1 : f; }
     set fuel(v) { const st = this.G.state; (st.shipFuel || (st.shipFuel = {}))[this.id] = Math.max(0, Math.min(1, v)); }
     // ---------- Modell ----------
-    setShip(id) {
+    // lack: beim Probeflug der Lack des Ausstellungsschiffs, sonst der aus dem Spielstand
+    setShip(id, lack = lackVon(this.G.state, id)) {
         if (!id) { this.id = null; this.holder.clear(); this.holder.visible = false; return; }
-        if (this.id === id && this.model) return;
-        this.id = id; this.holder.clear(); this.model = buildShip(id); this.model.rotation.y = Math.PI; this.holder.add(this.model); this.messen(); this.useCockpit(id); this.drawDash(true);
+        if (this.id === id && this.model && this.lack === lack) return;
+        this.id = id; this.lack = lack; this.holder.clear(); this.model = buildShip(id, lack); this.model.rotation.y = Math.PI; this.holder.add(this.model); this.messen(); this.useCockpit(id); this.drawDash(true);
     }
     // Maße, Saugpunkt und Sitz am Modell abnehmen. Läuft noch einmal, wenn die Modelldatei das Code-Modell ablöst.
     messen() {
@@ -72,10 +75,12 @@ export class Flight {
         this.strahlen = strahlBauen(m, m.userData.duesen || DUESEN[this.id]);
     }
     // ---------- Cockpits (eigene kleine Szene je Schiff, wird über die Welt gezeichnet) – nach Bild 28 (K1), 29 (B1), 30 (MF-40) ----------
-    useCockpit(id) { if (!this.cockpits[id]) this.cockpits[id] = this.buildCockpit(id); const c = this.cockpits[id]; this.cs = c.scene; this.ck = c; this.G._vm = null; }
+    useCockpit(id) { if (!this.cockpits[id]) this.cockpits[id] = this.buildCockpit(id); const c = this.cockpits[id]; this.cs = c.scene; this.ck = c; this.G._vm = null; this.cockpitLack(); }
+    // Bug vor der Scheibe und Akzente im Cockpit in der Farbe des Schiffs (js/cockpit.js ruft das noch einmal auf, sobald das Modell da ist)
+    cockpitLack() { const c = this.ck; if (c && c.modell && this.lack) lackieren(c.modell, this.id, this.lack, true); }
     buildCockpit(id, alt = false) {
         const kennung = id, eigen = id === 'eigen'; if (eigen) id = 'k1';   // Eigenbau: Einsitzer-Kanzel wie der K1, aber mit eigenem Bauplan-Bildschirm
-        if (SCHIRME[id] && !alt) return cockpitBauen(this.G.gfx, id, eigen, () => { this.cockpits[kennung] = this.buildCockpit(kennung, true); if (this.id === kennung) this.useCockpit(kennung); });   // Teil 6: aus der Modell-Werkstatt, das Code-Cockpit bleibt als Ersatz
+        if (SCHIRME[id] && !alt) return cockpitBauen(this.G.gfx, id, eigen, () => this.cockpitLack(), () => { this.cockpits[kennung] = this.buildCockpit(kennung, true); if (this.id === kennung) this.useCockpit(kennung); });   // Teil 6: aus der Modell-Werkstatt, das Code-Cockpit bleibt als Ersatz
         const s = new THREE.Scene(), ck = { scene: s, id, schirme: {}, teile: {} };
         s.add(new THREE.AmbientLight(0x2a3346, 0.9)); const sun = ck.sun = new THREE.DirectionalLight(0xfff1dc, 2.5); s.add(sun); if (this.G.gfx) this.G.gfx.envSetzen(s);
         const fr = pbr('metall', { color: 0x2b3038, env: 1 }), lack = pbr('robolack', { repeat: 1, color: 0xdcded8, env: 0.8 }), dunkel = pbr('metall', { color: 0x1d2127, env: 0.8 }), gelb = pbr('lack', { repeat: 0.5, color: 0xeaa81b, env: 0.8 }), warn = pbr('warn', { repeat: 1, env: 0.5 });

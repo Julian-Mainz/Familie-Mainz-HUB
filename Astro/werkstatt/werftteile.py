@@ -105,7 +105,7 @@ def mast(b, s, x, z):                                                      # Lic
 def leuchtfeuer(b, z):                                                     # am Ende des Arms: Lampe zwischen zwei Tellern, Schutzstäbe
     b.zylinder(D, .5, .5, .16, (0, 7.05, z), LIEGE, 18, fase=.03); b.zylinder('leucht_licht', .3, .3, .55, (0, 7.4, z), LIEGE, 16); b.zylinder(D, .5, .4, .16, (0, 7.76, z), LIEGE, 18, fase=.03)
     for q in (0, 1.257, 2.513, 3.77, 5.027): b.stab(W, (.44 * math.sin(q), 7.1, z + .44 * math.cos(q)), (.44 * math.sin(q), 7.7, z + .44 * math.cos(q)), .025, 6)
-def kranteile(b, z, x_, hoch, last):                                       # Leitern, Warnfelder, Fachwerk mit Laufsteg, Kabine
+def kranteile(b, z, hoch):                                                 # Leitern, Warnfelder, Fachwerk mit Laufsteg
     for s in (-1, 1):
         fuss, kopf, R = Vector((s * 15.6, 0, z)), Vector((s * 13.5, hoch, z)), (0, 0, s * .123)
         for i in range(1, 9): b.kasten(D, (1.3 - i * .02, .16, 1.75 - i * .03), fuss.lerp(kopf, i / 9), R, fase=.03)
@@ -116,9 +116,6 @@ def kranteile(b, z, x_, hoch, last):                                       # Lei
     for q in (-.8, .8):
         b.stab(M, (-13.4, hoch + 1.7, z + q), (13.4, hoch + 1.7, z + q), .06, 8)
         for i in range(n): b.stab(M, (X(i), hoch + .8, z + q), (X(i), hoch + 1.7, z + q), .04, 6); b.stab(M, (X(i), hoch + (.8 if i % 2 else 1.7), z + q), (X(i + 1), hoch + (1.7 if i % 2 else .8), z + q), .03, 6)
-    b.kasten(H, (1.7, 1.1, 1.5), (x_, hoch - 1.5, z + 1.7), fase=.12); b.kasten('glas_kanzel', (1.4, .55, .05), (x_, hoch - 1.4, z + 2.46), fase=0); b.kasten('leucht_licht', (.5, .06, .16), (x_, hoch - 2.25, z), fase=0)
-    for q in (-.18, .18): b.stab(D, (x_ + q, hoch - 2, z), (x_ + q, last + .5, z), .03, 6)
-    b.ring(O, .34, .07, (x_, last - .5, z), (0, 0, 0), 20, 8)
 
 # ---------- Halle: Tor, Wand, Ring aus Platten ----------
 def tor(b, text):

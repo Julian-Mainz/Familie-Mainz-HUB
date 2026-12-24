@@ -94,6 +94,8 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 8px; background: var(
 .card.charge .row2 { display: flex; gap: 8px; } .card.charge .row2 .buy { flex: 1; }
 .ship-dlg { display: grid; gap: 10px; } .ship-dlg table { width: 100%; border-collapse: collapse; font-size: 14px; } .ship-dlg td { padding: 5px 0; border-bottom: 1px solid var(--line); } .ship-dlg td:last-child { text-align: right; color: var(--txt, #e5e7eb); font-weight: 600; }
 .ship-dlg .price { font-family: var(--head); font-size: 26px; font-weight: 600; color: var(--geld); } .ship-tabs { display: flex; gap: 6px; flex-wrap: wrap; } .ship-tabs button { flex: 1; }
+.ship-lack { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .ship-lack small { display: block; color: var(--mut); } .ship-lack div { display: flex; gap: 8px; }
+.ship-lack button { width: 44px; height: 44px; padding: 0; border: 2px solid var(--line); border-radius: 8px; cursor: pointer; background: linear-gradient(155deg, var(--a) 62%, var(--b) 63%); } .ship-lack button:hover, .ship-lack button:focus-visible { border-color: #fff; } .ship-lack button[aria-pressed="true"] { border-color: #2ee6c5; box-shadow: 0 0 0 2px #2ee6c5; }
 
 /* Im eigenen Schiff */
 

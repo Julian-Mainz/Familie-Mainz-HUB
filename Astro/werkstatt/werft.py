@@ -26,10 +26,30 @@ def breit(z):
         if z0 <= z <= z1: return x0 + (x1 - x0) * (z - z0) / (z1 - z0)
     return 0
 
-def kran(b, z, x_, hoch=17, last=9.4):
-    if not b.stufe: kranteile(b, z, x_, hoch, last)
+def kran(b, z, hoch=17):                              # Portal ohne Laufkatze: Die fährt im Spiel (werkstatt/leben.py, js/werftleben.js)
+    if not b.stufe: kranteile(b, z, hoch)
     for s in (-1, 1): S.traeger(b, O, (s * 15.6, 0, z), (s * 13.5, hoch, z), (1.2, 1.6), (1.0, 1.2), quer=(0, 0, 1)); b.kasten(D, (2.4, 1.0, 3), (s * 15.6, .5, z), fase=.15)
-    S.traeger(b, O, (-14, hoch, z), (14, hoch, z), (1.4, 1.8), quer=(0, 0, 1)); b.kasten(D, (2.2, 1.6, 2.4), (x_, hoch - 1.4, z), fase=.2); b.stab('metall_blank', (x_, hoch - 2, z), (x_, last, z), .1, 6); b.kasten('leucht_bernstein', (.5, .3, .5), (0, hoch + 1.1, z), fase=0); b.kasten(D, (.8, .5, .8), (x_, last, z), fase=.08)
+    S.traeger(b, O, (-14, hoch, z), (14, hoch, z), (1.4, 1.8), quer=(0, 0, 1)); b.kasten('leucht_bernstein', (.5, .3, .5), (0, hoch + 1.1, z), fase=0)
+# Rumpf im Bau: Kiel auf Böcken, Spanten in Bootsform, Längsträger, links unten schon beplankt. Bleibt im Kasten ±4 × 7,6 × 46 … 80 (KOERPER in js/daten/werft.js)
+def spant_im_bau(z):
+    t = (z - 46) / 34; w, h = 3.7 * math.sin(PI * (.14 + .74 * t)), 2.6 + 4.7 * math.sin(PI * (.16 + .7 * t)); return [(.45, 1.75), (w * .72, 2.15), (w, 2.0 + (h - 2.0) * .42), (w * .9, 2.0 + (h - 2.0) * .74), (w * .5, h)]
+def rohbau(b):
+    S.traeger(b, M, (0, 1.6, 46), (0, 1.6, 80), (1.2, .9), quer=(1, 0, 0), fase=.08); zs = [47.5 + 3 * i for i in range(11)]; Z = lambda s, z, j: Vector((s * spant_im_bau(z)[j][0], spant_im_bau(z)[j][1], z))
+    for z in range(48, 80, 6): b.kasten(D, (4, 1.1, .8), (0, .55, z), fase=.08); b.kasten('warn', (4.02, .2, .82), (0, .85, z), fase=.02)
+    for i, z in enumerate(zs):
+        for s in (-1, 1):
+            n = 4 if i < 7 else 3 if i < 9 else 2
+            for j in range(n): S.traeger(b, O if j == 0 and i % 3 == 0 else M, Z(s, z, j), Z(s, z, j + 1), (.26, .34), quer=(0, 0, 1), fase=.03)
+            if i < 7 and not b.stufe and s > 0 and i % 2 == 0: S.traeger(b, M, Z(1, z, 4), Z(-1, z, 4), (.2, .28), quer=(0, 0, 1), fase=.03)
+    for s in (-1, 1):
+        for i, (a, c) in enumerate(zip(zs, zs[1:])):
+            for j in (1, 2, 3):
+                if j < (4 if i < 6 else 3 if i < 8 else 2): b.stab(M, Z(s, a, j), Z(s, c, j), .09, 6 if b.stufe else 8)
+            if b.stufe > 1: continue
+            for j in range(3 if i < 3 else 2 if i < 5 else 1):       # Beplankung: links weiter als rechts
+                if i > (6 if s > 0 else 3): continue
+                q = [Z(s, a, j), Z(s, c, j), Z(s, c, j + 1), Z(s, a, j + 1)]; q = [v + Vector((s * .2, -.12 if j == 0 else 0, 0)) for v in q]; q = q if s < 0 else [q[1], q[0], q[3], q[2]]
+                I.feld(b, [H, H, P, H, O][(i * 2 + j + (s > 0)) % 5], q, dick=.1, luft=.05, fase=.03, raster=1.4 if not b.stufe else 3)
 
 # ---------- Arm mit Dock ----------
 def arm(b, i):
@@ -73,9 +93,7 @@ def arm(b, i):
         for x, z in ((14.6, 54), (-14.6, 54)): s = 1 if x > 0 else -1; b.kasten(M, (1.4, .8, 2.6), (x, .4, z), fase=.08); b.kasten('leucht_licht', (.9, .1, 2.0), (x - s * .3, .86, z), (0, 0, s * .5), fase=0)
         kisten(b, -13, 45, 2)
     if i == 4:                           # Baudock: Kiel eines neuen Tiers unter Planen, Ersatzteile, zwei Portalkräne
-        kran(b, 50, 4); kran(b, 74, -3)
-        S.traeger(b, M, (0, 1.6, 46), (0, 1.6, 80), (1.2, .9), quer=(1, 0, 0), fase=.08)
-        for z in range(48, 80, 6): b.kasten(D, (4, 1.1, .8), (0, .55, z), fase=.08); [b.stab(M, (s * .5, 1.6, z), (s * 3.6, 4.2, z), .2, 6) for s in (-1, 1)]; [b.stab(M, (s * 3.6, 4.2, z), (s * 2.6, 7.4, z), .16, 6) for s in (-1, 1)]
+        kran(b, 50); kran(b, 74); rohbau(b)
         for q, z, m in ((-9.5, 58, H), (-9.5, 61, P), (-9.5, 64, H), (9.5, 60, O), (9.5, 64, H)): [b.kasten(m if j % 2 else M, (4.4, .22, 2.4), (q, .3 + j * .34, z), (0, .03 * j, 0), fase=.03) for j in range(4)]
         kisten(b, 8.5, 45, 4); b.drehkoerper(H, [(1.7, 0), (1.9, .4), (1.9, 2.2), (1.2, 2.9), (1.0, 2.9), (1.5, 0)], (-10, .1, 71), LIEGE, 28); b.drehkoerper(H, [(1.7, 0), (1.9, .4), (1.9, 2.2), (1.2, 2.9), (1.0, 2.9), (1.5, 0)], (-10, .1, 75.4), LIEGE, 28)
 

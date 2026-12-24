@@ -33,4 +33,17 @@ export const DOCKS = [
 ];
 export const TAFEL = { x: -5.5, y: 1.95, z: 39.98, breite: 3.0, hoehe: 1.8 };
 export const PAD_Z = id => id > 40 ? 73 : 62;                             // Mitte des Schiffs auf dem Arm nach Länge
-export const SCHWEISSEN = [[4, 3.4, 4.4, 60]];   // Funken an den Baustellen
+// Bibers Lehrlinge (js/werftleben.js). arm = Ort im Armrahmen (null: Rahmen der Halle), blick = Richtung im selben Rahmen (0 = +z), farbe = Helm und Latz.
+// weg: Punkte, die er abläuft [x, z, Wartezeit, Blick beim Warten]; mit = Kiste tragen zwischen diesen Punkten
+export const LEHRLINGE = [
+    { id: 'knabber', name: 'Knabber', tut: 'schweissen', arm: 4, x: 4.95, z: 63, blick: -PI / 2, farbe: 0xf2b21d, sagt: ['Nicht in die Funken gucken! Hab ich auch mal. Einmal.', 'Eine Naht, so glatt wie ein Biberzahn.'] },
+    { id: 'nagel', name: 'Nagel', tut: 'haemmern', arm: 4, x: -6.35, z: 61, blick: -PI / 2, farbe: 0xe0572a, sagt: ['Klopf, klopf! Wer da? Die nächste Rumpfplatte.', 'Biber sagt, ich soll leiser hämmern. Was hat er gesagt?'] },
+    { id: 'spaene', name: 'Späne', tut: 'tragen', arm: 1, weg: [[0, 6.6, 3, PI], [0.9, 17, 0], [1.4, 30, 0], [6, 42, 0], [9.6, 45.2, 4, 0]], mit: [0, 4], farbe: 0x2f8fd0, sagt: ['Kiste rein, Kiste raus. Ich zähl schon Schritte statt Schäfchen.', 'Vorsicht, hier drin sind die guten Schrauben!'] },
+    { id: 'planke', name: 'Planke', tut: 'polieren', arm: 1, x: 4.6, z: 64.4, blick: -PI / 2, farbe: 0x35a86b, sagt: ['Wenn du dich drin spiegeln kannst, ist es fertig.', 'Bitte nicht anfassen. Na gut, einmal.'] },
+    { id: 'duebel', name: 'Dübel', tut: 'giessen', arm: null, weg: [108, 180, 252, 324, 0, 54].map((g, i) => [Math.sin(g * GRAD) * 9.7, Math.cos(g * GRAD) * 9.7, i < 4 ? 7 : 0, i < 4 ? g * GRAD : null]), farbe: 0xb06bd0, sagt: ['Pflanzen im All. Biber knabbert sie heimlich an, ich hab’s gesehen.', 'Ohne Grün keine Ideen. Sagt der Chef.'] },
+    { id: 'stift', name: 'Stift', tut: 'winken', arm: 0, x: -9.6, z: 46.5, blick: 0.5, farbe: 0xe8edf0, sagt: ['Links, rechts, runter. Ganz einfach. Für mich.', 'Landest du heute noch? Meine Stäbe leuchten extra für dich!'] },
+];
+// Portalkräne am Baudock (Arm 4): z = Lage, seite = wo die Last auf dem Deck steht. Höhen des Hakens über Deck: unten, fahren, über dem Rumpf
+export const KRAENE = [{ z: 50, seite: -9.6, t: 0 }, { z: 74, seite: 9.6, t: 27 }], KRAN = { katze: 15.6, seil: 15, unten: 3.45, oben: 13.2, rumpf: 11.4, last: [2.4, 1.35] };
+// Frachtdrohnen pendeln zwischen Skorpion-Dock und Baudock: [Arm, x, z, Höhe über den Kisten]
+export const FRACHT = { a: [2, -12.4, 44.6, 4.2], b: [4, 9.8, 45.4, 4.2], hoehe: 27, takt: 84 };
