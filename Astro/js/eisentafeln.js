@@ -1,15 +1,16 @@
-// Astro räumt auf – Anzeigetafeln an der Raffinerie (Teil 13): Verkaufstafeln von Eisenhart Industrie und die Tafel der Schmelzmeisterei.
+// Astro räumt auf – Anzeigetafeln an der Raffinerie (Teil 13): Verkaufstafeln von Eisenhart Industrie (am Sockel und am Landeplatz mit Knöpfen für Kauf und Probeflug) und die Tafel der Schmelzmeisterei.
 // Malt nur, alle Werte kommen von außen. Lage der Rahmen: TAFELN in werkstatt/raffinerie_innen.py, hier dieselben Zahlen: Mitte, Drehung um y, Größe in Metern.
 export const TAFELN = {
     meissel: [[31.1, 4.0, 7.0], Math.PI / 2, [4.2, 2.5]], rammbock: [[31.1, 4.0, 1.0], Math.PI / 2, [4.2, 2.5]],
-    sockel: [[46.2, 1.75, 8.4], 0.35, [1.9, 1.15]], schmelze: [[23.55, 2.25, -14.72], 0, [3.4, 1.95]],
+    sockel: [[46.2, 1.75, 8.4], 0.35, [1.9, 1.15]], stand: [[43.2, 1.75, 38.2], Math.PI, [1.9, 1.15]],                              // stand = Aufsteller am Landeplatz EISENHART (standBauen in js/raffinerie.js)
+    schmelze: [[23.55, 2.25, -14.72], 0, [3.4, 1.95]],
 };
 const A = '#ffb02e', M = '#a8782c', D = '#3a2a12', G = '#0b0805', W = '#ffe9c4', K = '#ff7a2a', OK = '#8fd14f';
 const F = (g, h) => `${g} ${Math.max(8, Math.round(h))}px "Segoe UI", system-ui, sans-serif`;
 const text = (c, t, x, y, h, farbe = W, g = 700, wo = 'left', breit) => { c.fillStyle = farbe; c.font = F(g, h); c.textAlign = wo; c.textBaseline = 'middle'; c.fillText(t, x, y, breit); c.textAlign = 'left'; };
 function grund(c, w, h, titel, rechts) {
     c.fillStyle = G; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(255,176,46,.07)'; c.lineWidth = 1; for (let x = 0; x < w; x += h / 16) { c.beginPath(); c.moveTo(x, h * .13); c.lineTo(x, h); c.stroke(); } for (let y = h * .13; y < h; y += h / 16) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
-    c.fillStyle = A; c.fillRect(0, 0, w, h * .13); text(c, titel, w * .025, h * .07, h * .09, G, 800); if (rechts) text(c, rechts, w * .975, h * .07, h * .065, G, 700, 'right');
+    c.fillStyle = A; c.fillRect(0, 0, w, h * .13); text(c, titel, w * .025, h * .07, h * .09, G, 800); if (rechts) text(c, rechts, w * .975, h * .072, h * .062, G, 700, 'right', w * .56);
 }
 // Umrisse in Metern aus den Modellen: [Farbe, Punkte …]; Seitenansicht, Bug rechts
 const RISSE = {
@@ -28,11 +29,16 @@ function riss(c, name, x, y, w, h, matt) {
     for (const [art, ...p] of R.teile) { c.beginPath(); p.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](...P(q))); c.closePath(); c.fillStyle = { r: '#1c140a', k: matt ? '#1c140a' : '#4a3414', g: '#5b4a2a', b: matt ? '#1c140a' : '#6b2f10' }[art]; c.fill(); c.strokeStyle = matt ? M : art === 'b' ? K : A; c.lineWidth = Math.max(1.5, h * .008); if (matt) c.setLineDash([h * .03, h * .02]); c.stroke(); c.setLineDash([]); }
     const y1 = y + h * .97, a = P([-R.breit * .45, 0])[0], b = P([R.breit * .45, 0])[0]; c.strokeStyle = M; c.lineWidth = 2; c.beginPath(); c.moveTo(a, y1); c.lineTo(b, y1); c.moveTo(a, y1 - h * .04); c.lineTo(a, y1 + h * .04); c.moveTo(b, y1 - h * .04); c.lineTo(b, y1 + h * .04); c.stroke();
 }
+function knopf(c, k, h, ueber, druck) {
+    const an = k.an !== false, voll = an && (k.voll || druck); c.fillStyle = voll ? ueber ? '#ffd080' : A : an && ueber ? '#4a3414' : '#171007'; c.fillRect(k.x, k.y, k.w, k.h); c.strokeStyle = an ? A : D; c.lineWidth = ueber && an ? 6 : 3; c.strokeRect(k.x, k.y, k.w, k.h);
+    text(c, k.text, k.x + k.w / 2, k.y + k.h * .53, h * .07, voll ? G : an ? W : M, 800, 'center', k.w * .92);
+}
 const MALEN = {
-    // v = { titel, zeile, laenge, werte: [[Name, Wert] …], preis, status }
+    // v = { titel, zeile, laenge, werte: [[Name, Wert] …], preis, status, knoepfe: statt der Fußzeile [{ id, x, y, w, h, text, an, voll }], ueber und druck = id des Knopfs unter dem Blick }
     schiff(c, w, h, v, name) {
-        grund(c, w, h, v.titel, v.zeile); riss(c, name, w * .04, h * .17, w * .92, h * .42, v.matt); if (v.laenge) { c.fillStyle = G; c.fillRect(w * .44, h * .54, w * .12, h * .07); text(c, v.laenge, w * .5, h * .577, h * .055, W, 700, 'center'); }
-        (v.werte || []).forEach(([n, t], i) => { const x = w * (.04 + (i % 3) * .32), y = h * (.67 + Math.floor(i / 3) * .125); text(c, n, x, y, h * .042, M, 600); text(c, t, x, y + h * .055, h * .062, W, 700, 'left', w * .3); });
+        const K = v.knoepfe, o = K ? .055 : 0; grund(c, w, h, v.titel, v.zeile); riss(c, name, w * .04, h * .17, w * .92, h * (.42 - o), v.matt); if (v.laenge) { c.fillStyle = G; c.fillRect(w * .44, h * (.54 - o), w * .12, h * .07); text(c, v.laenge, w * .5, h * (.577 - o), h * .055, W, 700, 'center'); }
+        (v.werte || []).forEach(([n, t], i) => { const x = w * (.04 + (i % 3) * .32), y = h * (.67 - o + Math.floor(i / 3) * .125); text(c, n, x, y, h * .042, M, 600); text(c, t, x, y + h * .055, h * .062, W, 700, 'left', w * .3); });
+        if (K) { for (const k of K) knopf(c, k, h, v.ueber === k.id, v.druck === k.id); return; }
         c.fillStyle = v.matt ? D : A; c.fillRect(0, h * .905, w, h * .095); text(c, v.status, w * .025, h * .955, h * .058, v.matt ? A : G, 800); text(c, v.preis || '', w * .975, h * .955, h * .068, v.matt ? A : G, 800, 'right');
     },
     // v = { auftraege: [{ name, farbe, menge, anteil 0..1, rest } …], frei }
@@ -44,4 +50,4 @@ const MALEN = {
             const n = 40, s = w * .895 / n; for (let k = 0; k < n; k++) { c.fillStyle = k < a.anteil * n ? a.anteil >= 1 ? OK : K : D; c.fillRect(w * .06 + k * s, y + h * .19, s * .75, h * .025); } }
     },
 };
-export function maleTafel(canvas, name, v) { const c = canvas.getContext('2d'); if (name === 'schmelze') MALEN.schmelze(c, canvas.width, canvas.height, v); else MALEN.schiff(c, canvas.width, canvas.height, v, name === 'sockel' ? 'meissel' : name); }
+export function maleTafel(canvas, name, v) { const c = canvas.getContext('2d'); if (name === 'schmelze') MALEN.schmelze(c, canvas.width, canvas.height, v); else MALEN.schiff(c, canvas.width, canvas.height, v, name === 'rammbock' ? name : 'meissel'); }
