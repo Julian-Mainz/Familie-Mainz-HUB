@@ -1,8 +1,10 @@
 // Wirtschaft (Fahrplan Schritt 6, seit T13-1 mit dem Schrottfeld am Mond): passen Einnahmen und Preise zusammen?
 // Läuft ohne Browser: node Astro/tests/twirtschaft.mjs        (md = Tabelle für konzept/WIRTSCHAFT.md ausgeben)
-import { durchrechnen, SPIELPLAN, SCHIFF_PREIS, TANK_PREIS, PREIS, notrufGebuehr, schleppGebuehr, tankKosten, stromKosten, teilwertIn, bergbau, schuerfRate } from '../js/wirtschaft.js';
+import { durchrechnen, SPIELPLAN, SCHIFF_PREIS, TANK_PREIS, PREIS, notrufGebuehr, schleppGebuehr, tankKosten, stromKosten, teilwertIn, bergbau, barrenTour, schuerfRate } from '../js/wirtschaft.js';
 import { SECTORS, UP, MISSIONS } from '../js/data.js';
 import { ERZE, rohpreis } from '../js/daten/erz.js';
+import { ANKAUF, ankaufPreis, ankaufWert, waren } from '../js/daten/ankauf.js';
+import { OEFEN, OFEN_KISTEN, schmelzeSauber, auftragStarten, freierOfen, ofenStand, abholbereit, abholen, schmelzDauer } from '../js/daten/schmelze.js';
 import { NACHSCHUB, DROHNEN, drohnenRate, drohnenEinsatz, drohnenVerdienst, drohnenEinteilen, drohnenFrei, drohneDazu, drohnenZone, vonHand, buche, buchSumme, sauberBuch, BUCH_TAGE } from '../js/daten/schrott.js';
 import { schiffWerte, pruefeBau, umbauKosten, VORLAGEN } from '../js/daten/bauteile.js';
 
@@ -18,8 +20,8 @@ check(r.wann('up bag 1') <= 5 && r.wann('up vac 1') <= 8 && r.wann('up drones 1'
 { let laengste = 0, vor = 0; for (const [, m] of r.kaeufe.filter(k => k[1] <= 180)) { laengste = Math.max(laengste, m - vor); vor = m; } check(laengste <= 30, `in den ersten drei Stunden nie länger als ${laengste} Minuten ohne Kauf`); }
 // 4 Schiffe kommen in der richtigen Reihenfolge und nicht zu schnell
 const s = ['k1', 'b1', 'mf40', 'l3', 's8'].map(id => r.wann('schiff ' + id)); check(s.every(Boolean) && s.every((m, i) => i === 0 || m > s[i - 1]) && s[0] >= 60 && s[0] <= 180 && s[4] >= 240 && s[4] <= 600, `Schiffe: ${['K1', 'B1', 'MF-40', 'Libelle', 'Skorpion'].map((n, i) => n + ' nach ' + h(s[i])).join(', ')}`);
-// 5 Alles ist bezahlbar, aber nicht an einem Nachmittag
-check(!r.offen.length && r.fertig >= 420 && r.fertig <= 1200, `Einkaufsliste (${SPIELPLAN.length} Punkte) fertig nach ${h(r.fertig)}`);
+// 5 Alles ist bezahlbar, aber nicht an einem Nachmittag. Seit T13-4 (Aufträge für Barren) knapp sieben statt gut sieben Stunden, deshalb 400 statt 420 Minuten
+check(!r.offen.length && r.fertig >= 400 && r.fertig <= 1200, `Einkaufsliste (${SPIELPLAN.length} Punkte) fertig nach ${h(r.fertig)}`);
 check(r.missionen.length === MISSIONS.length, `alle ${MISSIONS.length} Aufträge geschafft, die letzte Million Teile nach ${h((r.missionen.find(m => m[0] === 't1m') || [])[1])}`);
 // 6 Strom und Treibstoff spürbar, aber klein; Drohnen helfen mit, ersetzen den Spieler aber nicht
 { const a = r.sum.laufend / (r.sum.teile + r.sum.wracks), d = r.sum.drohnen / (r.sum.teile + r.sum.wracks + r.sum.drohnen); check(a >= 0.002 && a <= 0.08, `Strom und Treibstoff ${(a * 100).toFixed(1)} % der Einnahmen`); check(d >= 0.02 && d <= 0.3, `Drohnen bringen ${(d * 100).toFixed(0)} % der Einnahmen`); }
@@ -53,6 +55,15 @@ check(UP.drones.vals.length === 31 && UP.drones.costs.length === 30, 'Höchstens
 { const frueh = [0, 1, 2].map(z => bergbau({ up: { bohr: 1, jet: 3, akku: 1, gate: 1, scan: 1 } }, z).rate * 3600), spaet = bergbau({ up: { bohr: 3, jet: 5, akku: 4, gate: 1, scan: 3 } }, 2).rate * 3600, ein = Z[4].teile + Z[4].wracks;
   check(frueh[0] > UP.bohr.costs[0] * 3 && frueh[1] > frueh[0] * 1.2 && frueh[2] > frueh[1] * 1.1 && spaet > frueh[2] * 1.5 && spaet < ein, `Bergbau zu Fuß: ${frueh.map(f).join(' / ')} ★ je Stunde (vorn / mitte / außen), voll ausgerüstet ${f(spaet)} ★`);
   check(ERZE.every(e => rohpreis(e.id) < e.barren / 2) && UP.schuerf.costs[0] / (schuerfRate() * 3600) < 3, `Rohes Erz unter dem halben Barrenpreis, eine Schürfdrohne bringt ${f(schuerfRate() * 3600)} ★ je Stunde`); }
+// 8c Barren (T13-4): Einschmelzen lohnt sich deutlich, jede Ware hat einen Käufer, Schrott mit Schiff bleibt vorn, bis es den Meißel gibt
+{ const up = { bohr: 2, jet: 3, akku: 2, gate: 1, scan: 2 }, roh = [0, 1, 2].map(z => bergbau({ up }, z).rate * 3600), barren = [0, 1, 2].map(z => barrenTour({ up, schiffe: ['b1'] }, z).rate * 3600), ein = Z[4].teile + Z[4].wracks;
+  check(barren.every((b, i) => b > roh[i] * 1.5 && b < ein), `Mit Raffinerie: ${barren.map(f).join(' / ')} ★ je Stunde statt ${roh.map(f).join(' / ')} ★ roh`);
+  check(ERZE.every(e => ankaufPreis('biber', e.id) || ankaufPreis('raffinerie', e.id)) && ERZE.every(e => Object.keys(ANKAUF).every(o => !ankaufPreis(o, e.id) || ankaufPreis(o, e.id) > rohpreis(e.id) * 1.5)) && waren('biber').join() === 'eisen,kupfer,titan' && !ankaufPreis('biber', 'eisen', 'erz') && !ankaufPreis('gibtsnicht', 'eisen') && ankaufWert('biber', 'barren', { eisen: 150, platin: 500 }) === 6000, 'Jeder Barren hat einen Käufer und bringt viel mehr als rohes Erz'); }
+// 8d Schmelzaufträge: laufen nach der Uhr, volle Öfen, Lager, kaputte Spielstände
+{ const S = schmelzeSauber(null), t = 1e12, a = auftragStarten(S, 'eisen', 1000, t), viel = auftragStarten(S, 'titan', 1e6, t); auftragStarten(S, 'platin', 100, t); const voll = auftragStarten(S, 'kupfer', 100, t), d = schmelzDauer(1000) * 1000;
+  check(a.ofen === 0 && a.n === 1000 && viel.n === OFEN_KISTEN * 100 && voll === null && d === 170000 && !ofenStand(S.oefen[0], t + d - 1000).fertig && ofenStand(S.oefen[0], t + d).fertig && abholbereit(S, t + d).eisen === 1000 && freierOfen(S, t + d) === 0, `${OEFEN} Öfen: zehn Kisten brauchen ${d / 1000} s, höchstens ${OFEN_KISTEN} Kisten je Ofen`);
+  const neu = auftragStarten(S, 'helium', 200, t + d), teil = abholen(S, 300, t + d), rest = abholen(S, 1e9, t + 1e9); check(neu.ofen === 0 && teil.n === 300 && S.lager.eisen <= 1000, 'Fertiger Ofen lässt sich neu füllen, die Barren warten im Lager'); check(rest.n === 1000 + 12000 + 100 + 200 - 300 && S.oefen.every(o => !o), 'Nichts geht verloren, auch wenn nur ein Teil mitkommt');
+  const k = schmelzeSauber({ oefen: [{ erz: 'gold', n: 5 }, { erz: 'eisen', n: -3, start: 1, dauer: 1 }, 'x', 4], lager: { eisen: 'viel', titan: 50 } }); check(k.oefen.length === OEFEN && k.oefen.every(o => o === null) && k.lager.eisen === 0 && k.lager.titan === 50, 'Kaputte Schmelzaufträge werden bereinigt'); }
 // 9 Selberbauen (Schritt 7): Vorlage flugfähig und früh bezahlbar, ein K1-Gegenstück kostet ungefähr so viel wie der K1
 const V = VORLAGEN.sammler.teile, vw = schiffWerte(V);
 check(!pruefeBau(V).length && vw.speed >= 50 && vw.cargo >= 1000 && vw.rate >= 80, `Vorlage „Einfacher Sammler“ flugfähig: ${vw.speed} m/s, ${f(vw.cargo)} Teile, ${vw.rate} Teile/s`);
