@@ -6,8 +6,9 @@ import { tex } from './gfx.js';
 import { SEITEN, zielKnopf, schiffWo } from './orbi-seiten.js';
 import { Sternkarte } from './sternkarte.js';
 import { OrbiArm } from './orbi-arm.js';
-import { PLANET, strecke } from './daten/planet.js';
-import { ortZu, punktAuf, flug, wegText, flugzeit } from './daten/karte.js';
+import { HIER } from './daten/planet.js';
+import { ORTE, richtungInsEchte } from './daten/orte.js';
+import { wegKarte as strecke, ortZu, punktAuf, flug, wegText, flugzeit } from './daten/karte.js';
 import { SCHIFF_AUSBAU, ausbauStufe } from './ships.js';
 import { ERZ, ERZE, BOJE, ERZFELD } from './daten/erz.js';
 import { laufende, schritt } from './daten/lieferung.js';
@@ -32,13 +33,14 @@ export class Orbi {
         const st = G.state; if (st.ziel && !this.orte().some(o => o.id === st.ziel)) st.ziel = null;
     }
     // ---------- Orte, Wege, Ziel ----------
-    ich() { const G = this.G; return G.flying || (G.bord.an && G.bord.imAll) ? G.flight.holder.position : G.ort ? G.ort.M : G.inside ? NULL : G.player.pos; }
-    kurs() { const G = this.G, d = G.flying || (G.bord.an && G.bord.imAll) ? _v.set(0, 0, -1).applyQuaternion(G.flight.holder.quaternion) : G.camera.getWorldDirection(_v); return G.inside && !G.ort && !G.bord.an ? d.applyQuaternion(INNEN_DREHUNG) : d; }
+    // Karte und Entfernungen rechnen mit den echten Lagen auf der Kugel (G.rahmen), Marken in der Welt mit dem Platz des Orts (o.wo)
+    ich() { const G = this.G, R = G.rahmen; return G.flying || (G.bord.an && G.bord.imAll) ? R.echt(G.flight.holder.position) : G.ort ? R.ortEcht(G.ort.M) : G.inside ? NULL : R.echt(G.player.pos); }
+    kurs() { const G = this.G, d = G.flying || (G.bord.an && G.bord.imAll) ? _v.set(0, 0, -1).applyQuaternion(G.flight.holder.quaternion) : G.camera.getWorldDirection(_v); return richtungInsEchte(G.inside && !G.ort && !G.bord.an ? d.applyQuaternion(INNEN_DREHUNG) : d, HIER.id, d); }
     orte() {
-        const G = this.G, st = G.state, L = [{ id: 'depot', art: 'station', name: 'Depot-01', farbe: '#2ee6c5', p: NULL }, ...G.orte.map(o => ({ id: o.kennung, art: 'station', name: o.name, farbe: o.farbe, p: o.M })),
-            { id: 'schrott', art: 'feld', name: 'Schrottfeld', farbe: '#ffc42e', p: G.world.sectors[1].center }, { id: 'erz', art: 'feld', name: 'Asteroidenfeld', farbe: '#ffa52e', p: this.boje || (this.boje = new THREE.Vector3(...BOJE)) }];
-        if (st.shipAt === 'space' && !G.flying && !(G.bord.an && G.bord.imAll) && G.shipDef(st.shipSel) && G.flight.id) L.push({ id: 'schiff', art: 'schiff', name: G.shipDef(st.shipSel).name, farbe: '#67e8f9', p: G.flight.holder.position });
-        for (const o of L) { const { lat, lon } = ortZu(o.p); o.fuss = punktAuf({ x: Math.cos(lat) * Math.sin(lon), y: Math.cos(lat) * Math.cos(lon), z: -Math.sin(lat) }, 0); } return L;
+        const G = this.G, st = G.state, L = [{ id: 'depot', art: 'station', name: 'Depot-01', farbe: '#2ee6c5', wo: NULL }, ...G.orte.map(o => ({ id: o.kennung, art: 'station', name: o.name, farbe: o.farbe, wo: o.M })),
+            { id: 'schrott', art: 'feld', name: 'Schrottfeld', farbe: '#ffc42e', wo: G.world.sectors[1].center }, { id: 'erz', art: 'feld', name: 'Asteroidenfeld', farbe: '#ffa52e', wo: this.boje || (this.boje = new THREE.Vector3(...BOJE)) }];
+        if (st.shipAt === 'space' && !G.flying && !(G.bord.an && G.bord.imAll) && G.shipDef(st.shipSel) && G.flight.id) L.push({ id: 'schiff', art: 'schiff', name: G.shipDef(st.shipSel).name, farbe: '#67e8f9', wo: G.flight.holder.position });
+        for (const o of L) { o.p = G.rahmen.ortEcht(o.wo); const { lat, lon } = ortZu(o.p); o.fuss = punktAuf({ x: Math.cos(lat) * Math.sin(lon), y: Math.cos(lat) * Math.cos(lon), z: -Math.sin(lat) }, 0); } return L;
     }
     ort(id) { return this.orte().find(o => o.id === id) || null; }
     wegZu(id) { const o = this.ort(id); return o ? strecke(this.ich(), o.p) : 0; }
@@ -50,7 +52,7 @@ export class Orbi {
     // Marke in der Welt (js/ui.js): { id, name, p, statt = Marke, die sie ersetzt }
     zielMarke() {
         const G = this.G, id = this.zielId, o = id && this.ort(id); if (!o) return null; const st = G.orte.find(x => x.kennung === id), pad = id === 'depot' && G.flying && G.station.padPunkt && !G.probe;
-        return { id, name: o.name, p: st ? st.markenPunkt() : id === 'depot' ? pad ? G.station.padPunkt(G.interior.freiesPad(G.state.shipSel), 10) : AIRLOCK : o.p, statt: { depot: G.flying ? 'dock' : 'al', schrott: 's1', erz: 'erz', schiff: 'ship' }[id] || id };
+        return { id, name: o.name, p: st ? st.markenPunkt() : id === 'depot' ? pad ? G.station.padPunkt(G.interior.freiesPad(G.state.shipSel), 10) : AIRLOCK : o.wo, statt: { depot: G.flying ? 'dock' : 'al', schrott: 's1', erz: 'erz', schiff: 'ship' }[id] || id };
     }
     // Wer ankommt, braucht das Ziel nicht mehr. War es schon beim Setzen nah, zählt erst ein neuer Anflug oder das Betreten
     ankunft() {
@@ -70,7 +72,7 @@ export class Orbi {
     // Karte beim Aufklappen: Astro und das Ziel zusammen im Bild
     karteAuf() { const ich = this.ich(), o = this.ort(this.zielId || this.wahl); this.karte.sofort(ich, 9000); if (o) this.karte.beide(ich, o.p); }
     // Was liegt nahe? Lieferung, fertige Barren, sonst das Asteroidenfeld oder das Depot
-    vorschlag() { const st = this.G.state, L = laufende(st); if (L.length) return schritt(L[0]).ort; if (st.schmelze.oefen.some(o => o && ofenStand(o).fertig)) return 'raffinerie'; return this.wegZu('depot') > 900 ? 'depot' : st.up.bohr ? 'erz' : 'schrott'; }
+    vorschlag() { const st = this.G.state, L = laufende(st); if (L.length) return schritt(L[0]).ort; if (st.schmelze.oefen.some(o => o && ofenStand(o).fertig)) return 'raffinerie'; return this.wegZu('depot') > 2500 ? 'depot' : st.up.bohr ? 'erz' : 'schrott'; }
     // ---------- Eingaben ----------
     // true = die Taste gehört dem Orbi. Laufen und Fliegen gehen weiter, Reiseflug (T) und Notruf (N) auch
     tasten(e) {
@@ -98,7 +100,7 @@ export class Orbi {
     }
     rechtsHtml() {
         const L = this.orte().map(o => ({ ...o, weit: strecke(this.ich(), o.p) })).sort((a, b) => a.weit - b.weit), o = L.find(x => x.id === this.wahl) || L[0], G = this.G, st = G.state, F = this.flugwerte, f = F && flug(Math.max(0, o.weit - 100), F), reicht = f && f.tank < F.fuel - 0.03, hier = o.weit < 60, liefer = laufende(st).filter(a => schritt(a).ort === o.id), z = (a, b, art = '') => `<div class="o-fakt ${art}"><span>${a}</span><b>${b}</b></div>`;
-        const fakten = [z('Entfernung', hier ? 'du bist hier' : wegText(o.weit))]; if (!hier && o.id !== 'schiff') fakten.push(...(f ? [z('Flugzeit', `rund ${flugzeit(f.sek)}`), z('Treibstoff', reicht ? `${Math.max(1, Math.round(f.tank * 100))} % · Tank reicht` : `${Math.round(f.tank * 100)} % · Tank reicht nicht`, reicht ? 'gut' : 'schlecht')] : [z('Flugzeit', `zu Fuß rund ${flugzeit(o.weit / UP.jet.vals[st.up.jet])}`)]));
+        const fakten = [z('Entfernung', hier ? 'du bist hier' : wegText(o.weit))]; if (!hier && o.id !== 'schiff') fakten.push(...(f ? [z('Flugzeit', `rund ${flugzeit(f.sek)}`), z('Treibstoff', reicht ? `${Math.max(1, Math.round(f.tank * 100))} % · Tank reicht` : `${Math.round(f.tank * 100)} % · Tank reicht nicht`, reicht ? 'gut' : 'schlecht')] : [o.weit < 3500 ? z('Flugzeit', `zu Fuß rund ${flugzeit(o.weit / UP.jet.vals[st.up.jet])}`) : z('Hinkommen', o.id === 'werft' ? 'Schiff oder Fähre' : o.id === 'depot' ? (st.up.gate ? 'Schiff oder Taste H' : 'Schiff') : st.up.gate ? 'Schiff oder Sprungtor' : 'Schiff, später Sprungtor')]));
         if (o.id === 'erz') fakten.push(z('Erze', `<i class="o-erze">${ERZE.map(e => `<i style="background:#${e.farbe.toString(16).padStart(6, '0')}"></i>${e.name}`).join(' ')}</i>`)); if (o.id === 'schrott') fakten.push(z('Gefüllt', `${Math.floor(G.world.sectors.reduce((a, s) => a + s.left * s.def.per, 0) / G.world.sectors.reduce((a, s) => a + s.def.parts, 0) * 100)} %`));
         if (o.id === 'raffinerie') { const n = st.schmelze.oefen.filter(x => x && !ofenStand(x).fertig).length, d = st.schmelze.oefen.filter(x => x && ofenStand(x).fertig).length; fakten.push(z('Öfen', d ? `${d} fertig, abholen!` : n ? `${n} von ${st.schmelze.oefen.length} in Betrieb` : 'alle frei', d ? 'gut' : '')); } if (liefer.length) fakten.push(z('Lieferung', liefer.map(a => esc(schritt(a).text)).join('<br>'), 'gut'));
         return `<div class="o-info" style="--c:${o.farbe}"><h2>${esc(o.name)}</h2><p>${esc(o.id === 'schiff' ? `Dein Schiff. ${schiffWo(this)}.` : TEXT[o.id] || '')}</p>${fakten.join('')}${zielKnopf(this, o.id)}</div><div class="o-orte o-rollt">${L.map(x => `<button type="button" class="o-ort${x.id === o.id ? ' an' : ''}" data-o="wahl:${x.id}" style="--c:${x.farbe}"><i></i><span>${esc(x.name)}${x.id === this.zielId ? '<em>Ziel</em>' : ''}</span><small>${x.weit < 60 ? 'hier' : wegText(x.weit)}</small></button>`).join('')}</div>`;
@@ -114,7 +116,7 @@ export class Orbi {
     // Einmal je Spielstand: Kowalski erzählt vom neuen Gerät
     vorstellen(dt) { const st = this.G.state; if (st.orbiHinweis || this.offen || (this.warten = (this.warten || 0) + dt) < 30) return; st.orbiHinweis = 1; this.G.ui.radio('Neu an deinem Handgelenk: der Orbi. Drück F1, dann siehst du die Sternkarte, deine Aufträge, die Preise und die Öfen.'); }
     lage() {
-        const G = this.G; if (!this.steine) { this.steine = G.asteroiden.liste.map(x => ({ p: x.c, r: x.R })); this.zonen = G.world.sectors.map(s => ({ p: s.center, r: s.def.r, farbe: '#ffc42e' })); const m = (ERZFELD.nah + ERZFELD.fern) / 2; this.zonen.push({ p: new THREE.Vector3(Math.cos(ERZFELD.richtung) * m, ERZFELD.y, Math.sin(ERZFELD.richtung) * m), r: (ERZFELD.fern - ERZFELD.nah) * 0.72, farbe: '#ffa52e' }); }
+        const G = this.G; if (!this.steine) { const E = p => G.rahmen.ortEcht(p); this.steine = G.asteroiden.liste.map(x => ({ p: E(x.c), r: x.R })); this.zonen = G.world.sectors.map(s => ({ p: E(s.center), r: s.def.r, farbe: '#ffc42e' })); this.zonen.push({ p: E(new THREE.Vector3(...ORTE.erz.p)), r: (ERZFELD.fern - ERZFELD.nah) * 0.72, farbe: '#ffa52e' }); }
         return { ich: { p: this.ich(), kurs: this.kurs() }, orte: this.orte(), wahl: this.wahl, ziel: this.zielId, unter: this.unterOrt && this.unterOrt.id, steine: this.steine, zonen: this.zonen };
     }
     // Arm in die Szene hängen, mit der gerade gezeichnet wird (js/main.js, kurz vor dem Zeichnen)

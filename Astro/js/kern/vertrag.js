@@ -5,7 +5,7 @@
 // Die gleiche Liste steht lesbar in Astro/konzept/VERTRAG.md.
 
 export const VERTRAG = 1;                  // Version dieses Vertrags
-export const SPIELSTAND_VERSION = 9;       // 1 = bis Astro 1.5, 2 = ab Fundament (Schiff „b7“ heißt „b1“), 3 = ab 1.12 (Schiffs-Ausbau und Tankstand), 4 = ab 1.13 (Anzug-Akku, Fundstücke), 5 = ab 1.14 (höchstens 30 Drohnen, Strom-Restbetrag), 6 = ab 1.15 (Eigenbau „bau“), 7 = ab 1.16 (Sauerstoff „o2“, Rucksack nach Sorten „bag.k“, Bauteil-Drehung), 8 = ab 1.18 (Teil 2: Stationsbetrieb „betrieb“), 9 = ab 1.67 (Teil 13: fester Ort am Mond, Schrottfeld mit drei Zonen, Aufträge mit ID „missionen“)
+export const SPIELSTAND_VERSION = 10;      // 1 = bis Astro 1.5, 2 = ab Fundament (Schiff „b7“ heißt „b1“), 3 = ab 1.12 (Schiffs-Ausbau und Tankstand), 4 = ab 1.13 (Anzug-Akku, Fundstücke), 5 = ab 1.14 (höchstens 30 Drohnen, Strom-Restbetrag), 6 = ab 1.15 (Eigenbau „bau“), 7 = ab 1.16 (Sauerstoff „o2“, Rucksack nach Sorten „bag.k“, Bauteil-Drehung), 8 = ab 1.18 (Teil 2: Stationsbetrieb „betrieb“), 9 = ab 1.67 (Teil 13: fester Ort am Mond, Schrottfeld mit drei Zonen, Aufträge mit ID „missionen“), 10 = ab 1.80 (Teil 14: Stationen weit auseinander, „shipPos“ mit dem Ort als sechstem Wert)
 
 // Maßstab und Achsen (gilt für Code-Modelle und .glb-Dateien)
 export const EINHEIT = 'm';                // 1 Einheit = 1 Meter

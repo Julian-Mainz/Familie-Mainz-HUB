@@ -7,9 +7,9 @@ import { UP } from './data.js';
 import { STROM } from './tools.js';
 import { DOCK } from './station.js';
 import { drohnenModell } from './wartung.js';
-import { ERZ, KISTE, leer, stueckIn, wertVon } from './daten/erz.js';
+import { ERZ, KISTE, BOJE, leer, stueckIn, wertVon } from './daten/erz.js';
 
-export const BOHR = { zeit: 4, dick: 0.12, drohneZeit: 6, drohneTempo: 60 };
+export const BOHR = { zeit: 4, dick: 0.12, drohneZeit: 6, drohneTempo: 60, drohneWeg: 34 };   // drohneWeg: so lange ist eine Schürfdrohne zwischen Depot und Feld unterwegs (s)
 const V = () => new THREE.Vector3(), fmt = n => Math.round(n).toLocaleString('de-DE');
 
 export class Bohrer {
@@ -33,7 +33,7 @@ export class Bohrer {
                     if (this.fort >= 1) { this.ziel = null; this.fort = 0; this.loesen(h.b); }
                 } else if (h && h.d > range) G.tools.hinweis('bohrNah', 'Näher ran – der Bohrer reicht nur ein paar Meter', 5000);
                 else if (h) G.tools.hinweis('bohrFels', 'Hier ist nur Fels – ziel auf einen Erzbrocken. Der Scanner (Taste F) zeigt, wo sie stecken', 6000);
-                else G.tools.hinweis('bohrFeld', A.zone() < 0 ? 'Bohren kannst du im Asteroidenfeld, 1.900 m vom Depot' : 'Nah an einen Asteroiden heran und auf einen Erzbrocken zielen', 6000);
+                else G.tools.hinweis('bohrFeld', A.zone() < 0 ? 'Bohren kannst du im Asteroidenfeld bei Nyra\'s Hochofen, das Sprungtor bringt dich hin' : 'Nah an einen Asteroiden heran und auf einen Erzbrocken zielen', 6000);
             }
         }
         if (!this.aktiv && this.fort > 0) { this.fort = Math.max(0, this.fort - dt * 0.05); if (!this.fort) this.ziel = null; }   // die Bohrung bleibt, solange man nicht zu lange absetzt
@@ -51,7 +51,7 @@ export class Schuerfdrohnen {
     constructor(G) { this.G = G; this.drohnen = []; this.t = 0; }
     // nächster freier Erzbrocken: erst am selben Asteroiden weiter, sonst der nächste im vorderen und mittleren Teil. Vor Astros Nase wird nichts weggeschnappt
     suchen(d) {
-        const A = this.G.asteroiden, belegt = new Set(this.drohnen.filter(x => x !== d).map(x => x.b).filter(Boolean)), steine = new Set(this.drohnen.filter(x => x !== d && x.stein).map(x => x.stein)), wo = d.m.position, blick = A.blick(), nah = x => x.c.distanceTo(blick) < x.R + 60;
+        const A = this.G.asteroiden, belegt = new Set(this.drohnen.filter(x => x !== d).map(x => x.b).filter(Boolean)), steine = new Set(this.drohnen.filter(x => x !== d && x.stein).map(x => x.stein)), wo = A.gruppe && d.m.position.distanceTo(this.boje || (this.boje = new THREE.Vector3(...BOJE))) < 4000 ? d.m.position : this.boje, blick = A.blick(), nah = x => x.c.distanceTo(blick) < x.R + 60;
         const nimm = x => A.naechster(x, wo, b => !belegt.has(b)); if (d.stein && !nah(d.stein)) { const b = nimm(d.stein); if (b) return b; }
         const L = A.liste.filter(x => x.a.zone < 2 && !steine.has(x) && !nah(x)).sort((a, b) => a.c.distanceToSquared(wo) - b.c.distanceToSquared(wo)); for (const x of L) { const b = nimm(x); if (b) { d.stein = x; return b; } } d.stein = null; return null;
     }
@@ -64,7 +64,9 @@ export class Schuerfdrohnen {
             const p = d.m.position, voll = stueckIn(d.erz) >= KISTE.stueck; if (d.b && !A.steht(d.b)) { d.b = null; d.fort = 0; }
             if (!d.b && !d.heim) { d.suchT = (d.suchT || 0) - dt; if (voll) d.heim = true; else if (d.suchT <= 0) { d.suchT = 1; d.b = this.suchen(d); d.fort = 0; if (!d.b && stueckIn(d.erz)) d.heim = true; } }
             const ziel = d.b ? d.b.mitte.clone().addScaledVector(d.b.auf, 2.6) : DOCK.clone().add(V().set(-6 + k * 3, -4 + Math.sin(this.t + k) * 0.3, 3)), weg = ziel.clone().sub(p), l = weg.length(), fern = l > 60, s = BOHR.drohneTempo * dt * (fern ? 1 : 0.35);
-            if (l > 0.05) { p.addScaledVector(weg, Math.min(1, s / l)); if (l > 1) d.m.lookAt(ziel); else if (d.b) d.m.lookAt(d.b.mitte); }
+            // Den langen Weg zwischen Depot und Feld rechnet das Spiel nur: kurz losfliegen, verschwinden, am Ziel ankommen
+            if (l > 4000) { d.fahrt = (d.fahrt ?? BOHR.drohneWeg) - dt; const los = d.fahrt > BOHR.drohneWeg - 6; if (los) { p.addScaledVector(weg, BOHR.drohneTempo * dt / l); d.m.lookAt(ziel); } d.m.visible = los; if (d.fahrt <= 0) { p.copy(ziel).addScaledVector(weg, -120 / l); d.fahrt = null; d.m.visible = true; } return; }
+            d.fahrt = null; if (l > 0.05) { p.addScaledVector(weg, Math.min(1, s / l)); if (l > 1) d.m.lookAt(ziel); else if (d.b) d.m.lookAt(d.b.mitte); }
             for (const x of A.nah) if (x.c.distanceTo(p) < x.R + 3 && x !== (d.b && d.b.x)) { const h = A.hoehe(x, p); if (h < 3) p.addScaledVector(V().copy(p).sub(x.c).normalize(), 3 - h); }   // nicht durch andere Steine fliegen, wo man es sieht
             if (d.heim && l < 2) { d.heim = false; this.abliefern(d); return; }
             if (d.b && l < 1) { d.fort += dt / BOHR.drohneZeit; if (Math.random() < dt * 6) G.wrecks.spark(d.b.mitte, 2); if (A.nah.includes(d.b.x)) A.heiss(d.b, Math.min(1, d.fort)); if (d.fort >= 1) { const b = d.b; d.b = null; d.fort = 0; const raum = KISTE.stueck - stueckIn(d.erz); d.erz[b.erz] += Math.min(raum, A.abbauen(b)); d.suchT = 0; } }

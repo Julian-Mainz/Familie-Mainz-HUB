@@ -1,11 +1,12 @@
 // Astro räumt auf – Teil 14 (T14-2): Rechnen für die Sternkarte im Orbi. Ohne Grafik, damit es sich ohne Browser prüfen lässt.
-// Blick = { lat, lon, d }: Ort unter der Bildmitte (Norden = −z, Osten = +x, Depot-01 = 0/0) und Abstand der Kamera davon in Metern. Punkte sind Weltkoordinaten.
-import { PLANET, REISE, weich, verdeckt } from './planet.js';
+// Blick = { lat, lon, d }: Ort unter der Bildmitte (Norden = −z, Osten = +x, Depot-01 = 0/0) und Abstand der Kamera davon in Metern. Punkte sind echte Lagen auf der Kugel, vom Depot aus (insEchte in js/daten/orte.js).
+import { PLANET, REISE, weich, verdeckt, strecke } from './planet.js';
 
 export const KARTE = { nah: 1600, fern: 58000, winkel: 40, rand: 1.35 };       // engster und weitester Abstand (m), Bildwinkel (Grad), höchste Breite (Bogenmaß, damit Norden oben bleibt)
 const M = PLANET.mitte, TAN = Math.tan(KARTE.winkel * Math.PI / 360), klemme = (v, a, b) => Math.max(a, Math.min(b, v));
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z, misch = (a, s, b, t) => ({ x: a.x * s + b.x * t, y: a.y * s + b.y * t, z: a.z * s + b.z * t });
 
+export const wegKarte = (a, b) => strecke(a, b, M);                              // Weg um die Kugel (m)
 export function ortZu(p) { const x = p.x - M.x, y = p.y - M.y, z = p.z - M.z, l = Math.hypot(x, y, z) || 1; return { lat: Math.asin(klemme(-z / l, -1, 1)), lon: Math.atan2(x, y) }; }
 export function blickSauber(b) { b.lat = klemme(b.lat, -KARTE.rand, KARTE.rand); b.lon = Math.atan2(Math.sin(b.lon), Math.cos(b.lon)); b.d = klemme(b.d, KARTE.nah, KARTE.fern); return b; }
 // Punkt über einem Ort, h = Höhe über dem Boden
@@ -19,7 +20,7 @@ export function kamera(b, seite) {
 // Punkt aufs Bild: x und y von −1 bis 1, hinten = der Planet steht davor
 export function aufsBild(k, q) {
     const v = { x: q.x - k.p.x, y: q.y - k.p.y, z: q.z - k.p.z }, z = dot(v, k.vor); if (z <= 1) return null;
-    return { x: dot(v, k.rechts) / (z * k.tan * k.seite), y: dot(v, k.hoch) / (z * k.tan), hinten: verdeckt(k.p, q, PLANET.r - 60) };
+    return { x: dot(v, k.rechts) / (z * k.tan * k.seite), y: dot(v, k.hoch) / (z * k.tan), hinten: verdeckt(k.p, q, PLANET.r - 60, M) };
 }
 // Karte mit der Maus schieben: Bildpunkte, h = Höhe der Karte in Bildpunkten
 export function schieben(b, dx, dy, h) { const m = 2 * b.d * TAN / h, r = PLANET.r + PLANET.hoehe, g = b.d > r ? 0.75 : 1; b.lon -= dx * m * g / (r * Math.max(0.25, Math.cos(b.lat))); b.lat += dy * m * g / r; return blickSauber(b); }

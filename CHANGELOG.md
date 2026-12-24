@@ -2,6 +2,20 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 24.12.2026 (11)
+
+### Astro räumt auf 1.80: Weite Wege rund um den Planeten (Teil 14, Schritt T14-3)
+- Die Stationen liegen weit um den Planeten verteilt: Nordstern-Werft 13 km, Nyra's Hochofen 16 km, Silberhafen 20 km vom Depot. Das Asteroidenfeld liegt jetzt 5 km neben dem Hochofen (17,5 km vom Depot). Gezeichnet wird nur, was von hier aus zu sehen ist.
+- Jeder Ort hat seine eigene flache Welt (js/daten/orte.js), unterwegs wechselt sie auf halber Strecke, ohne dass man es sieht (js/rahmen.js). Laufen, Landen und Kollision an den Stationen sind unverändert.
+- Marken, Radar, Kompass und Sternkarte rechnen mit den Wegen um die Kugel. Schrottzonen und Abgabeport erscheinen nur noch am Depot. Der Orbi nennt ohne Schiff, wie man zu einem Ort kommt.
+- Sprungtor bringt nur noch Astro selbst, Taste H geht im Schiff nicht mehr. Zu Fuß bis 2,5 km um jeden Ort, Aussteigen bis 1,7 km.
+- Lieferlohn neu: 1.400 ★ je Kilometer (vorher 8.000 auf den kurzen Wegen), damit bringt eine Fahrt mindestens ein Drittel mehr. Zuschlag für bestellte Barren 400 ★ je Kilometer. Durchrechnung mit Reiseflug und Frachter erweitert.
+- Schürfdrohnen: Der Weg zwischen Depot und Feld wird nur gerechnet, der Verdienst je Stunde bleibt gleich.
+- Spielstand Version 10: Schiff und Astro stehen nach der Umwandlung beim gleichen Ort wie vorher, ein Schiff dazwischen beim nächsten Ort. Vorher legt das Spiel eine Sicherung an. shipPos hat als sechsten Wert den Ort. Einmalige Meldung beim ersten Start.
+- Neuer Test torte.
+- Geänderte Dateien: Astro/js/ (rahmen neu; bohrer, data, handelsstation, main, orbi, planet, player, raffinerie, save, shipfly, sternkarte, ui, wirtschaft), Astro/js/daten/ (orte neu; erz, gebiete, karte, lieferung, planet, werft), Astro/js/kern/vertrag.js, Astro/konzept/VERTRAG.md, Astro/tests/ (torte neu; tasteroiden, tfund, torbi, tplanet, tumzug, twirtschaft, README), Astro/index.html, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 24.12.2026 (10)
 
 ### Astro räumt auf 1.79: Der Orbi, Computer am Handgelenk mit Sternkarte (Teil 14, Schritt T14-2)

@@ -45,6 +45,9 @@ import { Asteroiden } from './asteroiden.js';
 import { Erzladung } from './erzkiste.js';
 import { stueckIn } from './daten/erz.js';
 import { Orbi } from './orbi.js';
+import { Rahmen } from './rahmen.js';
+import { HIER } from './daten/planet.js';
+import { ORTE, ortBei, wegZwischen } from './daten/orte.js';
 
 const $ = id => document.getElementById(id);
 const IS_EXE = /JMainzAstro/.test(navigator.userAgent) || location.protocol === 'app:';
@@ -101,13 +104,21 @@ function umzugText(st, drohnen) {
     return `<h2>Wir sind umgezogen: ab zum Mond</h2><p>${u.von === 'mond' ? 'Deine Station bleibt jetzt fest am Mond' : `Kowalski hat die Station ${ALTE_GEBIETE[u.von].woher} zum Mond gebracht. Dort bleibt sie jetzt`}. Vor der Tür liegt <b>ein großes Schrottfeld</b> mit Rand, Mitte und Kern. Es füllt sich immer wieder auf.</p>
         <p>Alles, was dir gehört, ist noch da: Sternmünzen, Ausrüstung, Schiffe, Drohnen, Module, Erfolge und deine ${fmt(st.total)} Teile.</p>${geld ? `<ul>${zeile('Stationsantrieb erstattet', u.erstattet)}${zeile('Lose Fundstücke ausgezahlt', u.funde)}${zeile('Deine Drohnen haben weitergearbeitet', drohnen)}</ul>` : ''}<button type="button" class="btn pri" data-act="ok">Weiter</button>`;
 }
+// Einmalige Meldung beim ersten Start mit 1.80: Die Orte liegen jetzt rund um den Planeten
+function weiteText(st, drohnen) {
+    const km = (a, b = 'depot') => Math.round(wegZwischen(a, b) / 1000), z = (n, id) => `<li><b>${n}</b>: ${km(id)} km vom Depot</li>`;
+    return `<h2>Der Planet ist groß</h2><p>Die Stationen liegen jetzt weit verteilt um den Planeten. Die meisten siehst du erst, wenn du hinfliegst.</p><ul style="margin:0 0 12px">${z(G.werft.name, 'werft')}${z(G.raff.name, 'raffinerie')}${z(G.markt.name, 'handel')}${z('Asteroidenfeld', 'erz')}</ul>
+        <p>Mit <kbd>F1</kbd> öffnest du den Orbi: Auf der Sternkarte wählst du dein Ziel, im Schiff bringt dich <kbd>T</kbd> im Reiseflug hin. Das Sprungtor bringt nur noch dich selbst ans Ziel, dein Schiff nicht mehr.</p>
+        <p>Dir fehlt nichts. ${st.shipAt === 'space' ? 'Dein Schiff wartet beim nächsten Ort.' : ''} Lieferfahrten bringen jetzt mehr Geld.${drohnen ? ` Deine Drohnen haben inzwischen <b>+&nbsp;${fmt(drohnen)}&nbsp;★</b> verdient.` : ''}</p><button type="button" class="btn pri" data-act="ok">Weiter</button>`;
+}
 function newGame(state) {
     G.state = LACKWAHL.st = state;
     // Zonen: gespeicherten Stand übernehmen
     G.world = new World(G.scene, state, G.settings.quality);
     sektorenLaden(state);
     G.station = new Station(G.scene, G.settings.quality);
-    G.player = new Player(G.camera, $('c'), G.settings); G.player.planet = G.gfx.planet;
+    G.player = new Player(G.camera, $('c'), G.settings); G.player.planet = G.gfx.planet; G.rahmen = new Rahmen(G);
+    if (state.player) G.rahmen.setze(state.flying && state.shipPos && ORTE[state.shipPos[5]] ? state.shipPos[5] : ortBei(new THREE.Vector3().fromArray(state.player.p)));
     if (state.player) { G.player.pos.fromArray(state.player.p); if (G.station.freistellen(G.player.pos)) state.player.p = G.player.pos.toArray(); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
     G.player.update(0, state); setzeEigenesSchiff(state.bau); G.gfx.gebiet && G.gfx.gebiet(MOND);   // Eigenbau vor dem Hangar anmelden
@@ -121,6 +132,8 @@ function newGame(state) {
     if (off) { const rec = UP.rec.vals[state.up.rec], v = Math.floor(off.value * rec), zonen = off.zonen.map((z, i) => ({ ...z, i, v: Math.floor(z.value * rec) })).filter(z => z.parts); zonen.forEach(z => G.drohnenBuch(z.i, z.v, z.parts, true)); state.credits += v; state.stat.earned += v; state.total += off.parts; state.stat.drone += off.parts;
         G.pendingDialog = `<h2>Willkommen zurück</h2><p>Während du weg warst (${off.sec >= 3600 ? (off.sec / 3600).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Std.' : Math.round(off.sec / 60) + ' Min.'}), haben deine Drohnen <b>${fmt(off.parts)} Teile</b> eingesammelt.</p><p style="margin:0;font-family:var(--head);font-size:26px;color:var(--acc)">+ ${fmt(v)} ★</p>${zonen.length > 1 ? `<ul style="margin:0 0 12px">${zonen.map(z => `<li>${SECTORS[z.i].name}: ${fmt(z.parts)} Teile, <b>+&nbsp;${fmt(z.v)}&nbsp;★</b></li>`).join('')}</ul>` : ''}<button type="button" class="btn pri" data-act="ok">Weiter</button>`; }
     if (state.umzug) G.pendingDialog = umzugText(state, off ? Math.floor(off.value * UP.rec.vals[state.up.rec]) : 0);
+    if (state.weite) G.pendingDialog = weiteText(state, off ? Math.floor(off.value * UP.rec.vals[state.up.rec]) : 0);
+    { const R = G.rahmen, S = G.world.sectors; R.dazu('depot', G.station.group); R.dazu('depot', () => S.flatMap(s => [s.far, s.near ? s.group : null]), false); for (const o of G.orte) R.dazu(o.kennung, o.group); R.dazu('erz', G.asteroiden.gruppe); }
     G.orbi = new Orbi(G);
     G.ui.hotbar(); G.ui.mission(); G.tools.select(state.tool);
     syncSectors();
@@ -180,8 +193,8 @@ G.afterBuy = id => {
     G.ui.hotbar(); check(); save();
 };
 G.jump = i => {
-    if (i === 'erz') { closeShop(true); G.sound.warp(); const A = G.asteroiden, a = A.ankunft(); G.player.pos.copy(a.p); G.player.vel.set(0, 0, 0); G.player.yaw = Math.atan2(-a.d.x, -a.d.z); G.player.pitch = 0; G.ui.flash('Sprung zur Boje am Asteroidenfeld', true); lock(); return; }
-    const o = { raff: G.raff, handel: G.markt }[i]; if (o) { closeShop(true); G.sound.warp(); const { p, blick } = o.ankunft(), d = blick.sub(p).normalize(); G.player.pos.copy(p); G.player.vel.set(0, 0, 0); G.player.yaw = Math.atan2(-d.x, -d.z); G.player.pitch = Math.asin(d.y); G.ui.flash(`Sprung zu ${o.name}`, true); lock(); return; }
+    if (i === 'erz') { closeShop(true); G.sound.warp(); const A = G.asteroiden, a = A.ankunft(); G.player.pos.copy(a.p); G.player.vel.set(0, 0, 0); G.player.yaw = Math.atan2(-a.d.x, -a.d.z); G.player.pitch = 0; G.ui.flash('Sprung zur Boje am Asteroidenfeld. Mit H geht es zurück', true); lock(); return; }
+    const o = { raff: G.raff, handel: G.markt }[i]; if (o) { closeShop(true); G.sound.warp(); const { p, blick } = o.ankunft(), d = blick.sub(p).normalize(); G.player.pos.copy(p); G.player.vel.set(0, 0, 0); G.player.yaw = Math.atan2(-d.x, -d.z); G.player.pitch = Math.asin(d.y); G.ui.flash(`Sprung zu ${o.name}. Mit H geht es zurück`, true); lock(); return; }
     const s = G.world.sectors[i]; if (!s) return; closeShop(true); G.sound.warp();
     const dir = s.center.clone().normalize(); G.player.pos.copy(s.center).addScaledVector(dir, -s.def.r * 0.95); G.player.vel.set(0, 0, 0);
     const to = s.center.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash(`Sprung ins Schrottfeld: ${s.def.name}`, true); lock();
@@ -194,7 +207,8 @@ G.notruf = grund => {
     setTimeout(() => { G.player.pos.copy(AIRLOCK); enterStation(null); fade(false); G.entering = false; G.ui.flash(`Notruf: in die Station geholt (− ${fmt(fee)} ★), Akku geladen`, true); save(); }, 700);
     return true;
 };
-function homeJump() { if (!G.state.up.gate) return; G.flight.reiseEnde(); G.sound.warp(); G.player.pos.copy(GATE_POS).add(new THREE.Vector3(0, 0, 0).subVectors(new THREE.Vector3(0, 6, 0), GATE_POS).normalize().multiplyScalar(-8)); G.player.vel.set(0, 0, 0); const to = AIRLOCK.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash('Zurück an der Station', true); }
+// Das Sprungtor bringt nur Astro selbst nach Hause. Mit Schiff und Ladung muss man fliegen
+function homeJump() { if (!G.state.up.gate) return; if (G.flying) { G.tools.hinweis('torSchiff', 'Das Sprungtor holt nur dich, nicht dein Schiff. Zum Depot musst du fliegen, mit T im Reiseflug', 8000); G.sound.deny(); return; } G.sound.warp(); G.player.pos.copy(GATE_POS).add(new THREE.Vector3(0, 0, 0).subVectors(new THREE.Vector3(0, 6, 0), GATE_POS).normalize().multiplyScalar(-8)); G.player.vel.set(0, 0, 0); const to = AIRLOCK.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash('Zurück an der Station', true); }
 
 // ---------- Station betreten / verlassen ----------
 const DOSIS_ZEIT = 600, STURM_ZEIT = 25, STURM_STROM = 2;   // Sonnensturm: Dosis voll nach 25 s ohne Schild-Generator; der Generator zieht 2 Energie/s   // Sekunden draußen ohne Strahlenschutz, bis die Dosis voll ist (bei Strahlung 1)
@@ -381,7 +395,7 @@ addEventListener('keydown', e => {
         G.ui.flash('Händler gibt es in der Station – rein über die Luftschleuse');
     }
     if (G.inside) { if (e.code === 'KeyF' && !e.repeat) G.bedienung.fRunter(); return; }   // Teil 8: F tippen oder halten
-    if (G.flying) { if (e.code === 'KeyN' && G.flight.fuel <= 0) { G.flight.abschleppen(); landShip(null, true); return; } if (e.code === 'KeyB' && !e.repeat) G.bord.aufstehen(); if (e.code === 'KeyT' && !e.repeat) G.flight.reiseTaste(); if (e.code === 'KeyV') G.flight.toggleView(); if (e.code === 'KeyG' && !e.repeat) G.walbord.drohnenTaste(); if (e.code === 'KeyR' && !e.repeat) G.walbord.recyclerTaste(); if (e.code === 'KeyF') scan(); if (e.code === 'KeyH' && G.state.up.gate) homeJump(); return; }
+    if (G.flying) { if (e.code === 'KeyN' && G.flight.fuel <= 0) { G.flight.abschleppen(); landShip(null, true); return; } if (e.code === 'KeyB' && !e.repeat) G.bord.aufstehen(); if (e.code === 'KeyT' && !e.repeat) G.flight.reiseTaste(); if (e.code === 'KeyV') G.flight.toggleView(); if (e.code === 'KeyG' && !e.repeat) G.walbord.drohnenTaste(); if (e.code === 'KeyR' && !e.repeat) G.walbord.recyclerTaste(); if (e.code === 'KeyF') scan(); if (e.code === 'KeyH') homeJump(); return; }
     const t = TOOLS.find(x => x.key === e.key); if (t) { if (t.need(G.state)) G.tools.select(t.id); else { G.ui.flash(`${t.name} gibt es in der Werkstatt`); G.sound.deny(); } }
     if (e.code === 'KeyN' && G.akkuLeer()) { G.notruf(); return; }
     if (e.code === 'KeyF') scan();
@@ -440,7 +454,7 @@ function frame(now) {
     if (G._vm !== vm) { G._vm = vm; if (bord) G.gfx.setViewModel(G.flight.cs, G.bord.cam); else if (cock) G.gfx.setViewModel(G.flight.cs, G.flight.cc); else G.gfx.setViewModel(G.tools.vs, G.tools.vc); }
     const arm = G.playing && G.orbi.k > 0 && (bord || cock || !G.flying); G.orbi.zeichnen(arm ? G.gfx.vmScene : null, G.gfx.vmCam);   // Außenansicht im Schiff: nur die Anzeige, kein Arm
     G.gfx.showViewModel(G.playing && (bord || arm || (!G.inside && (!G.flying || cock))));
-    G.gfx.render();
+    G.rahmen.zeigen(G.gfx.weltCam.position); G.gfx.render(); G.rahmen.zurueck();   // T14-3: Orte aus der Nachbarwelt stehen nur fürs Bild an ihrer Stelle am Himmel
     if (G.playing) { G.ui.hud(dt); if (!G.inside) G.ui.drawMarkers(); }
 }
 // Spiellogik (ohne Zeichnen) – auch zum Testen in festen Schritten aufrufbar: ASTRO.step(sekunden)
@@ -456,8 +470,14 @@ function betriebTick(dt) {
     if (ev.some(e => e.sturm === 'sturm')) { if (!G.inside) G.shake = Math.max(G.shake || 0, 0.8); G.sound.boom && G.sound.boom(true); save(); }
     if (G.shopOpen) G.ui.renderShop();
 }
-const DAHEIM = new THREE.Vector3();
+const DAHEIM = new THREE.Vector3(), _ort = new THREE.Vector3();
+// T14-3: In welcher Welt sind wir? Im Flug wechselt sie das Schiff selbst (js/shipfly.js), sonst gilt der Ort, an dem Astro ist
+function weltWahl(folgen) {
+    if (G.flying) return; const imAll = G.playing && G.bord.an && G.bord.imAll; if (imAll) { if (folgen) G.gfx.planet.folge(G.flight.holder.position); return; }
+    G.rahmen.zuFuss(!G.playing ? DAHEIM : G.ort && !G.werft.fahrt ? G.ort.M : G.inside && !G.ort ? DAHEIM : G.player.pos); if (folgen) G.gfx.planet.folge(_ort.set(HIER.ort.x, 0, HIER.ort.z));
+}
 function tick(dt) {
+    weltWahl(false);
     if (!G.inside && G.bedienung.k + G.bedienung.f > -1) G.bedienung.aus();
     U_TIME.value += dt;
     const st = G.state, run = G.playing && !G.paused;
@@ -513,7 +533,7 @@ function tick(dt) {
     else if (G.playing) { G.player.look(); if (G.sound.laser) G.sound.level(G.sound.laser, 0); G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0); G.tools.update(0, false, false); }
     else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 250, 45 + Math.sin(menuT * 2) * 8, Math.sin(menuT) * 250); G.camera.lookAt(0, -35, 0); }
     if (!run && G.playing) droneUpd(dt);
-    if (!G.flying) G.gfx.planet.folge(G.playing && G.bord.an && G.bord.imAll ? G.flight.holder.position : DAHEIM);   // T14-1: „oben“, Himmel und Sonne gehören zu dem Ort, an dem Astro ist
+    weltWahl(true);
     if (run) betriebTick(dt);
     if (G.playing) G.orbi.update(dt, run);
     G.frachter.update(run ? dt : 0); G.wartung.update(run ? dt : 0); G.bergung.wachen(); G.bohrlaser.leben(run ? dt : 0); G.walbord.update(run ? dt : 0); G.harpune.update(run ? dt : 0); G.sturm.update(run ? dt : 0); G.bohrer.update(run ? dt : 0); G.schuerf.update(run ? dt : 0); G.schrott.update(run ? dt : 0); G.schaufunde.update(run ? dt : 0); G.asteroiden.update(run ? dt : 0); G.erzladung.update(run ? dt : 0);
@@ -545,7 +565,7 @@ async function boot() {
         else if (G.state.flying && G.state.shipAt === 'space' && G.flight.id && !G.flying) { G.flight.camInit = false; G.flight.board(); }
         if (!G.state.intro) { G.state.intro = true; setTimeout(() => G.radio('start', 1, RADIO.start[0]), 600); setTimeout(() => G.radio('start', 1, RADIO.start[1]), 6500); }
         if (G.pendingDialog) { dialog(G.pendingDialog); G.pendingDialog = null; } else lock();
-        if (G.state.umzug) delete G.state.umzug;                                // gezeigt, kommt nicht noch einmal
+        delete G.state.weite; if (G.state.umzug) delete G.state.umzug;                                // gezeigt, kommt nicht noch einmal
         save();
     };
     $('b-play').onclick = go;

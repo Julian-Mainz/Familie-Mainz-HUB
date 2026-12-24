@@ -14,11 +14,15 @@ const EIGEN_TEILE = () => EIGEN.teile;
 import { KINDS, UP } from './data.js';
 import { DOCK, DOCK_AUS, PORTS, AIRLOCK } from './station.js';
 import { pbr } from './gfx.js';
-import { PLANET, REISE, weich, hoeheUeber } from './daten/planet.js';
-import { teileVon, stueckIn } from './daten/erz.js';
+import { PLANET, REISE, HIER, weich, hoeheUeber, ortsAbstand } from './daten/planet.js';
+import { ORTE, ortBei } from './daten/orte.js';
+import { wegText } from './daten/karte.js';
+import { teileVon, stueckIn, BOJE } from './daten/erz.js';
 
 export const shipDef = id => schiffDef(id);
-const V = () => new THREE.Vector3();
+const V = () => new THREE.Vector3(), _s = V();
+// Hier hört der Reiseflug von selbst auf: Lage und Halbmesser (m)
+const STOPP = [[ORTE.depot.p, 150], [ORTE.werft.p, 110], [ORTE.raffinerie.p, 110], [ORTE.handel.p, 110], [BOJE, 60]].map(([p, r]) => [new THREE.Vector3(...p), r]);
 const FONT = (w, s) => `${w} ${s}px "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif`;
 
 export class Flight {
@@ -160,9 +164,9 @@ export class Flight {
             c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.13); c.fillText(an ? 'AKTIV' : 'BEREIT', W * 0.58, H * 0.5); c.font = FONT(500, H * 0.1); c.fillStyle = '#94a3b8'; c.fillText(`${Math.round(this.rate)} Teile/s`, W * 0.58, H * 0.68); c.fillText(`${sp} m/s`, W * 0.58, H * 0.84); });
         draw('radar', (c, W, H) => { bg(c, W, H, '3D ORBITAL RADAR', '#38bdf8'); const cx = W * 0.5, cy = H * 0.58, r = H * 0.34;
             c.strokeStyle = 'rgba(56,189,248,.5)'; c.lineWidth = 1.5; [1, 0.6].forEach(k => { c.beginPath(); c.ellipse(cx, cy, r * k * 1.4, r * k * 0.6, 0, 0, 7); c.stroke(); });
-            const inv = this.holder.quaternion.clone().invert(), punkt = (p, farbe, rr) => { const d = p.clone().sub(G.player.pos).applyQuaternion(inv), dist = d.length(), k = Math.min(1, Math.log10(1 + dist) / 3.4), n = d.normalize();
+            const inv = this.holder.quaternion.clone().invert(), punkt = (p, farbe, rr) => { const d = G.gfx.planet.wegweiser(G.player.pos, G.rahmen.hier(p)).sub(G.player.pos).applyQuaternion(inv), dist = d.length(), k = Math.min(1, Math.log10(1 + dist) / 3.4), n = d.normalize();
                 c.fillStyle = farbe; c.beginPath(); c.arc(cx + n.x * r * 1.4 * k, cy + n.z * r * 0.6 * k - n.y * r * 0.4 * k, rr, 0, 7); c.fill(); };
-            punkt(AIRLOCK, '#4ade80', 5); G.orte.forEach(o => punkt(o.M, o.farbe, 5)); if (G.world) G.world.sectors.forEach(sc => punkt(sc.center, '#facc15', 3));
+            punkt(AIRLOCK, '#4ade80', 5); G.orte.forEach(o => punkt(o.M, o.farbe, 5)); if (HIER.id === 'depot') G.world.sectors.forEach(sc => punkt(sc.center, '#facc15', 3));
             c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx - 5, cy + 5); c.fill(); c.font = FONT(500, H * 0.09); c.fillStyle = '#94a3b8'; c.fillText('DEPOT-01 ●  WERFT ●  HOCHOFEN ●  HAFEN ●  SCHROTTFELD ●', W * 0.05, H * 0.95, W * 0.9); });
         draw('bauplan', (c, W, H) => { const T = EIGEN_TEILE() || [], d = this.def; bg(c, W, H, ((d && d.name) || 'Eigenbau').toUpperCase().slice(0, 18), '#22d3ee'); if (!T.length) return;
             const xs = T.map(t => t[1]), zs = T.map(t => t[3]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), z = Math.min(W * 0.9 / (x1 - x0 + 1), H * 0.66 / (z1 - z0 + 1)), ox = W / 2 - (x0 + x1 + 1) / 2 * z, oy = H * 0.24 + (H * 0.68 - (z1 - z0 + 1) * z) / 2 - z0 * z;
@@ -181,7 +185,7 @@ export class Flight {
             for (let i = 0; i < 24; i++) { const x = W * 0.05 + (i % 8) * W * 0.112, y = H * 0.26 + Math.floor(i / 8) * H * 0.2; c.fillStyle = i < voll ? ['#1c3d5a', '#b34d22', '#2f5fa8'][i % 3] : '#1e293b'; c.fillRect(x, y, W * 0.1, H * 0.16); }
             c.fillStyle = '#e2e8f0'; c.font = FONT(600, H * 0.1); c.fillText(`${Math.floor(n).toLocaleString('de-DE')} / ${this.cap.toLocaleString('de-DE')} TEILE`, W * 0.05, H * 0.94); });
         draw('nav', (c, W, H) => { bg(c, W, H, 'NAVIGATION ' + this.def.name.split(' ').pop(), '#67e8f9'); c.fillStyle = '#e2e8f0'; c.font = FONT(700, H * 0.3); c.fillText(sp, W * 0.06, H * 0.58); c.font = FONT(500, H * 0.11); c.fillStyle = '#94a3b8'; c.fillText('m/s', W * 0.06 + c.measureText(String(sp)).width * 2.9, H * 0.58);
-            c.fillText(`DEPOT-01: ${Math.round(G.player.pos.distanceTo(AIRLOCK))} m`, W * 0.5, H * 0.45, W * 0.45); c.fillStyle = tankFarbe; c.fillText(`TANK ${Math.round(fu * 100)} %`, W * 0.5, H * 0.65); bar(c, W * 0.06, H * 0.8, W * 0.88, H * 0.07, fu, tankFarbe); });
+            c.fillText(`DEPOT-01: ${wegText(G.rahmen.weit(G.player.pos, AIRLOCK))}`, W * 0.5, H * 0.45, W * 0.45); c.fillStyle = tankFarbe; c.fillText(`TANK ${Math.round(fu * 100)} %`, W * 0.5, H * 0.65); bar(c, W * 0.06, H * 0.8, W * 0.88, H * 0.07, fu, tankFarbe); });
         // Skorpion: Stand der Harpune im Schwanz und des Bohrers am Arm (js/bergung.js)
         const B = G.bergung, Z = B && B.ziel, wieWeit = (art, weit) => Z && Z.art === art ? `${Z.d <= weit ? 'ZIEL' : 'ZU WEIT'} ${Math.round(Z.d)} m` : 'KEIN ZIEL';
         draw('harpune', (c, W, H) => { bg(c, W, H, 'HARPUNE', '#f97316'); const los = B.zustand !== 'bereit', x0 = W * 0.08, x1 = W * 0.92, y = H * 0.47, x = x0 + (x1 - x0) * (B.fest ? 0.86 : los ? 0.55 : 0.12); c.strokeStyle = los ? '#e2e8f0' : '#475569'; c.lineWidth = 4; c.beginPath(); c.moveTo(x0, y); c.quadraticCurveTo((x0 + x) / 2, y + (1 - B.spannung) * (los ? H * 0.1 : 0), x, y); c.stroke();
@@ -203,11 +207,12 @@ export class Flight {
     }
     tankZeigen(fu) { const sb = document.getElementById('fuel'); if (sb) { sb.textContent = `Tank ${Math.round(fu * 100)} %`; sb.classList.toggle('low', fu < 0.2); } }
     // ---------- Zustände ----------
-    place(p, yaw, pitch = 0) { this.G.player.pos.copy(p); this.yaw = yaw; this.pitch = pitch; this.roll = 0; this.reise = false; this.reiseF = 1; this.holder.position.copy(p); this.planet.setze(p); this.richten(); }
+    // p liegt in der Welt des Orts, zu dem es gehört, sonst in der des Orts id
+    place(p, yaw, pitch = 0, id = ortBei(p)) { this.G.rahmen.setze(id); this.G.player.pos.copy(p); this.yaw = yaw; this.pitch = pitch; this.roll = 0; this.reise = false; this.reiseF = 1; this.holder.position.copy(p); this.planet.setze(p); this.richten(); }
     get planet() { return this.G.gfx.planet; }
     richten() { this.holder.rotation.set(this.pitch, this.yaw, this.roll, 'YXZ'); this.holder.quaternion.premultiply(this.planet.oben); }
     // Lage für den Spielstand: Kurs ohne die Drehung, die ein Rundweg um den Planeten übrig lässt (beim Laden fängt „oben“ frisch an)
-    lage() { const p = this.holder.position; return [...p.toArray().map(v => Math.round(v * 100) / 100), this.yaw + this.planet.dreh, this.pitch]; }
+    lage() { const p = this.holder.position; return [...p.toArray().map(v => Math.round(v * 100) / 100), this.yaw + this.planet.dreh, this.pitch, HIER.id]; }
     // ---------- Reiseflug ----------
     reiseTaste() {
         const G = this.G; if (this.reise) { this.reiseEnde('Reiseflug beendet'); return; } if (!this.def || this.landung) return;
@@ -215,21 +220,21 @@ export class Flight {
         this.reise = true; this.reiseWeg = false; G.ui.flash('Reiseflug an. Lenken mit der Maus, T oder S beendet ihn', true); G.sound.tone(300, 0.5, 'sine', 0.1, 2.2, 0.2);
     }
     reiseEnde(text) { if (!this.reise) return; this.reise = false; this.G.sound.tone(520, 0.4, 'sine', 0.08, 0.5, 0.2); if (text) this.G.ui.flash(text); }
-    stationWeit(p) { return Math.min(p.length() - 150, ...this.G.orte.map(o => p.distanceTo(o.group.position) - 110)); }
+    stationWeit(p) { const R = this.G.rahmen; return Math.min(...STOPP.map(([q, r]) => R.hier(q, _s).distanceTo(p) - r)); }
     // Abstand zum nächsten Hindernis: Stationen, Schrottzonen, Asteroiden (m)
     freiraum(p) {
-        const G = this.G; let d = this.stationWeit(p); for (const s of G.world.sectors) d = Math.min(d, p.distanceTo(s.center) - s.def.r * 1.5);
-        if (G.asteroiden) for (const x of G.asteroiden.liste) d = Math.min(d, p.distanceTo(x.c) - x.R); return d;
+        const G = this.G; let d = this.stationWeit(p); if (HIER.id === 'depot') for (const s of G.world.sectors) d = Math.min(d, p.distanceTo(s.center) - s.def.r * 1.5);
+        if (G.asteroiden && HIER.id === 'erz') for (const x of G.asteroiden.liste) d = Math.min(d, p.distanceTo(x.c) - x.R); return d;
     }
-    // Reiseflug-Richtung: dorthin, wohin der Bug zeigt. Wer waagerecht vom Depot wegfliegt, folgt der Rundung und hält die Höhe
+    // Reiseflug-Richtung: dorthin, wohin der Bug zeigt. Wer waagerecht von einem Ort wegfliegt, folgt der Rundung und hält die Höhe
     reiseRichtung(p) {
         const n = this.planet.senkrecht(p, V()), h = this.fwd.clone().addScaledVector(n, -this.fwd.dot(n)); if (h.lengthSq() < 0.01) return this.fwd.clone(); h.normalize();
-        const weg = p.clone().addScaledVector(n, -p.dot(n)), raus = weg.lengthSq() < 1 ? 1 : 0.5 + 0.5 * h.dot(weg.normalize()), rund = h.multiplyScalar(Math.cos(this.pitch)).addScaledVector(n, Math.sin(this.pitch)); rund.lerp(this.fwd, 1 - raus).normalize();
+        const weg = p.clone().sub(HIER.ort), raus0 = weg.addScaledVector(n, -weg.dot(n)).lengthSq() < 1, raus = raus0 ? 1 : 0.5 + 0.5 * h.dot(weg.normalize()), rund = h.multiplyScalar(Math.cos(this.pitch)).addScaledVector(n, Math.sin(this.pitch)); rund.lerp(this.fwd, 1 - raus).normalize();
         // Der gerade Weg zu einer Station am Horizont führt tief über den Boden, dort bremst der Reiseflug. Er bleibt deshalb von selbst darüber
         const v = rund.dot(n), tief = PLANET.tief + 320; return v < 0 ? rund.addScaledVector(n, -v * weich(tief + 100, tief, hoeheUeber(p))).normalize() : rund;
     }
-    // Aussteigen geht nur in der flachen Welt rund um das Depot, sonst käme man zu Fuß nicht mehr weg
-    darfRaus(melden = true) { const ok = this.G.player.pos.length() < PLANET.raus; if (!ok && melden) { this.G.ui.flash('So weit draußen bleibst du besser an Bord'); this.G.sound.deny(); } return ok; }
+    // Aussteigen geht nur in der flachen Welt rund um eine Station oder ein Feld, sonst käme man zu Fuß nicht mehr weg
+    darfRaus(melden = true) { const ok = ortsAbstand(this.G.player.pos) < PLANET.raus; if (!ok && melden) { this.G.ui.flash('So weit draußen bleibst du besser an Bord'); this.G.sound.deny(); } return ok; }
     launch() {
         const G = this.G, st = G.state; this.setShip(st.shipSel); const out = DOCK_AUS.clone(), p = DOCK.clone().addScaledVector(out, 30 + this.radius);
         this.place(p, Math.atan2(-out.x, -out.z), 0); G.player.yaw = this.yaw; G.player.pitch = 0; G.player.vel.copy(out).multiplyScalar(12);
@@ -249,7 +254,7 @@ export class Flight {
         const t = [H.x + pad - Math.abs(l.x), H.y + pad - Math.abs(l.y), H.z + pad - Math.abs(l.z)], m = Math.min(...t); if (m <= 0) return;
         const i = t.indexOf(m), n = V().setComponent(i, l.getComponent(i) < 0 ? -1 : 1).applyQuaternion(q), vn = vel.dot(n); p.addScaledVector(n, m); if (vn < 0) vel.addScaledVector(n, -vn * 1.3);
     }
-    parkFromSave() { const st = this.G.state; if (st.shipAt !== 'space' || !st.shipSel || !st.shipPos) return; this.setShip(st.shipSel); const [x, y, z, yaw, pitch] = st.shipPos; this.place(new THREE.Vector3(x, y, z), yaw || 0, pitch || 0); this.holder.visible = true; this.G.player.pos.copy(this.G.state.player ? new THREE.Vector3().fromArray(this.G.state.player.p) : this.G.player.pos); }
+    parkFromSave() { const st = this.G.state; if (st.shipAt !== 'space' || !st.shipSel || !st.shipPos) return; this.setShip(st.shipSel); const [x, y, z, yaw, pitch, id] = st.shipPos; this.place(new THREE.Vector3(x, y, z), yaw || 0, pitch || 0, ORTE[id] ? id : undefined); this.holder.visible = true; this.G.player.pos.copy(this.G.state.player ? new THREE.Vector3().fromArray(this.G.state.player.p) : this.G.player.pos); }
     // Teil 3 (T3-6): nächstes freies, passendes Pad in Reichweite (Kennung) – oder null
     canLand() { const G = this.G; if (!G.flying || this.landung || !G.station.padPunkt) return null; for (const o of G.orte) if ((!G.probe || o.probe) && o.kannLanden()) return o.pad; if (G.probe) return null; let best = null, bd = 45 + this.radius;
         for (const pad of ['A1', 'A2', 'B2', 'C1', 'C2', 'D1', 'D2']) { if (!G.interior.padPasst(pad, G.state.shipSel)) continue; const d = this.holder.position.distanceTo(G.station.padPunkt(pad, 10)); if (d < bd) { bd = d; best = pad; } }
@@ -301,7 +306,8 @@ export class Flight {
         for (let i = 0; i <= nk; i++) { const q = P.pos.clone().addScaledVector(this.fwd, hl - 2 * hl * i / nk), q0 = q.clone(); G.station.collide(q, P.vel, K.radius); if (G.asteroiden) G.asteroiden.anstossen(q, P.vel, K.radius * 0.8); P.pos.add(q.sub(q0)); }
         const gr = this.planet.grenze(P.pos, P.vel); if (gr) G.tools.hinweis('hoehe-' + gr, gr === 'tief' ? 'Tiefer geht es nicht. Landen auf dem Planeten kommt später' : 'Höher trägt dich das Schiff nicht', 9000);
         const aus = this.planet.folge(P.pos, P.vel); if (aus) { this.yaw += aus; P.yaw += aus; }
-        this.holder.position.copy(P.pos); this.richten();
+        this.holder.position.copy(P.pos); if (G.rahmen.flug(P.pos)) this.holder.position.copy(P.pos); this.richten();
+        this.fwd.set(0, 0, -1).applyQuaternion(this.holder.quaternion); this.up.set(0, 1, 0).applyQuaternion(this.holder.quaternion);
         this.glows.forEach(m => m.emissiveIntensity = 1 + this.thrust * 7); if (this.glowQuelle !== this.model.userData.quelle) this.messen();
         strahlSetzen(this.strahlen, this.thrust);
         G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0.04 + this.thrust * 0.12, 0.2);

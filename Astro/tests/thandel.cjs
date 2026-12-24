@@ -18,7 +18,7 @@ const {start}=require('./kopf.cjs');
  check(await hilfen()===4,'Modelle der Handelsstation geladen');
  // 1 Sprung und Aufsetzen im Anzug
  const f1=await ev(()=>{const st=G.state;st.up.gate=1;G.inside=false;G.interior.inside=false;document.body.classList.remove('inside');G.gfx.setInside(null);G.jump('handel');zu();G.step(.05);const r={weit:+G.player.pos.distanceTo(R.M).toFixed(0),name:R.name===A.ANKAUF.handel.name,depot:Math.round(R.M.length()),an:R.an,frei:!G.station.collide(G.player.pos.clone(),new T.Vector3(),1)};const P=G.player;P.pos.copy(R.welt(0,1.9,60));P.vel.set(0,-.5,0);G.step(.1);r.auf=R.an&&G.inside;r.y=R.pos.y;r.stat=st.stat.handel;return r;});
- check(f1.weit>60&&f1.weit<200&&f1.name&&f1.depot===2600&&!f1.an&&f1.frei&&f1.auf&&f1.y===0&&f1.stat===1,'Sprung vor die Station und im Anzug aufsetzen '+js(f1));
+ check(f1.weit>60&&f1.weit<200&&f1.name&&f1.depot>19990&&f1.depot<20010&&!f1.an&&f1.frei&&f1.auf&&f1.y===0&&f1.stat===1,'Sprung vor die Station und im Anzug aufsetzen '+js(f1));
  // 2 alles zu Fuß erreichbar, nirgends durch Wände oder ins Leere
  const f2=await ev(()=>{const w=.25,e=D.PADS.lieferungen,q=[[e[0],e[1]]],d=new Set(),key=(x,z)=>Math.round(x/w)+','+Math.round(z/w),P=[];R.pos.y=0;d.add(key(...q[0]));while(q.length&&P.length<600000){const [x,z]=q.pop();P.push([x,z]);for(const [a,b] of [[w,0],[-w,0],[0,w],[0,-w]]){const u=x+a,v=z+b,k=key(u,v);if(d.has(k))continue;const n=aus(u,v);if(!R.frei(...n)||R.boden(...n)!==0)continue;d.add(k);q.push([u,v]);}}
   const nah=(x,z,r=.6)=>P.some(([a,b])=>Math.hypot(a-x,b-z)<r),ziel={gaeste:nah(D.PADS.gaeste[0],D.PADS.gaeste[1]),halle:nah(0,5),halleL:nah(-11,-3),halleR:nah(11,-3),tee:nah(-13.2,-13.4),heck:nah(-62,8),bug:nah(74,3)};for(const p of D.PUNKTE)ziel[p.tun]=nah(...p.pos,p.r*.6);
