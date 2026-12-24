@@ -13,7 +13,7 @@ Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 - Schürfdrohnen: Der Weg zwischen Depot und Feld wird nur gerechnet, der Verdienst je Stunde bleibt gleich.
 - Spielstand Version 10: Schiff und Astro stehen nach der Umwandlung beim gleichen Ort wie vorher, ein Schiff dazwischen beim nächsten Ort. Vorher legt das Spiel eine Sicherung an. shipPos hat als sechsten Wert den Ort. Einmalige Meldung beim ersten Start.
 - Neuer Test torte.
-- Geänderte Dateien: Astro/js/ (rahmen neu; bohrer, data, handelsstation, main, orbi, planet, player, raffinerie, save, shipfly, sternkarte, ui, wirtschaft), Astro/js/daten/ (orte neu; erz, gebiete, karte, lieferung, planet, werft), Astro/js/kern/vertrag.js, Astro/konzept/VERTRAG.md, Astro/tests/ (torte neu; tasteroiden, tfund, torbi, tplanet, tumzug, twirtschaft, README), Astro/index.html, Astro/neu.md, Astro/exe/package.json
+- Geänderte Dateien: Astro/js/ (rahmen neu; bohrer, data, handelsstation, main, orbi, planet, player, raffinerie, save, shipfly, sternkarte, ui, wirtschaft), Astro/js/daten/ (orte neu; erz, gebiete, karte, lieferung, planet, werft), Astro/js/kern/vertrag.js, Astro/konzept/VERTRAG.md, Astro/tests/ (torte neu; tasteroiden, tbau, tbetrieb, tfund, thandel, tleistung, torbi, tplanet, traffinerie, tspiel, tumzug, twerftleben, twerkzeug, twirtschaft, README), Astro/index.html, Astro/neu.md, Astro/exe/package.json
 - Firestore-Regeln: keine Änderung
 
 ## 24.12.2026 (10)

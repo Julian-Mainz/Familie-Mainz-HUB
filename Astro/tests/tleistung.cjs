@@ -9,7 +9,7 @@ const {start}=require('./kopf.cjs');
  check(b&&b.nachher>0&&b.vorher>=3*b.nachher,'Feste Teile gebündelt '+JSON.stringify(b));
  // 2 Zeichenaufrufe an drei Orten (Weltkoordinaten) und welche Räume gezeichnet werden
  const ort=(x,z,yaw,e=0)=>p.evaluate(([x,z,yaw,e])=>{const G=ASTRO,I=G.interior,R=G.gfx.renderer;I.platz(x,z,e);G.player.yaw=yaw;G.player.pitch=0;for(let i=0;i<4;i++)G.step(0.15);I.platz(x,z,e);G.step(0.01);
-  R.info.autoReset=false;R.info.reset();G.gfx.update(0.016,5);G.gfx.render();const calls=R.info.render.calls;R.info.autoReset=true;
+  R.info.autoReset=false;R.info.reset();G.gfx.update(0.016,5);G.rahmen.zeigen(G.camera.position);G.gfx.render();G.rahmen.zurueck();const calls=R.info.render.calls;R.info.autoReset=true;
   const S=I.sichtRaeume();return {calls,sicht:S?[...S].sort():null,an:Object.entries(I.raumGruppen).filter(([,g])=>g.visible).map(([k])=>k).sort(),lampen:I.lichterAn,gesehen:I.lichterGesehen,pool:I.lichtPool.length,daten:I.lichtDaten.length};},[x,z,yaw,e]);
  const atr=await ort(0,300,0),qu=await ort(-20,266,Math.PI,2),ws=await ort(8,334,Math.PI/2,3);
  check(atr.calls<460&&qu.calls<450&&ws.calls<350,'Zeichenaufrufe im Rahmen '+JSON.stringify({atrium:atr.calls,quartier:qu.calls,werkstatt:ws.calls}));
