@@ -1,6 +1,6 @@
 // Luke und Schleuse der begehbaren Schiffe: Bild für Bild (60 je Sekunde) darf Astro beim Öffnen und Schließen nie durch den Boden sinken und die
 // Augenhöhe nie springen – an Pad C1 von Depot-01 und auf der Nordstern-Werft, im Stehen, im Weiterlaufen und am Rand der Kammer
-// node Astro/tests/tluke.cjs low [b1|mf40|l3|s8]
+// node Astro/tests/tluke.cjs low [b1|mf40|l3|s8|w56|m5|r40]
 const {start}=require('./kopf.cjs');
 (async()=>{const {p,check,ende,rein}=await start(process.argv[2]||'low');await rein();
  const ids=await p.evaluate(async nur=>{const G=window.G=ASTRO,T=window.T=await import('./three.module.min.js');window.BORD=(await import('./js/daten/schiffsraeume.js')).BORD;
@@ -14,7 +14,7 @@ const {start}=require('./kopf.cjs');
   window.urteil=(L,D)=>{const K=D.kammer;let tief=0,sprung=0,wo=null;for(let i=0;i<L.length;i++){const a=L[i],b=L[i-1];if(!a.q)continue;if(a.q[2]<K.y-.03){const t=K.y-a.q[2];if(t>tief){tief=t;wo=[a.auf,a.q[0],a.q[1]].map(v=>+v.toFixed(2));}}if(b&&b.q){const s=Math.abs(a.q[3]-b.q[3]);sprung=Math.max(sprung,s);}}return {tief:+tief.toFixed(2),sprung:+sprung.toFixed(3),wo,an:L[L.length-1].an};};
   return Object.keys(BORD).filter(i=>!nur||i===nur);},process.argv[3]);
  for(const ort of ['Depot','Werft'])for(const id of ids){const D=`${id.toUpperCase()} ${ort}: `;
-  const da=await p.evaluate(async([id,ort])=>{const I=G.interior,st=G.state,W=G.werft;if(G.bord.an)G.bord.verlassen();if(st.shipAt==='space')G.flight.setShip(null);st.ships=['k1','b1','mf40','l3','s8','w56'];
+  const da=await p.evaluate(async([id,ort])=>{const I=G.interior,st=G.state,W=G.werft;if(G.bord.an)G.bord.verlassen();if(st.shipAt==='space')G.flight.setShip(null);st.ships=['k1','b1','mf40','l3','s8','w56','m5','r40'];
    if(ort==='Depot'){st.shipSel=id;st.shipAt='hangar';st.shipPad='C1';I.setHangarShip(id,'C1');const [x,z]=G.stegEnde('C1');G.inside=true;I.betreten(x,z);const a=await warte(()=>G.bord.geparkt());I.setHangarShip(id,'C1');await G.bord.laden(id);G.step(.1);return a;}
    W.bereitstellen(id);if(!W.an)W.betreten(0,40);W.eigenesZeigen();const [x,z]=W.amSchiff(W.schiffe[0]);W.pos.set(x,0,z);const a=await warte(()=>W.lod&&G.bord.geparkt());await G.bord.laden(id);G.step(.1);return a&&G.bord.parkId===id;},[id,ort]);
   check(da,D+'steht bereit');

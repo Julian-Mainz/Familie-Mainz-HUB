@@ -292,6 +292,8 @@ function eisenSchiff(g, ka) {
     const par = ka && ka.parent; if (ka) { par.remove(ka); eisenMaterialien(ka, { kachel: 2, nah: 1, eigen: 0.85, innen: true }); }
     eisenMaterialien(g, { kachel: 2 }); if (ka) par.add(ka); g.traverse(o => { if (o.isMesh && o.material.name === 'leucht_glut') o.material.emissiveIntensity = 3.2; });
 }
+// Ein abgestelltes Schiff von Eisenhart zusätzlich mit den Lampen der Station beleuchten; die Schleusenkammer behält ihr eigenes Licht
+export function eisenBeleuchten(g, licht, eigen = 0) { const ka = g.getObjectByName('KAMMER'), par = ka && ka.parent; if (ka) par.remove(ka); eisenMaterialien(g, { kachel: 2, eigen, licht }); if (ka) par.add(ka); }
 // Austrittspunkte der Triebwerke im Modell [x, y, z, Radius]: hier sitzt der Strahl (strahlBauen)
 export const DUESEN = { k1: [[-3.16, 2.1, -6.3, 0.42], [3.16, 2.1, -6.3, 0.42], [0, 2.22, -5.35, 0.36]], b1: [[-6.65, 2.72, -13.4, 0.72], [-6.65, 4.48, -13.4, 0.72], [6.65, 2.72, -13.4, 0.72], [6.65, 4.48, -13.4, 0.72]], mf40: [[-5.98, 3.05, -27.8, 1], [-5.98, 7.15, -27.8, 1], [5.98, 3.05, -27.8, 1], [5.98, 7.15, -27.8, 1]], l3: [[-2.62, 3.05, -3.5, 0.4], [2.62, 3.05, -3.5, 0.4]],
     s8: [[-7.9, 4.6, -16.4, 0.9], [7.9, 4.6, -16.4, 0.9], [-1.15, 4.1, -15.7, 0.62], [1.15, 4.1, -15.7, 0.62]],
