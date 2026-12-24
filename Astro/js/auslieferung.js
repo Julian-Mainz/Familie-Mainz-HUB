@@ -33,7 +33,7 @@ export class Auslieferung {
         if (neu) { G.flight.drawDash && G.flight.def && G.flight.drawDash(true); G.save(); } return out;
     }
     // Kleineres Schiff gewählt: Fracht, die nicht mehr passt, bringt die alte Station zurück (js/erzkiste.js ruft das vor allem anderen auf). Gibt die frei gewordenen Teile zurück
-    zurueck(zuviel) { let frei = 0; for (const a of laufende(this.G.state)) if (a.geladen && frei < zuviel) { a.geladen = false; frei += a.n * KISTE.teile; this.G.ui.ereignis(`Laderaum zu klein: ${titel(a)} steht wieder bei ${ZIELE[a.von].name}`, 'port'); } return frei; }
+    zurueck(zuviel) { let frei = 0; for (const a of laufende(this.G.state)) if (a.geladen && frei < zuviel) { a.geladen = false; frei += a.n * KISTE.teile; this.G.ui.ereignis(`Laderaum zu klein: ${titel(a)} steht wieder ${ZIELE[a.von].bei}`, 'port'); } return frei; }
     get fracht() { return frachtKisten(this.G.state) * KISTE.teile; }                    // belegter Platz in Teilen
     // Zeilen für die Anzeige unten rechts und die Zielmarken
     get zeilen() { return laufende(this.G.state).map(a => ({ a, text: titel(a), schritt: schritt(a), rest: a.rest })); }

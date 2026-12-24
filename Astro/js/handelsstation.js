@@ -30,9 +30,9 @@ const zeile = (l, r) => `<div class="schmelz-zeile"><span>${l}</span>${r}</div>`
 
 export class Handelsstation extends Ort {
     constructor(G) {
-        super(G, { kennung: 'handel', pad: 'HANDEL', name: NAME, kurz: 'Markt', figur: 'Groschen', farbe: '#ff7d6b', M, wer: WER, weite: 100, start: [...aus(0, 20), GIER], texte: {
-            landen: `Bei ${NAME} landen`, steht: `steht bei ${NAME}`, holen: 'Hierher holen', hallo: `Willkommen bei ${NAME}! Folge dem roten Teppich in die Halle. Ich kaufe Platin, Helium-3, rohes Erz und Schrott. An der Tafel links hängen Lieferaufträge, die bringen auch ohne eigene Ware gutes Geld.`,
-            aufgesetzt: `Bei ${NAME} aufgesetzt – Schwerkraft an`, anflug: `Landehilfe: Anflug auf ${NAME}`, gelandet: `Gelandet bei ${NAME}` } });
+        super(G, { kennung: 'handel', pad: 'HANDEL', name: NAME, kurz: 'Hafen', figur: 'Groschen', farbe: '#ff7d6b', M, wer: WER, weite: 100, start: [...aus(0, 20), GIER], texte: {
+            landen: `Im ${NAME} landen`, steht: `steht im ${NAME}`, holen: 'Hierher holen', hallo: `Willkommen im ${NAME}! Folge dem roten Teppich in die Halle. Ich kaufe Platin, Helium-3, rohes Erz und Schrott. An der Tafel links hängen Lieferaufträge, die bringen auch ohne eigene Ware gutes Geld.`,
+            aufgesetzt: `Im ${NAME} aufgesetzt – Schwerkraft an`, anflug: `Landehilfe: Anflug auf den ${NAME}`, gelandet: `Gelandet im ${NAME}` } });
         this.dreh = new THREE.Group(); this.dreh.rotation.y = GIER; this.group.add(this.dreh); this.innen = new THREE.Group(); this.innen.rotation.y = GIER; this.nahTeile.add(this.innen); this.group.updateMatrixWorld(true); this.rede = 0; this.gier = 0; this.wurf = 3;
         const L = k => LAMPEN[k].map(([x, y, z, f, s, w]) => ({ p: this.welt(x, y, z), f, s, w })); this.hallenLicht = raumlicht(L('innen')); this.lampen = new LampenWahl(L('deck'), G.settings && G.settings.quality === 'low' ? 4 : LICHTER);
         this.fertig = this.laden(); this.vorhang(); this.tafelnBauen();
@@ -101,7 +101,7 @@ export class Handelsstation extends Ort {
             <div class="ship-up">${html || zeile(`<small>Gerade nichts, was wir kaufen. Gesucht: Barren aus ${waren('handel').map(id => ERZ[id].name).join(' und ')}, rohes Erz und Schrott aus dem Laderaum.</small>`, '')}</div>${metall.length ? `<p style="margin:0">Deine Barren aus ${metall.map(id => ERZ[id].name).join(' und ')} kauft Biber auf der Nordstern-Werft. Manchmal hängt auch hier ein Auftrag dafür an der Tafel.</p>` : ''}<button type="button" class="btn pri" data-act="ok">Fertig</button></div>`);
     }
     schrottVerkaufen() {
-        this.schiffHier; const G = this.G, st = G.state, c = st.cargo, v = this.schrottWert; if (!v) { G.sound.deny(); return 0; } st.credits += v; st.stat.earned += v; st.stat.sold += c.n; st.stat.handelVerkauft = (st.stat.handelVerkauft || 0) + 1; G.ui.flash(`${NAME} kauft ${fmt(c.n)} Teile Schrott + ${fmt(v)} ★`, true); G.sound.cash(); c.n = 0; c.value = 0; G.save(); return v;
+        this.schiffHier; const G = this.G, st = G.state, c = st.cargo, v = this.schrottWert; if (!v) { G.sound.deny(); return 0; } st.credits += v; st.stat.earned += v; st.stat.sold += c.n; st.stat.handelVerkauft = (st.stat.handelVerkauft || 0) + 1; G.ui.flash(`Groschen kauft ${fmt(c.n)} Teile Schrott + ${fmt(v)} ★`, true); G.sound.cash(); c.n = 0; c.value = 0; G.save(); return v;
     }
     // ---------- Lieferaufträge ----------
     auftraege() {
@@ -141,7 +141,7 @@ export class Handelsstation extends Ort {
         this.wurf -= dt; const w = this.wurf, u = w < 0.9 && w > 0 ? (0.9 - w) / 0.9 : 0; if (w <= 0) { this.wurf = red ? 2 : 4 + Math.random() * 5; if (this.an && this.drin && weit < 16) G.sound.tone(2100, 0.18, 'triangle', 0.03 * (1 - weit / 18), 1.02, 0.25); }
         T.l.rotation.x = -0.12 + Math.sin(this.t * 0.9) * 0.05 - red * 0.55 * Math.abs(Math.sin(this.t * 3.3)); T.r.rotation.x = -0.35 - 0.25 * Math.sin(u * Math.PI) - red * 0.15 * Math.abs(Math.sin(this.t * 2.7)); const a = T.r.rotation.x; T.muenze.position.set(-0.43, 0.9 - 0.44 * Math.cos(a) - 0.3 * Math.sin(a) + 0.1 + Math.sin(u * Math.PI) * 0.75, 0.3 * Math.cos(a) - 0.44 * Math.sin(a)); T.muenze.rotation.set(-Math.PI / 2 + u * Math.PI * 8, 0, 0);
     }
-    hinweisFunk(dt) { const G = this.G, Z = G.state.stat; if (Z.handelFunk || Z.handel || !((Z.barren || 0) >= 100) || !G.playing || G.paused) return; this.funkT = (this.funkT || 0) + dt; if (this.funkT > 25) { Z.handelFunk = 1; G.ui.radio(`Kowalski hier: Für Platin und Helium-3 gibt es einen eigenen Händler, ${NAME}. Das ist das alte Schiff mit den roten Segeln, 2.600 Meter draußen. Der Händler heißt Groschen und vergibt auch Lieferaufträge.`); } }
+    hinweisFunk(dt) { const G = this.G, Z = G.state.stat; if (Z.handelFunk || Z.handel || !((Z.barren || 0) >= 100) || !G.playing || G.paused) return; this.funkT = (this.funkT || 0) + dt; if (this.funkT > 25) { Z.handelFunk = 1; G.ui.radio(`Kowalski hier: Für Platin und Helium-3 gibt es einen eigenen Händler, im ${NAME}. Das ist das alte Schiff mit den roten Segeln, 2.600 Meter draußen. Der Händler heißt Groschen und vergibt auch Lieferaufträge.`); } }
     // ---------- Kollision für Schiffe und Astro im Anzug ----------
     collide(p, vel, pad = 0) {
         if (p.distanceToSquared(M) > (125 + pad) ** 2) return false; let hit = false; const [lx, lz] = ein(p.x - M.x, p.z - M.z), L = _p.set(lx, p.y - M.y, lz);

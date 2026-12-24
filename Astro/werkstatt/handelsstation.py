@@ -287,7 +287,7 @@ def giebel(b, w, hw_, da, z, n):
     b.kasten(MS, (10.2, .5, 1.3), (0, 5.55, z + .1), fase=.08); b.kasten(LA, (8.4, .06, .3), (0, 5.27, z + .3), fase=0)
     # Kurstafel über dem Portal (der Bildschirm kommt aus dem Spiel), Schriftzug, Waage auf dem First
     b.kasten(D, (15.4, 4.0, .5), (0, 8.35, z + .35), fase=.1); [b.kasten(MS, (15.8, .22, .7), (0, 8.35 + q * 2.05, z + .35), fase=.05) for q in (-1, 1)]; [b.kasten(MS, (.22, 4.3, .7), (q * 7.8, 8.35, z + .35), fase=.05) for q in (-1, 1)]; b.kasten('leucht_anzeige' if b.stufe else D, (14.8, 3.5, .06), (0, 8.35, z + .6), fase=0)
-    b.kasten(WE, (17, 2.1, .6), (0, 12.1, z + .5), fase=.1); [b.kasten(MS, (17.3, .14, .8), (0, 12.1 + q * 1.1, z + .5), fase=.03) for q in (-1, 1)]; b.schrift(LA, 'MARKTHALLE', 1.35, (0, 12.1, z + .82), (0, 0, 1), (1, 0, 0), fett=True)
+    b.kasten(WE, (17, 2.1, .6), (0, 12.1, z + .5), fase=.1); [b.kasten(MS, (17.3, .14, .8), (0, 12.1 + q * 1.1, z + .5), fase=.03) for q in (-1, 1)]; b.schrift(LA, 'SILBERHAFEN', 1.35, (0, 12.1, z + .82), (0, 0, 1), (1, 0, 0), fett=True)
     b.kasten(WE, (4.6, 1.2, 1.4), (0, hw_ + da + .9, z), fase=.12); b.kasten(MS, (5.0, .2, 1.7), (0, hw_ + da + 1.55, z), fase=.05); waage(b, Matrix.Translation(V3((0, hw_ + da + 5.6, z))), 4.4)
 def markise(b, x, y, z, l, t, neig=.42, mats=(SE, SH)):                 # Stoffdach mit Streifen und Volant
     n = max(3, round(l / .62)); d = l / n; y1 = y - math.tan(neig) * t

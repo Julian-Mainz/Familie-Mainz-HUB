@@ -10,7 +10,7 @@ export const ANKAUF = {
     depot: { name: 'Recycler', erz: alle('roh') },
     raffinerie: { name: "Nyra's Hochofen", erz: alle('roh') },
     biber: { name: 'Biber', barren: { eisen: 1, kupfer: 1, titan: 1 } },                                // Metall für neue Schiffe
-    handel: { name: 'Groschens Markt', erz: alle(0.5), barren: { platin: 1, helium: 1 } },              // Handelsstation: was Biber nicht nimmt. Der Name steht nur hier (Arbeitstitel, bis Julian einen aussucht)
+    handel: { name: 'Silberhafen', wer: 'Groschen', erz: alle(0.5), barren: { platin: 1, helium: 1 } },              // Handelsstation: was Biber nicht nimmt. Name von Julian
 };
 export const SCHROTT_ANTEIL = 0.9;                                          // Schrott aus dem Laderaum kauft die Handelsstation 10 % unter dem Recycler von Depot-01
 const anteil = (ort, ware, art) => ((ANKAUF[ort] || {})[art] || {})[ware];

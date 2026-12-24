@@ -65,7 +65,7 @@ export class Erzladung {
     verkaufen(ort, art, wos, { ware = null, stueck = Infinity } = {}) {
         const G = this.G, st = G.state, je = sauber(); let n = 0; for (const id of ware ? [ware] : waren(ort, art)) if (grundPreis(ort, id, art) > 0) for (const wo of wos) { const o = st[art][wo], k = Math.min(o[id], stueck - je[id]); if (k > 0) { o[id] -= k; je[id] += k; n += k; } }
         if (!n) return { n, v: 0, je }; const v = ankaufWert(ort, art, je); verkauft(ort, art, je); const z = art === 'erz' ? 'erzVerkauft' : 'barrenVerkauft', arten = ERZE.filter(e => je[e.id]).map(e => e.name); st.credits += v; st.stat.earned += v; st.stat[z] = (st.stat[z] || 0) + n; if (ort === 'handel') st.stat.handelVerkauft = (st.stat.handelVerkauft || 0) + n;
-        G.ui.flash(`${ANKAUF[ort].name} kauft ${art === 'erz' ? 'Erz' : 'Barren'}: ${kistenText(n)} ${n === KISTE.stueck ? 'Kiste' : 'Kisten'} (${arten.join(', ')}) + ${fmt(v)} ★`, true); G.sound.cash(); return { n, v, je };
+        G.ui.flash(`${ANKAUF[ort].wer || ANKAUF[ort].name} kauft ${art === 'erz' ? 'Erz' : 'Barren'}: ${kistenText(n)} ${n === KISTE.stueck ? 'Kiste' : 'Kisten'} (${arten.join(', ')}) + ${fmt(v)} ★`, true); G.sound.cash(); return { n, v, je };
     }
     // Fertige Barren aus der Raffinerie mitnehmen, so viele Platz haben
     barrenHolen(wo) { const st = this.G.state, { n, L } = abholen(st.schmelze, wo === 'schiff' ? this.schiffPlatz : this.anzugPlatz); for (const e of ERZE) st.barren[wo][e.id] += L[e.id]; if (n) st.stat.barren = (st.stat.barren || 0) + n; return n; }

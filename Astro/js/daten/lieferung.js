@@ -6,10 +6,10 @@ import { ERZE, ERZ, KISTE } from './erz.js';
 import { ANKAUF } from './ankauf.js';
 
 export const LIEFER = { angebote: 5, laufend: 3, neuAlle: 600, altNach: 7200, fracht: 1500, barren: 4500, je_km: 8000, zuschlag: 1.3 };     // neuAlle/altNach in Sekunden (Uhrzeit), fracht/barren = Frist in Sekunden Spielzeit
-// Kennung der Stationen wie in js/ort.js; im = „liegt …“, nach = „bring es …“
+// Kennung der Stationen wie in js/ort.js; bei = „abholen …“, nach = „bring es …“
 export const ZIELE = {
-    depot: { name: 'Depot-01', nach: 'zu Depot-01', p: [0, 0, 0] }, werft: { name: 'Nordstern-Werft', nach: 'zur Nordstern-Werft', p: [-516, 300, 737] },
-    raffinerie: { name: ANKAUF.raffinerie.name, nach: `zu ${ANKAUF.raffinerie.name}`, p: [-1474, -60, 848] }, handel: { get name() { return ANKAUF.handel.name; }, get nach() { return `zu ${ANKAUF.handel.name}`; }, p: [442, 140, 2558] },
+    depot: { name: 'Depot-01', bei: 'bei Depot-01', nach: 'zu Depot-01', p: [0, 0, 0] }, werft: { name: 'Nordstern-Werft', bei: 'bei der Nordstern-Werft', nach: 'zur Nordstern-Werft', p: [-516, 300, 737] },
+    raffinerie: { name: ANKAUF.raffinerie.name, bei: `bei ${ANKAUF.raffinerie.name}`, nach: `zu ${ANKAUF.raffinerie.name}`, p: [-1474, -60, 848] }, handel: { get name() { return ANKAUF.handel.name; }, get bei() { return `im ${ANKAUF.handel.name}`; }, get nach() { return `zum ${ANKAUF.handel.name}`; }, p: [442, 140, 2558] },
 };
 export const strecke = (a, b) => Math.hypot(...ZIELE[a].p.map((v, i) => v - ZIELE[b].p[i])) / 1000;     // in km
 const FRACHT = [
@@ -64,4 +64,4 @@ export const zeitLaeuft = (st, dt) => laufende(st).filter(a => (a.rest -= dt) <=
 export const titel = a => a.art === 'fracht' ? `${a.n} ${a.n === 1 ? 'Kiste' : 'Kisten'} ${a.was}` : `${a.n} ${a.n === 1 ? 'Kiste' : 'Kisten'} ${ERZ[a.ware].name}-Barren`;
 export const weg = a => a.art === 'fracht' ? `${ZIELE[a.von].name} – ${ZIELE[a.ziel].name}` : ZIELE[a.ziel].name;
 // Was ist als Nächstes zu tun? (für Anzeige und Zielmarke)
-export const schritt = a => a.art === 'fracht' ? a.geladen ? { ort: a.ziel, text: `ausliefern ${ZIELE[a.ziel].nach}` } : { ort: a.von, text: `abholen bei ${ZIELE[a.von].name}` } : { ort: a.ziel, text: a.da ? `noch ${((a.n * KISTE.stueck - a.da) / KISTE.stueck).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Kisten ${ZIELE[a.ziel].nach}` : `bringen ${ZIELE[a.ziel].nach}` };
+export const schritt = a => a.art === 'fracht' ? a.geladen ? { ort: a.ziel, text: `ausliefern ${ZIELE[a.ziel].nach}` } : { ort: a.von, text: `abholen ${ZIELE[a.von].bei}` } : { ort: a.ziel, text: a.da ? `noch ${((a.n * KISTE.stueck - a.da) / KISTE.stueck).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Kisten ${ZIELE[a.ziel].nach}` : `bringen ${ZIELE[a.ziel].nach}` };
