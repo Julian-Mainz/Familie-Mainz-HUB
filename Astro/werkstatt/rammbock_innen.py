@@ -100,7 +100,7 @@ def kistengang(b, rnd):
     z = z1
     for x0, x1, y_0, y_1, art in ((-w, 0, HD, 4.0, 'm'), (0, w, HD, 4.0, 'm'), (-w, w, 4.0, 5.24, 'g')): quer(b, art, z, 1, x0, x1, y_0, y_1, rnd)
     b.rahmen((0, HD, z + .02)); I.pult(b, 1.3, 1, .95, .46); b.rahmen(); schild(b, 'KRAN', (0, 5.06, z + .1), 0, .7, g=.11); b.lampe((0, 4.3, z + .9), BERNSTEIN, .5, 2.2)
-    for z in (-3.98, z0 + .02): quer(b, 'g', z, -1, -w, w, HD + 2.1, 5.26, rnd) if z < -4 else None
+    for z in (-3.98, z0 + .045): quer(b, 'g', z, -1, -w, w, HD + 2.1, 5.26, rnd) if z < -4 else None
 
 # ---------- Laserraum: der Kern des Bohrlasers liegt auf der Achse, man geht links und rechts daran entlang ----------
 def laserraum(b, rnd):
@@ -123,7 +123,7 @@ def laserraum(b, rnd):
     for i in range(8): a = i / 8 * 2 * PI + .2; kasten_an(b, DU, M_, (.5, .08, .08), (.5 * math.cos(a), .5 * math.sin(a), .25), (0, 0, a + .35), fase=.012)
     for s in (-1, 1):                                             # Wiege, Leitungen, Geländer
         S.traeger(b, OK, (s * 1.1, HD, 6.6), (s * 1.1, HD, 9.2), (.26, .5), fase=.04)
-        for q in (6.75, 7.95, 9.0): S.traeger(b, DU, (s * 1.12, HD, q), (s * .86, 3.6, q), (.3, .26), quer=(0, 0, 1), fase=.03)
+        for q in (6.75, 7.95, 9.0): S.traeger(b, DU, (s * 1.12, HD, q), (s * .86, 3.6, q), (.27, .26), quer=(0, 0, 1), fase=.03)
         rohr(b, [(s * .75, 5.05, 7.05), (s * 1.0, 5.95, 7.05), (s * 3.3, 5.95, 7.05)], .13, RO if s > 0 else MB, .7, 14); rohr(b, [(s * .75, 5.05, 8.25), (s * 1.0, 5.75, 8.25), (s * 3.6, 5.75, 8.25)], .1, OK, .7, 12)
         gelaender(b, [(s * 1.62, 6.05), (s * 1.62, 9.1)], HD); b.lampe((s * 1.9, 4.3, 7.0), GLUT, 1.5, 3.4); b.lampe((s * 1.9, 4.3, 8.5), GLUT, 1.2, 3.2); kaefig(b, s * 2.7, 6.3, 6.3, 2.0, WARM, 4.8); kaefig(b, s * 2.7, 6.3, 8.3, 1.6, WARM, 4.8)
     gelaender(b, [(-1.62, 6.05), (1.62, 6.05)], HD); warnleiste(b, (-1.7, HD + .004, 5.9), (1.7, HD + .004, 5.9), .2, (0, 1, 0), .004); b.lampe((0, 4.2, 5.75), GLUT, 1.8, 3.4)
@@ -150,8 +150,8 @@ def quartier(b, rnd):
         for i in range(n):
             for j in range(k): p, q, r, t = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n, z0 + (z1 - z0) * j / k, z0 + (z1 - z0) * (j + 1) / k; feld(b, ST, [(q, OD, r), (p, OD, r), (p, OD, t), (q, OD, t)], dick=.03, hoch=-.035, fase=.008)
     platten(-4.4, -1.4, -3.9, 3.5); platten(1.4, a, -3.9, 3.5); platten(a, 4.4, -3.9, u); platten(a, 4.4, v, 3.5); platten(c, 4.4, u, v)
-    for x, s in ((a, 1), (c, -1)): wand(b, x, s, u, v, 5.36, OD - .02, rnd, 'm', 3)                                                             # Laibung des Treppenlochs
-    quer(b, 'm', u, 1, a, c, 5.36, OD - .02, rnd); quer(b, 'm', v, -1, a, c, 5.36, OD - .02, rnd); gelaender(b, [(a - .06, v + .02), (a - .06, u - .08), (c, u - .08)], OD); warnleiste(b, (a, OD + .004, v + .1), (c, OD + .004, v + .1), .14, (0, 1, 0), .004)
+    for x, s in ((a, 1), (c, -1)): wand(b, x, s, u, v, 5.35, OD - .02, rnd, 'm', 3)                                                             # Laibung des Treppenlochs
+    quer(b, 'm', u, 1, a, c, 5.35, OD - .02, rnd); quer(b, 'm', v, -1, a, c, 5.35, OD - .02, rnd); gelaender(b, [(a - .06, v + .02), (a - .06, u - .08), (c, u - .08)], OD); warnleiste(b, (a, OD + .004, v + .1), (c, OD + .004, v + .1), .14, (0, 1, 0), .004)
     # Rückwand mit vier Kojen und Spinden
     z = -3.9
     for i in range(8): x0, x1 = -4.4 + i * 1.1, -3.3 + i * 1.1; [quer(b, art, z, 1, x0, x1, y0, y1, rnd) for y0, y1, art in ((OD, 6.42, 'm'), (6.42, 7.5, 'g'))]
@@ -203,7 +203,7 @@ def bruecke(b, rnd):
     kaefig(b, 0, 9.5, 4.3, 1.4, WARM, 4.0); [kaefig(b, x, 9.5, z, 1.4, WARM, 4.4) for x in (-1.5, 1.5) for z in (5.8, 7.7)]; b.lampe((0, 9.1, 10.0), KALT, .8, 3.4)
     # Podest mit Pilotensitz
     b.kasten(ST, (2.3, .3, 2.6), (0, BD + .14, 10.4), fase=.03); b.kasten('gummi', (2.1, .012, 2.3), (0, PO - .008, 10.35), fase=0); b.kasten(DU, (1.5, .15, .28), (0, BD + .075, 8.96), fase=.02); warnleiste(b, (-.74, BD + .15, 8.88), (.74, BD + .15, 8.88), .06, (0, 1, 0), .004, .1); b.kasten(BE, (2.0, .02, .012), (0, BD + .2, 9.094), fase=0)
-    b.rahmen((0, PO, 10.08)); I.sitz(b, .38); b.rahmen(); K = Matrix.Translation(Vector((0, PO + .9, 9.68))) @ Matrix.Rotation(PI, 4, 'Y') @ Matrix.Rotation(.14, 4, 'X'); kasten_an(b, OK, K, (.46, .5, .035), (0, 0, -.02), fase=.014); text_an(b, DU, K, 'R40', .17, (0, 0, .002))
+    b.rahmen((0, PO, 10.08)); I.sitz(b, .38); b.rahmen(); K = Matrix.Translation(Vector((0, PO + .9, 9.665))) @ Matrix.Rotation(PI, 4, 'Y') @ Matrix.Rotation(.14, 4, 'X'); kasten_an(b, OK, K, (.46, .5, .035), (0, 0, -.02), fase=.014); text_an(b, DU, K, 'R40', .17, (0, 0, .002))
 
 def unterdeck(b): rnd = random.Random(7); arbeitsdeck(b, rnd); kistengang(b, rnd); laserraum(b, rnd)
 def oberdeck(b): rnd = random.Random(8); quartier(b, rnd); bruecke(b, rnd)
