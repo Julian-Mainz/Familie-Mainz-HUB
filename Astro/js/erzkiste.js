@@ -49,11 +49,11 @@ export class Erzladung {
     // Wer die Raffinerie kennt, behält sein Erz: Der Recycler in Depot-01 kauft es dann nicht mehr von selbst bei der Landung oder am Abgabeport
     get behalten() { return !!this.G.state.stat.raffinerie; }
     platz() { return this.G.flying ? this.schiffPlatz : this.anzugPlatz; }
-    // Erz einladen, gibt zurück, wie viele Stück Platz hatten
-    nehmen(id, n) {
+    // Erz einladen, gibt zurück, wie viele Stück Platz hatten. leise = der Bohrlaser meldet selbst, wenn alles eingesaugt ist
+    nehmen(id, n, leise = false) {
         const G = this.G, st = G.state, m = Math.min(n, this.platz()); if (m <= 0) return 0; const wo = G.flying ? this.schiff : this.an; wo[id] += m; st.stat.erz = (st.stat.erz || 0) + m;
         if (!Array.isArray(st.erzArten)) st.erzArten = []; if (!st.erzArten.includes(id)) { st.erzArten.push(id); G.ui.flash(`Neues Erz: ${ERZ[id].name}`, true); G.radio('erz', 1, ERZ_FUNK[id]); }
-        G.ui.ereignis(`+ ${m} ${ERZ[id].name} // ${G.flying ? `Laderaum ${kistenText(stueckIn(wo))} Kisten` : `Kisten ${kistenText(this.amAnzug)} von ${ANZUG_KISTEN}`}`, 'teile'); return m;
+        if (!leise) G.ui.ereignis(`+ ${m} ${ERZ[id].name} // ${G.flying ? `Laderaum ${kistenText(stueckIn(wo))} Kisten` : `Kisten ${kistenText(this.amAnzug)} von ${ANZUG_KISTEN}`}`, 'teile'); return m;
     }
     umladen() {
         const B = this.G.state.barren; if (!this.amAnzug) return 0; let frei = this.schiffPlatz, m = 0; for (const [von, nach] of [[B.an, B.schiff], [this.an, this.schiff]]) for (const e of [...ERZE].reverse()) { const k = Math.min(von[e.id], frei); von[e.id] -= k; nach[e.id] += k; frei -= k; m += k; }

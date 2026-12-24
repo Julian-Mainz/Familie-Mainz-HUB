@@ -1,5 +1,5 @@
 // Astro räumt auf – eigene Schiffe fliegen: Steuerung (Maus lenkt, W/S/A/D/Leertaste/Strg schieben, Umschalt Boost),
-// Cockpit- und Außenansicht (Taste V), eingebaute Saugdüse (linke Maustaste), Schneidlaser beim B1 (rechte Maustaste; beim Skorpion auch Harpune und Bohrer, js/bergung.js),
+// Cockpit- und Außenansicht (Taste V), eingebaute Saugdüse (linke Maustaste), Schneidlaser beim B1 (rechte Maustaste; beim Skorpion auch Harpune und Bohrer, js/bergung.js, beim Meißel der Bohrlaser, js/bohrlaser.js),
 // Laderaum, Abgabe an der Station, Starten und Landen im Hangar, Aussteigen und Einsteigen im All.
 // Je Schiff ein eigenes Cockpit nach den Konzeptbildern 28–30, Treibstoff (Tank), Ausbaustufen und Kollisionskapsel.
 import * as THREE from '../three.module.min.js';
@@ -138,6 +138,7 @@ export class Flight {
             c.fillStyle = farbe; c.fillRect(W * 0.04, H * 0.07, W * 0.012, H * 0.11); c.font = FONT(700, H * 0.1); c.fillText(titel, W * 0.07, H * 0.165);
             c.globalAlpha = 0.35; c.fillRect(W * 0.04, H * 0.215, W * 0.92, 2); c.globalAlpha = 1; };
         const bar = (c, x, y, w, h, v, farbe) => { c.fillStyle = '#1e293b'; c.fillRect(x, y, w, h); c.fillStyle = farbe; c.fillRect(x, y, w * Math.max(0, Math.min(1, v)), h); };
+        if (this.def.haendler === 'eisenhart') { G.bohrlaser.schirme(S); this.tankZeigen(fu); return; }          // Eisenhart: eigene Bildschirme in Bernstein (js/m5anzeigen.js)
         const draw = (name, fn) => { const t = S[name]; if (!t) return; const c = t.image.getContext('2d'); fn(c, t.image.width, t.image.height); t.needsUpdate = true; };
         const tankFarbe = fu < 0.2 ? '#ef4444' : fu < 0.4 ? '#facc15' : '#22c55e';
         const tankZeile = (c, W, y, x) => { const t = `TANK ${Math.round(fu * 100)} %`, x1 = x + c.measureText(t).width + W * 0.04; c.fillText(t, x, y); bar(c, x1, y - W * 0.035, W * 0.95 - x1, W * 0.035, fu, tankFarbe); };   // Balken beginnt hinter dem Text
@@ -192,8 +193,9 @@ export class Flight {
             c.fillStyle = an ? '#4ade80' : '#94a3b8'; c.font = FONT(700, H * 0.13); c.fillText(an ? (cg.n ? 'VERKAUFT' : 'WARTET') : 'AUS', W * 0.42, H * 0.41, W * 0.54); c.fillStyle = '#e2e8f0'; c.font = FONT(600, H * 0.1); c.fillText(`+ ${Math.floor(WB.gesamt.v).toLocaleString('de-DE')} ★`, W * 0.42, H * 0.57, W * 0.54);
             c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.085); c.fillText(`${Math.floor(WB.gesamt.n).toLocaleString('de-DE')} TEILE`, W * 0.42, H * 0.7, W * 0.54); bar(c, W * 0.05, H * 0.77, W * 0.9, H * 0.06, f, '#f97316'); c.fillText(`${Math.round((this.def.recycler || 0) * 100)} % GEBÜHR // ${an ? 'LÄUFT' : 'TASTE R'}`, W * 0.05, H * 0.94, W * 0.9); });
         draw('kran', (c, W, H) => { bg(c, W, H, 'BORDKRAN', '#eaa81b'); c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.12); c.fillText('BEREIT · LAST 0 t', W * 0.06, H * 0.55); });
-        const sb = document.getElementById('fuel'); if (sb) { sb.textContent = `Tank ${Math.round(fu * 100)} %`; sb.classList.toggle('low', fu < 0.2); }
+        this.tankZeigen(fu);
     }
+    tankZeigen(fu) { const sb = document.getElementById('fuel'); if (sb) { sb.textContent = `Tank ${Math.round(fu * 100)} %`; sb.classList.toggle('low', fu < 0.2); } }
     // ---------- Zustände ----------
     place(p, yaw, pitch = 0) { this.G.player.pos.copy(p); this.yaw = yaw; this.pitch = pitch; this.roll = 0; this.holder.position.copy(p); this.holder.rotation.set(pitch, yaw, 0, 'YXZ'); }
     launch() {
@@ -300,6 +302,7 @@ export class Flight {
         this.fly.count = c; this.fly.instanceMatrix.needsUpdate = true;
         // Schneidlaser (B7)
         if (d.bergung) G.bergung.update(dt, mouse.r);
+        else if (d.bohrlaser) G.bohrlaser.update(dt, mouse.r, sucking);
         else if (d.laser) { const on = mouse.r; G.wrecks.beam(on, noz.clone().addScaledVector(this.up, -0.4), noz, this.fwd, d.laserRange, d.laser, dt); }
         // Abgabe an der Station
         if ((cg.n || stueckIn(st.erz.schiff)) && (PORTS.some(q => q.distanceTo(P.pos) < 30 + this.radius) || P.pos.distanceTo(DOCK) < 50 + this.radius)) this.sell(true);

@@ -1,6 +1,7 @@
 // Astro räumt auf – begehbare Schiffe als Daten (Teil 6, T6-5). Ein neues begehbares Schiff braucht: ein Innenmodell modelle/si-<schiff>.glb
 // (werkstatt/<schiff>_innen.py), im Außenmodell die Objekte LUKE, RAMPE und KAMMER, und hier einen Eintrag. Die Technik steht in js/bord.js.
 // Alle Punkte in Schiffskoordinaten wie in der Werkstatt: +x links in Flugrichtung, +y oben, +z Bug, y = 0 Unterkante. Blick 180° = zum Bug.
+import { BORD_M5 } from './eisenhart.js';
 const PI = Math.PI;
 // Schrottwürfel im Regal: unten zuerst, abwechselnd links und rechts
 const wuerfel = (xs, ys, zs) => ys.flatMap(y => zs.flatMap(z => xs.map(x => [x, y, z])));
@@ -137,4 +138,5 @@ export const BORD = {
         draussen: [-10.5, 4.4, 14.13],
         aussen: [[-6.9, -14, 6.9, 13.3], [-4.9, 13.3, 6.9, 14.96], [-6.9, 14.96, 6.9, 22], [-5.4, 22, 5.4, 26.5], ...[-1, 1].flatMap(s => [[17.4, 19.8], [-3.6, -1.2]].map(([z0, z1]) => { const a = s * 6.9, b = s * 7.7; return [Math.min(a, b), z0, Math.max(a, b), z1]; }))],
     },
+    m5: BORD_M5,                                                    // Bergbauschiff Meißel, Maße in js/daten/eisenhart.js
 };
