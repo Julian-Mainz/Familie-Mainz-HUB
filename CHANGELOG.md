@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 24.12.2026 (5)
+
+### Astro räumt auf 1.74: Handelsstation Silberhafen, bewegliche Preise und Lieferaufträge (Teil 13, Schritte T13-6 und T13-7)
+- Neue Station Silberhafen, 2.600 m vom Depot: begehbares Handelsschiff mit Markthalle, Händler Groschen, Kurstafeln und zwei Landeplätzen (große Schiffe auf LIEFERUNGEN, kleine auch auf GÄSTE). Eigenes Sprungziel.
+- Groschen kauft Barren aus Platin und Helium-3 zum vollen Preis, rohes Erz für 50 % und Schrott 10 % unter dem Recycler. Die Waage in Nyra's Hochofen nimmt dafür nur noch rohes Erz.
+- Preise schwanken um bis zu 10 %. Eigene Verkäufe drücken den Preis an dieser Stelle, der Druck halbiert sich alle 40 Minuten, unter die Hälfte fällt er nie. Das gilt auch für Biber.
+- Lieferaufträge an der Auftragstafel: Fracht zwischen den Stationen und Bestellungen für Barren, höchstens drei gleichzeitig. Fracht belegt den Laderaum. Anzeige und Zielmarken zeigen den nächsten Halt.
+- Weit entfernte Stationen werden in zwei Zeichenaufrufen gezeichnet (js/ort.js, gilt für Raffinerie und Handelsstation).
+- Zwei neue Aufträge, drei Erfolge. Durchrechnung in Astro/konzept/WIRTSCHAFT.md.
+- Spielstand bleibt Version 9, neue Felder markt und liefer. Neuer Test thandel.
+- Geänderte Dateien: Astro/js/ (auslieferung, handelsstation, handelstafeln neu; data, erzkiste, main, ort, raffinerie, save, shipfly, tafeln, ui, werft, wirtschaft), Astro/js/daten/ (handelsort, lieferung, markt neu; ankauf), Astro/js/kern/asset.js, Astro/modelle/ (handel.glb, handel-halle.glb neu), Astro/werkstatt/ (handelsstation, handelsstation_innen neu; werftteile), Astro/tests/, Astro/konzept/WIRTSCHAFT.md, Astro/style.css, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 24.12.2026 (4)
 
 ### Astro räumt auf 1.73: Bergbauschiff Meißel M5 mit regelbarem Bohrlaser (Teil 13, Schritt T13-5)

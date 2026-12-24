@@ -1,3 +1,11 @@
+**Der Silberhafen ist offen: handeln und liefern (1.74)**
+
+- **Neue Station: Silberhafen.** Ein altes Handelsschiff mit roten Segeln liegt 2.600 m vom Depot vor Anker. Du kannst landen, übers Deck laufen und in die Markthalle gehen. Mit dem Sprungtor springst du direkt hin
+- **Händler Groschen** kauft Barren aus **Platin und Helium-3**, rohes Erz und Schrott aus dem Laderaum. Eisen, Kupfer und Titan kauft weiter Biber, die Waage bei Nyra's Hochofen nimmt nur noch rohes Erz
+- **Preise bewegen sich:** Verkaufst du viel vom Gleichen, sinkt der Preis dort und erholt sich in den nächsten Stunden, auch wenn das Spiel zu ist. Alle Preise stehen auf den Tafeln im Silberhafen und auf der Karte am Sprungtor
+- **Lieferaufträge:** An der Auftragstafel nimmst du Fracht und Bestellungen an. Geladen und abgeliefert wird von selbst, sobald dein Schiff an der richtigen Station steht. Die Zeit läuft nur, solange du spielst, und eine Strafe gibt es nicht
+- Zwei neue Aufträge und drei Erfolge
+
 **Der Meißel ist da: dein erstes Bergbauschiff (1.73)**
 
 - **Neues Schiff: Meißel M5.** 24 Meter lang, 20 Erzkisten im Heck. Er steht bei Eisenhart Industrie auf Platz EISENHART, gleich neben Nyra's Hochofen, und kostet **600.000 ★** bei Amboss
