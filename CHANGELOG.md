@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 24.12.2026 (4)
+
+### Astro räumt auf 1.73: Bergbauschiff Meißel M5 mit regelbarem Bohrlaser (Teil 13, Schritt T13-5)
+- Meißel M5 (24 m, 20 Erzkisten = 10.000 Teile, 55 m/s, 600.000 ★) bei Eisenhart Industrie: begehbar mit Kabine, Arbeitsraum und Schleuse, eigenes Cockpit, Probeflug und Kauf bei Amboss oder am Aufsteller auf Platz EISENHART. Ein Ausstellungsstück steht in der Halle.
+- Bohrlaser: heizt eine ganze Erzader auf, das Mausrad regelt die Leistung. Im grünen Bereich bricht sie sauber (doppelte Ausbeute gegenüber dem Handbohrer), zu heiß platzt sie (40 % bleiben). Jede Erzart hat eigene Werte, Reichweite 90 m.
+- Loses Erz treibt vor dem Asteroiden, das Saugmaul holt es an Bord, zu Fuß lässt es sich auch einsammeln. Die Kisten am Heck zeigen die Ladung.
+- Anzeigen für Hitze, Riss, Leistung, Erzprobe, Kisten und Radar im Cockpit und in der Bohrwarte, Leistungshebel und Zeiger bewegen sich mit.
+- Schiffe von Eisenhart stehen an der Raffinerie im Licht der Masten. Der Probeflug fasst eine Kiste Erz zum Rohpreis.
+- Ertrag als Barren: rund 600.000 / 871.000 / 1.849.000 ★ je Stunde (vorn / mitte / außen). Tabelle in Astro/konzept/WIRTSCHAFT.md.
+- Spielstand bleibt Version 9. Neuer Test tbohrlaser.
+- Geänderte Dateien: Astro/js/bohrlaser.js, Astro/js/daten/bohrlaser.js, Astro/tests/tbohrlaser.cjs (neu), Astro/js/ (bord, cockpit, eisentafeln, erzkiste, m5anzeigen, main, raffinerie, shipfly, ships, ui, wirtschaft), Astro/js/daten/ (eisenhart, schiffsraeume), Astro/js/kern/ (asset, vertrag), Astro/tests/, Astro/hud.css, Astro/index.html, Astro/konzept/WIRTSCHAFT.md, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 24.12.2026 (3)
 
 ### Astro räumt auf 1.72: Raffinerie „Nyra's Hochofen“ mit Eisenhart Industrie (Teil 13, Schritt T13-4)

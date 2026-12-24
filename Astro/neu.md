@@ -1,3 +1,12 @@
+**Der Meißel ist da: dein erstes Bergbauschiff (1.73)**
+
+- **Neues Schiff: Meißel M5.** 24 Meter lang, 20 Erzkisten im Heck. Er steht bei Eisenhart Industrie auf Platz EISENHART, gleich neben Nyra's Hochofen, und kostet **600.000 ★** bei Amboss
+- **Bohrlaser mit Mausrad:** Rechte Maustaste bohrt, am Mausrad regelst du die Leistung. Im **grünen Bereich** bricht die Ader sauber und gibt doppelt so viel Erz wie mit dem Handbohrer. Drehst du zu weit auf, platzt sie und ein Teil ist weg
+- **Einsaugen:** Mit der linken Maustaste holt das Saugmaul die losen Brocken an Bord. Mit **F** scannst du Asteroiden bis 380 m weit
+- **Jedes Erz ist anders:** Eisen und Kupfer verzeihen viel, bei Platin und Helium-3 brauchst du Gefühl
+- **Zum Reingehen:** Kabine mit eigenen Bildschirmen und Zeigern, Arbeitsraum mit Koje und Schleuse. Erst ansehen, dann drei Minuten Probeflug, dann kaufen
+- In der Halle von Eisenhart steht ein zweiter Meißel zum Anschauen
+
 **Nyra's Hochofen: Aus Erz werden Barren (1.72)**
 
 - **Neue Station:** Die Raffinerie **Nyra's Hochofen** sitzt auf einem Asteroiden, 1.700 m vom Depot, zwischen Asteroidenfeld und Werft. Du kannst dort landen, mit dem Anzug aufsetzen oder mit dem Sprungtor hinspringen
