@@ -2,6 +2,57 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 24.12.2026 (6)
+
+### Astro räumt auf 1.75: Bergbauschiff Rammbock R40 (Teil 13, Schritt T13-8)
+- Rammbock R40 (40 m, 120 Erzkisten = 60.000 Teile, 48 m/s, 5.500.000 ★) bei Eisenhart Industrie: begehbar auf zwei Decks mit Arbeitsdeck, Laserraum, Kistengang, Quartier und Brücke, eigenes Cockpit, Probeflug und Kauf bei Amboss oder am Aufsteller.
+- Der Bohrlaser sitzt im Rammkopf. Der Kopf fährt vor einer Ader auf, erst dann feuert der Laser. Reichweite 140 m, sauber gebrochen vierfache Ausbeute gegenüber dem Handbohrer. Technik und Bedienung wie beim Meißel (js/bohrlaser.js, je Schiff eingestellt).
+- Die 120 Kisten sind von außen, vom Kistengang aus und auf der Anzeige einzeln zu sehen.
+- Meißel und Rammbock stehen zusammen auf Platz EISENHART, jeder mit eigenem Aufsteller. Eigene Schiffe landen auf ERZANNAHME und VERLADUNG.
+- Ertrag als Barren, mit nachgebenden Preisen: rund 1.354.000 / 1.969.000 / 4.440.000 ★ je Stunde (vorn / mitte / außen). Tabelle in Astro/konzept/WIRTSCHAFT.md.
+- Spielstand bleibt Version 9. Neuer Test trammbock.
+- Geänderte Dateien: Astro/js/r40anzeigen.js, Astro/js/daten/rammbock.js (neu), Astro/js/ (bohrlaser, bord, cockpit, eisentafeln, raffinerie, ships, wirtschaft), Astro/js/daten/schiffsraeume.js, Astro/js/kern/ (asset, vertrag), Astro/modelle/ (r40, si-r40, cp-r40 neu), Astro/werkstatt/ (rammbock, rammbock_innen, rammbock_cockpit neu; eisenhart), Astro/tests/, Astro/konzept/WIRTSCHAFT.md, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
+## 24.12.2026 (5)
+
+### Astro räumt auf 1.74: Handelsstation Silberhafen, bewegliche Preise und Lieferaufträge (Teil 13, Schritte T13-6 und T13-7)
+- Neue Station Silberhafen, 2.600 m vom Depot: begehbares Handelsschiff mit Markthalle, Händler Groschen, Kurstafeln und zwei Landeplätzen (große Schiffe auf LIEFERUNGEN, kleine auch auf GÄSTE). Eigenes Sprungziel.
+- Groschen kauft Barren aus Platin und Helium-3 zum vollen Preis, rohes Erz für 50 % und Schrott 10 % unter dem Recycler. Die Waage in Nyra's Hochofen nimmt dafür nur noch rohes Erz.
+- Preise schwanken um bis zu 10 %. Eigene Verkäufe drücken den Preis an dieser Stelle, der Druck halbiert sich alle 40 Minuten, unter die Hälfte fällt er nie. Das gilt auch für Biber.
+- Lieferaufträge an der Auftragstafel: Fracht zwischen den Stationen und Bestellungen für Barren, höchstens drei gleichzeitig. Fracht belegt den Laderaum. Anzeige und Zielmarken zeigen den nächsten Halt.
+- Weit entfernte Stationen werden in zwei Zeichenaufrufen gezeichnet (js/ort.js, gilt für Raffinerie und Handelsstation).
+- Zwei neue Aufträge, drei Erfolge. Durchrechnung in Astro/konzept/WIRTSCHAFT.md.
+- Spielstand bleibt Version 9, neue Felder markt und liefer. Neuer Test thandel.
+- Geänderte Dateien: Astro/js/ (auslieferung, handelsstation, handelstafeln neu; data, erzkiste, main, ort, raffinerie, save, shipfly, tafeln, ui, werft, wirtschaft), Astro/js/daten/ (handelsort, lieferung, markt neu; ankauf), Astro/js/kern/asset.js, Astro/modelle/ (handel.glb, handel-halle.glb neu), Astro/werkstatt/ (handelsstation, handelsstation_innen neu; werftteile), Astro/tests/, Astro/konzept/WIRTSCHAFT.md, Astro/style.css, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
+## 24.12.2026 (4)
+
+### Astro räumt auf 1.73: Bergbauschiff Meißel M5 mit regelbarem Bohrlaser (Teil 13, Schritt T13-5)
+- Meißel M5 (24 m, 20 Erzkisten = 10.000 Teile, 55 m/s, 600.000 ★) bei Eisenhart Industrie: begehbar mit Kabine, Arbeitsraum und Schleuse, eigenes Cockpit, Probeflug und Kauf bei Amboss oder am Aufsteller auf Platz EISENHART. Ein Ausstellungsstück steht in der Halle.
+- Bohrlaser: heizt eine ganze Erzader auf, das Mausrad regelt die Leistung. Im grünen Bereich bricht sie sauber (doppelte Ausbeute gegenüber dem Handbohrer), zu heiß platzt sie (40 % bleiben). Jede Erzart hat eigene Werte, Reichweite 90 m.
+- Loses Erz treibt vor dem Asteroiden, das Saugmaul holt es an Bord, zu Fuß lässt es sich auch einsammeln. Die Kisten am Heck zeigen die Ladung.
+- Anzeigen für Hitze, Riss, Leistung, Erzprobe, Kisten und Radar im Cockpit und in der Bohrwarte, Leistungshebel und Zeiger bewegen sich mit.
+- Schiffe von Eisenhart stehen an der Raffinerie im Licht der Masten. Der Probeflug fasst eine Kiste Erz zum Rohpreis.
+- Ertrag als Barren: rund 600.000 / 871.000 / 1.849.000 ★ je Stunde (vorn / mitte / außen). Tabelle in Astro/konzept/WIRTSCHAFT.md.
+- Spielstand bleibt Version 9. Neuer Test tbohrlaser.
+- Geänderte Dateien: Astro/js/bohrlaser.js, Astro/js/daten/bohrlaser.js, Astro/tests/tbohrlaser.cjs (neu), Astro/js/ (bord, cockpit, eisentafeln, erzkiste, m5anzeigen, main, raffinerie, shipfly, ships, ui, wirtschaft), Astro/js/daten/ (eisenhart, schiffsraeume), Astro/js/kern/ (asset, vertrag), Astro/tests/, Astro/hud.css, Astro/index.html, Astro/konzept/WIRTSCHAFT.md, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
+## 24.12.2026 (3)
+
+### Astro räumt auf 1.72: Raffinerie „Nyra's Hochofen“ mit Eisenhart Industrie (Teil 13, Schritt T13-4)
+- Neue Station 1.700 m vom Depot, auf einem Asteroiden: drei Öfen, Schmelzmeisterei, Barrenlager, drei Landeplätze (MF-40 und Wal nur auf der Verladung) und die Halle von Eisenhart Industrie mit Händler Amboss. Begehbar, mit eigener Kollision, Sprungziel, Marke in Radar und Kompass.
+- Schmelzaufträge: je Ofen eine Erzsorte, höchstens 120 Kisten, 2 Minuten plus 5 Sekunden je Kiste. Sie laufen nach der Uhr weiter, auch wenn das Spiel zu ist. Barren liegen sichtbar in den Kisten am Anzug und zählen im Laderaum wie Erz.
+- Ankauf: Biber zahlt für Eisen, Kupfer und Titan den vollen Barrenpreis, die Waage der Raffinerie nimmt rohes Erz (45 %) sowie Barren aus Platin und Helium-3 (80 %). Alle Preise laufen über eine Funktion in js/daten/ankauf.js.
+- Nach dem ersten Besuch der Raffinerie wird Erz bei der Landung auf Depot-01 nicht mehr automatisch verkauft.
+- Gemeinsame Grundlage für alle Stationen draußen (js/ort.js), die Nordstern-Werft nutzt sie jetzt auch. Aus der Ferne wird die Raffinerie in zwei Zeichenaufrufen gezeichnet.
+- Modelle für das Bergbauschiff Meißel liegen schon im Ordner, im Spiel erscheint es mit T13-5.
+- Zwei neue Aufträge, zwei Erfolge. Spielstand bleibt Version 9, neue Felder barren, schmelze und ortPad. Neuer Test traffinerie. Tabelle in Astro/konzept/WIRTSCHAFT.md.
+- Geänderte Dateien: Astro/js/ort.js, Astro/js/raffinerie.js, Astro/js/eisenlook.js, Astro/js/eisentafeln.js, Astro/js/m5anzeigen.js, Astro/js/daten/ (ankauf, schmelze, eisenhart) (neu), Astro/js/ (bedienung, bord, data, erzkiste, interior, main, save, shipfly, station, tafeln, ui, walbord, werft, wirtschaft), Astro/js/kern/ (asset, oberflaeche), Astro/modelle/ (raffinerie, raffinerie-halle, m5, si-m5, cp-m5 neu), Astro/tex/ (eisen-* neu), Astro/werkstatt/, Astro/tests/, Astro/hud.css, Astro/style.css, Astro/index.html, Astro/konzept/WIRTSCHAFT.md, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 24.12.2026 (2)
 
 ### Astro räumt auf 1.71: Asteroidenfeld mit fünf Erzen (Teil 13, Schritt T13-3)

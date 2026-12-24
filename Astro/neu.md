@@ -1,3 +1,37 @@
+**Der Rammbock ist da: das große Bergbauschiff (1.75)**
+
+- **Neues Schiff: Rammbock R40.** 40 Meter lang, **120 Erzkisten**. Er steht neben dem Meißel auf Platz EISENHART bei Nyra's Hochofen und kostet **5.500.000 ★**
+- **Schwerer Bohrlaser im Rammkopf:** Vor einer Erzader fährt der Rammkopf auf, dann feuert der Laser bis 140 m weit. Bricht die Ader sauber, gibt sie **viermal so viel Erz** wie mit dem Handbohrer. Bedient wird er wie der Meißel
+- **Volle Kisten** hast du nach rund 20 bis 25 Minuten. Das bringt etwa zweieinhalbmal so viel wie der Meißel
+- **Zum Reingehen:** Arbeitsdeck, Laserraum, Kistengang zwischen deinen Erzkisten, Quartier mit vier Kojen und eine Brücke mit Rundumblick
+- **Kauftafeln:** Vor beiden Bergbauschiffen steht eine Tafel. Dort startest du den Probeflug (drei Minuten) oder kaufst direkt
+
+**Der Silberhafen ist offen: handeln und liefern (1.74)**
+
+- **Neue Station: Silberhafen.** Ein altes Handelsschiff mit roten Segeln liegt 2.600 m vom Depot vor Anker. Du kannst landen, übers Deck laufen und in die Markthalle gehen. Mit dem Sprungtor springst du direkt hin
+- **Händler Groschen** kauft Barren aus **Platin und Helium-3**, rohes Erz und Schrott aus dem Laderaum. Eisen, Kupfer und Titan kauft weiter Biber, die Waage bei Nyra's Hochofen nimmt nur noch rohes Erz
+- **Preise bewegen sich:** Verkaufst du viel vom Gleichen, sinkt der Preis dort und erholt sich in den nächsten Stunden, auch wenn das Spiel zu ist. Alle Preise stehen auf den Tafeln im Silberhafen und auf der Karte am Sprungtor
+- **Lieferaufträge:** An der Auftragstafel nimmst du Fracht und Bestellungen an. Geladen und abgeliefert wird von selbst, sobald dein Schiff an der richtigen Station steht. Die Zeit läuft nur, solange du spielst, und eine Strafe gibt es nicht
+- Zwei neue Aufträge und drei Erfolge
+
+**Der Meißel ist da: dein erstes Bergbauschiff (1.73)**
+
+- **Neues Schiff: Meißel M5.** 24 Meter lang, 20 Erzkisten im Heck. Er steht bei Eisenhart Industrie auf Platz EISENHART, gleich neben Nyra's Hochofen, und kostet **600.000 ★** bei Amboss
+- **Bohrlaser mit Mausrad:** Rechte Maustaste bohrt, am Mausrad regelst du die Leistung. Im **grünen Bereich** bricht die Ader sauber und gibt doppelt so viel Erz wie mit dem Handbohrer. Drehst du zu weit auf, platzt sie und ein Teil ist weg
+- **Einsaugen:** Mit der linken Maustaste holt das Saugmaul die losen Brocken an Bord. Mit **F** scannst du Asteroiden bis 380 m weit
+- **Jedes Erz ist anders:** Eisen und Kupfer verzeihen viel, bei Platin und Helium-3 brauchst du Gefühl
+- **Zum Reingehen:** Kabine mit eigenen Bildschirmen und Zeigern, Arbeitsraum mit Koje und Schleuse. Erst ansehen, dann drei Minuten Probeflug, dann kaufen
+- In der Halle von Eisenhart steht ein zweiter Meißel zum Anschauen
+
+**Nyra's Hochofen: Aus Erz werden Barren (1.72)**
+
+- **Neue Station:** Die Raffinerie **Nyra's Hochofen** sitzt auf einem Asteroiden, 1.700 m vom Depot, zwischen Asteroidenfeld und Werft. Du kannst dort landen, mit dem Anzug aufsetzen oder mit dem Sprungtor hinspringen
+- **Einschmelzen:** Drei Öfen machen aus deinem Erz Barren. Das kostet nichts und läuft weiter, wenn du wegfliegst oder das Spiel zu ist
+- **Mehr Geld:** Barren bringen mehr als doppelt so viel wie rohes Erz. **Biber** kauft auf der Nordstern-Werft Eisen, Kupfer und Titan. Platin und Helium-3 nimmt die Waage bei Nyra's Hochofen
+- **Dein Erz bleibt an Bord:** Warst du einmal bei Nyra's Hochofen, verkauft Depot-01 dein Erz nach der Landung nicht mehr automatisch
+- **Eisenhart Industrie:** In der großen Halle nebenan arbeitet **Amboss**. Er baut Schiffe zum Arbeiten, sein erstes kommt bald
+- Dazu zwei neue Aufträge und zwei Erfolge
+
 **Das Asteroidenfeld ist offen (1.71)**
 
 - **111 Asteroiden** liegen 1.900 bis 2.900 m vom Depot, auf der anderen Seite vom Schrottfeld. Neun davon sind riesig. Mit dem Sprungtor springst du direkt zur **Bergbau-Boje**, sie lädt Akku und Sauerstoff

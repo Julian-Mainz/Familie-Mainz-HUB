@@ -104,9 +104,11 @@ Preise stehen in `js/daten/ankauf.js` (`ankaufPreis(ort, ware, art)`), Schmelzau
 
 | Teil des Felds | Meißel, Barren je Stunde | Skorpion mit Bohrer | zu Fuß, voll ausgerüstet, mit B1 |
 |---|---|---|---|
-| vorn | 600.000 ★ | 426.000 ★ | 304.000 ★ |
-| mitte | 871.000 ★ | 609.000 ★ | 474.000 ★ |
-| außen | 1.849.000 ★ | 1.212.000 ★ | 726.000 ★ |
+| vorn | 544.000 ★ | 395.000 ★ | 258.000 ★ |
+| mitte | 704.000 ★ | 572.000 ★ | 430.000 ★ |
+| außen | 1.731.000 ★ | 1.297.000 ★ | 720.000 ★ |
+
+Gerechnet mit nachgebenden Preisen und dem Weg zur Handelsstation für Platin und Helium-3 (T13-6).
 
 - Damit ist der Meißel nach etwa einer Stunde bezahlt. Schrott und Wracks mit großem Schiff (rund 3,5 Mio. ★ je Stunde am Ende) bleiben vorn, dort setzt der Rammbock an.
 - Aufträge: „Heißes Eisen“ 100.000 ★, „Metall für Biber“ 200.000 ★.
