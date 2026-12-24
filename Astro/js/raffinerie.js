@@ -12,6 +12,7 @@ import { raumlicht, LampenWahl } from './kern/oberflaeche.js';
 import { eisenMaterialien } from './eisenlook.js';
 import { TAFELN, maleTafel } from './eisentafeln.js';
 import { Ort, RADIUS, STUFE } from './ort.js';
+import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { SHIPS, spielMaterialien, buildShip, modellFertig } from './ships.js';
 import { Tafel } from './tafeln.js';
 
@@ -28,11 +29,21 @@ const ein = (x, z) => [x * C - z * S, x * S + z * C], aus = (x, z) => [x * C + z
 const WER = { n: 'Amboss', job: 'Eisenhart Industrie', id: 'amboss' };
 const NAH = 420, LAMPEN = 8, AMBOSS = [HALLE.amboss[0], 0.02, HALLE.amboss[1]], KOPF = [0, 1.62, 0.1], ARM = 1.42;
 const PLATZ = { verladung: { gier: -Math.PI / 2, lang: 66, name: 'VERLADUNG' }, erzannahme: { gier: 0, lang: 41, name: 'ERZANNAHME' }, eisenhart: { gier: 0, lang: 41, name: 'EISENHART' } };       // gier = Bug zeigt vom Deck weg
-const MUSTER = [HALLE.sockel[0], HALLE.sockel[1]], SOCKEL = 0.05, STAND = [42.2, 37.9, 44.2, 38.8];          // Ausstellungsstück in der Halle, Aufsteller am Landeplatz
+const MUSTER = [HALLE.sockel[0], HALLE.sockel[1]], SOCKEL = 0.05, AUFSTELLER = { stand: 'm5', stand_r40: 'r40' }, STAND = Object.keys(AUFSTELLER).map(n => { const [x, , z] = TAFELN[n][0]; return [x - 1, z - 0.3, x + 1, z + 0.6]; });          // Ausstellungsstück in der Halle, Aufsteller am Landeplatz mit ihren Kästen
 const imKasten = (r, x, z, p = 0) => x >= r[0] - p && x <= r[2] + p && z >= r[1] - p && z <= r[3] + p;
 const aufPlatz = ([mx, mz, w, t], x, z) => { const a = w / 2 - Math.abs(x - mx), b = t / 2 - Math.abs(z - mz); return a >= 0 && b >= 0 && a + b >= 5; };      // Ecken abgeschrägt
 const imVieleck = (L, x, z) => { let in_ = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const [a, b] = L[i], [c, d] = L[j]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) in_ = !in_; } return in_; };
 const kisten = n => `${kistenText(n)} ${n === KISTE.stueck ? 'Kiste' : 'Kisten'}`;
+
+// Aus der Ferne: die ganze Station in zwei Zeichenaufrufen statt gut zwanzig. Farbe = Mittelwert der Textur, Leuchtteile bekommen ihre Leuchtkraft gleich mit
+function ferneStufe(o) {
+    const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d', { willReadFrequently: true }), fest = [], hell = [], mittel = m => { const f = m.color.clone(), b = m.map && m.map.image; if (b && b.width) { x.drawImage(b, 0, 0, 1, 1); const [r, g, a] = x.getImageData(0, 0, 1, 1).data; f.multiply(new THREE.Color().setRGB(r / 255, g / 255, a / 255, THREE.SRGBColorSpace)); } return f; };
+    o.updateMatrixWorld(true); const zurueck = o.matrixWorld.clone().invert(); o.traverse(q => {
+        if (!q.isMesh) return; const m = q.material, l = /^leucht_/.test(m.name), f = l ? m.emissive.clone().multiplyScalar(m.emissiveIntensity) : mittel(m), g = new THREE.BufferGeometry(), A = q.geometry.attributes, C = A.color; g.setAttribute('position', A.position.clone()); g.setAttribute('normal', A.normal.clone()); if (q.geometry.index) g.setIndex(q.geometry.index.clone());
+        const F = new Float32Array(A.position.count * 3); for (let i = 0; i < A.position.count; i++) { F[i * 3] = f.r * (l || !C ? 1 : C.getX(i)); F[i * 3 + 1] = f.g * (l || !C ? 1 : C.getY(i)); F[i * 3 + 2] = f.b * (l || !C ? 1 : C.getZ(i)); } g.setAttribute('color', new THREE.BufferAttribute(F, 3)); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(zurueck, q.matrixWorld)); (l ? hell : fest).push(g); });
+    const fern = new THREE.Group(); fern.name = 'RAFFINERIE_FERN'; fern.position.copy(o.position); fern.quaternion.copy(o.quaternion); fern.scale.copy(o.scale);
+    fern.add(new THREE.Mesh(mergeGeometries(fest), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.15, side: THREE.DoubleSide })), new THREE.Mesh(mergeGeometries(hell), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }))); return fern;
+}
 
 export class Raffinerie extends Ort {
     constructor(G) {
@@ -42,7 +53,7 @@ export class Raffinerie extends Ort {
             probe: 'Drei Minuten. Dann will ich es wiederhaben oder dein Geld.', probeEnde: 'Der steckt was weg, was?' } });
         this.dreh = new THREE.Group(); this.dreh.rotation.y = GIER; this.group.add(this.dreh); this.innen = new THREE.Group(); this.innen.rotation.y = GIER; this.nahTeile.add(this.innen); this.group.updateMatrixWorld(true); this.rede = 0; this.gier = Math.PI / 2; this.schlag = 3; this.glut = [];
         for (const a of AUSSTELLUNG) this.schiffe[a.platz] = this.schiffStellen(a.platz, a.schiff);
-        this.lampenBauen(); this.fertig = this.laden(); this.vorhang(); this.tafelnBauen(); this.standBauen();
+        this.lampenBauen(); this.fertig = this.laden(); this.vorhang(); this.tafelnBauen(); Object.keys(AUFSTELLER).forEach(n => this.standBauen(n));
     }
     welt(x, y, z) { const [a, b] = aus(x, z); return V(a, y, b).add(M); }
     // ---------- Modelle und Licht ----------
@@ -78,25 +89,27 @@ export class Raffinerie extends Ort {
     musterBauen() {
         return modellFertig('m5').then(da => { if (!da) return; const m = buildShip('m5'); eisenMaterialien(m, { kachel: 2, eigen: 0.12, licht: this.hallenLicht }); m.traverse(o => { o.castShadow = false; }); m.position.set(MUSTER[0], SOCKEL, MUSTER[1]); this.innen.add(this.muster = m); });
     }
-    // Aufsteller am Landeplatz EISENHART: Fuß, zwei Pfosten und Rahmen für die Tafel „stand“
-    standBauen() {
-        const [[x, y, z], d, [b, h]] = TAFELN.stand, g = new THREE.Group(), stahl = new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.5, metalness: 0.6 }), ocker = new THREE.MeshStandardMaterial({ color: 0xb87a1e, roughness: 0.5, metalness: 0.2 });
+    // Aufsteller am Landeplatz EISENHART: Fuß, zwei Pfosten und Rahmen für die Tafel (Name aus AUFSTELLER)
+    standBauen(name) {
+        const [[x, y, z], d, [b, h]] = TAFELN[name], g = new THREE.Group(), stahl = new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.5, metalness: 0.6 }), ocker = new THREE.MeshStandardMaterial({ color: 0xb87a1e, roughness: 0.5, metalness: 0.2 });
         const teil = (m, w, h, t, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), m); o.position.set(x, y, z); g.add(o); }; teil(stahl, b * 0.8, 0.1, 0.9, 0, 0.05, -0.1); for (const s of [-1, 1]) teil(stahl, 0.12, y - h / 2, 0.12, s * b * 0.3, (y - h / 2) / 2, -0.12);
         teil(stahl, b + 0.16, h + 0.16, 0.12, 0, y, -0.075); for (const s of [-1, 1]) teil(ocker, 0.06, h + 0.2, 0.16, s * (b / 2 + 0.07), y, -0.05); teil(ocker, b + 0.2, 0.06, 0.16, 0, y + h / 2 + 0.07, -0.05); g.position.set(x, 0, z); g.rotation.y = d; this.innen.add(g);
     }
     spiegeln() { if (this.spiegel || !this.amboss || !this.lod) return; const [x, z] = aus(54, 6); this.spiegel = this.rundumbild(V(x, 5, z), [this.amboss, this.muster]); for (const o of [...this.raeume, this.amboss, this.muster].filter(Boolean)) o.traverse(q => { if (q.isMesh) for (const m of [].concat(q.material)) if (m.isMeshStandardMaterial && !m.name.startsWith('leucht')) { m.envMap = this.spiegel; m.needsUpdate = true; } }); }
     // ---------- Tafeln ----------
     tafelnBauen() {
-        const G = this.G, st = G.state, m5 = G.shipDef('m5'), meins = () => !this.fremd('m5'), M5 = { titel: 'MEISSEL M5', zeile: 'Bergbauschiff', laenge: '24 m', werte: [['ERZKISTEN', `${m5.cargo / KISTE.teile} Stück`], ['BOHRLASER', 'regelbar'], ['TEMPO', `${m5.speed} m/s`]] };
+        const G = this.G, st = G.state, m5 = G.shipDef('m5'), r40 = G.shipDef('r40'), meins = id => !this.fremd(id), kistenZahl = s => `${s.cargo / KISTE.teile} Stück`, preis = s => meins(s.id) ? 'GEHÖRT DIR' : `${fmt(s.price)} ★`;
+        const M5 = { titel: 'MEISSEL M5', zeile: 'Bergbauschiff', laenge: '24 m', werte: [['ERZKISTEN', kistenZahl(m5)], ['BOHRLASER', 'regelbar'], ['TEMPO', `${m5.speed} m/s`]] };
+        const R40 = { titel: 'RAMMBOCK R40', zeile: 'Schweres Bergbauschiff', laenge: '40 m', riss: 'rammbock', werte: [['ERZKISTEN', kistenZahl(r40)], ['LADERAUM', `${fmt(r40.cargo)} Teile`], ['BOHRLASER', `bis ${r40.bohrlaser.weite} m`]] };
         // Knöpfe an Sockel und Landeplatz: Kauf und Probeflug
-        const knoepfe = () => [{ id: 'kauf', x: 28, y: 505, w: 474, h: 96, voll: true, text: meins() ? 'AUSBAU UND DATEN' : `KAUFEN · ${fmt(m5.price)} ★`, tipp: meins() ? 'Ausbau ansehen' : 'Kauf bei Amboss ansehen', act: () => G.showShips(SHIPS.indexOf(m5)) },
-            { id: 'probe', x: 522, y: 505, w: 474, h: 96, an: !meins(), text: meins() ? 'GEHÖRT DIR' : 'PROBEFLUG · 3 MINUTEN', tipp: 'Probeflug starten', act: () => this.probeStart('m5') }], MIT = ['sockel', 'stand'];
-        const V_ = { meissel: () => ({ ...M5, status: 'DRAUSSEN AUF PLATZ EISENHART', preis: meins() ? 'GEHÖRT DIR' : `${fmt(m5.price)} ★` }), sockel: () => ({ ...M5, zeile: 'Reingehen: Platz EISENHART', knoepfe: knoepfe() }), stand: () => ({ ...M5, zeile: 'Einsteigen über die Rampe', knoepfe: knoepfe() }),
-            rammbock: () => ({ titel: 'RAMMBOCK R40', zeile: 'Schweres Bergbauschiff', laenge: '40 m', werte: [['ERZKISTEN', '120 Stück'], ['LADERAUM', '60.000 Teile'], ['BOHRLASER', 'bis 140 m']], status: 'STEHT DRAUSSEN', preis: `${fmt(G.shipDef('r40').price)} ★` }),
+        const knoepfe = s => { const hat = meins(s.id); return [{ id: 'kauf', x: 28, y: 505, w: 474, h: 96, voll: true, text: hat ? 'AUSBAU UND DATEN' : `KAUFEN · ${fmt(s.price)} ★`, tipp: hat ? 'Ausbau ansehen' : 'Kauf bei Amboss ansehen', act: () => G.showShips(SHIPS.indexOf(s)) },
+            { id: 'probe', x: 522, y: 505, w: 474, h: 96, an: !hat, text: hat ? 'GEHÖRT DIR' : 'PROBEFLUG · 3 MINUTEN', tipp: 'Probeflug starten', act: () => this.probeStart(s.id) }]; }, MIT = { sockel: m5, stand: m5, stand_r40: r40 };
+        const V_ = { meissel: () => ({ ...M5, status: 'DRAUSSEN AUF PLATZ EISENHART', preis: preis(m5) }), sockel: () => ({ ...M5, zeile: 'Reingehen: Platz EISENHART', knoepfe: knoepfe(m5) }), stand: () => ({ ...M5, zeile: 'Einsteigen über die Rampe', knoepfe: knoepfe(m5) }),
+            rammbock: () => ({ ...R40, status: 'DRAUSSEN AUF PLATZ EISENHART', preis: preis(r40) }), stand_r40: () => ({ ...R40, zeile: 'Einsteigen über die Rampe', knoepfe: knoepfe(r40) }),
             schmelze: () => { const jetzt = Date.now(), L = st.schmelze.oefen.map(o => { if (!o) return null; const s = ofenStand(o, jetzt); return { name: ERZ[o.erz].name.toUpperCase(), farbe: hex(ERZ[o.erz].farbe), menge: kisten(o.n), anteil: s.anteil, rest: zeitText(s.rest) }; }); L.belegt = L.filter(Boolean).length; return { oefen: OEFEN, auftraege: L }; } };
         for (const [name, [p, d, [b, h]]] of Object.entries(TAFELN)) {
-            const T = new Tafel({ name, art: name, breite: b, hoehe: h, px: 1024, reichweite: name === 'schmelze' ? 3.6 : MIT.includes(name) ? 4 : 0, stand: () => name === 'schmelze' ? JSON.stringify(V_.schmelze().auftraege) : name === 'rammbock' ? '' : String(meins()), tipp: () => name === 'schmelze' ? 'Schmelzaufträge ansehen' : '', malen: (x, T) => maleTafel(T.c, name, { ...V_[name](), ueber: T.ueber, druck: T.druck }),
-                knoepfe: () => name === 'schmelze' ? [{ id: 'auf', x: 0, y: 0, w: 1024, h: 1024, tipp: 'Erz einschmelzen und Barren abholen', act: () => this.schmelzen() }] : MIT.includes(name) ? knoepfe() : [] });
+            const T = new Tafel({ name, art: name, breite: b, hoehe: h, px: 1024, reichweite: name === 'schmelze' ? 3.6 : MIT[name] ? 4 : 0, stand: () => name === 'schmelze' ? JSON.stringify(V_.schmelze().auftraege) : `${meins('m5')} ${meins('r40')}`, tipp: () => name === 'schmelze' ? 'Schmelzaufträge ansehen' : '', malen: (x, T) => maleTafel(T.c, name, { ...V_[name](), ueber: T.ueber, druck: T.druck }),
+                knoepfe: () => name === 'schmelze' ? [{ id: 'auf', x: 0, y: 0, w: 1024, h: 1024, tipp: 'Erz einschmelzen und Barren abholen', act: () => this.schmelzen() }] : MIT[name] ? knoepfe(MIT[name]) : [] });
             const m = T.schirm(); m.material.color.setHex(0xc4c4c4); m.position.set(...p); m.rotation.y = d; this.innen.add(m); this.tafeln.push(T);
         }
     }
@@ -109,7 +122,7 @@ export class Raffinerie extends Ort {
     frei(x, z) {
         const p = RADIUS, [a, c] = ein(x, z), y = this.pos.y; if (this.an && this.G.bord.sperrt(x, z)) return false; if (this.an && y > 0.15 && this.G.bord.hoeheAussen(x, z) != null) return true;
         for (const f of FEST) if (y < f[4] && a > f[0] - p && a < f[2] + p && c > f[1] - p && c < f[3] + p) return false; if (Math.hypot(a - AMBOSS[0], c - AMBOSS[2]) < 1.1 + p) return false;
-        for (const r of BORD.m5.aussen) if (y < 5 && imKasten(r, a - MUSTER[0], c - MUSTER[1] - BORD.m5.versatz, p)) return false; if (imKasten(STAND, a, c, p)) return false;
+        for (const r of BORD.m5.aussen) if (y < 5 && imKasten(r, a - MUSTER[0], c - MUSTER[1] - BORD.m5.versatz, p)) return false; if (STAND.some(r => imKasten(r, a, c, p))) return false;
         for (const s of Object.values(this.schiffe)) { if (!s.g.visible) continue; const D = BORD[s.id], dx = x - s.g.position.x, dz = z - s.g.position.z, k = Math.sin(s.gier), q = Math.cos(s.gier), u = dx * q - dz * k, w = dx * k + dz * q - (D && D.versatz || 0); for (const r of D ? D.aussen : [[-s.breite, -s.laenge / 2, s.breite, s.laenge / 2]]) if (imKasten(r, u, w, p)) return false; }
         return true;
     }
@@ -182,9 +195,11 @@ export class Raffinerie extends Ort {
     }
     // ---------- Jedes Bild ----------
     update(dt) { super.update(dt); if (this.an && this.drin && !this.G.bord.an) this.G.laden(12 * dt); }                    // in den Räumen lädt der Anzug
+    // Fernstufe bauen, sobald die Texturen da sind (vorher kennt man ihre Farben nicht)
+    ferne() { const o = this.lod.levels[1].object, da = m => !m.map || m.map.image && (m.map.image.complete ?? true) && m.map.image.width; let ok = true; o.traverse(q => { if (q.isMesh && !da(q.material)) ok = false; }); if (ok) this.lod.addLevel(ferneStufe(o), 1100); }
     // auch aus der Ferne
     leben(dt) {
-        const G = this.G; this.t += dt; const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.oefenMelden(); this.hinweisFunk(dt);
+        const G = this.G; this.t += dt; if (this.lod && this.lod.levels.length === 2) this.ferne(); const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.oefenMelden(); this.hinweisFunk(dt);
         if (!sicht) return; if (d < 900) { this.lampen.waehle(G.camera.position); this.lampen.licht.w.value.forEach((w, i) => { this.deckLicht.w.value[this.fest + i] = w; }); } if (d < 170) this.spiegeln();
         const an = G.state.schmelze.oefen.some(o => o && !ofenStand(o).fertig), soll = an ? 3.3 : 2.1; this.heiss = (this.heiss ?? soll) + (soll - (this.heiss ?? soll)) * Math.min(1, dt * 0.8); this.glut.forEach((m, i) => { m.emissiveIntensity = this.heiss * (1 + 0.09 * Math.sin(this.t * 2.3 + i) + 0.05 * Math.sin(this.t * 7.1 + i * 2)); });
         const hell = this.heiss / 3.3 * (1 + 0.05 * Math.sin(this.t * 3.7)); for (const [v, voll] of this.glutFarbe) v.copy(voll).multiplyScalar(hell);

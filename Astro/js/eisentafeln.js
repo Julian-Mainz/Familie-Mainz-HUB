@@ -2,7 +2,7 @@
 // Malt nur, alle Werte kommen von außen. Lage der Rahmen: TAFELN in werkstatt/raffinerie_innen.py, hier dieselben Zahlen: Mitte, Drehung um y, Größe in Metern.
 export const TAFELN = {
     meissel: [[31.1, 4.0, 7.0], Math.PI / 2, [4.2, 2.5]], rammbock: [[31.1, 4.0, 1.0], Math.PI / 2, [4.2, 2.5]],
-    sockel: [[46.2, 1.75, 8.4], 0.35, [1.9, 1.15]], stand: [[43.2, 1.75, 38.2], Math.PI, [1.9, 1.15]],                              // stand = Aufsteller am Landeplatz EISENHART (standBauen in js/raffinerie.js)
+    sockel: [[46.2, 1.75, 8.4], 0.35, [1.9, 1.15]], stand: [[57, 1.75, 38.2], Math.PI, [1.9, 1.15]], stand_r40: [[35.8, 1.75, 37.2], Math.PI, [1.9, 1.15]],      // stand… = Aufsteller am Landeplatz EISENHART (standBauen in js/raffinerie.js)
     schmelze: [[23.55, 2.25, -14.72], 0, [3.4, 1.95]],
 };
 const A = '#ffb02e', M = '#a8782c', D = '#3a2a12', G = '#0b0805', W = '#ffe9c4', K = '#ff7a2a', OK = '#8fd14f';
@@ -50,4 +50,4 @@ const MALEN = {
             const n = 40, s = w * .895 / n; for (let k = 0; k < n; k++) { c.fillStyle = k < a.anteil * n ? a.anteil >= 1 ? OK : K : D; c.fillRect(w * .06 + k * s, y + h * .19, s * .75, h * .025); } }
     },
 };
-export function maleTafel(canvas, name, v) { const c = canvas.getContext('2d'); if (name === 'schmelze') MALEN.schmelze(c, canvas.width, canvas.height, v); else MALEN.schiff(c, canvas.width, canvas.height, v, name === 'rammbock' ? name : 'meissel'); }
+export function maleTafel(canvas, name, v) { const c = canvas.getContext('2d'); if (name === 'schmelze') MALEN.schmelze(c, canvas.width, canvas.height, v); else MALEN.schiff(c, canvas.width, canvas.height, v, v.riss || 'meissel'); }
