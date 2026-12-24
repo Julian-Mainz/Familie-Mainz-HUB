@@ -295,12 +295,13 @@ def b_holzdeck(n=1024):
     """Holzdielen mit Fugen und Schraubenköpfen (Aussichtsdeck)"""
     u, v = koord(n); dielen = 8; idx = np.floor(v * dielen); ly = v * dielen - idx; versatz = je_platte(idx, 13); uu = (u + versatz) % 1
     stoss = np.floor(uu * 2); lx = uu * 2 - stoss; p = je_platte(idx * 3 + stoss, 14)
-    maser = np.sin((uu * 2 + p * 5) * np.pi * 2 * (3 + p * 3) + rauschen(n, 4, 4, 201) * 7 + ly * 2) * 0.5 + 0.5
+    # Maserung läuft längs der Diele (quer dazu sah der Boden aus der Nähe wellig aus)
+    maser = np.sin((ly * (3 + p * 3) + p * 9) * np.pi * 2 + rauschen(n, 3, 3, 201) * 9) * 0.5 + 0.5; maser = maser * 0.7 + 0.3 * rauschen(n, 90, 2, 203)
     fuge = np.clip(1 - np.minimum(ly, 1 - ly) * 50, 0, 1); fuge2 = np.clip(1 - np.minimum(lx, 1 - lx) * 120, 0, 1); fuge = np.maximum(fuge, fuge2)
-    h = 0.7 - fuge * 0.7 + maser * 0.06
-    holz = mische(flaeche(n, 0x6b4428), flaeche(n, 0x9c6a3f), np.clip(maser * 0.5 + p * 0.5, 0, 1)) * (0.88 + 0.12 * rauschen(n, 80, 2, 202))[..., None]
+    h = 0.7 - fuge * 0.7 + maser * 0.02
+    holz = mische(flaeche(n, 0x6b4428), flaeche(n, 0x9c6a3f), np.clip(maser * 0.35 + p * 0.6, 0, 1)) * (0.88 + 0.12 * rauschen(n, 80, 2, 202))[..., None]
     holz = mische(holz, flaeche(n, 0x1a120b), fuge)
-    speichern('b-holzdeck', holz, h, 4, 0.55 - 0.15 * maser, 0.0)
+    speichern('b-holzdeck', holz, h, 1.6, 0.56 - 0.05 * maser, 0.0)
 
 @textur
 def b_laminat(n=1024):
@@ -415,6 +416,14 @@ def robolack(n=512):
     base = flaeche(n, 0xe8e8e8) * (0.93 + 0.07 * rauschen(n, 6, 5, 293))[..., None]; base = mische(base, flaeche(n, 0x6f757c), ab); base = mische(base, flaeche(n, 0x4c5056), m * 0.7)
     base += kratzer(n, 90, 294, 0.04, 0.15)[..., None]
     speichern('robolack', base, h, 4, 0.4 + 0.3 * ab, 0.05 + 0.8 * ab)
+
+@textur
+def moebellack(n=1024):
+    """Pulverlack auf Möbeln, Theken und Geräten: feine Narbung, ein paar Schrammen und kleine Abplatzer bis zur Grundierung (kein blankes Metall, das spiegelt im Dunkeln schwarz)"""
+    narb = rauschen(n, 200, 2, 321); wolke = rauschen(n, 4, 4, 322); ab = np.clip(rauschen(n, 26, 4, 323) * 5 - 4.15, 0, 1); kr = np.clip(kratzer(n, 46, 324, 0.05, 0.5) + kratzer(n, 9, 325, 0.16, 0.6), 0, 1)
+    h = narb * 0.10 + weich(wolke, 8) * 0.05 - ab * 0.12 - kr * 0.05
+    base = flaeche(n, 0xe6e6e4) * (0.93 + 0.07 * wolke)[..., None]; base = mische(base, flaeche(n, 0x9a9da0), ab * 0.75); base = mische(base, flaeche(n, 0xc3c4c4), kr * 0.55)
+    speichern('moebellack', base, h, 3, 0.42 + 0.14 * wolke + 0.2 * ab + 0.12 * kr, 0.0)
 
 @textur
 def werkzeug(n=512):

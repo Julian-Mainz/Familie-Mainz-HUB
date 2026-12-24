@@ -6,7 +6,7 @@
 - Eigene Texturen je Raum und Objektart erzeugt `erzeugen_vielfalt.py` selbst (nahtlos kachelbar, je Farbe, Normalen, Verdeckung/Rauheit/Metall):
   Wände `w-*` (Schleuse, Gang, Atrium, Lochblech, Rost, Schauraum, Akustik, Holz, Stoff, Hangar, Laminat, Fliesen, Beton, Werkstatt),
   Böden `b-*` (Riffelblech, Gummi, Werkstattestrich, Epoxid, Teppich, Holzdeck, Laminat, Vinyl, Med-Boden, Beton, Stahl, Terrazzo),
-  Decke `d-platten`, Objekte `holz`, `stoff`, `leder`, `gummi`, `robolack`, `werkzeug`, `wrack`, `rumpf-b1`, `rumpf-mf40`, `bauteil`, `mli`.
+  Decke `d-platten`, Objekte `holz`, `stoff`, `leder`, `gummi`, `robolack`, `moebellack`, `werkzeug`, `wrack`, `rumpf-b1`, `rumpf-mf40`, `bauteil`, `mli`.
   Aufruf: `python3 erzeugen_vielfalt.py [name …]` (numpy, Pillow, OpenCV).
 
 Programmbausteine in `Astro/vendor/` stammen aus three.js r160 (MIT-Lizenz), nur die Importpfade sind angepasst.

@@ -52,7 +52,7 @@ export function dress(I, ROOMS) {
     const keep = (ax, at, a0, a1) => { const m = (a0 + a1) / 2, rid = ax === 'z' ? vorlageBei(m, at, 1.0) : vorlageBei(at, m, 1.0), L = rid && !RAEUME[rid].neu && lage(rid);   // Vorlage → Station
         if (L) { if (ax === 'z') { at += L.dz; a0 += L.dx; a1 += L.dx; } else { at += L.dx; a0 += L.dz; a1 += L.dz; } } keeps.push([ax, at, a0, a1]); };
     const mat = {};                                                          // zentrale Materialien (kern/material.js)
-    for (const k of ['sockel', 'pfeiler', 'gesims', 'rohrG', 'rohr', 'traeger', 'weiss', 'blau', 'gelb', 'grau', 'samt', 'gold']) mat[k] = material(k);
+    for (const k of ['sockel', 'pfeiler', 'gesims', 'rohrG', 'rohr', 'traeger', 'weiss', 'blau', 'gelb', 'grau']) mat[k] = material(k);
     mat.rot = material('rotLack'); mat.dunkel = M.dunkel; mat.metall = M.metall;
 
     const acc = {}; const accMat = k => acc[k] || (acc[k] = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: STYLE[k].acc, emissiveIntensity: 0.9, roughness: 0.4 }));
@@ -230,15 +230,6 @@ function props(I, B, mat, block, keep) {
         const c = at + sd * (0.15 + 0.1); const g = new THREE.Group(); if (ax === 'x') { g.position.set(c, 1.55, along); g.rotation.y = sd > 0 ? Math.PI / 2 : -Math.PI / 2; } else { g.position.set(along, 1.55, c); g.rotation.y = sd > 0 ? 0 : Math.PI; } S.add(g);
         mesh(new THREE.BoxGeometry(0.42, 0.72, 0.2), mat.rot, 0, 0, 0, 0, g); mesh(new THREE.BoxGeometry(0.34, 0.5, 0.01), new THREE.MeshPhysicalMaterial({ color: 0xaac4dd, transparent: true, opacity: 0.25, roughness: 0.05 }), 0, 0.04, 0.105, 0, g);
         mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.42, 14), mat.rot, 0, 0.0, 0.02, 0, g); mesh(new THREE.BoxGeometry(0.3, 0.08, 0.01), M.strip, 0, -0.29, 0.105, 0, g); keep(ax, at, along - 0.25, along + 0.25); });
-    // --- Absperrpfosten mit Samtseil um die Schiffe ---
-    for (const s of I.shipSpots || []) {
-        let n, R, posts = [];
-        if (s.r) { n = Math.round(s.r * 1.6); R = s.r + 0.6; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; posts.push([s.x + Math.cos(a) * R, s.z + Math.sin(a) * R]); } }
-        else { const hw = s.w / 2 + 0.6, hd = s.d / 2 + 0.6; for (let x = -hw; x < hw; x += 4) posts.push([s.x + x, s.z - hd]); for (let z = -hd; z < hd; z += 4) posts.push([s.x + hw, s.z + z]); for (let x = hw; x > -hw; x -= 4) posts.push([s.x + x, s.z + hd]); for (let z = hd; z > -hd; z -= 4) posts.push([s.x - hw, s.z + z]); n = posts.length; }
-        posts.forEach(([x, z], i) => { if (i === 3) return; B.put(mat.gold, new THREE.CylinderGeometry(0.035, 0.05, 0.95, 10), x, 0.475, z); B.put(mat.gold, new THREE.SphereGeometry(0.06, 10, 8), x, 0.97, z); B.put(mat.dunkel, new THREE.CylinderGeometry(0.16, 0.18, 0.04, 16), x, 0.02, z);
-            const [x2, z2] = posts[(i + 1) % n]; if ((i + 1) % n === 3) return; const curve = new THREE.QuadraticBezierCurve3(V(x, 0.9, z), V((x + x2) / 2, 0.68, (z + z2) / 2), V(x2, 0.9, z2)); B.put(mat.samt, new THREE.TubeGeometry(curve, 8, 0.022, 6)); });
-        if (s.r) I.koll.kreis(s.x, s.z, R + 0.1); else I.koll.box(s.x - s.w / 2 - 0.7, s.z - s.d / 2 - 0.7, s.x + s.w / 2 + 0.7, s.z + s.d / 2 + 0.7);
-    }
     // --- Hangar: Treibstofftanks, Werkzeugwagen, Schlauch ---
     [12, 15.6].forEach(x => { const z = -50; B.put(mat.weiss, new THREE.CapsuleGeometry(0.75, 2.2, 8, 20), x, 1.05, z, Math.PI / 2); B.put(mat.gelb, new THREE.CylinderGeometry(0.77, 0.77, 0.2, 20), x, 1.05, z, Math.PI / 2);
         for (const dz of [-0.9, 0.9]) B.put(mat.traeger, new THREE.BoxGeometry(1.4, 0.35, 0.2), x, 0.18, z + dz); });

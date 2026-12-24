@@ -12,7 +12,7 @@ import { material, leuchtMaterial } from './material.js';
 import { pbr } from '../gfx.js';
 
 const CACHE = new Map(), eigen = (k, f) => { if (!CACHE.has(k)) CACHE.set(k, f()); return CACHE.get(k); };
-const lack = c => eigen('lack' + c, () => pbr('lack', { repeat: 0.6, ao: true, color: c, env: 0.8 }));
+const lack = c => eigen('lack' + c, () => pbr('moebellack', { repeat: 0.6, ao: true, color: c, env: 0.8 }));
 const metall = c => eigen('metall' + c, () => pbr('metall', { repeat: 0.6, color: c, env: 1 }));
 const glut = (c, s) => eigen('glut' + c, () => new THREE.MeshStandardMaterial({ color: 0x02060a, emissive: c, emissiveIntensity: s }));
 const M4 = (x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().makeScale(sx, sy, sz).setPosition(x, y, z);

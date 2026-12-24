@@ -3,14 +3,14 @@
 // werkstatt/werft.py. Laufen, Landen und Starten stehen in js/ort.js, hier alles, was nur die Werft hat: Halle, Biber, Docks, Probeflug und Fähre.
 import * as THREE from '../three.module.min.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { ORT, ARM, armWinkel, HALLE, TORE, TOR_HALB, FAEHRDOCK, RUND, FEST, GELAENDER, KOERPER, DOCKS, TAFEL, PAD_Z } from './daten/werft.js';
+import { ORT, ARM, armWinkel, HALLE, TORE, FAEHRDOCK, KOERPER, DOCKS, TAFEL, PAD_Z } from './daten/werft.js';
 import { ERZ, kistenText } from './daten/erz.js';
 import { ankaufWert, waren } from './daten/ankauf.js';
 import { preisMit } from './handelstafeln.js';
 import { BORD } from './daten/schiffsraeume.js';
 import { ladeModell } from './kern/asset.js';
 import { raumlicht, LampenWahl } from './kern/oberflaeche.js';
-import { Ort, RADIUS, STUFE } from './ort.js';
+import { Ort, RADIUS } from './ort.js';
 import { spielMaterialien, eigenLicht, SHIPS } from './ships.js';
 import { Tafel, FARBE, FONT, knopfMalen, eckig, passend, schiffBild, lackKnoepfe, lackMalen } from './tafeln.js';
 import { LACKE, RUMPF, lackDef, lackVon } from './daten/lack.js';
@@ -31,7 +31,7 @@ const imKasten = (r, x, z) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
 
 export class Werft extends Ort {
     constructor(G) {
-        super(G, { kennung: 'werft', pad: 'WERFT', name: 'Nordstern-Werft', kurz: 'Werft', figur: 'Biber', farbe: '#c9b6fb', M, wer: WER, weite: 130, start: [0, 9, Math.PI], haendler: { id: 'biber', titel: 'Biber · Schiffe nach Tieren gebaut', stimme: 0.95, kauf: S => `Gute Wahl! ${S.id === 'l3' ? 'Deine' : 'Dein'} ${S.name} steht auf dem Besucherpad, frisch lackiert in „${lackDef(S.id, lackVon(G.state, S.id)).name}“. Einmal geradeaus durchs Tor. Und füttere ${S.id === 'l3' ? 'sie' : 'ihn'} mit Schrott!` },
+        super(G, { kennung: 'werft', pad: 'WERFT', name: 'Nordstern-Werft', kurz: 'Werft', figur: 'Biber', farbe: '#c9b6fb', M, wer: WER, weite: 130, figuren: [[0, 0, 1]], start: [0, 9, Math.PI], haendler: { id: 'biber', titel: 'Biber · Schiffe nach Tieren gebaut', stimme: 0.95, kauf: S => `Gute Wahl! ${S.id === 'l3' ? 'Deine' : 'Dein'} ${S.name} steht auf dem Besucherpad, frisch lackiert in „${lackDef(S.id, lackVon(G.state, S.id)).name}“. Einmal geradeaus durchs Tor. Und füttere ${S.id === 'l3' ? 'sie' : 'ihn'} mit Schrott!` },
             texte: { landen: 'Auf der Nordstern-Werft landen', steht: 'steht am Besucherpad der Werft', holen: 'Aufs Besucherpad stellen', hallo: 'Willkommen auf der Nordstern-Werft! Ich bin Biber. Ich schaue mir Tiere an und baue Schiffe daraus. Komm rein in die Kuppel!',
             aufgesetzt: 'Auf der Nordstern-Werft aufgesetzt – Schwerkraft an', anflug: 'Landehilfe: Anflug auf die Nordstern-Werft', gelandet: 'Gelandet auf dem Besucherpad',
             probe: 'Drei Minuten, dann reden wir über den Preis!', probeEnde: 'Fliegt sich wie von selbst, oder?' } });
@@ -120,24 +120,12 @@ export class Werft extends Ort {
             } });
         const m = T.schirm(), [x, z] = ausArm(d.arm, TAFEL.x, TAFEL.z); m.position.set(x, TAFEL.y, z); m.rotation.y = armWinkel(d.arm) + Math.PI; this.nahTeile.add(m); this.tafeln.push(T);
     }
-    // ---------- Boden und Hindernisse zum Laufen ----------
-    boden(x, z) {
-        const r = Math.hypot(x, z); let h = r < HALLE.deck ? 0 : null; const b = this.G.bord.hoeheAussen(x, z); if (b != null && b <= this.pos.y + STUFE) return b; if (h != null) return h;
-        for (let i = 0; i < 5; i++) { const [a, c] = inArm(i, x, z); if (c > 19 && Math.abs(a) < breit(c)) return 0; } const [a, c] = inArm(0.5, x, z); return imKasten(FAEHRDOCK.r, a, c) ? 0 : null;
+    // Deck zum Laufen (Hindernisse: js/kern/laufkarte.js)
+    deck(x, z) {
+        if (Math.hypot(x, z) < HALLE.deck) return true; for (let i = 0; i < 5; i++) { const [a, c] = inArm(i, x, z); if (c > 19 && Math.abs(a) < breit(c)) return true; }
+        return imKasten(FAEHRDOCK.r, ...inArm(0.5, x, z));
     }
-    // Kreis um (x, z) frei?
-    frei(x, z) {
-        const r = Math.hypot(x, z), p = RADIUS; if (this.G.bord.sperrt(x, z)) return false; if (r < HALLE.tresen + p) return false; if (this.pos.y < 1 && this.belegschaft.sperrt(x, z, p)) return false;
-        if (r > HALLE.innen - p && r < HALLE.aussen + p && !TORE.some(g => { const w = g * Math.PI / 180, q = x * Math.cos(w) - z * Math.sin(w), l = x * Math.sin(w) + z * Math.cos(w); return l > 0 && Math.abs(q) < TOR_HALB - p; })) return false;
-        if (r < HALLE.innen) { for (const [g, d, rr] of RUND) { const w = g * Math.PI / 180; if (Math.hypot(x - Math.sin(w) * d, z - Math.cos(w) * d) < rr + p) return false; } return true; }
-        if (this.pos.y > 0.15 && this.G.bord.hoeheAussen(x, z) != null) return true;
-        for (let i = 0; i < 5; i++) { const [a, c] = inArm(i, x, z); if (c < 19 || Math.abs(a) > 19) continue;
-            for (const f of FEST) if (f[0] === i && a > f[1] - p && a < f[3] + p && c > f[2] - p && c < f[4] + p) return false;
-            if (c > GELAENDER[0] - p && c < GELAENDER[1] + p && Math.abs(Math.abs(a) - breit(c) + 0.9) < p + 0.05) return false;
-            const s = this.schiffe[i]; if (s) { const D = BORD[s.id], zz = c - s.z - (D && D.versatz || 0); for (const q of D ? D.aussen : [[-s.koerper[4], -s.laenge / 2, s.koerper[4], s.laenge / 2]]) if (a > q[0] - p && a < q[2] + p && zz > q[1] - p && zz < q[3] + p) return false; } }
-        { const [a, c] = inArm(0.5, x, z); if (c > 24.5 && c < 36 && Math.abs(Math.abs(a) - 4.3) < p + 0.05) return false; }
-        return true;
-    }
+    imWeg(x, z) { return this.pos.y < 1 && this.belegschaft.sperrt(x, z, RADIUS); }
     get drin() { return Math.hypot(this.pos.x, this.pos.z) < HALLE.innen + 0.8; }
     // Luft leer: zurück in die Halle
     rein() { this.pos.set(0, 0, 9); this.vel.set(0, 0, 0); this.G.player.yaw = 0; }

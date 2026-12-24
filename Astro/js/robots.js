@@ -60,8 +60,8 @@ export class Robot {
         [-1, 1].forEach(s => add(head, new THREE.CylinderGeometry(0.05, 0.05, 0.05, 16), trim, [s * 0.27, 0.18, 0], [0, 0, Math.PI / 2]));
         // Zubehör je Charakter
         if (id === 'werner') {
-            add(head, new THREE.SphereGeometry(0.28, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), pbr('lack', { repeat: 0.4, color: 0xfacc15 }), [0, 0.36, 0]);
-            add(head, new THREE.CylinderGeometry(0.33, 0.33, 0.02, 32), pbr('lack', { repeat: 0.4, color: 0xfacc15 }), [0, 0.37, 0.03]);
+            add(head, new THREE.SphereGeometry(0.28, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), pbr('moebellack', { repeat: 0.4, color: 0xfacc15 }), [0, 0.36, 0]);
+            add(head, new THREE.CylinderGeometry(0.33, 0.33, 0.02, 32), pbr('moebellack', { repeat: 0.4, color: 0xfacc15 }), [0, 0.37, 0.03]);
             add(body, new THREE.TorusGeometry(0.25, 0.045, 8, 32), pbr('leder', { repeat: 2, color: 0x7a4e2a }), [0, 0.86, 0], [Math.PI / 2, 0, 0]);
             add(body, new THREE.BoxGeometry(0.08, 0.16, 0.06), dunkel, [0.22, 0.8, 0.12]); add(body, new THREE.CylinderGeometry(0.015, 0.015, 0.22, 8), chrom, [-0.2, 0.82, 0.14], [0.2, 0, 0]);
         }

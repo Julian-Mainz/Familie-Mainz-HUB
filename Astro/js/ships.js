@@ -261,8 +261,8 @@ export const modellFertig = id => { vorlage(id); return GLB['fertig:' + id].then
 // Materialnamen aus der Werkstatt → Materialien des Spiels (auch für die Cockpits, js/cockpit.js)
 // Blanke und dunkle Metallteile in Innenräumen: gebürstet, nicht ganz metallisch, damit sie im Lampenlicht nicht schwarz werden
 const METALL_INNEN = { metall_blank: [0x9aa2a9, 0.34, 0.6], metall_dunkel: [0x3a4148, 0.45, 0.4] };
-// Schiffe mit gerippten Frachtcontainern: dort nur Gebrauchsspuren, Plattenfugen quer über den Rippen sähen aus wie Mauerwerk
-const RIPPEN = new Set(['mf40', 'vf2', 'eigen']);
+// Schiffe und Stationen mit gerippten Frachtcontainern: dort nur Gebrauchsspuren, Plattenfugen quer über den Rippen sähen aus wie Mauerwerk
+const RIPPEN = new Set(['mf40', 'vf2', 'eigen', 'handel']);
 export function spielMaterialien(g, id, innen = false) {
     const M = mats(id), cache = {};
     g.traverse(o => { if (!o.isMesh) return;
@@ -272,7 +272,7 @@ export function spielMaterialien(g, id, innen = false) {
             else if (GLATT[n]) neu = glattLack(n, { innen: innen || (RIPPEN.has(id) && n.startsWith('container_')) });
             else if (n.startsWith('leucht_')) { neu = mt.clone(); neu.vertexColors = false; neu.toneMapped = true; neu.emissiveIntensity = LEUCHT[n.slice(7)] ?? 2.5; neu.color.setHex(0x050505); }
             else if (n.startsWith('glas')) { neu = new THREE.MeshStandardMaterial({ name: n, color: 0x0b1626, metalness: 0.6, roughness: 0.05, envMapIntensity: 2.2, transparent: true, opacity: 0.42, depthWrite: false, emissive: 0x1a3550, emissiveIntensity: 0.25 }); }
-            else if (werkstoff(n)) { neu = flaeche(n, { color: mt.color, roughness: mt.roughness, metalness: mt.metalness, env: 0.6, innen }); neu.side = mt.side; }
+            else if (werkstoff(n)) { neu = flaeche(n, { color: mt.color, roughness: mt.roughness, metalness: mt.metalness, env: 0.6, innen: innen || (RIPPEN.has(id) && n.startsWith('container_')) }); neu.side = mt.side; }
             else { neu = mt.clone(); neu.vertexColors = true; }
             return (cache[n] = neu); });
         if (o.material.length === 1) o.material = o.material[0];

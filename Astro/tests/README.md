@@ -43,6 +43,7 @@ Browser-Tests mit Playwright (Chromium, WebGL über SwiftShader). Sie laden das 
 | `tbohrlaser.cjs` | Teil 13, Bergbauschiff Meißel M5: Mausrad, Reichweite, grüner Bereich, Ader bricht sauber oder platzt, loses Erz einsaugen, voller Laderaum, Kisten am Heck, Zeiger und Hebel im Cockpit, Aufstehen, Aufsteller und Ausstellungsstück bei Eisenhart, Probeflug mit Probekiste, Kauf bei Amboss, Landung mit Erz |
 | `tbergung.cjs` | Teil 12, Skorpion S8: Harpune, Bohrer und Laser vom Pilotensitz, richtiges Werkzeug je Ziel, Reichweite, Funksatellit ganz zerlegt, kleiner Asteroid angebohrt, großer Asteroid und voller Laderaum gehen nicht, Werkzeuge fahren beim Aufstehen ein |
 | `twal.cjs` | Teil 12, Wal W56: vier Schiffsdrohnen starten, sammeln, liefern ab und kommen heim (Sprung, voller Laderaum), Recycler an Bord mit 10 % Gebühr, Bedienung vom Drohnendeck und Laderaum, Kisten im Laderaum, Deck ausblenden |
+| `tlaufkarten.cjs` | Laufwege: Laufkarten passen zu den Modellen (`tlaufkarten.cjs low karten`), geschlossene Pad-Türen halten zu Fuß und schwebend, Schauraum bei Luxx rundum begehbar, Rampe seitlich fest, niemand bleibt im Schiff stecken (`low wege`) |
 | `tkollision.cjs` | Kollision und Oberflächen: Treppe in sechs Spuren hoch und wieder hinunter, Geländer am Treppenloch, Wände im Obergeschoss über Türen, freie Durchgänge, Solarflügel und Masten außen, eigenes Schiff im All, Normalen der Außenhülle, Tiefenrang |
 | `tspiel.cjs` | Spielablauf: fangen, abgeben, Wrack, Schiff kaufen, starten, saugen, landen, Spielstand |
 

@@ -18,7 +18,7 @@ export const BORD = {
             { r: [-0.72, 1.95, 0.72, 4.18], y: [2, 4.15] }, { r: [-2.2, 4.17, 2.2, 7.1], y: 4.15 },
         ],
         // Hindernisse: [x0, z0, x1, z1, Höhe von, bis]
-        fest: [[2.2, -2.13, 3.3, 0.08, 2, 4], [2.47, 0.38, 3.3, 2.06, 2, 4], [-3.3, -2.05, -2.68, -0.96, 2, 4], [-3.3, -0.92, -1.86, 0.28, 2, 4],
+        fest: [[0.66, -2.26, 2.95, -2.08, 2, 4], [-2.95, -2.26, -0.66, -2.08, 2, 4], [2.2, -2.13, 3.3, 0.08, 2, 4], [2.47, 0.38, 3.3, 2.06, 2, 4], [-3.3, -2.05, -2.68, -0.96, 2, 4], [-3.3, -0.92, -1.86, 0.28, 2, 4],
             [1.7, 4.34, 2.4, 5.9, 4, 6], [-2.4, 4.34, -1.7, 5.9, 4, 6], [-1.42, 6.86, 1.42, 9, 4, 6]],
         raeume: [{ name: 'Laderaum', z: [-6.2, -2.2] }, { name: 'Kabine', z: [-2.2, 2.1] }, { name: 'Treppe', z: [2.1, 4.2], sonne: 0.1 }, { name: 'Brücke', z: [4.2, 9.5], sonne: 0.8 }],
         tueren: [{ name: 'LADERAUM', pos: [0, 2, -2.2], dreh: 0, breite: 1.3, r: 2 }, { name: 'SCHLEUSE', pos: [-2.3, 2, 1.25], dreh: PI / 2, breite: 1, r: 1.7 }],
@@ -35,8 +35,6 @@ export const BORD = {
         kammer: { r: [-3.92, 0.45, -2.36, 2.05], y: 2, drin: -3.42, mitte: [-3.1, 1.25] },
         luke: { angel: [-3.98, 4.27], winkel: -1.72 }, rampe: { gelenk: [-3.93, 1.94], laenge: 4.15, winkel: 0.52, r: [-7.52, 0.5, -3.9, 2.0], oben: 2, fuss: [-7.6, 1.25] },
         draussen: [-6.6, 3.2, 1.25],                                          // hier schwebt man nach dem Ausstieg ins All
-        // Rumpf am Pad als Kästen (Lücke für die Rampe); alles andere bleibt zu
-        aussen: [[-4.9, -7.2, 4.9, 0.42], [-4.9, 2.08, 4.9, 9.6], [-2.3, 0.42, 4.9, 2.08], [4.9, -13.8, 9.3, -1.7], [-9.3, -13.8, -4.9, -1.7], [-3.1, -14, 3.1, -7.2], [-5.6, 6, 5.6, 14.1], [4.9, 2.4, 6.3, 4], [-6.3, 2.4, -4.9, 4]],
     },
     l3: {
         datei: 'si-l3', auge: [0, 2.66, 5.5], huelle: false, versatz: 0.63,          // versatz: Das Außenmodell steht um so viel weiter vorn, weil es auf die Mitte seiner Länge gerückt wird
@@ -50,7 +48,6 @@ export const BORD = {
         kammer: { r: [-1.98, 2.42, -0.72, 4.08], y: 1.35, drin: -1.55, mitte: [-1.35, 3.25] },
         luke: { angel: [-1.76, 3.48], winkel: -1.72 }, rampe: { gelenk: [-1.98, 1.3], laenge: 2.9, winkel: 0.476, r: [-4.56, 2.5, -1.94, 4.0], oben: 1.35, fuss: [-4.65, 3.25] },
         draussen: [-4.2, 2.4, 3.25],
-        aussen: [[-2.3, -2.4, 2.3, 2.4], [-2.3, 4.1, 2.3, 7.7], [-0.66, 2.4, 2.3, 4.1], ...[-1, 1].flatMap(s => [6.0, 1.75, -1.9].map(z => { const a = s * 2.2, b = s * 3.7; return [Math.min(a, b), z - 0.35, Math.max(a, b), z + 0.35]; }))],
     },
     s8: {
         datei: 'si-s8', auge: [0, 6.2, 8.3], huelle: true, versatz: -2.115,         // huelle: vor den Scheiben sieht man Schere und Bohrer
@@ -60,7 +57,7 @@ export const BORD = {
             { r: [-3.05, -1.86, -2.6, -0.88], y: 2.4 }, { r: [-4.5, -2.2, -2.9, -0.54], y: 2.4 },
             { r: [-0.8, 2.55, 0.8, 5.08], y: [2.4, 4.9] }, { r: [-2.2, 5.06, 2.2, 7.55], y: 4.9 },
         ],
-        fest: [[3.4, -3.95, 5, -0.25, 2, 4], [3.55, 0.45, 5, 2.45, 2, 4], [-5, -3.8, -3.65, -2.6, 2, 4], [-5, -0.4, -2.92, 1.06, 2, 4], [-5, 1.2, -3.4, 2.55, 2, 4], [0.86, -3.0, 2.05, -1.0, 2, 4], [1.55, 1.98, 3.15, 2.7, 2, 4], [-2.72, 2.26, -1.18, 2.7, 2, 4],
+        fest: [[-3.8, -2.35, -2.86, -2.12, 2, 4], [3.4, -3.95, 5, -0.25, 2, 4], [3.55, 0.45, 5, 2.45, 2, 4], [-5, -3.8, -3.65, -2.6, 2, 4], [-5, -0.4, -2.92, 1.06, 2, 4], [-5, 1.2, -3.4, 2.55, 2, 4], [0.86, -3.0, 2.05, -1.0, 2, 4], [1.55, 1.98, 3.15, 2.7, 2, 4], [-2.72, 2.26, -1.18, 2.7, 2, 4],
             [1.36, 5.22, 2.6, 7.32, 4.6, 7], [-2.6, 5.4, -1.7, 7.1, 4.6, 7], [-1.42, 7.32, 1.42, 10, 4.6, 7]],
         raeume: [{ name: 'Laderaum', z: [-10.4, -4.12] }, { name: 'Werkstatt', z: [-4.12, 2.7] }, { name: 'Treppe', z: [2.7, 5.1], sonne: 0.1 }, { name: 'Brücke', z: [5.1, 11], sonne: 0.8 }],
         tueren: [{ name: 'LADERAUM', pos: [0, 2.4, -4.15], dreh: 0, breite: 1.6, r: 2.2 }, { name: 'SCHLEUSE', pos: [-2.85, 2.4, -1.37], dreh: PI / 2, breite: 1, r: 1.7 }],
@@ -73,7 +70,6 @@ export const BORD = {
         luke: { angel: [-5.42, 4.7], winkel: -1.72 }, rampe: { gelenk: [-4.5, 2.35], laenge: 4.5, winkel: 0.545, r: [-8.35, -2.12, -4.46, -0.62], oben: 2.4, fuss: [-8.45, -1.37] },
         draussen: [-7.6, 3.6, -1.37],
         // unter Schere und Bohrer kann man durchlaufen, sie stehen über drei Meter hoch
-        aussen: [[-5.8, -13.2, 5.8, -2.2], [-5.8, -0.54, 5.8, 11.6], [-2.85, -2.2, 5.8, -0.54], [5.8, -14.4, 9.5, -3.9], [-9.5, -14.4, -5.8, -3.9], ...[-1, 1].flatMap(s => [[0.45, 2.1], [6.0, 8.9]].map(([z0, z1]) => { const a = s * 5.8, b = s * 9; return [Math.min(a, b), z0, Math.max(a, b), z1]; }))],
     },
     mf40: {
         datei: 'si-mf40', auge: [0, 9.45, -18], huelle: true, blende: true,      // Flugkamera steht höher als der Sitz: kurzes Abblenden beim Hinsetzen
@@ -99,7 +95,6 @@ export const BORD = {
         kammer: { r: [-4.67, 16.45, -3.11, 18.05], y: 3.4, drin: -4.15, mitte: [-3.85, 17.25] },
         luke: { angel: [-4.85, 5.68], winkel: -1.72 }, rampe: { gelenk: [-4.78, 3.34], laenge: 6.05, winkel: 0.597, r: [-9.76, 16.5, -4.65, 18.0], oben: 3.4, fuss: [-9.85, 17.25] },
         draussen: [-7.6, 4.6, 17.25],
-        aussen: [[-5.2, 15.7, 5.2, 16.42], [-5.2, 18.08, 5.2, 19.2], [-6.2, 19.2, 6.2, 27.8], [-3.05, 16.42, 5.2, 18.08], [-5.3, -16.2, 5.3, 15.7], [-5.8, 11.9, 5.8, 13.7], [-5.8, 1.7, 5.8, 3.5], [-5.8, -13.6, 5.8, -11.8], [-8.2, -28, 8.2, -16.2]],
     },
     // Flaggschiff Wal: Unterdeck (Boden 3,0) mit Maschinenraum, Laderaum und Eingangshalle, Treppe, Oberdeck (Boden 8,4) mit Drohnendeck, Quartier und Panoramadeck
     w56: {
@@ -137,7 +132,6 @@ export const BORD = {
         kammer: { r: [-6.65, 13.3, -5.0, 14.96], y: 3, drin: -6.15, mitte: [-5.8, 14.13] },
         luke: { angel: [-8.46, 5.23], winkel: -1.72 }, rampe: { gelenk: [-6.6, 2.95], laenge: 5.1, winkel: 0.62, r: [-10.75, 13.4, -6.55, 14.86], oben: 3, fuss: [-10.85, 14.13] },
         draussen: [-10.5, 4.4, 14.13],
-        aussen: [[-6.9, -14, 6.9, 13.3], [-4.9, 13.3, 6.9, 14.96], [-6.9, 14.96, 6.9, 22], [-5.4, 22, 5.4, 26.5], ...[-1, 1].flatMap(s => [[17.4, 19.8], [-3.6, -1.2]].map(([z0, z1]) => { const a = s * 6.9, b = s * 7.7; return [Math.min(a, b), z0, Math.max(a, b), z1]; }))],
     },
     m5: BORD_M5,                                                    // Bergbauschiff Meißel, Maße in js/daten/eisenhart.js
     r40: BORD_R40,                                                  // schweres Bergbauschiff Rammbock, Maße in js/daten/rammbock.js

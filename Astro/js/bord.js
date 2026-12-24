@@ -80,9 +80,9 @@ export class Bord {
         return null;
     }
     // Kammer nur bei offener Klappe betreten; solange sich die Klappe bewegt, bleibt man drin (hinaus erst, wenn die Rampe liegt). Der Platz, an dem man
-    // steht, ist immer frei: Sonst hebt die Werft alle Sperren auf und man läuft durch Rumpf und Rampe
-    sperrt(x, z) { const a = this.inKammer(), p = this.lokal(x, z); if (!p) return false; const D = BORD[this.parkId], K = D.kammer.r; if (a) return ((this.rein || this.auf <= 0.95) && p.x < Math.min(this.rein ? D.kammer.drin + 0.1 : K[0] + 0.3, a.x - 1e-4)) || p.x > Math.max(K[2] - 0.3, a.x + 1e-4) || (p.x > K[0] && (p.z < Math.min(K[1] + 0.3, a.z - 1e-4) || p.z > Math.max(K[3] - 0.3, a.z + 1e-4))); if (p.x < K[0] - 0.4 || p.x > K[2] || p.z < K[1] - 0.1 || p.z > K[3] + 0.1) return false; return this.auf <= 0.95; }
-    kollision(koll, m, id) { const D = BORD[id]; if (!D) return false; const v = D.versatz || 0; koll.uebernehmen(D.aussen.map(([x0, z0, x1, z1]) => ({ art: 'box', x0, z0: z0 + v, x1, z1: z1 + v })), m.position.x, m.position.z, m.rotation.y, 'schiff'); this._von = null; return true; }
+    // steht, ist immer frei. Neben der ausgefahrenen Rampe ist sie eine Wand, sobald sie höher als eine Stufe und niedriger als Astros Kopf ist
+    sperrt(x, z) { const a = this.inKammer(), p = this.lokal(x, z); if (!p) return false; const D = BORD[this.parkId], K = D.kammer.r; if (!a && this.rampeImWeg(D, p)) return true; if (a) return ((this.rein || this.auf <= 0.95) && p.x < Math.min(this.rein ? D.kammer.drin + 0.1 : K[0] + 0.3, a.x - 1e-4)) || p.x > Math.max(K[2] - 0.3, a.x + 1e-4) || (p.x > K[0] && (p.z < Math.min(K[1] + 0.3, a.z - 1e-4) || p.z > Math.max(K[3] - 0.3, a.z + 1e-4))); if (p.x < K[0] - 0.4 || p.x > K[2] || p.z < K[1] - 0.1 || p.z > K[3] + 0.1) return false; return this.auf <= 0.95; }
+    rampeImWeg(D, p) { const r = D.rampe.r, y = this.fuss.y; if (this.auf <= 0.95 || p.x < r[0] || p.x > r[2] || p.z < r[1] - 0.2 || p.z > r[3] + 0.2) return false; const h = (D.rampe.oben + this.hoch) * (p.x - r[0]) / (r[2] - r[0]); return h > y + 0.55 && h < y + 2.05; }
     // Klappe und Rampe eines Modells auf den Stand auf (0 zu … 1 offen) stellen
     einstiegStellen(m, D, auf) {
         const L = m.getObjectByName('LUKE'), R = m.getObjectByName('RAMPE'), K = m.getObjectByName('KAMMER'), dreh = (o, [x, y], a, dx = 0) => { o.rotation.z = a; o.position.set(x - (x * Math.cos(a) - y * Math.sin(a)) + dx * Math.cos(a), y - (x * Math.sin(a) + y * Math.cos(a)) + dx * Math.sin(a), 0); };

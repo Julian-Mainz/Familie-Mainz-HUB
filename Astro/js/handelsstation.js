@@ -2,7 +2,7 @@
 // Zwei Landeplätze, Markthalle mit Händler Groschen (kauft Platin, Helium-3, rohes Erz und Schrott), Auftragstafel für Lieferungen und Kurstafeln. Laufen, Landen und Starten stehen in js/ort.js.
 // Maße und Hindernisse: js/daten/handelsort.js, Preise: js/daten/ankauf.js und markt.js, Lieferaufträge: js/daten/lieferung.js und js/auslieferung.js, Tafeln: js/handelstafeln.js, Modelle: werkstatt/handelsstation.py und handelsstation_innen.py.
 import * as THREE from '../three.module.min.js';
-import { DECK, halbBreit, PADS, STEGE, RELING, LUECKEN, HALLE, GROSCHEN, FEST, SCHRAEG, RUND, KOERPER, LAMPEN, TAFELN, PUNKTE, LIEGEPLATZ } from './daten/handelsort.js';
+import { DECK, halbBreit, PADS, STEGE, HALLE, GROSCHEN, KOERPER, LAMPEN, TAFELN, PUNKTE, LIEGEPLATZ } from './daten/handelsort.js';
 import { BORD } from './daten/schiffsraeume.js';
 import { ERZE, ERZ, KISTE, stueckIn, kistenText } from './daten/erz.js';
 import { ANKAUF, SCHROTT_ANTEIL, ankaufPreis, ankaufWert, waren } from './daten/ankauf.js';
@@ -12,7 +12,7 @@ import { UP } from './data.js';
 import { ladeModell } from './kern/asset.js';
 import { raumlicht, LampenWahl } from './kern/oberflaeche.js';
 import { maleKurse, maleAnkauf, maleAuftraege, preisMit, preisTabelle } from './handelstafeln.js';
-import { Ort, RADIUS, STUFE } from './ort.js';
+import { Ort } from './ort.js';
 import { spielMaterialien, eigenLicht } from './ships.js';
 import { Tafel } from './tafeln.js';
 
@@ -30,7 +30,7 @@ const zeile = (l, r) => `<div class="schmelz-zeile"><span>${l}</span>${r}</div>`
 
 export class Handelsstation extends Ort {
     constructor(G) {
-        super(G, { kennung: 'handel', pad: 'HANDEL', name: NAME, kurz: 'Hafen', figur: 'Groschen', farbe: '#ff7d6b', M, wer: WER, weite: 100, start: [...aus(0, 20), GIER], texte: {
+        super(G, { kennung: 'handel', pad: 'HANDEL', name: NAME, kurz: 'Hafen', figur: 'Groschen', farbe: '#ff7d6b', M, wer: WER, weite: 100, drehung: GIER, figuren: [[GROSCHEN[0], GROSCHEN[2], 0.6]], start: [...aus(0, 20), GIER], texte: {
             landen: `Im ${NAME} landen`, steht: `steht im ${NAME}`, holen: 'Hierher holen', hallo: `Willkommen im ${NAME}! Folge dem roten Teppich in die Halle. Ich kaufe Platin, Helium-3, rohes Erz und Schrott. An der Tafel links hängen Lieferaufträge, die bringen auch ohne eigene Ware gutes Geld.`,
             aufgesetzt: `Im ${NAME} aufgesetzt – Schwerkraft an`, anflug: `Landehilfe: Anflug auf den ${NAME}`, gelandet: `Gelandet im ${NAME}` } });
         this.dreh = new THREE.Group(); this.dreh.rotation.y = GIER; this.group.add(this.dreh); this.innen = new THREE.Group(); this.innen.rotation.y = GIER; this.nahTeile.add(this.innen); this.group.updateMatrixWorld(true); this.rede = 0; this.gier = 0; this.wurf = 3;
@@ -39,7 +39,7 @@ export class Handelsstation extends Ort {
     }
     welt(x, y, z) { const [a, b] = aus(x, z); return V(a, y, b).add(M); }
     // ---------- Modelle und Licht ----------
-    laden() { return ladeModell('handel').then(m => { if (!m) return; spielMaterialien(m, 'l3'); const lod = this.lod = new THREE.LOD(); [0, 240, 640].forEach((d, i) => { const o = m.getObjectByName('AUSSEN_LOD' + i); if (o) { o.removeFromParent(); lod.addLevel(o, d); } }); this.einrichten(lod, 0.17, this.lampen.licht); this.dreh.add(lod); this.group.updateMatrixWorld(true); }); }
+    laden() { return ladeModell('handel').then(m => { if (!m) return; spielMaterialien(m, 'handel'); const lod = this.lod = new THREE.LOD(); [0, 240, 640].forEach((d, i) => { const o = m.getObjectByName('AUSSEN_LOD' + i); if (o) { o.removeFromParent(); lod.addLevel(o, d); } }); this.einrichten(lod, 0.17, this.lampen.licht); this.dreh.add(lod); this.group.updateMatrixWorld(true); }); }
     halleLaden() {
         return this.halleLaedt || (this.halleLaedt = ladeModell('handel-halle').then(m => { if (!m) return; spielMaterialien(m, 'l3', true); this.einrichten(m, 0.5, this.hallenLicht); const T = {}; for (const o of [...m.children]) T[o.name] = o; this.halle = T.HALLE; this.halle.traverse(o => { o.castShadow = false; }); this.innen.add(this.halle); this.groschenBauen(T); this.group.updateMatrixWorld(true); this.bereit = true; }));
     }
@@ -62,19 +62,8 @@ export class Handelsstation extends Ort {
             auftraege: { stand: () => JSON.stringify(offen()), malen: T => maleAuftraege(T.x, T.W, T.H, offen()), px: 1280, tipp: 'Lieferaufträge ansehen', act: () => this.auftraege() }, ankauf: { stand: () => kurse() + JSON.stringify(this.ladung) + this.schrottWert, malen: T => maleAnkauf(T.x, T.W, T.H, ankauf()), px: 1280, tipp: 'Waren verkaufen', act: () => this.verkaufen() } };
         for (const [name, [p, d, [b, h]]] of Object.entries(TAFELN)) { const A = ART[name], T = new Tafel({ name: 'handel-' + name, art: name, breite: b, hoehe: h, px: A.px, reichweite: A.act ? 4 : 0, stand: A.stand, tipp: () => A.tipp || '', malen: (_, T) => A.malen(T), knoepfe: () => A.act ? [{ id: 'auf', x: 0, y: 0, w: T.W, h: T.H, tipp: A.tipp, act: A.act }] : [] }); const m = T.schirm(); m.material.color.setHex(0xc8c8c8); m.position.set(...p); m.rotation.y = d; this.innen.add(m); this.tafeln.push(T); }
     }
-    // ---------- Boden und Hindernisse zum Laufen ----------
-    boden(x, z) {
-        if (this.an) { const b = this.G.bord.hoeheAussen(x, z); if (b != null && b <= this.pos.y + STUFE) return b; } const [a, c] = ein(x, z); return (a >= DECK[0][0] && a <= DECK[DECK.length - 1][0] && Math.abs(c) <= halbBreit(a)) || Object.values(PADS).some(P => aufPlatz(P, a, c)) || STEGE.some(r => imKasten(r, a, c)) ? 0 : null;
-    }
-    // Kreis um (x, z) frei?
-    frei(x, z) {
-        const p = RADIUS, [a, c] = ein(x, z), y = this.pos.y; if (this.an && this.G.bord.sperrt(x, z)) return false; if (this.an && y > 0.15 && this.G.bord.hoeheAussen(x, z) != null) return true;
-        if (y < 1.15 && a > -66 && a < 78 && Math.abs(Math.abs(c) - halbBreit(a) + RELING) < p + 0.05 && !(c > 0 && LUECKEN.some(([u, v]) => a > u + p && a < v - p))) return false;
-        for (const f of FEST) if (y < f[4] && a > f[0] - p && a < f[2] + p && c > f[1] - p && c < f[3] + p) return false; for (const [u, w, r, h] of RUND) if (y < h && Math.hypot(a - u, c - w) < r + p) return false;
-        for (const [u, w, l, t, d, h] of SCHRAEG) { if (y >= h) continue; const dx = a - u, dz = c - w, k = Math.sin(d), q = Math.cos(d); if (Math.abs(dx * q - dz * k) < l + p && Math.abs(dx * k + dz * q) < t + p) return false; }
-        for (const s of Object.values(this.schiffe)) { if (!s.g.visible) continue; const D = BORD[s.id], dx = x - s.g.position.x, dz = z - s.g.position.z, k = Math.sin(s.gier), q = Math.cos(s.gier), u = dx * q - dz * k, w = dx * k + dz * q - (D && D.versatz || 0); for (const r of D ? D.aussen : [[-s.breite, -s.laenge / 2, s.breite, s.laenge / 2]]) if (imKasten(r, u, w, p)) return false; }
-        return true;
-    }
+    // Deck zum Laufen (Hindernisse: js/kern/laufkarte.js)
+    deck(x, z) { const [a, c] = ein(x, z); return (a >= DECK[0][0] && a <= DECK[DECK.length - 1][0] && Math.abs(c) <= halbBreit(a)) || Object.values(PADS).some(P => aufPlatz(P, a, c)) || STEGE.some(r => imKasten(r, a, c)); }
     get lokal() { return ein(this.pos.x, this.pos.z); }
     get drin() { return imKasten(HALLE.r, ...this.lokal); }
     rein() { const [x, z] = aus(0, 6); this.pos.set(x, 0, z); this.vel.set(0, 0, 0); this.G.player.yaw = GIER; }

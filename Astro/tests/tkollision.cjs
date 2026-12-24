@@ -13,8 +13,8 @@ const {start}=require('./kopf.cjs');
  // 2 Wände im Obergeschoss, auch dort, wo unten eine Tür ist
  const gal=await lauf(-14,316,1,0,2);check(gal.z>314.4,'Wand der Galerie über der Tür hält '+JSON.stringify(gal));
  const aus=await lauf(22,330,1,-W,2);check(aus.x<23.6,'Wand im Aussichtsdeck hält '+JSON.stringify(aus));
- // Durchgänge sind nicht zugestellt (Ladentheken und Außentüren ausgenommen)
- const eng=await p.evaluate(async()=>{const I=ASTRO.interior,R=await import('./js/daten/raeume.js'),o=[];for(const t of R.TUEREN){if(/werner|rumms/.test(t.id))continue;const e=R.etageVon(t.zwischen[0]);for(const d of [-1.5,-1,1,1.5]){let frei=0,n=0;for(let q=t.von+0.5;q<=t.bis-0.49;q+=0.1){n++;if(t.achse==='x'?I.free(t.bei+d,q,e):I.free(q,t.bei+d,e))frei++;}if(frei/n<0.65)o.push([t.id,d,+(frei/n).toFixed(2)]);}}return o;});
+ // Durchgänge sind nicht zugestellt (Ladentheken ausgenommen)
+ const eng=await p.evaluate(async()=>{const I=ASTRO.interior,R=await import('./js/daten/raeume.js'),o=[];for(const t of R.TUEREN)if(t.pad)I.padAuf[t.pad]=1;/* offene Außentüren, zu halten sie auch draußen auf (tlaufkarten) */for(const t of R.TUEREN){if(/werner|rumms/.test(t.id))continue;const e=R.etageVon(t.zwischen[0]);for(const d of [-1.5,-1,1,1.5]){let frei=0,n=0;for(let q=t.von+0.5;q<=t.bis-0.49;q+=0.1){n++;if(t.achse==='x'?I.free(t.bei+d,q,e):I.free(q,t.bei+d,e))frei++;}if(frei/n<0.65)o.push([t.id,d,+(frei/n).toFixed(2)]);}}return o;});
  check(!eng.length,'Alle Durchgänge sind frei '+JSON.stringify(eng));
  // 3 Station außen: jeder Punkt liegt in einem Bauteil und wird hinausgeschoben
  const aussen=await p.evaluate(async()=>{const G=ASTRO,T=await import('./three.module.min.js'),S=G.station,o={};

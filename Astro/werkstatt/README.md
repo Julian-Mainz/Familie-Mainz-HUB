@@ -57,6 +57,7 @@ Das Skript meldet Maße, Dreiecke je Stufe und Anzahl der Materialien. `AO_PROBE
 | `wracks.py` | Teil 11: neun Wrackarten, acht Segmente, Panzerplatte, Netz, Bergungsbake → `wracks.glb` (`NUR=stufe,sat` baut nur diese). Lage und Größe wie die Code-Modelle in `js/wrecks.js`; `js/truemmer.js` setzt sie ein |
 | `schrott.py` | Teil 11: 16 Kleinteile und vier Schrottballen für die Trümmerfelder → `schrott.glb`. Nah höchstens rund 900 Dreiecke, fern bis 26, ein Material je Form |
 | `rammbock.py`, `rammbock_innen.py`, `rammbock_cockpit.py` | Teil 13: Rammbock R40 von Eisenhart Industrie (rund 40 × 15,5 × 11,8 m) → `r40.glb`, `si-r40.glb`, `cp-r40.glb`, Bausteine aus `eisenhart.py`. Bewegliche Teile `TOR_L`/`TOR_R` (Rammkopf), `RAMMLASER`; `KISTE_0`/`KISTE_1` sind Muster, das Spiel stellt sie bis zu 120-mal auf (`js/bohrlaser.js`). Drehpunkte, Kistenplätze und Laufwege stehen mit denselben Zahlen in `js/daten/rammbock.js` |
+| `laufkarten.cjs`, `vermessen.js` | Misst aus den fertigen Modellen, wo Astro zu Fuß nicht hinkann (Stationen und Schiffe, 10 cm genau) → `js/daten/laufkarten.js`. Nach jeder Änderung an einem Außenmodell: `node Astro/werkstatt/laufkarten.cjs [name …]` |
 
 
 ## Oberflächen

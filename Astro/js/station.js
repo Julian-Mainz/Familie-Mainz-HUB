@@ -108,14 +108,26 @@ const SCHAECHTE = Object.values(RAEUME).filter(r => r.deckenloch && !r.entfernt)
 const imInnern = (x, y, z, ohne) => HUELLE.some(h => h.id !== ohne && x > h.innen[0] && x < h.innen[3] && y > h.innen[1] && y < h.innen[4] && z > h.innen[2] && z < h.innen[5]);
 const FENSTER = fensterWelt().map(f => { const d = f.achse === 'z' ? DECK.mitte[0] : DECK.mitte[1], e = f.achse === 'z' ? DECK.mitte[1] : DECK.mitte[0]; return { ...f, von: f.von - d, bis: f.bis - d, at: f.at - e }; });
 
-// Innenseite eines Pad-Türflügels: Platten, Warnstreifen und Lichtkante in festen Farben, weil das Licht der Räume die Außenhülle nicht erreicht. Nur sichtbar, wenn Astro in der Nähe ist (interior.js)
-let tuerInnenM = null;
+// Pad-Türflügel aus gefärbten Kästen [Farbe, Breite, Höhe, Dicke, u, y, leuchtet]. Alle beginnen bei ab und wachsen in Richtung hin (1 = nach draußen). u läuft entlang der Wand, sd = Seite (-1, 1), die Mittelfuge liegt bei -sd
+const fluegelTeile = (L, ab, hin, drehung) => { const N = L.map(([farbe, b, h, d, u, y, leuchtet = 0]) => { const g = new THREE.BoxGeometry(b, h, d).translate(u, y, ab + hin * d / 2).toNonIndexed(), c = new THREE.Color(farbe), n = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).map((_, i) => [c.r, c.g, c.b][i % 3]), 3)); const P = g.attributes.position, uv = new Float32Array(n * 2); for (let i = 0; i < n; i++) { uv[i * 2] = leuchtet ? 0.9 : 0.1; uv[i * 2 + 1] = P.getY(i) / 3.1 + 0.5; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; }); return mergeGeometries(N, false).rotateY(drehung); };
+const WARN = (b, u, y, h, d) => Array.from({ length: 6 }, (_, i) => [i % 2 ? 0x1a1f25 : 0xe08a2b, b / 6, h, d, u + (i - 2.5) * b / 6, y]);
+// Innenseite: feste Farben, weil das Licht der Räume die Außenhülle nicht erreicht. Nur sichtbar, wenn Astro in der Nähe ist (interior.js)
+let tuerInnenM = null, tuerAussenM = null;
 function tuerInnen(ax, n, sd) {
-    const L = [], t = (farbe, b, h, d, u, y) => { const g = new THREE.BoxGeometry(b, h, d).translate(u, y, -0.08 - d / 2).toNonIndexed(), c = new THREE.Color(farbe), N = g.attributes.normal, a = new Float32Array(N.count * 3); for (let i = 0; i < N.count; i++) { const k = N.getY(i) > 0.5 ? 1.25 : N.getY(i) < -0.5 ? 0.45 : Math.abs(N.getX(i)) > 0.5 ? 0.7 : 1; a[i * 3] = c.r * k; a[i * 3 + 1] = c.g * k; a[i * 3 + 2] = c.b * k; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); L.push(g); };
-    t(0x2b333c, 1.52, 3.1, 0.02, 0, 0); t(0x8d99a5, 1.3, 1.1, 0.05, 0, 0.88); t(0x5d6975, 1.3, 0.5, 0.05, 0, 0.02); t(0x46515c, 1.3, 1.0, 0.05, 0, -0.8); t(0xe08a2b, 1.3, 0.07, 0.056, 0, 0.3); t(0x7ff2de, 0.03, 2.7, 0.056, -sd * 0.71, 0);
-    for (let i = 0; i < 6; i++) t(i % 2 ? 0x1a1f25 : 0xe08a2b, 1.3 / 6, 0.12, 0.056, (i - 2.5) * 1.3 / 6, -1.38);
-    const g = mergeGeometries(L, false); g.rotateY(ax === 'x' ? (n > 0 ? Math.PI / 2 : -Math.PI / 2) : (n > 0 ? 0 : Math.PI));
+    sd *= ax === 'x' ? -n : n;                                                // beim Drehen in die Wand tauschen links und rechts
+    const g = fluegelTeile([[0x2b333c, 1.52, 3.1, 0.02, 0, 0], [0x8d99a5, 1.3, 1.1, 0.05, 0, 0.88], [0x5d6975, 1.3, 0.5, 0.05, 0, 0.02], [0x46515c, 1.3, 1.0, 0.05, 0, -0.8], [0xe08a2b, 1.3, 0.07, 0.056, 0, 0.3], [0x7ff2de, 0.03, 2.7, 0.056, -sd * 0.71, 0], ...WARN(1.3, 0, -1.38, 0.12, 0.056)], -0.08, -1, ax === 'x' ? (n > 0 ? Math.PI / 2 : -Math.PI / 2) : (n > 0 ? 0 : Math.PI));
+    { const N = g.attributes.normal, C = g.attributes.color; for (let i = 0; i < N.count; i++) { const k = N.getY(i) > 0.5 ? 1.25 : N.getY(i) < -0.5 ? 0.45 : Math.abs(ax === 'x' ? N.getZ(i) : N.getX(i)) > 0.5 ? 0.7 : 1; C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k); } }
     const m = new THREE.Mesh(g, tuerInnenM || (tuerInnenM = new THREE.MeshBasicMaterial({ vertexColors: true }))); m.name = 'tuer-innen'; m.visible = false; return m;
+}
+// Außenseite: dunkler Rahmen, helle Platten mit Fugen, Riegel, Lichtlinie an der Mittelfuge, Warnstreifen unten. Ein Zeichenaufruf je Flügel, das Leuchten kommt über eine Textur aus zwei Punkten
+function tuerAussen(ax, n, sd) {
+    if (!tuerAussenM) { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255, 255, 255, 255, 255]), 2, 1); t.needsUpdate = true; tuerAussenM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.3, envMapIntensity: 0.7, emissive: 0x2dd4bf, emissiveMap: t, emissiveIntensity: 1.8 });
+        // die Leuchte über der Tür: oben hell, nach unten schwächer (auch auf der Schattenseite der Station)
+        tuerAussenM.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.92, 0.8) * mix(0.03, 0.26, vEmissiveMapUv.y * vEmissiveMapUv.y);'); }; }
+    const seite = sd * (ax === 'x' ? -n : n), zu = u => -seite * u;                                                  // positive Werte liegen zur Mittelfuge hin
+    return new THREE.Mesh(fluegelTeile([[0x2a3038, 1.52, 3.1, 0.14, 0, 0], [0x9aa2ab, 1.12, 0.92, 0.19, zu(-0.1), 0.94], [0x9aa2ab, 0.74, 0.78, 0.19, zu(-0.29), 0.03], [0x59636f, 0.32, 0.78, 0.18, zu(0.3), 0.03], [0x6b747e, 1.12, 0.6, 0.19, zu(-0.1), -0.72], [0xd9691e, 1.12, 0.05, 0.195, zu(-0.1), 0.45],
+        [0x3a424c, 0.2, 0.5, 0.21, zu(0.3), 0.03], [0xc3c9cf, 0.07, 0.34, 0.25, zu(0.3), 0.03], [0x3a424c, 1.12, 0.03, 0.2, zu(-0.1), 1.2], [0x3a424c, 1.12, 0.03, 0.2, zu(-0.1), 1.08], [0x1d2228, 0.1, 2.9, 0.17, zu(0.7), 0], [0x021416, 0.035, 2.7, 0.185, zu(0.7), 0, 1], ...WARN(1.12, zu(-0.1), -1.25, 0.2, 0.19)],
+        -0.07, 1, ax === 'x' ? (n > 0 ? Math.PI / 2 : -Math.PI / 2) : (n > 0 ? 0 : Math.PI)), tuerAussenM);
 }
 
 export class Station {
@@ -231,7 +243,7 @@ export class Station {
                 const B = (u0, u1, y0, y1, d = 0.3) => ax === 'x' ? [Math.min(at, at + n * d), y0, mz + u0, Math.max(at, at + n * d), y1, mz + u1] : [mx + u0, y0, Math.min(at, at + n * d), mx + u1, y1, Math.max(at, at + n * d)];
                 bb('signal', B(-1.95, -1.5, 0, 3.5), 4); bb('signal', B(1.5, 1.95, 0, 3.5), 4); bb('signal', B(-1.95, 1.95, 3.1, 3.5), 4); bb('warn', B(-1.5, 1.5, -0.02, 0.06, 0.6), 2);
                 // Türflügel (bewegen sich: padTuer) – außen vor der Öffnung
-                const fl = sd => { const T = (b, h, d, u, y) => new THREE.BoxGeometry(ax === 'x' ? d : b, h, ax === 'x' ? b : d).translate(ax === 'x' ? 0 : u, y, ax === 'x' ? u : 0), m = own(mergeGeometries([T(1.52, 3.1, 0.1, 0, 0), T(1.3, 1.2, 0.16, 0, 0.8), T(1.3, 0.5, 0.16, 0, -0.2), T(1.3, 0.75, 0.16, 0, -1)], false), M.hautMittel); m.position.set(ax === 'x' ? at + n * 0.08 : mx, 1.55, ax === 'x' ? mz : at + n * 0.08); m.userData.sd = sd; m.add(tuerInnen(ax, n, sd)); return m; };
+                const fl = sd => { const m = tuerAussen(ax, n, sd); m.castShadow = m.receiveShadow = true; m.position.set(ax === 'x' ? at + n * 0.08 : mx, 1.55, ax === 'x' ? mz : at + n * 0.08); m.userData.sd = sd; m.add(tuerInnen(ax, n, sd)); g.add(m); return m; };
                 this.padTueren[h.pad] = { L: fl(-1), R: fl(1), ax, mitte: ax === 'x' ? mz : mx, auf: 0 }; this.padTuer(h.pad, 0);
                 const AN = (u, y, d) => ax === 'x' ? V3(at + n * d, y, mz + u) : V3(mx + u, y, at + n * d); bb('spant', B(-1.8, 1.8, 3.72, 4.68, 0.2), 4); bb('weisslicht', B(-1.3, 1.3, 3.5, 3.58, 0.34), 4); for (const u of [-1.72, 1.72]) bb('padRing', B(u - 0.04, u + 0.04, 0.4, 3.0, 0.33), 4); navs.push([AN(1.62, 4.2, 0.28), 0xf59e0b, 0.25]);   // Schildkasten, Leuchte über der Tür, kleines Blinklicht daneben
                 const sch = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.8), (t => new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.8, roughness: 0.6 }))(stencil([['PAD ' + h.pad, 120, 0.55]], 512, 144, '#ffb45e', 'rgba(20,25,31,1)')));
@@ -275,8 +287,7 @@ export class Station {
                 ersatzArt = 'luke'; platz('luke', new THREE.Matrix4().makeTranslation(cx, 0, cz).multiply(new THREE.Matrix4().makeScale(h / 6.208, h / 6.208, h / 6.208))); ersatzArt = null;   // T4-6: Lukenring des Lifts (kein Ersatz im Code)
                 const wm = new THREE.Mesh(mergeGeometries(q, false), new THREE.MeshStandardMaterial({ color: 0x1a1005, emissive: 0xff9a1a, emissiveIntensity: 3 })); wm.position.set(cx, 0.07, cz); wm.visible = false; g.add(wm); this.padWarn[P.id] = wm; }   // Lift-Warnrahmen um die Hubplattform
             ersatzArt = 'pad'; for (const sd of [-1, 1]) for (let t = -s + 5; t <= s - 5 + 1e-6; t += 5) { put('bernstein', new THREE.BoxGeometry(0.5, 0.14, 0.5).translate(cx + t, 0.07, cz + sd * (s - 0.5))); put('bernstein', new THREE.BoxGeometry(0.5, 0.14, 0.5).translate(cx + sd * (s - 0.5), 0.07, cz + t)); } ersatzArt = null;
-            // Flutlichtmasten an den Ecken weg vom Steg (Ankunftsrichtung = letztes Stück des Stegs)
-            const weg = P.weg, wl = weg.length, dx = Math.sign(weg[wl - 1][0] - weg[wl - 2][0]), dz = Math.sign(weg[wl - 1][1] - weg[wl - 2][1]); for (const [ex, ez] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { if (ex === -dx && dx || ez === -dz && dz) continue; const x = cx + ex * (s - 1.6), z = cz + ez * (s - 1.6);
+            for (const [x, z] of P.masten) {
                 rod('anthrazit', V3(x, 0, z), V3(x, 7, z), 0.16, 8); bx('lackG', 0.9, 0.4, 0.9, x, 7.1, z); floods.push([x, 7.4, z]); navs.push([V3(x, 7.6, z), 0xffffff]); this.caps.push([V3(x, 0, z), V3(x, 7.3, z), 0.6]); }
             // Steg (Gitterboden, Geländer, blaue Leuchten) und Träger darunter
             for (const S of P.stege) { const { x0, x1, z0, z1 } = S;

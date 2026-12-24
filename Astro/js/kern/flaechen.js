@@ -19,7 +19,7 @@ export function tiefenRang(m, name, hinten = false) {
 }
 
 // Texturen, die überall nahtlos weiterlaufen dürfen: Meter je Texturkoordinate 1
-const KACHEL = { metall: 4, lack: 4, rumpf: 6, paneel: 6, mli: 4, gitter: 2, folie: 4, haut: 6, wand: 4, gummi: 4 };
+const KACHEL = { metall: 4, lack: 4, moebellack: 4, rumpf: 6, paneel: 6, mli: 4, gitter: 2, folie: 4, haut: 6, wand: 4, gummi: 4 };
 export function uvEntzerren(geo, material, grenze = 4) {
     const t = KACHEL[material && material.userData && material.userData.textur], P = geo.attributes.position, U = geo.attributes.uv; if (!t || !P || !U || geo.index) return geo;
     const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();

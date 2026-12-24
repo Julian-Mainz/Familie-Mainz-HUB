@@ -104,8 +104,8 @@ export const RAEUME = {
         zonen: [{ pos: [28.4, 48], r: 2.6, text: 'Mit Luxx sprechen (Schiffe)', aktion: 'schiffe' }],
         einrichtung: [                                     // nach Konzeptbild 25: Beratung, Lounge, Holo-Katalog
             { teil: 'theke', pos: [26.2, 48], blick: PI / 2, breite: 5, farbe: 0xe9e6df, kante: 0xd4a84a },
-            { teil: 'poster', pos: [24.15, 42.6], y: 2.6, blick: PI / 2, titel: 'KEHRFIX K1', sub: 'Compact Salvage · 250.000 ★' },
-            { teil: 'poster', pos: [24.15, 53.6], y: 2.6, blick: PI / 2, titel: 'BERGUNGSSCHLEPPER B1', sub: 'Towing & Salvage · 1,2 Mio ★' },
+            { teil: 'poster', pos: [24.15, 42.6], y: 2.6, blick: PI / 2, schiff: 'k1', titel: 'KEHRFIX K1', sub: 'Kompakter Sammler · 250.000 ★' },
+            { teil: 'poster', pos: [24.15, 53.6], y: 2.6, blick: PI / 2, schiff: 'b1', titel: 'BERGUNGSSCHLEPPER B1', sub: 'Schleppt und zerlegt Wracks · 1,2 Mio ★' },
             { teil: 'sofa', pos: [26.3, 55.7], blick: PI }, { teil: 'tisch', pos: [26.3, 53.9] },
             { teil: 'holotafel', pos: [30.4, 27], blick: -PI / 2, titel: 'SCHIFFSKATALOG', zeilen: ['K1 · 250.000 ★', 'B1 · 1,2 Mio ★', 'MF-40 · 5 Mio ★'] },
             { teil: 'holotafel', pos: [30.4, 38.6], blick: -PI / 2, titel: 'LUXX KONFIGURATOR', zeilen: ['Farbe · Laderaum', 'Triebwerk · Laser', 'Ausbau folgt'] },
@@ -122,7 +122,7 @@ export const RAEUME = {
         ],
         // Ausstellungsplätze: rund (r) oder eckig (w × d)
         schiffe: [{ schiff: 'k1', pos: [40, 32], blick: 0.65, r: 8.5 }, { schiff: 'b1', pos: [70, 35], blick: -0.55, r: 18 }, { schiff: 'mf40', pos: [62, 63.5], blick: -PI / 2, w: 62, d: 18 }],
-        lichter: [[40, 15, 32, 0xe9e2ff, 60, 26], [70, 15, 35, 0xe9e2ff, 80, 32], [62, 15, 63, 0xe9e2ff, 90, 36], [90, 15, 50, 0xe9e2ff, 50, 30], [92, 7, 35, 0xfff6e8, 28, 16]],   // letztes: Fundstücke an der Ostwand
+        lichter: [[40, 15, 32, 0xe9e2ff, 60, 26], [70, 15, 35, 0xe9e2ff, 80, 32], [62, 15, 63, 0xe9e2ff, 90, 36], [90, 15, 50, 0xe9e2ff, 50, 30], [92, 7, 35, 0xfff6e8, 28, 16], [30.5, 8, 48, 0xfff1da, 44, 18]],   // die letzten zwei: Fundstücke an der Ostwand, Beratung
     },
     leitstelle: {                                          // nach Konzeptbild 11
         name: 'Leitstelle', grundriss: [-28, 44, -2, 66], hoehe: 10,

@@ -16,8 +16,8 @@ const {start}=require('./kopf.cjs');
   // 1 Schiff aufs Pad, Rampe frei, Rumpf zu
   const s1=await p.evaluate(async id=>{const G=ASTRO,I=G.interior,st=G.state;if(st.shipAt==='space')G.flight.setShip(null);st.ships=['k1','b1','mf40','l3','s8','w56','m5','r40'];st.shipSel=id;st.shipAt='hangar';st.shipPad='C1';I.setHangarShip(id,'C1');const da=await warte(()=>G.bord.geparkt());I.setHangarShip(id,'C1');const da2=!!await G.bord.laden(id);
    const [x,z]=G.stegEnde('C1');G.inside=true;I.betreten(x,z);G.step(.1);const d=BORD[id],f=d.rampe.fuss,K=d.kammer;const q=lok(...K.mitte),zu=I.free(q.x,q.z);steh(f[0]-1.2,f[1]);blick(...K.mitte);G.step(.05);
-   const rumpf=d.aussen.every(([a,b,c,e])=>{const m=lok((a+c)/2,(b+e)/2);return !I.free(m.x,m.z);}),weg=[];for(let k=0;k<=10;k++){const m=lok(f[0]-1.2+(1.2)*k/10,f[1]);weg.push(I.free(m.x,m.z));}
-   return {da,da2,zu,rumpf,weg:weg.every(Boolean),near:I.near&&I.near.label};},id);
+   let fest=0,frei=0;for(let a=-12;a<=12;a+=.5)for(let b=-28;b<=28;b+=.5){const m=lok(a,b);I.free(m.x,m.z)?frei++:fest++;}const rumpf=fest>50&&frei>1000,weg=[];for(let k=0;k<=10;k++){const m=lok(f[0]-1.2+(1.2)*k/10,f[1]);weg.push(I.free(m.x,m.z));}
+   return {da,da2,zu,rumpf,fest,frei,weg:weg.every(Boolean),near:I.near&&I.near.label};},id);
   check(s1.da&&s1.da2&&!s1.zu&&s1.rumpf&&s1.weg&&/Luke öffnen/.test(s1.near||''),D+'steht auf Pad C1, Luke zu, Rumpf fest, Weg zur Rampe frei '+JSON.stringify(s1));
   // 2 Luke öffnen, die Rampe hinauf in die Kammer, Schleuse, an Bord
   const s2=await p.evaluate(()=>{const G=ASTRO,I=G.interior,B=G.bord;I.near.act();G.step(2.5);const auf=B.auf;let hoch=0;for(let i=0;i<60&&!B.rein&&!B.an;i++){lauf(.2);hoch=Math.max(hoch,I.pos.y);}const rein=B.rein;G.step(2.5);const a=B.an,boden=B.pos.y;return {auf,hoch:+hoch.toFixed(2),rein,an:a,boden,inside:G.inside,frei:B.frei(B.pos.x,B.pos.z)};});

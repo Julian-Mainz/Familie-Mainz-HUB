@@ -333,24 +333,27 @@ void main(){
   for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) { vec2 uv = vUv + vec2(float(x), float(y)) * px; float k = 1. / (1. + abs(lz(uv) - z0) * 40. / max(-z0, .5)); s += texture2D(tAO, uv).r * k; w += k; }
   float ao = s / max(w, 1e-4); ao = mix(ao, 1., smoothstep(1., 3., dot(c.rgb, vec3(.2126, .7152, .0722))));   // Leuchtendes bleibt hell
   gl_FragColor = vec4(c.rgb * ao, c.a); }` });
-        this.quadAO = new FullScreenQuad(this.aoMat); this.quadMisch = new FullScreenQuad(this.mischMat); this.verstecken = []; this.listeT = 0; this.listeSzene = null;
+        this.quadAO = new FullScreenQuad(this.aoMat); this.quadMisch = new FullScreenQuad(this.mischMat); this.listen = new Map();
         this.groesse(w, h);
     }
     groesse(w, h) { const a = Math.max(1, Math.round(w / 2)), b = Math.max(1, Math.round(h / 2)); this.tiefe.setSize(a, b); this.ao.setSize(a, b); this.aoMat.uniforms.uGr.value.set(a, b); this.mischMat.uniforms.uGr.value.set(a, b); }
     setSize(w, h) { this.groesse(w, h); }
     // Was nicht in die Tiefe darf: Durchsichtiges, Punkte, Linien, Sprites (alle 2 s neu gesammelt)
     liste(scene) {
-        const now = performance.now(); if (scene === this.listeSzene && now - this.listeT < 2000) return this.verstecken;
+        const now = performance.now(), alt = this.listen.get(scene); if (alt && now - alt.t < 2000) return alt.l;
         const l = []; scene.traverse(o => { if (!o.visible) return; const m = o.material; if (o.isPoints || o.isLine || o.isSprite || (m && (Array.isArray(m) ? m.some(x => x.transparent || !x.depthWrite) : m.transparent || !m.depthWrite))) l.push(o); });
-        this.listeSzene = scene; this.listeT = now; return (this.verstecken = l);
+        this.listen.set(scene, { l, t: now }); return l;
+    }
+    tiefeVon(renderer, scene, cam) {
+        const weg = this.liste(scene).filter(o => o.visible), over = scene.overrideMaterial, bg = scene.background; weg.forEach(o => { o.visible = false; });
+        scene.overrideMaterial = this.tiefeMat; scene.background = null; renderer.render(scene, cam); scene.overrideMaterial = over; scene.background = bg; weg.forEach(o => { o.visible = true; });
     }
     render(renderer, writeBuffer, readBuffer) {
-        const g = this.gfx, scene = g.nearPass.scene, cam = g.camera;
-        const weg = this.liste(scene).filter(o => o.visible); weg.forEach(o => { o.visible = false; });
-        const altOver = scene.overrideMaterial, altBg = scene.background, altSchatten = renderer.shadowMap.autoUpdate, altClear = renderer.autoClear;
-        scene.overrideMaterial = this.tiefeMat; scene.background = null; renderer.shadowMap.autoUpdate = false; renderer.autoClear = true;
-        renderer.setRenderTarget(this.tiefe); renderer.clear(); renderer.render(scene, cam);
-        scene.overrideMaterial = altOver; scene.background = altBg; renderer.shadowMap.autoUpdate = altSchatten; weg.forEach(o => { o.visible = true; });
+        const g = this.gfx, cam = g.camera, altSchatten = renderer.shadowMap.autoUpdate, altClear = renderer.autoClear;
+        renderer.shadowMap.autoUpdate = false; renderer.autoClear = false; renderer.setRenderTarget(this.tiefe); renderer.clear();
+        // beide Welten in dieselbe Tiefe: sonst schimmert ein Raum als Schatten durch die geschlossene Pad-Tür oder die Außenwand davor
+        if (g.zweitAn) this.tiefeVon(renderer, g.zweitPass.scene, g.cam2); this.tiefeVon(renderer, g.nearPass.scene, cam);
+        renderer.shadowMap.autoUpdate = altSchatten; renderer.autoClear = true;
         const u = this.aoMat.uniforms; u.uInv.value.copy(cam.projectionMatrixInverse); u.uP.value.copy(cam.projectionMatrix); this.mischMat.uniforms.uInv.value.copy(cam.projectionMatrixInverse);
         u.uR.value = this.radius; u.uK.value = this.staerke; u.uWeit.value = this.weit;
         renderer.setRenderTarget(this.ao); this.quadAO.render(renderer);

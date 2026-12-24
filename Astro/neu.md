@@ -1,3 +1,11 @@
+**Alles einmal geradegerückt (1.77)**
+
+- **Pad-Türen sind dicht:** Die Außentüren aller acht Pads sehen von draußen jetzt aus wie richtige Türen und sind nicht mehr durchsichtig. Du läufst auch nicht mehr hindurch
+- **Laufen ohne Hängenbleiben:** Auf der Werft, bei Nyra's Hochofen, im Silberhafen und an jedem Schiff bleibst du nur noch da stehen, wo wirklich etwas steht. Unter hohen Rümpfen und Flügeln kannst du durchgehen
+- **Schauraum bei Luxx:** Du kannst um alle Schiffe herumlaufen und auf die Podeste steigen. Die Absperrung ist weg, der Boden ist wieder zu sehen
+- **Schönere Oberflächen:** Möbel und Kisten ohne falsche Risse und Mauermuster, Container mit echten Rippen, neuer Holzboden auf dem Aussichtsdeck
+- In den Schiffen gehst du nicht mehr durch Wandkanten
+
 **Farbe und Leben auf der Nordstern-Werft (1.76)**
 
 - **Vier Lackfarben je Tierschiff:** An der Tafel vor Libelle, Skorpion und Wal drückst du auf eine Farbe, und Bibers Lackdrohnen spritzen das Schiff vor deinen Augen um. Die Farbe gilt auch innen und im Cockpit

@@ -2,10 +2,12 @@
 // Astro läuft dort in der echten Welt (kein eigener Innenraum wie auf Depot-01). Hier steht, was beide brauchen: laufen, auf dem Deck aufsetzen, landen, starten und Schiffe abstellen.
 // Einsteigen in Schiffe regelt js/bord.js, js/interior.js gibt jedes Bild hierher ab, solange Astro auf der Station ist (an = true). G.ort = Station, auf der Astro gerade ist.
 // Lagen (pos, boden, frei, orte) sind Meter ab der Mitte M, Achsen wie die Welt. Eine gedrehte Station rechnet selbst um (Raffinerie).
-// Jede Station bringt mit: platzLage(platz, laenge), boden, frei, drin, rein, orte, markenPunkt, kannLanden, leben (ruft probeTick), collide. Mit Probeflug dazu ausstellung(id).
+// Wo etwas im Weg steht, sagen die Laufkarten (js/kern/laufkarte.js), aus den Modellen gemessen: eine je Station, eine je Schiff.
+// Jede Station bringt mit: platzLage(platz, laenge), deck, imWeg (was sich bewegt), drin, rein, orte, markenPunkt, kannLanden, leben (ruft probeTick), collide. Mit Probeflug dazu ausstellung(id).
 import * as THREE from '../three.module.min.js';
 import { BORD } from './daten/schiffsraeume.js';
 import { buildShip } from './ships.js';
+import { laufkarte, amSchiffZu, freierPlatz } from './kern/laufkarte.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 
 const AUGE = 1.65, SCHIFF_Y = 0.05, PROBE_ZEIT = 180;
@@ -23,7 +25,7 @@ function ferneStufe(o) {
 }
 
 export class Ort {
-    // o = { kennung: Wert für shipAt und Zähler in stat, pad: Name bei der Landung, name, kurz (Radar), figur und farbe für die Anzeigen, M: Lage in der Welt, wer: Figur am Funk, weite: Umkreis des Decks, start: [x, z, Blick] nach dem Laden,
+    // o = { kennung: Wert für shipAt und Zähler in stat, pad: Name bei der Landung, name, kurz (Radar), figur und farbe für die Anzeigen, M: Lage in der Welt, wer: Figur am Funk, weite: Umkreis des Decks, drehung: so weit ist ihr Modell um die Hochachse gedreht, figuren: [[x, z, Radius]] im Modell, um die Astro herumgeht, start: [x, z, Blick] nach dem Laden,
     //       haendler: { id wie in SHIPS, titel, stimme (Tonhöhe), kauf(S): Funkspruch nach dem Kauf }, this.rede = so lange bewegt er den Mund,
     //       texte: { landen, steht, holen, hallo, aufgesetzt, anflug, gelandet, probe, probeEnde } }
     constructor(G, o) {
@@ -117,15 +119,28 @@ export class Ort {
         this.probe = null; st.cargo = q.cargo; if (q.fuel == null) delete st.shipFuel[q.id]; else st.shipFuel[q.id] = q.fuel; F.landung = null; F.holder.visible = false; F.cone.visible = false; G.wrecks.beam(false); const s = this.schiffe[q.arm]; s.g.visible = true; st.stat.probeflug = (st.stat.probeflug || 0) + 1; { const L = st.probiert || (st.probiert = []); if (!L.includes(q.id)) L.push(q.id); } this.betreten(...this.amSchiff(s)); this.blickAuf(s); G.tools.select(st.tool);
         G.ui.radio(gelandet ? `Sauber gelandet! Und? ${v ? `Deine ${fmt(v)} ★ vom Sammeln darfst du behalten.` : this.texte.probeEnde}` : 'Zeit ist um, ich hab dich per Fernsteuerung reingeholt. Na, wie war’s?', this.wer); G.save();
     }
+    // ---------- Boden und Hindernisse zum Laufen ----------
+    // Lage in der Welt ab M → Rahmen des Modells
+    imModell(x, z) { const s = Math.sin(this.drehung || 0), c = Math.cos(this.drehung || 0); return [x * c - z * s, x * s + z * c]; }
+    boden(x, z) { if (this.an) { const b = this.G.bord.hoeheAussen(x, z); if (b != null && b <= this.pos.y + STUFE) return b; } return this.deck(x, z) ? 0 : null; }
+    // Passt Astro an die Stelle (x, z)?
+    frei(x, z) {
+        const B = this.G.bord; if (this.an) { if (B.sperrt(x, z)) return false; if (this.pos.y > 0.15 && B.hoeheAussen(x, z) != null) return true; }
+        const K = laufkarte(this.kennung); if ((K && K.zu(...this.imModell(x, z))) || this.imWeg(x, z)) return false; return !Object.values(this.schiffe).some(s => s.g.visible && this.imSchiff(s, x, z));
+    }
+    imSchiff(s, x, z) { const p = s.g.position, k = amSchiffZu(s.id, p.x, p.z, s.gier, x, z); if (k !== null) return k; const dx = x - p.x, dz = z - p.z, a = Math.sin(s.gier), c = Math.cos(s.gier); return Math.abs(dx * c - dz * a) < s.breite + RADIUS && Math.abs(dx * a + dz * c) < s.laenge / 2 + RADIUS; }
+    imWeg() { return false; }
+    // Steckt Astro in etwas (ein Schiff ist gelandet, die Rampe fährt aus), gleitet er zur nächsten freien Stelle. Durch Wände kommt er so nicht: Laufen zählt solange nicht
+    hinaus(dt) { const p = freierPlatz((x, z) => this.frei(x, z) && this.boden(x, z) != null, this.pos.x, this.pos.z, dt * 5); if (p) { [this.pos.x, this.pos.z] = p; this.vel.x = this.vel.z = 0; } }
     // ---------- Jedes Bild auf der Station ----------
     update(dt) {
         const G = this.G, P = G.player, k = P.keys, I = G.interior; if (G.bord.an) { P.pos.copy(G.camera.position); G.bord.update(dt); return; }
         P.look(); const steht = G.bedienung.ansicht, f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0), r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), schnell = k.has('ShiftLeft') || k.has('ShiftRight'), sp = steht ? 0 : schnell ? 7.2 : 4.0, s = Math.sin(P.yaw), c = Math.cos(P.yaw);
         let wx = -s * f + c * r, wz = -c * f - s * r; const wl = Math.hypot(wx, wz); if (wl > 1) { wx /= wl; wz /= wl; } const a = 1 - Math.exp(-dt * 10); this.vel.x += (wx * sp - this.vel.x) * a; this.vel.z += (wz * sp - this.vel.z) * a;
         const g0 = this.boden(this.pos.x, this.pos.z), steht_ = g0 != null && this.pos.y <= g0 + 0.02; if (steht_ && k.has('Space') && !steht && !this.sprung) { this.vy = 4.2; this.sprung = true; G.sound.noise(0.06, 500, 0.05); } if (!k.has('Space')) this.sprung = false;
-        const n = Math.max(1, Math.ceil(this.vel.length() * dt / 0.12)), h = dt / n, fest = !this.frei(this.pos.x, this.pos.z);
+        const n = Math.max(1, Math.ceil(this.vel.length() * dt / 0.12)), h = dt / n; if (!this.frei(this.pos.x, this.pos.z)) this.hinaus(dt);
         for (let i = 0; i < n; i++) {
-            const ax = this.pos.x, az = this.pos.z, nx = ax + this.vel.x * h, nz = az + this.vel.z * h; if (fest || this.frei(nx, nz)) { this.pos.x = nx; this.pos.z = nz; } else if (this.frei(nx, az)) this.pos.x = nx; else if (this.frei(ax, nz)) this.pos.z = nz;
+            const ax = this.pos.x, az = this.pos.z, nx = ax + this.vel.x * h, nz = az + this.vel.z * h; if (this.frei(nx, nz)) { this.pos.x = nx; this.pos.z = nz; } else if (this.frei(nx, az)) this.pos.x = nx; else if (this.frei(ax, nz)) this.pos.z = nz;
             else if (wl > 0.5) for (const o of [0.6, -0.6, 1.1, -1.1]) { const qx = wx * Math.cos(o) - wz * Math.sin(o), qz = wx * Math.sin(o) + wz * Math.cos(o); if (this.frei(ax + qx * sp * h, az + qz * sp * h)) { this.pos.x = ax + qx * sp * h * 0.6; this.pos.z = az + qz * sp * h * 0.6; break; } }   // schräg an Kanten vorbei
             this.vy -= 9.4 * h; let y = this.pos.y + this.vy * h; const g = this.boden(this.pos.x, this.pos.z);
             if (g != null && y <= g + 1e-3) { if (this.vy < -3.4) G.sound.noise(0.09, 260, 0.12); this.stufe = Math.max(-0.5, Math.min(0.5, this.stufe + this.pos.y - g)); if (Math.abs(this.pos.y - g) > 0.6) this.stufe = 0; y = g; this.vy = 0; } else if (g != null && this.vy <= 0 && y - g < 0.35 && !k.has('Space')) { this.stufe += y - g; y = g; this.vy = 0; } this.pos.y = y; }
