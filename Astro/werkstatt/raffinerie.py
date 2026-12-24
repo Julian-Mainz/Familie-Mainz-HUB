@@ -176,7 +176,7 @@ def halle(b):
         S.tafel(b, DU, P, tuple(-n), .22, 0, 0, 0); quer_ = max(1, round((Vector((xc, yc)) - Vector((xa, ya))).length / 6.5)); felder(b, P, tuple(n), quer_, 7, (ST, ST, DU, ST, OK if ya != yc else ST, ST, ST, ST, RO if xa == 34 else ST), .34, .1, schrauben=False, fase=.08)
     for i in range(8):                                           # Rippen außen und Träger innen
         z = z0 + 1 + i * (z1 - z0 - 2) / 7
-        for (xa, ya), (xc, yc) in zip(R, R[1:]): p, q = Vector((xa, ya, z)), Vector((xc, yc, z)); S.traeger(b, OK if i in (0, 7) else DU, p, q, (1.3, 1.5), quer=(0, 0, 1), fase=.15)
+        for (xa, ya), (xc, yc) in zip(R, R[1:]): p, q = Vector((xa, ya, z)), Vector((xc, yc, z)); S.traeger(b, OK if i in (0, 7) else DU, p, q, (1.3, 1.1 if z < -6 and max(xa, xc) < 28 else 1.5), quer=(0, 0, 1), fase=.15)      # neben dem Leitstand flacher, sonst steht die Rippe in der Schmelzmeisterei
     b.kasten(DU, (52, 20, .6), (53.5, 10, z0 + .1), fase=0); b.kasten(DU, (52, .12, z1 - z0), (53.5, -.06, (z0 + z1) / 2), fase=0)
     if b.stufe:                                                  # aus der Ferne: Licht in der Halle, der Innenausbau (raffinerie_innen.py) lädt erst in der Nähe
         for i in range(6): [b.kasten('leucht_licht', (9, .2, .5), (x, 17.4, z0 + 5 + i * 7.4), fase=0) for x in (45, 62)]
