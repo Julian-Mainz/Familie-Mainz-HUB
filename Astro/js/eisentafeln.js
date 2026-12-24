@@ -35,7 +35,7 @@ const MALEN = {
     },
     // v = { auftraege: [{ name, farbe, menge, anteil 0..1, rest } …], frei }
     schmelze(c, w, h, v) {
-        grund(c, w, h, 'SCHMELZAUFTRÄGE', `${v.auftraege.length} / ${v.oefen} Öfen`);
+        grund(c, w, h, 'SCHMELZAUFTRÄGE', `${v.auftraege.filter(Boolean).length} / ${v.oefen} Öfen`);
         for (let i = 0; i < v.oefen; i++) { const y = h * (.18 + i * .27), a = v.auftraege[i]; c.fillStyle = '#171007'; c.fillRect(w * .025, y, w * .95, h * .235); c.fillStyle = a ? a.farbe : D; c.fillRect(w * .025, y, w * .014, h * .235); text(c, `OFEN ${i + 1}`, w * .06, y + h * .055, h * .045, M, 700);
             if (!a) { text(c, 'FREI', w * .06, y + h * .15, h * .09, M, 800); continue; }
             text(c, a.name, w * .06, y + h * .135, h * .085, W, 800); text(c, a.menge, w * .4, y + h * .135, h * .06, W, 600); text(c, a.anteil >= 1 ? 'FERTIG' : a.rest, w * .955, y + h * .135, h * .08, a.anteil >= 1 ? OK : A, 800, 'right');

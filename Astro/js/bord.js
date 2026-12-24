@@ -6,7 +6,8 @@
 import * as THREE from '../three.module.min.js';
 import { BORD } from './daten/schiffsraeume.js';
 import { ladeModell } from './kern/asset.js';
-import { spielMaterialien } from './ships.js';
+import { spielMaterialien, haendlerVon } from './ships.js';
+import { eisenMaterialien } from './eisenlook.js';
 import { LampenWahl, lampenAus } from './kern/oberflaeche.js';
 import { SUN_DIR } from './gfx.js';
 import { INNEN_DREHUNG } from './station.js';
@@ -30,13 +31,14 @@ export class Bord {
         return this.innen[id] = this.innen[id] || ladeModell(D.datei).then(m => { if (!m) return null; return this.bauen(id, D, m); });
     }
     bauen(id, D, m) {
-        const G = this.G; spielMaterialien(m, id, true); const env = G.interior.scene.environment, g = new THREE.Group(), stat = new THREE.Group(); g.name = 'bord-' + id; g.add(stat); stat.add(m);
+        const G = this.G; spielMaterialien(m, id, true); const lampen = lampenAus(m), wahl = lampen.length ? new LampenWahl(lampen, G.settings.quality === 'low' ? 3 : 8) : null; if (haendlerVon(id) === 'eisenhart') eisenMaterialien(m, { kachel: 1, licht: wahl && wahl.licht });
+        const env = G.interior.scene.environment, g = new THREE.Group(), stat = new THREE.Group(); g.name = 'bord-' + id; g.add(stat); stat.add(m);
         m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = false; const mt = o.material; if (mt.envMapIntensity !== undefined && !mt.name.startsWith('leucht')) { mt.envMapIntensity = 0.6; if (env) mt.envMap = env; if (mt.clearcoat) mt.clearcoat = 0.2; }
             if (GLUT[mt.name]) mt.emissiveIntensity = GLUT[mt.name]; if (mt.name === 'leucht_tuerkis') mt.emissive.setHex(0x14c8b4); });
         const R = { g, tueren: [], stufen: [] };
         // Die Leuchten an der Decke sind echte Lampen: Glanzlichter und Schatten in Fugen, Naht und Lack. Das weiche Licht im Raum steckt weiter in den Eckfarben
-        const lampen = lampenAus(m), flaechen = new Set(); m.traverse(o => { if (o.isMesh && o.material.isFlaeche) flaechen.add(o.material); });
-        if (lampen.length) { R.lampen = new LampenWahl(lampen, G.settings.quality === 'low' ? 3 : 8); flaechen.forEach(mt => { mt.lampen = R.lampen.licht; mt.needsUpdate = true; }); }
+        const flaechen = new Set(); m.traverse(o => { if (o.isMesh && o.material.isFlaeche) flaechen.add(o.material); });
+        if (wahl) { R.lampen = wahl; flaechen.forEach(mt => { mt.lampen = R.lampen.licht; mt.needsUpdate = true; }); }
         for (const t of D.tueren) { const h = new THREE.Group(); h.position.set(...t.pos); h.rotation.y = t.dreh; g.add(h); const F = ['A', 'B'].map((k, i) => { const o = m.getObjectByName(`TUER_${t.name}_${k}`); if (o) { h.add(o); o.userData.weg = (i ? 1 : -1) * (t.breite / 2 - 0.03); } return o; }); R.tueren.push({ t, F, auf: 0 }); }
         // Schrottwürfel: zwei Formen, als Instanzen; gezeigt werden so viele, wie der Laderaum voll ist
         R.wuerfel = []; if (D.wuerfel) for (const i of [0, 1]) { const o = m.getObjectByName('WUERFEL_' + i); if (!o) continue; o.removeFromParent(); const plaetze = D.wuerfel.map((p, k) => [p, k]).filter(([, k]) => (k + (k >> 2)) % 2 === i);
@@ -54,18 +56,18 @@ export class Bord {
     // ---------- Wo steht das Schiff? ----------
     // Modell (Rahmen der Werkstatt) des geparkten oder des fliegenden Schiffs; null, solange die Datei noch lädt
     modell(quelle) { if (!quelle) return null; if (quelle.userData.bordModell && quelle.userData.bordQuelle === quelle.userData.quelle) return quelle.userData.bordModell; const l = quelle.getObjectByName('LUKE'); if (!l) return null; quelle.userData.bordQuelle = quelle.userData.quelle; return (quelle.userData.bordModell = l.parent); }
-    // Wo man zu Fuß an ein Schiff kommt: am Pad von Depot-01 (Schiff des Spielers) oder auf der Nordstern-Werft (js/werft.js, auch Ausstellungsschiffe)
-    get werft() { const W = this.G.werft; return W && W.an ? W : null; }
-    get parkId() { const W = this.werft; if (!W) return this.G.state.shipSel; const s = W.schiffNah(); return s ? s.id : null; }
-    get fuss() { return this.werft ? this.werft.pos : this.G.interior.pos; }
-    get hoch() { return this.werft ? 0.05 : 0.13; }
+    // Wo man zu Fuß an ein Schiff kommt: am Pad von Depot-01 (Schiff des Spielers) oder auf einer Station in der Außenwelt (js/ort.js, auf der Werft auch Ausstellungsschiffe)
+    get ort() { return this.G.ort; }
+    get parkId() { const W = this.ort; if (!W) return this.G.state.shipSel; const s = W.schiffNah(); return s ? s.id : null; }
+    get fuss() { return this.ort ? this.ort.pos : this.G.interior.pos; }
+    get hoch() { return this.ort ? 0.05 : 0.13; }
     // Ausstellungsschiff, das Astro nicht gehört
-    get fremd() { const W = this.werft; return !!W && !this.imAll && W.schiffNah() !== W.schiffe[0]; }
-    geparkt() { const st = this.G.state, I = this.G.interior; if (this.werft) { const s = this.werft.schiffNah(); return s ? this.modell(s.huelle) : null; } return st && st.shipAt === 'hangar' && st.shipPad && BORD[st.shipSel] && !I.lift ? this.modell(I.hangarShip.children[0]) : null; }
+    get fremd() { const W = this.ort; return !!W && !this.imAll && W.schiffNah() !== W.schiffe[0]; }
+    geparkt() { const st = this.G.state, I = this.G.interior; if (this.ort) { const s = this.ort.schiffNah(); return s ? this.modell(s.huelle) : null; } return st && st.shipAt === 'hangar' && st.shipPad && BORD[st.shipSel] && !I.lift ? this.modell(I.hangarShip.children[0]) : null; }
     matrix() { const m = this.imAll ? this.modell(this.G.flight.model) : this.geparkt(); if (!m) return this.letzte || new THREE.Matrix4(); m.updateWorldMatrix(true, false); return (this.letzte = m.matrixWorld); }
     welt(p, m = this.matrix()) { return new THREE.Vector3(...p).applyMatrix4(m); }
     // ---------- Einstieg am Pad: Klappe, Rampe, Kammer ----------
-    lokal(x, z) { const m = this.geparkt(); if (!m) return null; if (this._von !== m) { m.updateWorldMatrix(true, false); this._inv = m.matrixWorld.clone().invert(); this._von = m; } const o = this.werft ? this.werft.group.position : NULL, p = _v.set(x + o.x, o.y, z + o.z).applyMatrix4(this._inv); return p; }
+    lokal(x, z) { const m = this.geparkt(); if (!m) return null; if (this._von !== m) { m.updateWorldMatrix(true, false); this._inv = m.matrixWorld.clone().invert(); this._von = m; } const o = this.ort ? this.ort.group.position : NULL, p = _v.set(x + o.x, o.y, z + o.z).applyMatrix4(this._inv); return p; }
     // Steht Astro gerade in der Kammer? Dann seine Lage in Schiffskoordinaten
     inKammer() { const f = this.fuss, p = this.lokal(f.x, f.z); if (!p) return null; const K = BORD[this.parkId].kammer; return f.y > K.y - 0.4 && imFeld([K.r[0] - 0.05, K.r[1], K.r[2], K.r[3]], p.x, p.z) ? { x: p.x, z: p.z } : null; }
     // Der Boden der Kammer trägt, solange Astro darin steht, auch wenn die Klappe schon fast zu ist
@@ -93,7 +95,7 @@ export class Bord {
         const p = this.lokal(fuss.x, fuss.z).clone(), K = D.kammer, drin = fuss.y > K.y - 0.4 && p.x > K.drin && imFeld(K.r, p.x, p.z);
         if (!drin) this.warten = false; if (drin && !this.rein && this.aufWill && !this.warten) { this.rein = true; this.klappe(false); }
         if (this.aufWill && this.auf < 0.95 && !drin) this.rampeRaeumen(dt, D, p);
-        if (this.rein && this.auf <= 0) { this.rein = false; const F = this.werft || this.G.interior, auge = fuss.y - this.hoch + AUGE_DRAUSSEN + (F.stufe || 0); this.anBord(id, p.x, p.z, false); this.bob = F.bob; this.stufe = Math.max(-0.5, Math.min(0.5, auge - this.pos.y - AUGE)); this.update(0); return; }   // die Augen bleiben auf gleicher Höhe
+        if (this.rein && this.auf <= 0) { this.rein = false; const F = this.ort || this.G.interior, auge = fuss.y - this.hoch + AUGE_DRAUSSEN + (F.stufe || 0); this.anBord(id, p.x, p.z, false); this.bob = F.bob; this.stufe = Math.max(-0.5, Math.min(0.5, auge - this.pos.y - AUGE)); this.update(0); return; }   // die Augen bleiben auf gleicher Höhe
         if (this.aufWill && !this.rein && Math.hypot(p.x - D.rampe.fuss[0], p.z - D.rampe.fuss[1]) > 16) this.klappe(false);
     }
     // Steht Astro unter der ausfahrenden Rampe, geht er vor ihr her bis hinter ihr Ende
@@ -112,25 +114,25 @@ export class Bord {
         const G = this.G, F = G.flight, I = G.interior, D = BORD[id]; if (this.an) return; this.laden(id).then(R => { if (R && this.an && this.id === id) { this.einhaengen(R); R.g.visible = true; } });
         if (F.id !== id) F.setShip(id); if (!imAll) F.holder.visible = false; this.id = id; this.imAll = imAll; this.an = true; const m = this.matrix(); m.decompose(_v, _q, _s);
         if (blick != null) { G.player.yaw = blick; G.player.pitch = -0.04; } else { _e.setFromQuaternion(_q, 'YXZ'); G.player.yaw -= _e.y; }
-        const y = imFeld(D.kammer.r, x, z) ? D.kammer.y : this.boden(x, z, 99) ?? D.kammer.y; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.stufe = 0; this.fuellen(true); this.huelleZeigen(D.huelle); if (!imAll) { if (this.werft) this.werft.vel.set(0, 0, 0); else this.steg = { ...I.save() }; I.draussen = null; I.vel.set(0, 0, 0); } this.licht = this.sonneSoll();
+        const y = imFeld(D.kammer.r, x, z) ? D.kammer.y : this.boden(x, z, 99) ?? D.kammer.y; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.stufe = 0; this.fuellen(true); this.huelleZeigen(D.huelle); if (!imAll) { if (this.ort) this.ort.vel.set(0, 0, 0); else this.steg = { ...I.save() }; I.draussen = null; I.vel.set(0, 0, 0); } this.licht = this.sonneSoll();
         G.inside = true; document.body.classList.add('inside'); G.mouse.l = G.mouse.r = false; G.gfx.bord = true; const st = G.state; st.stat.bord = (st.stat.bord || 0) + 1; if (st.stat.bord === 1) setTimeout(() => G.ui.flash(`An Bord: ${G.shipDef(id).name}`, true), 200); this.update(0);
     }
-    huelleZeigen(an) { const s = !this.imAll && this.werft && this.werft.schiffNah(), q = this.imAll ? this.G.flight.holder : s ? s.g : this.G.interior.hangarShip; q.visible = an !== false; const f = q.getObjectByName('FENSTERLICHT'); if (f) f.visible = !this.an; }   // Licht hinter den Scheiben nur von außen
+    huelleZeigen(an) { const s = !this.imAll && this.ort && this.ort.schiffNah(), q = this.imAll ? this.G.flight.holder : s ? s.g : this.G.interior.hangarShip; q.visible = an !== false; const f = q.getObjectByName('FENSTERLICHT'); if (f) f.visible = !this.an; }   // Licht hinter den Scheiben nur von außen
     verlassen() { const R = this.R; if (R) R.g.visible = false; this.an = false; this.huelleZeigen(true); this.near = null; this.G.gfx.bord = false; const ck = this.G.flight.ck; if (ck && ck.himmel && this.himmelAlt) { ck.himmel.color.copy(this.himmelAlt[0]); ck.himmel.groundColor.copy(this.himmelAlt[1]); ck.himmel.intensity = this.himmelAlt[2]; ck.sun.intensity = this.himmelAlt[3]; this.himmelAlt = null; } this.G._vm = null; }
     get R() { return this._R && this._Rid === this.id ? this._R : (this.innen[this.id] && this.innen[this.id].then(r => { this._R = r; this._Rid = this.id; }), null); }
     // im Flug vom Sitz aufstehen: das Schiff hält die Position
     aufstehen() {
-        const G = this.G, F = G.flight, id = F.id; if (G.werft.probe) { G.ui.flash('Beim Probeflug bleibst du am Steuer'); return false; } if (this.an || !G.flying || !BORD[id] || F.landung || !this.modell(F.model)) return false; if (!this.innen[id]) this.laden(id);
+        const G = this.G, F = G.flight, id = F.id; if (G.probe) { G.ui.flash('Beim Probeflug bleibst du am Steuer'); return false; } if (this.an || !G.flying || !BORD[id] || F.landung || !this.modell(F.model)) return false; if (!this.innen[id]) this.laden(id);
         G.flying = false; document.body.classList.remove('flying'); F.cone.visible = false; G.wrecks.beam(false); G.player.vel.set(0, 0, 0); F.holder.position.copy(G.player.pos); F.holder.updateMatrixWorld(true); this.leise(); G.sound.tone(420, 0.14, 'sine', 0.08, 0.8, 0.2);
         const S = BORD[id].sitz; this.anBord(id, S.pos[0], S.pos[1], true, S.blick); G.save(); return true;
     }
     leise() { const S = this.G.sound, stumm = { g: { gain: { setTargetAtTime() {} } } }; S.level(S.jet || stumm, 0); S.level(S.vac || stumm, 0); }
     // nach der Landung steht Astro auf der Brücke
-    nachLandung(id) { if (!BORD[id] || !this.geparkt() || !this.innen[id]) return false; const S = BORD[id].sitz, I = this.G.interior; this.G.inside = true; if (!this.werft) { I.betreten(...this.stegEnde()); this.G.gfx.setInside(I.scene); } this.anBord(id, S.pos[0], S.pos[1], false, S.blick); return true; }
+    nachLandung(id) { if (!BORD[id] || !this.geparkt() || !this.innen[id]) return false; const S = BORD[id].sitz, I = this.G.interior; this.G.inside = true; if (!this.ort) { I.betreten(...this.stegEnde()); this.G.gfx.setInside(I.scene); } this.anBord(id, S.pos[0], S.pos[1], false, S.blick); return true; }
     stegEnde() { return this.G.stegEnde(this.G.state.shipPad); }
     TUN = {
-        sitz: { text: () => this.imAll ? 'Platz nehmen und weiterfliegen' : this.fremd ? this.werft.fremd(this.id) ? 'Probeflug starten (3 Minuten)' : null : 'Platz nehmen und starten', f: () => this.hinsetzen() },
-        direkt: { text: () => this.imAll ? null : this.werft ? 'Direkt aufs Deck aussteigen' : 'Direkt aufs Pad aussteigen', f: () => this.aufsPad() },
+        sitz: { text: () => this.imAll ? 'Platz nehmen und weiterfliegen' : this.fremd ? this.ort.fremd(this.id) ? 'Probeflug starten (3 Minuten)' : null : 'Platz nehmen und starten', f: () => this.hinsetzen() },
+        direkt: { text: () => this.imAll ? null : this.ort ? 'Direkt aufs Deck aussteigen' : 'Direkt aufs Pad aussteigen', f: () => this.aufsPad() },
         koje: { text: () => this.fremd ? null : 'Kurz ausruhen und speichern', f: () => { this.blende = 1; this.G.sound.tone(180, 0.9, 'sine', 0.06, 0.7, 0.4); const st = this.G.state; st.dosis = Math.max(0, (st.dosis || 0) - 0.25); setTimeout(() => { this.G.save(); this.G.ui.flash('Ausgeruht – Spielstand gesichert', true); }, 700); } },
         kaffee: { text: () => 'Kaffee machen', f: () => { const S = this.G.sound; S.noise(1.6, 900, 0.05, 'bandpass'); setTimeout(() => S.tone(1320, 0.12, 'sine', 0.06, 1, 0.2), 1600); setTimeout(() => this.G.ui.flash('Frischer Kaffee. Schmeckt nach Weltraum.', true), 1700); } },
         anzug: { text: () => { const st = this.G.state; return (st.o2 ?? 1) > 0.995 && this.G.akkuAnteil() > 0.995 ? 'Anzug ist voll geladen' : 'Anzug laden: Sauerstoff und Akku'; }, f: () => { const G = this.G; G.state.o2 = 1; G.laden(G.akkuMax(), true); G.sound.hiss && G.sound.hiss(0.8); G.ui.flash('Anzug voll: Sauerstoff und Akku', true); } },
@@ -140,15 +142,15 @@ export class Bord {
         luke: { text: () => this.imAll ? 'Aussteigen ins All' : 'Luke öffnen', f: () => this.imAll ? this.insAll() : this.hinaus() },
     };
     hinsetzen() {
-        const G = this.G, F = G.flight, st = G.state, W = this.imAll ? null : this.werft; if (!this.imAll && !W && st.betrieb && st.betrieb.reise) { G.ui.flash('Start gesperrt – die Station ist auf Reise'); G.sound.deny(); return; }
+        const G = this.G, F = G.flight, st = G.state, W = this.imAll ? null : this.ort; if (!this.imAll && !W && st.betrieb && st.betrieb.reise) { G.ui.flash('Start gesperrt – die Station ist auf Reise'); G.sound.deny(); return; }
         const imAll = this.imAll, D = this.D; if (D.blende) { const e = document.getElementById('fade'); e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 260); } const fremd = this.fremd, id = this.id; this.verlassen(); if (W) { this.auf = this.aufWill = 0; F.view = 'cockpit'; F.camInit = false; if (fremd) W.probeStart(id); else W.starten(); return; } G.inside = false; document.body.classList.remove('inside'); F.view = 'cockpit'; F.camInit = false; if (imAll) { G.player.pos.copy(F.holder.position); G.player.vel.set(0, 0, 0); F.board(); G.sound.tone(520, 0.12, 'sine', 0.1, 1.5, 0.2); G.save(); } else { this.auf = this.aufWill = 0; G.einsteigen(); }
     }
     // Schleuse am Pad: Klappe auf, Astro steht wieder in der Station-Welt in der Kammer
     hinaus() {
-        const G = this.G, W = this.werft, I = W || G.interior, p = this.welt([this.pos.x, 0, this.pos.z]); if (W) p.sub(W.group.position); _v.set(0, 0, 0); this.matrix().decompose(_s, _q, _v); _e.setFromQuaternion(_q, 'YXZ'); this.verlassen(); G.player.yaw += _e.y;
+        const G = this.G, W = this.ort, I = W || G.interior, p = this.welt([this.pos.x, 0, this.pos.z]); if (W) p.sub(W.group.position); _v.set(0, 0, 0); this.matrix().decompose(_s, _q, _v); _e.setFromQuaternion(_q, 'YXZ'); this.verlassen(); G.player.yaw += _e.y;
         this.auf = 0; this.rein = false; this.klappe(true); this.auf = 0.62; I.etage = 0; I.pos.set(p.x, this.D.kammer.y + this.hoch, p.z); I.vel.set(0, 0, 0); I.vy = 0; I.onGround = true; I.bob = this.bob; I.stufe = AUGE + (this.stufe || 0) - AUGE_DRAUSSEN; this.warten = true;
     }
-    aufsPad() { if (this.werft) { const W = this.werft, s = W.schiffNah(); this.verlassen(); const [a, b] = W.amSchiff(s); W.pos.set(a, 0, b); W.vel.set(0, 0, 0); W.blickAuf(s); this.G.sound.door(); W.eigenesZurueck(); this.G.save(); return; } const G = this.G, I = G.interior, [x, z] = this.stegEnde(); this.verlassen(); I.betreten(x, z); const m = I.schiffMitte; if (m) G.player.yaw = Math.atan2(-(m.x - x), -(m.z - z)); G.player.pitch = 0; G.sound.door(); G.save(); }
+    aufsPad() { if (this.ort) { const W = this.ort, s = W.schiffNah(); this.verlassen(); const [a, b] = W.amSchiff(s); W.pos.set(a, 0, b); W.vel.set(0, 0, 0); W.blickAuf(s); this.G.sound.door(); W.eigenesZurueck(); this.G.save(); return; } const G = this.G, I = G.interior, [x, z] = this.stegEnde(); this.verlassen(); I.betreten(x, z); const m = I.schiffMitte; if (m) G.player.yaw = Math.atan2(-(m.x - x), -(m.z - z)); G.player.pitch = 0; G.sound.door(); G.save(); }
     insAll() {
         const G = this.G, F = G.flight, D = this.D, p = this.welt(D.draussen), n = this.welt(D.draussen).sub(this.welt([0, D.draussen[1], D.draussen[2]])).normalize(); this.verlassen(); G.inside = false; document.body.classList.remove('inside'); F.exitEVA();
         G.player.pos.copy(p); G.player.vel.copy(n).multiplyScalar(1.2); G.player.yaw = Math.atan2(-n.x, -n.z); G.player.pitch = Math.asin(Math.max(-1, Math.min(1, n.y))); G.camera.position.copy(p); G.sound.hiss && G.sound.hiss(1); G.save();
@@ -192,7 +194,7 @@ export class Bord {
     beleuchten(dt, wq) {
         const ck = this.G.flight.ck; if (!ck || !ck.himmel) return; if (!this.himmelAlt) this.himmelAlt = [ck.himmel.color.clone(), ck.himmel.groundColor.clone(), ck.himmel.intensity, ck.sun.intensity];
         this.licht += (this.sonneSoll() - this.licht) * Math.min(1, dt * 3); ck.himmel.color.setHex(0xe6e9ee); ck.himmel.groundColor.setHex(0xb4b7bc); ck.himmel.intensity = this.R && this.R.lampen ? 2.9 : 3.0; ck.sun.intensity = 1.2 * this.licht;
-        const d = _v.copy(SUN_DIR); if (!this.imAll && !this.werft) d.applyQuaternion(_q.copy(INNEN_DREHUNG).invert()); d.applyQuaternion(_q.copy(wq).invert()).applyQuaternion(HALB); ck.sun.position.copy(d).multiplyScalar(5);
+        const d = _v.copy(SUN_DIR); if (!this.imAll && !this.ort) d.applyQuaternion(_q.copy(INNEN_DREHUNG).invert()); d.applyQuaternion(_q.copy(wq).invert()).applyQuaternion(HALB); ck.sun.position.copy(d).multiplyScalar(5);
     }
     // Schilder zum Anklicken (F halten): alle Punkte in Reichweite, in der Welt der Kamera
     schilder() { const m = this.matrix(); return this.D.punkte.filter(p => Math.hypot(this.pos.x - p.pos[0], this.pos.z - p.pos[1]) < p.r + 0.8 && Math.abs(this.pos.y - p.y) < 1).map(p => ({ text: this.TUN[p.tun].text(), act: this.TUN[p.tun].f, p: this.welt([p.pos[0], p.y + 1.3, p.pos[1]], m) })).filter(c => c.text); }

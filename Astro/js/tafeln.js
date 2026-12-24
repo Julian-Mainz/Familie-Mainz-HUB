@@ -113,7 +113,7 @@ function asopTafel(I, pad, raum) {
     const wunschPad = id => { const paar = pad[0] + (pad[1] === '1' ? '2' : '1'); return [pad, paar].find(p => I.padPasst(p, id)) || I.freiesPad(id); };
     const wahl = () => { const L = schiffe(), aktiv = G.state.shipSel; if (aktiv !== W.aktiv) { W.aktiv = aktiv; if (W.schiff !== aktiv) { W.schiff = aktiv; W.selbst = false; } }   // anderes Schiff im Einsatz (gekauft, woanders gerufen): Auswahl folgt
         if (!L.includes(W.schiff)) { W.schiff = L.includes(aktiv) ? aktiv : L[0] || null; W.selbst = false; } if (W.schiff && (!W.selbst || !I.padPasst(W.pad, W.schiff))) W.pad = wunschPad(W.schiff); return W; };
-    const wo = id => { const st = G.state; if (st.shipSel !== id) return ['EINGELAGERT', FARBE.matt]; if (st.shipAt === 'space') return ['TREIBT DRAUSSEN', FARBE.orange]; if (st.shipAt === 'werft') return ['IN DER WERFT', FARBE.orange]; if (I.lift) return ['LIFT FÄHRT', FARBE.orange]; return st.shipPad ? ['AUF PAD ' + st.shipPad, FARBE.tuerkis] : ['EINGELAGERT', FARBE.matt]; };
+    const wo = id => { const st = G.state; if (st.shipSel !== id) return ['EINGELAGERT', FARBE.matt]; if (st.shipAt === 'space') return ['TREIBT DRAUSSEN', FARBE.orange]; if (st.shipAt === 'werft') return ['IN DER WERFT', FARBE.orange]; if (st.shipAt === 'raffinerie') return ['AM HOCHOFEN', FARBE.orange]; if (I.lift) return ['LIFT FÄHRT', FARBE.orange]; return st.shipPad ? ['AUF PAD ' + st.shipPad, FARBE.tuerkis] : ['EINGELAGERT', FARBE.matt]; };
     const tank = id => { const f = (G.state.shipFuel || {})[id]; return f == null ? 1 : f; };
     const laderaum = id => Math.round(G.shipDef(id).cargo * (1 + SCHIFF_AUSBAU.find(a => a.id === 'lader').faktor * ausbauStufe(G.state, id, 'lader')));
     // Was der große Knopf gerade tut
@@ -165,7 +165,7 @@ const BILDER = {}; let NR = 0;
 export function schiffBild(I, id) {
     const G = I.G, r = G.renderer, jetzt = performance.now(), key = id === 'eigen' ? JSON.stringify((G.state.bau || {}).teile || []) : id, alt = BILDER[id]; if (!r) return null;
     if (alt && alt.key === key && (alt.quelle !== 'code' || jetzt - alt.zeit < 3000)) return alt;
-    if (!I.inside && !I.G.werft.an && !alt) return null;
+    if (!I.inside && !I.G.ort && !alt) return null;
     const m = buildShip(id), quelle = m.userData.quelle; if (alt && alt.key === key && quelle === alt.quelle) { alt.zeit = jetzt; return alt; }
     const B = 1140, H = 450, S = new THREE.Scene(); S.environment = I.scene.environment; S.add(m, new THREE.HemisphereLight(0xdfeaff, 0x2a3034, 1.6)); const l = new THREE.DirectionalLight(0xffffff, 3.2); l.position.set(-3, 5, 4); S.add(l); const l2 = new THREE.DirectionalLight(0x2ee6c5, 1.4); l2.position.set(4, 1, -4); S.add(l2);
     const bb = new THREE.Box3().setFromObject(m), mitte = bb.getCenter(new THREE.Vector3()), cam = new THREE.PerspectiveCamera(22, B / H, 0.5, 900), richtung = new THREE.Vector3(-0.92, 0.42, 0.72).normalize();

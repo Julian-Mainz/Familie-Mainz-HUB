@@ -32,13 +32,15 @@ const MALEN = {
         const x = w * 0.25, y = h * 0.56, r = h * 0.27, ecke = i => { const a = i / 13 * Math.PI * 2; return [x + Math.cos(a) * r * (0.82 + 0.2 * Math.sin(i * 2.3 + z.nr)), y + Math.sin(a) * r * (0.82 + 0.2 * Math.cos(i * 1.7 + z.nr))]; };
         c.strokeStyle = A; c.fillStyle = '#1d140a'; c.lineWidth = 4; c.beginPath(); for (let i = 0; i < 13; i++) c.lineTo(...ecke(i)); c.closePath(); c.fill(); c.stroke(); c.save(); c.clip(); z.anteile.forEach(([, , f], k) => { c.strokeStyle = f; c.lineWidth = h * 0.026; c.beginPath(); for (let i = -4; i < 5; i++) c.lineTo(x + i * r * 0.28, y + (k - 1) * r * 0.5 + Math.sin(i * 1.4 + k * 2 + z.nr) * r * 0.2); c.stroke(); }); c.restore();
         z.anteile.forEach(([n, k, f], i) => { const Y = h * (0.325 + i * 0.165); text(c, n, w * 0.5, Y, h * 0.078, W, 700, 'left', w * 0.3); text(c, `${Math.round(k * 100)} %`, w * 0.965, Y, h * 0.078, f, 700, 'right'); balken(c, w * 0.5, Y + h * 0.045, w * 0.465, h * 0.045, k, f, 20); });
-        text(c, z.name, w * 0.035, h * 0.93, h * 0.08, A, 800, 'left', w * 0.42); text(c, `${zahl(z.kisten)} Kisten`, w * 0.965, h * 0.93, h * 0.08, W, 700, 'right');
+        if (!z.anteile.length) { text(c, z.kisten == null ? 'UNBEKANNT' : 'LEER', w * 0.5, h * 0.42, h * 0.1, M, 800); if (z.kisten == null) text(c, 'TASTE F: SCANNEN', w * 0.5, h * 0.58, h * 0.066, W, 600, 'left', w * 0.46); }
+        text(c, z.name, w * 0.035, h * 0.93, h * 0.08, A, 800, 'left', w * 0.42); if (z.kisten != null) text(c, `${z.kisten.toLocaleString('de-DE', { maximumFractionDigits: 1 })} Kisten`, w * 0.965, h * 0.93, h * 0.08, W, 700, 'right');
     },
     // Bohrlaser: Leistung, Hitze, Reichweite
     laser(c, w, h, v) {
         const l = v.laser; grund(c, w, h, 'LASER', l.heiss ? 'ZU HEISS' : l.an ? 'AN' : 'BEREIT'); text(c, 'LEISTUNG', w * 0.045, h * 0.33, h * 0.078, M); text(c, `${Math.round(l.leistung * 100)} %`, w * 0.955, h * 0.33, h * 0.11, W, 800, 'right'); balken(c, w * 0.045, h * 0.4, w * 0.91, h * 0.1, l.leistung, A);
-        text(c, 'HITZE', w * 0.045, h * 0.6, h * 0.078, M); text(c, `${zahl(l.hitze * 1400)} °C`, w * 0.955, h * 0.6, h * 0.09, l.hitze > 0.8 ? R : W, 800, 'right'); balken(c, w * 0.045, h * 0.665, w * 0.91, h * 0.1, l.hitze, l.hitze > 0.8 ? R : '#ff7a1f');
-        c.fillStyle = l.nah ? OK : D; c.fillRect(w * 0.045, h * 0.83, w * 0.91, h * 0.12); text(c, l.nah ? 'IN REICHWEITE' : 'ZU WEIT WEG', w / 2, h * 0.893, h * 0.085, l.nah ? G : M, 800, 'center');
+        text(c, 'HITZE', w * 0.045, h * 0.6, h * 0.078, M); text(c, `${zahl(l.grad)} °C`, w * 0.955, h * 0.6, h * 0.09, l.heiss ? R : W, 800, 'right'); balken(c, w * 0.045, h * 0.665, w * 0.91, h * 0.1, Math.min(1, l.hitze), l.heiss ? R : '#ff7a1f');
+        if (l.gruen) { const [u, o] = l.gruen, x = w * (0.045 + 0.91 * u), b = w * 0.91 * (o - u); c.fillStyle = 'rgba(143,209,79,.28)'; c.fillRect(x, h * 0.65, b, h * 0.13); c.strokeStyle = OK; c.lineWidth = 4; c.strokeRect(x, h * 0.65, b, h * 0.13); }          // grüner Bereich dieses Erzes
+        const [zeile, art] = l.zeile, f = [D, OK, R][art]; c.fillStyle = f; c.fillRect(w * 0.045, h * 0.83, w * 0.91, h * 0.12); text(c, zeile, w / 2, h * 0.893, h * 0.085, art ? G : M, 800, 'center', w * 0.88);
     },
     // Schwebeanzeige: Tempo, Kurs, Tank
     holo(c, w, h, v) {
@@ -46,7 +48,7 @@ const MALEN = {
         c.fillStyle = A; c.fillRect(x - 4, h * 0.68, 8, h * 0.16); text(c, String(Math.round(v.tempo)), w * 0.17, h * 0.68, h * 0.38, A, 800, 'right'); text(c, 'm/s', w * 0.02, h * 0.94, h * 0.16, A, 600); text(c, String(Math.round(v.tank * 100)), w * 0.83, h * 0.68, h * 0.38, A, 800); text(c, 'TANK %', w * 0.83, h * 0.94, h * 0.16, A, 600); c.textBaseline = 'middle';
     },
 };
-// schirme = { name: CanvasTexture }, v = { teile, jeKiste, tank, tempo, kurs, radar: { weit, ziele: [{ x, z, art, name, farbe }] }, ziel: null | { nr, name, abstand, kisten, anteile: [[Name, 0..1, Farbe]] }, laser: { an, nah, heiss, leistung, hitze } }
+// schirme = { name: CanvasTexture }, v = { teile, jeKiste, tank, tempo, kurs, radar: { weit, ziele: [{ x, z, art, name, farbe }] }, ziel: null | { nr, name, abstand, kisten, anteile: [[Name, 0..1, Farbe]] }, laser: { an, heiss, leistung und hitze 0..1, grad, gruen: [von, bis] | null, zeile: [Text, 0 matt | 1 grün | 2 rot] } }. ziel.kisten = null: noch nicht gescannt
 export function maleM5(schirme, v) { for (const [n, f] of Object.entries(MALEN)) { const t = schirme[n]; if (!t) continue; const b = t.image; f(b.getContext('2d'), b.width, b.height, v); t.needsUpdate = true; } }
 // Winkel der drei Zeigeruhren (k = 0..1), Objekte ZEIGER_0..2 aus cp-m5.glb: rotation.z
 export const zeigerWinkel = k => (225 - 270 * Math.max(0, Math.min(1, k))) * Math.PI / 180;

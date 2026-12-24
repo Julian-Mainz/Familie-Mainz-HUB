@@ -5,11 +5,12 @@
 import { KINDS, SECTORS, UP, MISSIONS, WRECK_TYPES, EXTRA_WRACKS, wreckHp } from './data.js';
 import { MODULE } from './daten/betrieb.js';
 import { NACHSCHUB, drohnenRate, drohnenEinsatz, teilwertIn } from './daten/schrott.js';
+import { LASER, ausbeute, aderZeit } from './daten/bohrlaser.js';
 import { ERZ, ERZ_ZONEN, ERZFELD, KISTE, ANZUG_KISTEN, rohpreis, asteroidenPlan, inhalt, wertVon } from './daten/erz.js';
 
 // ---------- Schiffe: Kaufpreis und volle Tankfüllung ----------
-export const SCHIFF_PREIS = { k1: 200000, b1: 700000, mf40: 1200000, l3: 1200000, s8: 4000000, w56: 7000000 };
-export const TANK_PREIS = { k1: 2500, b1: 9000, mf40: 25000, l3: 8000, s8: 18000, w56: 40000 };      // eine volle Tankfüllung (Grundtank)
+export const SCHIFF_PREIS = { k1: 200000, b1: 700000, mf40: 1200000, l3: 1200000, s8: 4000000, w56: 7000000, m5: 600000 };
+export const TANK_PREIS = { k1: 2500, b1: 9000, mf40: 25000, l3: 8000, s8: 18000, w56: 40000, m5: 9000 };      // eine volle Tankfüllung (Grundtank)
 
 // ---------- Laufende Kosten und Gebühren ----------
 export const PREIS = {
@@ -84,6 +85,15 @@ export function bergbau(st, zone) {
     const jeBrocken = g.reduce((a, [id, n]) => a + n * ERZ[id].stueck, 0) / summe, wert = g.reduce((a, [id, n]) => a + n * ERZ[id].stueck * rohpreis(id) / KISTE.stueck, 0) / summe * (zone && st.up.scan ? ERZ_WAHL : 1), brocken = menge / jeBrocken;
     const jet = v('jet') * 1.7, tor = st.up.gate > 0, rein = (Z.von + Z.bis) / 2 - (tor ? ERZFELD.boje : 60), hin = rein / jet + (tor ? 14 : 0), heim = tor ? 14 : hin, arbeit = brocken * (4 / bohr + 2.2) + brocken / 4 * 6;
     const energie = brocken * 12 / bohr + (rein / jet * (tor ? 1 : 2) + arbeit * .2) * 2.4, laden = Math.max(0, energie / (v('akku') * .9) - 1) * (rein / jet * 2 + 12), zeit = hin + arbeit + heim + laden + 6; return { rate: brocken * wert / zeit, zeit, wert: brocken * wert, stueck: menge, energie };
+}
+// Bergbau mit dem Schiff (T13-5): eine Runde ist ein voller Laderaum, dazu der Flug zur Raffinerie und zurück und das Ausladen. S = SHIPS-Eintrag mit bohrlaser, treffer = Anteil der Adern, die sauber brechen.
+// Bohrer des Skorpions zum Vergleich: S.bergung statt S.bohrlaser. Ertrag in ★ je Sekunde, als Barren und roh
+export const RAFFINERIE_WEG = [1260, 1640, 1750];                             // Meter vom Teil des Felds (vorn, mitte, außen) zur Raffinerie, einfach
+export function schiffBergbau(S, zone, treffer = 0.85) {
+    const L = asteroidenPlan().filter(a => a.zone === zone).flatMap(a => a.vorkommen), stueck = L.reduce((a, v) => a + v.n * ERZ[v.erz].stueck, 0) / L.length, wert = L.reduce((a, v) => a + v.n * ERZ[v.erz].stueck * ERZ[v.erz].barren, 0) / L.length / stueck, B = S.bohrlaser, n = L.reduce((a, v) => a + v.n, 0) / L.length;
+    // je Ader: aufheizen, aufreißen, einsaugen, zur nächsten. Der Bohrer am Arm löst jeden Brocken einzeln und muss dafür dicht heran
+    const je = B ? treffer * ausbeute(stueck, 'bruch', B) + (1 - treffer) * ausbeute(stueck, 'geplatzt', B) : stueck, zeit = B ? LASER.traege * 1.4 + aderZeit(n, B) + 4 + 7 : n * 2.1 + 14, voll = S.cargo / KISTE.teile * KISTE.stueck, runde = voll / je * zeit + 2 * RAFFINERIE_WEG[zone] / S.speed + 75;
+    return { stueck: voll, zeit: runde, je, barren: voll / runde * wert / KISTE.stueck, roh: voll / runde * wert / KISTE.stueck * rohpreis('eisen') / ERZ.eisen.barren };
 }
 // eine Schürfdrohne: eine Kiste je Flug aus dem vorderen und mittleren Teil
 export const schuerfRate = () => { const w = [0, 1].reduce((a, z) => { const g = Object.entries(ERZ_ZONEN[z].gewichte); return a + g.reduce((s, [id, n]) => s + n * rohpreis(id), 0) / g.reduce((s, x) => s + x[1], 0) / 2; }, 0); return w / (2 * 2050 / 60 + 9 * 8 + 5); };

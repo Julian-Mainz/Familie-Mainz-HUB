@@ -18,7 +18,7 @@ export class Walbord {
     get tempo() { return this.G.flying ? this.G.player.vel : NULL; }      // Geschwindigkeit des Schiffs (steht, solange niemand fliegt)
     get def() { return this.G.flight.def; }
     // Das eigene (oder zur Probe geflogene) Schiff ist im All und hat Drohnen
-    get bereit() { const G = this.G, F = G.flight; return !!(F.def && F.def.drohnen && F.model && (G.state.shipAt === 'space' || (G.werft && G.werft.probe)) && (G.flying || G.bord.imAll || F.holder.visible)); }
+    get bereit() { const G = this.G, F = G.flight; return !!(F.def && F.def.drohnen && F.model && (G.state.shipAt === 'space' || G.probe) && (G.flying || G.bord.imAll || F.holder.visible)); }
     get draussen() { return this.drohnen.filter(d => d.st !== 'ruht').length; }
     get voll() { const cg = this.G.state.cargo; return !!cg && this.G.flight.belegt >= this.G.flight.cap; }
     // ---------- Tasten ----------
@@ -28,7 +28,7 @@ export class Walbord {
         G.ui.flash(this.los ? 'Vier Drohnen starten von den Flossen' : 'Drohnen kommen zurück an Bord', this.los); G.sound.tone(this.los ? 520 : 390, 0.16, 'sine', 0.09, this.los ? 1.6 : 0.7, 0.2);
     }
     recyclerTaste() {
-        const G = this.G, d = this.def; if (!d || !d.recycler) return; if (G.werft.probe) { G.ui.flash('Der Recycler läuft erst, wenn der Wal dir gehört'); G.sound.deny(); return; }
+        const G = this.G, d = this.def; if (!d || !d.recycler) return; if (G.probe) { G.ui.flash('Der Recycler läuft erst, wenn der Wal dir gehört'); G.sound.deny(); return; }
         this.recyceln = !this.recyceln; if (!this.recyceln) this.melden(); G.sound.tone(this.recyceln ? 180 : 140, 0.4, 'sawtooth', 0.05, this.recyceln ? 1.6 : 0.6, 0.2);
         G.ui.flash(this.recyceln ? `Recycler an Bord läuft: verkauft die Ladung, ${Math.round(d.recycler * 100)} % Gebühr` : 'Recycler an Bord ist aus', this.recyceln); G.flight.drawDash(true);
     }
@@ -94,7 +94,7 @@ export class Walbord {
     }
     // ---------- Recycler: verkauft laufend, 10 % bleiben als Gebühr ----------
     recycler(dt) {
-        if (!this.recyceln) return; const G = this.G, st = G.state, cg = st.cargo, S = this.summe; S.t += dt; if (!cg || !cg.n || G.werft.probe) { if (S.n) this.melden(); return; }
+        if (!this.recyceln) return; const G = this.G, st = G.state, cg = st.cargo, S = this.summe; S.t += dt; if (!cg || !cg.n || G.probe) { if (S.n) this.melden(); return; }
         this.dreh += dt; this.rest += WAL.takt * dt; const n = Math.min(Math.floor(this.rest), cg.n); if (n <= 0) return; this.rest -= n; const w = cg.value * n / cg.n; cg.n -= n; cg.value = cg.n ? cg.value - w : 0;
         S.n += n; S.v += w * UP.rec.vals[st.up.rec] * (1 - this.def.recycler); st.stat.sold = (st.stat.sold || 0) + n; const v = Math.floor(S.v - (S.weg || 0)); if (v > 0) { S.weg = (S.weg || 0) + v; st.credits += v; st.stat.earned += v; this.gesamt.v += v; } this.gesamt.n += n; if (S.t > 20) this.melden();
     }
