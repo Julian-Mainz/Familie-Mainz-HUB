@@ -12,6 +12,7 @@ import { ERZE, ERZ, ERZ_ZONEN, KISTE, ANZUG_KISTEN, BOJE, stueckIn, wertVon, kis
 import { annehmen, fortschritt, auftragTitel, drohnenReicht, drohnenEinsatz, drohnenFrei, drohnenVerdienst, drohnenEinteilen, vonHand, sauberBuch, buchSumme, heute, DROHNEN } from './daten/schrott.js';
 import { STERNE } from './world.js';
 import { PLANET, strecke, hoeheUeber } from './daten/planet.js';
+import { wegText } from './daten/karte.js';
 import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, BESTELLUNG, FRACHT, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa, bestelle, lagerSumme, korbSumme, korbPreis, K, MODULE, stufe, baueModul, bewohnerAktiv, garten, solarKw, reaktorKw, SCHAEDEN, RAFF, RAFF_PRODUKTE, DROHNE_REP , stationsStrahlung, SCHILD_SCHUTZ, sturmPhase } from './daten/betrieb.js';
 const uhrzeit = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 const dauer = m => !isFinite(m) ? 'hält' : m < 1 ? 'unter 1 min' : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min`;
@@ -101,6 +102,7 @@ export class UI {
         const pos = a => { const dl = ((a - kurs + 540) % 360) - 180; return Math.abs(dl) <= 95 ? 50 + dl / 95 * 50 : null; };
         for (let a = 0; a < 360; a += 15) { const x = pos(a); if (x == null) continue; const n = { 0: 'N', 90: 'O', 180: 'S', 270: 'W' }[a]; marks.push(`<span class="${n ? 'h' : a % 45 ? 't' : 'z'}" style="left:${x}%">${n || (a % 45 ? '' : a)}</span>`); }
         const zx = pos(ziel); if (zx != null && !G.inside) marks.push(`<span class="ziel" style="left:${zx}%"></span>`);
+        const o = G.orbi.zielMarke(); if (o && !G.inside) { const q = pl.wegweiser(p, o.p).sub(p).applyQuaternion(pl.zurueck), ox = pos((Math.atan2(q.x, -q.z) * 180 / Math.PI + 360) % 360); if (ox != null) marks.push(`<span class="ziel route" style="left:${ox}%"></span>`); }
         $('h-kband').innerHTML = marks.join(''); $('h-kurs').textContent = Math.round(kurs) % 360 + '°';
         const nah = G.orte.find(o => p.distanceTo(o.M) < 450);
         $('h-kziel').textContent = G.bord.an ? `An Bord · ${G.flight.def.name}` : G.ort ? (G.werft.fahrt ? 'Fähre · Depot-01 – Nordstern-Werft' : `${G.ort.name} · ${G.ort.figur}`) : G.probe ? `Probeflug · noch ${Math.floor(Math.max(0, G.probe.t) / 60)}:${String(Math.floor(Math.max(0, G.probe.t) % 60)).padStart(2, '0')}` : nah ? `${nah.name} — ${fmt(p.distanceTo(nah.M))} m` : G.inside ? 'An Bord · Depot-01' : `Depot-01 — ${fmt(strecke(p, AIRLOCK))} m`;
@@ -215,6 +217,8 @@ const L = TOOLS.filter(t => !t.teil2 || st.betrieb), an = L.find(t => t.id === c
         (G.asteroiden.marken || []).filter(b => G.asteroiden.steht(b)).slice(0, 26).forEach((b, k) => { const d = weit(b.mitte); if (d > 4) this.mark('e' + b.x.a.id + '_' + b.k, b.mitte, k < 9 ? ERZ[b.erz].name : '', k < 9 ? fmt(d) + ' m' : '', 'gold', '#' + ERZ[b.erz].farbe.toString(16).padStart(6, '0'), false); });
         // vom Bohrlaser gelöstes Erz, das noch draußen treibt
         G.bohrlaser.lose.slice(0, 24).forEach((q, k) => this.mark('lo' + k, q.p, '', '', 'gold', '#' + ERZ[q.erz].farbe.toString(16).padStart(6, '0'), false));
+        // Ziel aus dem Orbi: ersetzt die gewöhnliche Marke desselben Orts
+        { const z = G.orbi.zielMarke(); if (z) { const m = this.markers.get(z.statt); if (m) m.seen = false; this.mark('ziel', z.p, `Ziel: ${z.name}`, wegText(weit(z.p)), 'st', '#ffa22e', true); } }
         // Scanner
         (G.scanMarks || []).forEach((m, k) => this.mark('g' + k, m.p, m.star ? 'Signal' : '', m.star ? fmt(weit(m.p)) + ' m' : '', m.star ? 'star' : 'gold', m.star ? '#fde68a' : '#fbbf24', true));
         // Randpfeile liegen auf einem Oval um die Bildmitte, damit sie nie unter den Anzeigen in den Ecken stecken. Im Cockpit nur in der Scheibe, nicht über dem Pult.

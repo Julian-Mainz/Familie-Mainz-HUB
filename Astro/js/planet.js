@@ -14,6 +14,16 @@ const ENV_DREH = new GeteilteMatrix(), GERADE = new THREE.Matrix3(), _m4 = new T
 { const k = 'envmap_physical_pars_fragment', C = THREE.ShaderChunk; C[k] = C[k].replace('#ifdef USE_ENVMAP', '#ifdef USE_ENVMAP\n\tuniform mat3 envDreh;').replace(/inverseTransformDirection\( (\w+), viewMatrix \)/g, '( envDreh * inverseTransformDirection( $1, viewMatrix ) )');
     for (const s of ['standard', 'physical']) THREE.ShaderLib[s].uniforms.envDreh = { value: ENV_DREH }; }
 
+// Höhen und Steigung des Bodens, auch für die Sternkarte (js/sternkarte.js)
+export const BODEN = `// eine Lage: Kachel aus drei Richtungen; liefert Steigung (xyz) und Helligkeit (w). dreh: jede Lage liegt anders, damit sich nichts sichtbar wiederholt
+vec4 lage(vec3 p, vec3 w, float gr, float dreh){
+  float c = cos(dreh), s = sin(dreh); mat2 D = mat2(c, s, -s, c); vec3 q = p / gr;
+  vec3 a = texture2D(tB, D * q.zy + dreh).xyz, b = texture2D(tB, D * q.xz + dreh * 1.7).xyz, d = texture2D(tB, D * q.xy + dreh * 2.3).xyz;
+  vec2 f = vec2(2., -2.), ga = ((a.xy - .5) * f) * D, gb = ((b.xy - .5) * f) * D, gd = ((d.xy - .5) * f) * D;   // Bildzeilen laufen nach unten, deshalb das Minus
+  return vec4(vec3(0., ga.y, ga.x) * w.x + vec3(gb.x, 0., gb.y) * w.y + vec3(gd.x, gd.y, 0.) * w.z, dot(vec3(a.z, b.z, d.z), w) - .5);
+}
+`;
+
 export class Planet {
     constructor(sonne, tex, guete) {
         this.himmelSonne = sonne; this.sonne = sonne.clone(); this.erdlicht = new THREE.Vector3(0, -1, 0.15).normalize(); this.oben = new THREE.Quaternion(); this.zurueck = new THREE.Quaternion(); this.ort = new THREE.Vector3(); this.mitte = MITTE;
@@ -22,14 +32,7 @@ export class Planet {
             defines: { LAGEN: guete === 'low' ? 3 : 4 }, uniforms: { tB: { value: tex('planet-boden.jpg', false) }, uSonne: { value: this.sonne } },
             vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }',
             fragmentShader: `uniform sampler2D tB; uniform vec3 uSonne; varying vec3 vP;
-// eine Lage: Kachel aus drei Richtungen; liefert Steigung (xyz) und Helligkeit (w). dreh: jede Lage liegt anders, damit sich nichts sichtbar wiederholt
-vec4 lage(vec3 p, vec3 w, float gr, float dreh){
-  float c = cos(dreh), s = sin(dreh); mat2 D = mat2(c, s, -s, c); vec3 q = p / gr;
-  vec3 a = texture2D(tB, D * q.zy + dreh).xyz, b = texture2D(tB, D * q.xz + dreh * 1.7).xyz, d = texture2D(tB, D * q.xy + dreh * 2.3).xyz;
-  vec2 f = vec2(2., -2.), ga = ((a.xy - .5) * f) * D, gb = ((b.xy - .5) * f) * D, gd = ((d.xy - .5) * f) * D;   // Bildzeilen laufen nach unten, deshalb das Minus
-  return vec4(vec3(0., ga.y, ga.x) * w.x + vec3(gb.x, 0., gb.y) * w.y + vec3(gd.x, gd.y, 0.) * w.z, dot(vec3(a.z, b.z, d.z), w) - .5);
-}
-void main(){
+${BODEN}void main(){
   vec3 n = normalize(vP), w = pow(abs(n), vec3(6.)); w /= w.x + w.y + w.z; vec3 V = cameraPosition - vec3(${MITTE.x.toFixed(1)}, ${MITTE.y.toFixed(1)}, ${MITTE.z.toFixed(1)}) - vP; float weit = length(V); V /= weit;
   vec4 A = lage(vP, w, 7300., .4), B = lage(vP, w, 1730., 2.1), C = lage(vP, w, 390., 4.4);
   vec3 g = A.xyz * .55 + B.xyz * .55 + C.xyz * .48; float h = A.w * .75 + B.w * .5 + C.w * .4;

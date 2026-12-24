@@ -132,7 +132,7 @@ export class Tools {
         const m = this.models[this.cur], H = HAND[this.cur], u = m.userData, base = H.p;
         this.swingT = Math.min(1, this.swingT + dt * 3.2); this.swapT = Math.min(1, (this.swapT ?? 1) + dt * 4);
         const sw = Math.sin(Math.min(1, this.swingT) * Math.PI), t = performance.now() / 1000, mv = G.player.moving ? 1 : 0.3;
-        m.position.set(base[0] + Math.sin(t * 2.1) * 0.006 * mv - sw * 0.12, base[1] + Math.cos(t * 4.2) * 0.005 * mv - (1 - this.swapT) * 0.3 + sw * 0.06, base[2] - sw * 0.1);
+        m.position.set(base[0] + Math.sin(t * 2.1) * 0.006 * mv - sw * 0.12, base[1] + Math.cos(t * 4.2) * 0.005 * mv - (1 - this.swapT) * 0.3 + sw * 0.06 - (G.orbi ? G.orbi.k : 0) * 1.1, base[2] - sw * 0.1);
         // Trägheit: das Werkzeug läuft der Blickdrehung leicht nach
         const Tr = this.traeg, dy = Math.atan2(Math.sin(G.player.yaw - (Tr.yaw ?? G.player.yaw)), Math.cos(G.player.yaw - (Tr.yaw ?? G.player.yaw))), dp = G.player.pitch - (Tr.pitch ?? G.player.pitch), kl = v => Math.max(-0.07, Math.min(0.07, v)); Tr.yaw = G.player.yaw; Tr.pitch = G.player.pitch;
         const zurueck = Math.exp(-dt * 9); Tr.x = kl(Tr.x * zurueck - dy * 0.35); Tr.y = kl(Tr.y * zurueck - dp * 0.35); const ruettelt = this.sucking || (G.bohrer && G.bohrer.aktiv && this.cur === 'bohr') ? 0.006 : 0;

@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 24.12.2026 (10)
+
+### Astro räumt auf 1.79: Der Orbi, Computer am Handgelenk mit Sternkarte (Teil 14, Schritt T14-2)
+- Neue Taste F1: Astro hebt den linken Arm, darüber steht ein Hologramm mit den Seiten Sternkarte, Aufträge, Preise, Öfen und Schiff. Geht im Anzug, in allen Stationen, an Bord und im Cockpit, das Spiel läuft weiter. Bedienung mit gezeichnetem Mauszeiger, Ziffern 1 bis 5 und Mausrad.
+- Sternkarte: Planet zum Drehen und Zoomen (dieselbe Landschaft wie draußen), alle Stationen, Schrottfeld, Asteroiden, Astro und das geparkte Schiff, Entfernungsringe. Je Ort Entfernung, Flugzeit und ob der Tank reicht.
+- „Ziel setzen“ legt eine Route auf die Karte und eine orange Marke in die Welt und den Kompass. Das Ziel steht im Spielstand (Feld ziel) und erlischt bei der Ankunft.
+- Seite Öfen erklärt das Raffinieren in fünf Schritten und hebt den nächsten Schritt hervor.
+- Reiseflug: Auf dem geraden Weg zu einer Station am Horizont sank das Schiff unter 520 m und fiel auf normales Tempo zurück (14 km dauerten 117 statt 67 Sekunden). Es bleibt jetzt von selbst über 540 m.
+- Spielstand bleibt Version 9. Neuer Test torbi.
+- Geänderte Dateien: Astro/js/ (orbi, orbi-seiten, orbi-arm, sternkarte neu; bedienung, main, planet, shipfly, tools, ui), Astro/js/daten/karte.js (neu), Astro/tests/ (torbi neu; README), Astro/index.html, Astro/hud.css, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 24.12.2026 (9)
 
 ### Astro räumt auf 1.78: Der riesige Planet und der Reiseflug (Teil 14, Schritt T14-1)

@@ -15,7 +15,7 @@ export class Bedienung {
         this.zeiger = el.querySelector('#zeiger'); this.text = el.querySelector('#zeiger span'); this.leiste = el.querySelector('#bed-chips'); this.tipp = el.querySelector('#bed-tipp');
         if (Bedienung.los) removeEventListener('keyup', Bedienung.los); addEventListener('keyup', Bedienung.los = e => { if (e.code === 'KeyF') this.fHoch(); });
         if (Bedienung.weg) removeEventListener('blur', Bedienung.weg); addEventListener('blur', Bedienung.weg = () => this.fHoch(true));
-        G.player.maus = (dx, dy) => this.maus(dx, dy);
+        G.player.maus = (dx, dy) => G.orbi && G.orbi.offen ? G.orbi.maus(dx, dy) : this.maus(dx, dy);
     }
     get I() { return this.G.interior; }
     // Mauszeiger sichtbar (F gehalten oder vor einem Bildschirm)

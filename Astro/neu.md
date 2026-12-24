@@ -1,3 +1,12 @@
+**Der Orbi: dein Computer am Handgelenk (1.79)**
+
+- **Drück F1**, und Astro hebt den Arm. Über dem Handgelenk erscheint ein Hologramm. Das geht überall: draußen, in der Station und im Schiff. Das Spiel läuft dabei weiter, im Reiseflug hält dein Schiff den Kurs
+- **Sternkarte:** Der ganze Planet zum Drehen und Zoomen, mit allen Stationen, dem Schrottfeld, den Asteroiden, dir und deinem Schiff. Klick auf einen Ort, und du siehst **Entfernung, Flugzeit und ob dein Tank reicht**
+- **Ziel setzen:** Danach zeigt eine orange Marke den Weg, auch im Kompass. Wenn du ankommst, verschwindet sie von selbst
+- **Aufträge, Preise, Öfen und Schiff** auf einen Blick: laufende Lieferungen mit Restzeit, wer gerade was zahlt, was in deinen Öfen schmilzt und was du an Bord hast
+- **So geht Raffinieren:** Die Seite „Öfen“ erklärt es Schritt für Schritt und markiert, was bei dir als Nächstes dran ist
+- **Reiseflug verbessert:** Kurz vor der Heimkehr sank das Schiff zu tief und wurde deshalb viel zu früh langsam. Jetzt bleibt es oben und schnell
+
 **Der riesige Planet (1.78)**
 
 - **Unter dir liegt jetzt ein riesiger Planet** mit Kratern, Bergen und dunklen Ebenen. Er ersetzt den alten Mond. Einmal ganz herum sind es **155 km**. Landen kannst du dort noch nicht, das kommt später

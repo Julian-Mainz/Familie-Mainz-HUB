@@ -44,6 +44,7 @@ import { MOND, ALTE_GEBIETE, strahlung } from './daten/gebiete.js';
 import { Asteroiden } from './asteroiden.js';
 import { Erzladung } from './erzkiste.js';
 import { stueckIn } from './daten/erz.js';
+import { Orbi } from './orbi.js';
 
 const $ = id => document.getElementById(id);
 const IS_EXE = /JMainzAstro/.test(navigator.userAgent) || location.protocol === 'app:';
@@ -120,6 +121,7 @@ function newGame(state) {
     if (off) { const rec = UP.rec.vals[state.up.rec], v = Math.floor(off.value * rec), zonen = off.zonen.map((z, i) => ({ ...z, i, v: Math.floor(z.value * rec) })).filter(z => z.parts); zonen.forEach(z => G.drohnenBuch(z.i, z.v, z.parts, true)); state.credits += v; state.stat.earned += v; state.total += off.parts; state.stat.drone += off.parts;
         G.pendingDialog = `<h2>Willkommen zurück</h2><p>Während du weg warst (${off.sec >= 3600 ? (off.sec / 3600).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Std.' : Math.round(off.sec / 60) + ' Min.'}), haben deine Drohnen <b>${fmt(off.parts)} Teile</b> eingesammelt.</p><p style="margin:0;font-family:var(--head);font-size:26px;color:var(--acc)">+ ${fmt(v)} ★</p>${zonen.length > 1 ? `<ul style="margin:0 0 12px">${zonen.map(z => `<li>${SECTORS[z.i].name}: ${fmt(z.parts)} Teile, <b>+&nbsp;${fmt(z.v)}&nbsp;★</b></li>`).join('')}</ul>` : ''}<button type="button" class="btn pri" data-act="ok">Weiter</button>`; }
     if (state.umzug) G.pendingDialog = umzugText(state, off ? Math.floor(off.value * UP.rec.vals[state.up.rec]) : 0);
+    G.orbi = new Orbi(G);
     G.ui.hotbar(); G.ui.mission(); G.tools.select(state.tool);
     syncSectors();
 }
@@ -354,17 +356,19 @@ function lock() { if (!G.playing) return; const p = canvas.requestPointerLock &&
 document.addEventListener('pointerlockchange', () => {
     const on = document.pointerLockElement === canvas; G.player && (G.player.locked = on);
     if (on) { G.paused = false; $('clicktip').hidden = true; ['pause', 'shop', 'settings', 'help'].forEach(id => $(id).hidden = true); }
-    else if (G.playing && !G.shopOpen && !G.dialogOpen && !G.menuOpen) { if (G.inside && G.bedienung.ansicht) { G.bedienung.verlassen(); G.paused = true; $('clicktip').hidden = false; } else { G.bedienung.aus(); showPause(); } }   // Esc vor einem Bildschirm: nur zurücktreten
+    else if (G.playing && !G.shopOpen && !G.dialogOpen && !G.menuOpen) { if (G.orbi.offen || (G.inside && G.bedienung.ansicht)) { G.orbi.zu(true); G.bedienung.aus(); G.paused = true; $('clicktip').hidden = false; } else { G.bedienung.aus(); showPause(); } }   // Esc vor einem Bildschirm oder im Orbi: nur zurücktreten, zuklappen
     G.mouse.l = G.mouse.r = false;
 });
-canvas.addEventListener('mousedown', e => { if (!G.playing) return; if (!G.player.locked) { lock(); return; } if (G.inside) { if (e.button === 0 && !G.paused) G.bedienung.klick(); return; } if (e.button === 0) G.mouse.l = true; if (e.button === 2) G.mouse.r = true; });
-addEventListener('mouseup', e => { if (e.button === 0) G.mouse.l = false; if (e.button === 2) G.mouse.r = false; });
+canvas.addEventListener('mousedown', e => { if (!G.playing) return; if (!G.player.locked) { lock(); return; } if (G.orbi.offen) { G.orbi.runter(e.button); return; } if (G.inside) { if (e.button === 0 && !G.paused) G.bedienung.klick(); return; } if (e.button === 0) G.mouse.l = true; if (e.button === 2) G.mouse.r = true; });
+addEventListener('mouseup', e => { if (G.orbi && G.orbi.offen) G.orbi.rauf(); if (e.button === 0) G.mouse.l = false; if (e.button === 2) G.mouse.r = false; });
 addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('wheel', e => { if (G.playing && G.player.locked && !G.inside) { if (!G.flying) G.tools.cycle(e.deltaY > 0 ? 1 : -1); else if (!G.paused) G.bohrlaser.rad(e.deltaY); } }, { passive: true });
+addEventListener('wheel', e => { if (G.playing && G.player.locked && G.orbi.offen) { G.orbi.rad(e.deltaY); return; } if (G.playing && G.player.locked && !G.inside) { if (!G.flying) G.tools.cycle(e.deltaY > 0 ? 1 : -1); else if (!G.paused) G.bohrlaser.rad(e.deltaY); } }, { passive: true });
 addEventListener('keydown', e => {
     if (!G.playing) return;
+    if (e.code === 'F1') { e.preventDefault(); if (!e.repeat) G.orbi.taste(); return; }   // T14-2: Computer am Handgelenk
     if (G.dialogOpen && ['Escape', 'Enter', 'Space'].includes(e.code)) { $('dialog').hidden = true; G.dialogOpen = false; $('clicktip').hidden = false; return; }   // Meldung immer per Taste schließbar
     if (e.code === 'Escape' && G.shopOpen) { closeShop(); return; }
+    if (G.orbi.offen && G.orbi.tasten(e)) return;
     { const n = /^(Digit|Numpad)([1-5])$/.exec(e.code); if (n && G.inside && !G.dialogOpen && !G.paused && G.interior.aufzug.hier()) { G.interior.aufzug.fahren(AUFZUG.decks[n[2] - 1].etage); return; } }
     if (G.paused && !G.shopOpen) return;
     if (e.code === 'KeyE' || (e.code === 'Escape' && G.shopOpen)) {
@@ -383,10 +387,10 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyF') scan();
     if (e.code === 'KeyH') { if (G.state.up.gate) homeJump(); }
 });
-function openShop(tab, vendor) { G.bedienung.aus(); G.shopOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); G.ui.openShop(tab, vendor); G.mouse.l = G.mouse.r = false; }
+function openShop(tab, vendor) { G.orbi.zu(true); G.bedienung.aus(); G.shopOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); G.ui.openShop(tab, vendor); G.mouse.l = G.mouse.r = false; }
 function closeShop(noLock) { G.shopOpen = false; $('shop').hidden = true; save(); if (!noLock) { $('clicktip').hidden = false; lock(); } }
-function showPause() { G.paused = true; $('pause').hidden = false; save(); }
-function dialog(html) { if (G.bedienung) G.bedienung.aus(); G.dialogOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); $('d-box').innerHTML = html; $('dialog').hidden = false; }
+function showPause() { G.orbi.zu(true); G.paused = true; $('pause').hidden = false; save(); }
+function dialog(html) { if (G.orbi) G.orbi.zu(true); if (G.bedienung) G.bedienung.aus(); G.dialogOpen = true; G.paused = true; document.exitPointerLock && document.exitPointerLock(); $('d-box').innerHTML = html; $('dialog').hidden = false; }
 document.body.addEventListener('click', e => {
     const sb = e.target.closest('[data-ship]'); if (sb) { G.showShips(+sb.dataset.ship); return; }
     const bb = e.target.closest('[data-shipbuy]'); if (bb) { G.buyShip(bb.dataset.shipbuy); return; }
@@ -434,7 +438,8 @@ function frame(now) {
     G.gfx.update(dt, U_TIME.value); if (G.playing) G.tools.render(G.renderer, G.camera.aspect, G.camera.fov);
     const cock = G.flying && G.flight.view === 'cockpit', bord = G.bord.an, vm = bord ? 'bord' : cock ? 'cockpit' : 'tools';
     if (G._vm !== vm) { G._vm = vm; if (bord) G.gfx.setViewModel(G.flight.cs, G.bord.cam); else if (cock) G.gfx.setViewModel(G.flight.cs, G.flight.cc); else G.gfx.setViewModel(G.tools.vs, G.tools.vc); }
-    G.gfx.showViewModel(G.playing && (bord || (!G.inside && (!G.flying || cock))));
+    const arm = G.playing && G.orbi.k > 0 && (bord || cock || !G.flying); G.orbi.zeichnen(arm ? G.gfx.vmScene : null, G.gfx.vmCam);   // Außenansicht im Schiff: nur die Anzeige, kein Arm
+    G.gfx.showViewModel(G.playing && (bord || arm || (!G.inside && (!G.flying || cock))));
     G.gfx.render();
     if (G.playing) { G.ui.hud(dt); if (!G.inside) G.ui.drawMarkers(); }
 }
@@ -510,6 +515,7 @@ function tick(dt) {
     if (!run && G.playing) droneUpd(dt);
     if (!G.flying) G.gfx.planet.folge(G.playing && G.bord.an && G.bord.imAll ? G.flight.holder.position : DAHEIM);   // T14-1: „oben“, Himmel und Sonne gehören zu dem Ort, an dem Astro ist
     if (run) betriebTick(dt);
+    if (G.playing) G.orbi.update(dt, run);
     G.frachter.update(run ? dt : 0); G.wartung.update(run ? dt : 0); G.bergung.wachen(); G.bohrlaser.leben(run ? dt : 0); G.walbord.update(run ? dt : 0); G.harpune.update(run ? dt : 0); G.sturm.update(run ? dt : 0); G.bohrer.update(run ? dt : 0); G.schuerf.update(run ? dt : 0); G.schrott.update(run ? dt : 0); G.schaufunde.update(run ? dt : 0); G.asteroiden.update(run ? dt : 0); G.erzladung.update(run ? dt : 0);
     G.station.kabine.update(dt, G.inside && G.interior.aufzug.aussicht ? G.interior.aufzug.fahrtY : null); G.station.update(dt, st); G.padleben.update(run ? dt : 0); G.orte.forEach(o => o.leben(run ? dt : 0)); G.liefer.update(run ? dt : 0); G.world.update(G.inside ? G.player.pos : G.camera.position, dt);
 }

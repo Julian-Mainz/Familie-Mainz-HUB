@@ -224,7 +224,9 @@ export class Flight {
     // Reiseflug-Richtung: dorthin, wohin der Bug zeigt. Wer waagerecht vom Depot wegfliegt, folgt der Rundung und hält die Höhe
     reiseRichtung(p) {
         const n = this.planet.senkrecht(p, V()), h = this.fwd.clone().addScaledVector(n, -this.fwd.dot(n)); if (h.lengthSq() < 0.01) return this.fwd.clone(); h.normalize();
-        const weg = p.clone().addScaledVector(n, -p.dot(n)), raus = weg.lengthSq() < 1 ? 1 : 0.5 + 0.5 * h.dot(weg.normalize()), rund = h.multiplyScalar(Math.cos(this.pitch)).addScaledVector(n, Math.sin(this.pitch)); return rund.lerp(this.fwd, 1 - raus).normalize();
+        const weg = p.clone().addScaledVector(n, -p.dot(n)), raus = weg.lengthSq() < 1 ? 1 : 0.5 + 0.5 * h.dot(weg.normalize()), rund = h.multiplyScalar(Math.cos(this.pitch)).addScaledVector(n, Math.sin(this.pitch)); rund.lerp(this.fwd, 1 - raus).normalize();
+        // Der gerade Weg zu einer Station am Horizont führt tief über den Boden, dort bremst der Reiseflug. Er bleibt deshalb von selbst darüber
+        const v = rund.dot(n), tief = PLANET.tief + 320; return v < 0 ? rund.addScaledVector(n, -v * weich(tief + 100, tief, hoeheUeber(p))).normalize() : rund;
     }
     // Aussteigen geht nur in der flachen Welt rund um das Depot, sonst käme man zu Fuß nicht mehr weg
     darfRaus(melden = true) { const ok = this.G.player.pos.length() < PLANET.raus; if (!ok && melden) { this.G.ui.flash('So weit draußen bleibst du besser an Bord'); this.G.sound.deny(); } return ok; }
