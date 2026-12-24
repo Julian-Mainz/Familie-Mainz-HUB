@@ -166,7 +166,7 @@ export class Raffinerie extends Ort {
     update(dt) { super.update(dt); if (this.an && this.drin && !this.G.bord.an) this.G.laden(12 * dt); }                    // in den Räumen lädt der Anzug
     // auch aus der Ferne
     leben(dt) {
-        const G = this.G; this.t += dt; const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.oefenMelden(); this.hinweisFunk(dt);
+        const G = this.G; this.t += dt; this.ferne(this.lod, 1100); const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.oefenMelden(); this.hinweisFunk(dt);
         if (!sicht) return; if (d < 900) { this.lampen.waehle(G.camera.position); this.lampen.licht.w.value.forEach((w, i) => { this.deckLicht.w.value[this.fest + i] = w; }); } if (d < 170) this.spiegeln();
         const an = G.state.schmelze.oefen.some(o => o && !ofenStand(o).fertig), soll = an ? 3.3 : 2.1; this.heiss = (this.heiss ?? soll) + (soll - (this.heiss ?? soll)) * Math.min(1, dt * 0.8); this.glut.forEach((m, i) => { m.emissiveIntensity = this.heiss * (1 + 0.09 * Math.sin(this.t * 2.3 + i) + 0.05 * Math.sin(this.t * 7.1 + i * 2)); });
         const hell = this.heiss / 3.3 * (1 + 0.05 * Math.sin(this.t * 3.7)); for (const [v, voll] of this.glutFarbe) v.copy(voll).multiplyScalar(hell);

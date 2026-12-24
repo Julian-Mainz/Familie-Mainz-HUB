@@ -6,10 +6,21 @@
 import * as THREE from '../three.module.min.js';
 import { BORD } from './daten/schiffsraeume.js';
 import { buildShip } from './ships.js';
+import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 
 const AUGE = 1.65, SCHIFF_Y = 0.05, PROBE_ZEIT = 180;
 export const STUFE = 0.5, RADIUS = 0.32;                              // so hoch steigt Astro ohne Sprung, so breit ist er
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), fmt = n => Math.round(n).toLocaleString('de-DE');
+
+// Aus der Ferne: die ganze Station in zwei Zeichenaufrufen statt gut zwanzig. Farbe = Mittelwert der Textur, Leuchtteile bekommen ihre Leuchtkraft gleich mit
+function ferneStufe(o) {
+    const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d', { willReadFrequently: true }), fest = [], hell = [], mittel = m => { const f = m.color.clone(), b = m.map && m.map.image; if (b && b.width) { x.drawImage(b, 0, 0, 1, 1); const [r, g, a] = x.getImageData(0, 0, 1, 1).data; f.multiply(new THREE.Color().setRGB(r / 255, g / 255, a / 255, THREE.SRGBColorSpace)); } return f; };
+    o.updateMatrixWorld(true); const zurueck = o.matrixWorld.clone().invert(); o.traverse(q => {
+        if (!q.isMesh) return; const m = q.material, l = /^leucht_/.test(m.name), f = l ? m.emissive.clone().multiplyScalar(m.emissiveIntensity) : mittel(m), g = new THREE.BufferGeometry(), A = q.geometry.attributes, C = A.color; g.setAttribute('position', A.position.clone()); g.setAttribute('normal', A.normal.clone()); if (q.geometry.index) g.setIndex(q.geometry.index.clone());
+        const F = new Float32Array(A.position.count * 3); for (let i = 0; i < A.position.count; i++) { F[i * 3] = f.r * (l || !C ? 1 : C.getX(i)); F[i * 3 + 1] = f.g * (l || !C ? 1 : C.getY(i)); F[i * 3 + 2] = f.b * (l || !C ? 1 : C.getZ(i)); } g.setAttribute('color', new THREE.BufferAttribute(F, 3)); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(zurueck, q.matrixWorld)); (l ? hell : fest).push(g); });
+    const fern = new THREE.Group(); fern.name = 'STATION_FERN'; fern.position.copy(o.position); fern.quaternion.copy(o.quaternion); fern.scale.copy(o.scale);
+    fern.add(new THREE.Mesh(mergeGeometries(fest), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.15, side: THREE.DoubleSide })), new THREE.Mesh(mergeGeometries(hell), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }))); return fern;
+}
 
 export class Ort {
     // o = { kennung: Wert für shipAt und Zähler in stat, pad: Name bei der Landung, name, kurz (Radar), figur und farbe für die Anzeigen, M: Lage in der Welt, wer: Figur am Funk, weite: Umkreis des Decks, start: [x, z, Blick] nach dem Laden,
@@ -25,6 +36,8 @@ export class Ort {
         const weg = ohne.filter(o => o && o.visible); weg.forEach(o => { o.visible = false; }); S.background = G.gfx.skyTex; r.toneMapping = THREE.NoToneMapping; this.group.updateMatrixWorld(true); cc.update(r, S); r.toneMapping = tm; S.background = bg; weg.forEach(o => { o.visible = true; });
         const pm = new THREE.PMREMGenerator(r), t = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose(); return t;
     }
+    // Fernstufe ab so vielen Metern an die Stufen der Station hängen (gebaut aus der gröbsten), sobald ihre Texturen da sind. Jedes Bild aufrufen, tut nur einmal etwas
+    ferne(lod, ab) { if (!lod || this.fernDa) return; const o = lod.levels[lod.levels.length - 1].object, da = m => !m.map || m.map.image && (m.map.image.complete ?? true) && m.map.image.width; let ok = true; o.traverse(q => { if (q.isMesh && !da(q.material)) ok = false; }); if (ok) { this.fernDa = true; lod.addLevel(ferneStufe(o), ab); } }
     // ---------- Schiffe auf der Station ----------
     // schiffe[0] ist immer das eigene Schiff, alle anderen Einträge sind Ausstellungsschiffe
     schiffStellen(platz, id) {

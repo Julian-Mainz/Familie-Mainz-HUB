@@ -24,7 +24,7 @@ function hinein(m) {
 
 // Barren: oben schmaler gegossen, zu zweit nebeneinander und in fünf Lagen gestapelt
 const BARREN = (() => { const g = new THREE.BoxGeometry(0.41, 0.1, 0.185), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) * 0.9); p.setZ(i, p.getZ(i) * 0.78); } g.computeVertexNormals(); return g; })(), BARREN_MAT = {};
-const barrenMat = id => BARREN_MAT[id] || (BARREN_MAT[id] = (() => { const L = ERZ[id].look, m = flaeche('metall_barren', { color: id === 'eisen' ? 0x8d9196 : L.metall, roughness: 0.3, metalness: id === 'helium' ? 0.2 : 0.85, env: 1.1, innen: true, vertexColors: false }); if (id === 'helium') { m.emissive.setHex(0x3fa6d8); m.emissiveIntensity = 0.35; } return m; })());
+const barrenMat = id => BARREN_MAT[id] || (BARREN_MAT[id] = (() => { const L = ERZ[id].look, m = flaeche('metall_barren', { color: id === 'eisen' ? 0x8d9196 : L.metall, roughness: 0.3, metalness: id === 'helium' ? 0.2 : 0.55, env: 1.1, innen: true, vertexColors: false }); if (id === 'helium') { m.emissive.setHex(0x3fa6d8); m.emissiveIntensity = 0.35; } else { m.emissive.copy(m.color); m.emissiveIntensity = 0.16; } return m; })());
 const barrenPlatz = j => [(j % 2 - 0.5) * 0.45, 0.125 + Math.floor(j / 6) * 0.107, (Math.floor(j / 2) % 3 - 1) * 0.205];
 
 export class Erzladung {
