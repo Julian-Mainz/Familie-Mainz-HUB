@@ -594,7 +594,7 @@ export class Interior {
     updateStars() { (this.starSlots || []).forEach((s, i) => { s.material.emissiveIntensity = this.G.state.found.includes(i) ? 4 : 0; }); }
     // ---------- Jedes Bild ----------
     update(dt) {
-        const G = this.G, P = G.player, k = P.keys, cam = G.camera; if (G.werft.an) { G.werft.update(dt); return; } if (G.bord.an) { G.bord.update(dt); return; }   // T6-5: an Bord des eigenen Schiffs
+        const G = this.G, P = G.player, k = P.keys, cam = G.camera; if (G.ort) { G.ort.update(dt); return; } if (G.bord.an) { G.bord.update(dt); return; }   // T6-5: an Bord des eigenen Schiffs
         this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.ausstellungZeigen(G.state.schauFunde || []);
         this.kulisseT = (this.kulisseT || 0) - dt; if (this.kulisseT <= 0) { this.kulisseT = 0.25; this.kulisse(); }
         (this.ausstellungen || []).forEach(a => { if (a.modell && a.modell.visible) a.modell.rotation.y += dt * 0.2; });

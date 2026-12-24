@@ -41,6 +41,9 @@ const LAMPEN_LICHT = n => `
 { IncidentLight fl; for (int i = 0; i < ${n}; i++) { vec3 v = (viewMatrix * vec4(uLp[i], 1.)).xyz - geometryPosition; float a = length(v), k = clamp(1. - pow(a / uLw[i], 4.), 0., 1.); if (k <= 0.) continue; fl.direction = v / a; fl.color = uLf[i] * k * k / (a * a + .6); fl.visible = true;
     RE_Direct(fl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }`;
 
+// Lampen (raumlicht) auch in andere Materialien einbauen: in onBeforeCompile aufrufen, L.n gehört in den customProgramCacheKey
+export function lampenEinbauen(s, L) { Object.assign(s.uniforms, { uLp: L.p, uLf: L.f, uLw: L.w }); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\n${LAMPEN_LICHT(L.n)}`).replace('#include <common>', `#include <common>\n${LAMPEN(L.n)}`); }
+
 const mitStruktur = Basis => class extends Basis {
     constructor(p) { super(p); this.isFlaeche = true; this.struktur = null; this.mass = 1; this.eigen = 0; this.lampen = null; }
     copy(q) { super.copy(q); this.struktur = q.struktur || null; this.mass = q.mass || 1; this.eigen = q.eigen || 0; this.lampen = q.lampen || null; return this; }

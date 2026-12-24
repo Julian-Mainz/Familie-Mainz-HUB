@@ -100,7 +100,7 @@ def schmelzwerk(b):
     for i, (x, z) in enumerate(TUERME): turm(b, x, z, (31, 36, 31)[i], i + 1)
     # Brücke zwischen den Öfen mit Schriftzug
     Q = lambda x: [(x, 19.4, -10.6), (x, 19.4, -6.6), (x, 23.4, -6.6), (x, 23.4, -10.6)]; fachwerk(b, Q(-33), Q(19), 14, .3, DU, .18); b.kasten(DU, (40, 5.0, .7), (-7, 26.4, -6.4), fase=.15); [b.kasten(OK, (.7, 5.8, 1.1), (x, 26.4, -6.4), fase=.1) for x in (-27, 13)]
-    b.schrift(BE, 'RAFFINERIE', 4.1, (-7, 26.4, -6.0), (0, 0, 1), (1, 0, 0), fett=True); b.kasten(ST, (40.6, .5, 1.2), (-7, 29.1, -6.4), fase=.1); b.kasten(ST, (40.6, .5, 1.2), (-7, 23.7, -6.4), fase=.1)
+    b.schrift(BE, "NYRA'S HOCHOFEN", 4.6, (-7, 26.4, -6.0), (0, 0, 1), (1, 0, 0), fett=True); b.kasten(ST, (40.6, .5, 1.2), (-7, 29.1, -6.4), fase=.1); b.kasten(ST, (40.6, .5, 1.2), (-7, 23.7, -6.4), fase=.1)
     # Kühlfinnen als Fächer hinter den Öfen
     for i in range(9):
         w = (i - 4) * .2; c = Vector((-7 + (i - 4) * 5.6, 6, -31.5)); d = Vector((math.sin(w), math.cos(w), 0)); u = Vector((d.y, -d.x, 0)); L = 46 - abs(i - 4) * 3.2

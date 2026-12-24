@@ -97,10 +97,12 @@ export const MISSIONS = [
     { id: 'kapitaen', alt: 18, t: 'Kapitän', d: 'Kauf bei Luxx (Schauraum) dein erstes Schiff und starte es am ASOP-Terminal.', check: s => (s.ships || []).length >= 1 && (s.stat.shipFlights || 0) >= 1, reward: 25000 },
     { id: 'betrieb', t: 'Die Station läuft', d: 'Mit deinem ersten Schiff kommen Bewohner auf die Station. Bestell bei Kowalski unter „Stationsbetrieb“ eine Lieferung oder bau ein Modul.', check: s => !!s.betrieb && (!!s.betrieb.flug || Object.keys(s.betrieb.mod || {}).length > 0 || (s.stat.bestellt || 0) > 0), reward: 30000 },
     { id: 'kern1000', alt: 17, t: 'Ab in den Kern', d: 'Sammle selbst 1.000 Teile im Kern des Schrottfelds.', check: s => zone(s, 2) >= 1000, reward: 150000 },
-    { id: 'erz1', t: 'Glück auf', d: 'Kauf bei Werner den Bohrer und flieg ins Asteroidenfeld, 1,9 km vom Depot, auf der anderen Seite. Bohr Erz heraus und bring eine volle Kiste zum Recycler.', check: s => (s.stat.erzVerkauft || 0) >= 100, reward: 20000 },
+    { id: 'erz1', t: 'Glück auf', d: 'Kauf bei Werner den Bohrer und flieg ins Asteroidenfeld, 1,9 km vom Depot, auf der anderen Seite. Bohr Erz heraus und bring eine volle Kiste zum Recycler oder zur Waage in der Raffinerie.', check: s => (s.stat.erzVerkauft || 0) >= 100, reward: 20000 },
     { id: 'funksat', t: 'Harpunier', d: 'Im Kern treiben riesige Funksatelliten. Berg einen davon ganz, mit der Harpune von Werner oder mit dem Skorpion.', check: s => (s.stat.riesen || 0) >= 1, reward: 200000 },
     { id: 'schaufund', t: 'Ein Stück für die Ausstellung', d: 'Im Feld treibt ab und zu etwas Besonderes, erkennbar am gelben Leuchtfeuer. Berg ein Fundstück für den Schauraum.', check: s => (s.schauFunde || []).length >= 1, reward: 150000 },
     { id: 'erztitan', t: 'Was glänzt denn da?', d: 'Such mit dem Scanner (Taste F) im Asteroidenfeld nach Titan oder Platin und bau etwas davon ab.', check: s => (s.erzArten || []).some(x => x === 'titan' || x === 'platin'), reward: 150000 },
+    { id: 'barren1', t: 'Heißes Eisen', d: 'Bring Erz zur Raffinerie „Nyra\'s Hochofen“, 1,7 km vom Depot, und lass es in der Schmelzmeisterei einschmelzen. Hol danach eine volle Kiste Barren ab.', check: s => (s.stat.barren || 0) >= 100, reward: 100000 },
+    { id: 'metall1', t: 'Metall für Biber', d: 'Biber braucht Metall für seine Schiffe. Verkauf ihm auf der Nordstern-Werft zehn Kisten Barren aus Eisen, Kupfer oder Titan.', check: s => (s.stat.metallBiber || 0) >= 1000, reward: 200000 },
     { id: 'flotte3', t: 'Eine eigene Flotte', d: 'Besitze drei verschiedene Schiffe. Es gibt sie bei Luxx auf Depot-01 und bei Biber auf der Nordstern-Werft.', check: s => (s.ships || []).filter(x => x !== 'eigen').length >= 3, reward: 300000 },
     { id: 't1m', alt: 19, t: 'Eine Million Teile', d: 'Hol zusammen mit deinen Drohnen 1.000.000 Teile aus dem Feld.', check: s => s.total >= TOTAL, reward: 1000000 },
 ];
@@ -142,7 +144,9 @@ export const ACH = [
     { id: 'bau', e: '🛠️', n: 'Selbst gebaut', d: 'Bau dein erstes eigenes Schiff in der Werkstatt.', check: s => !!(s.bau && s.bau.teile && s.bau.teile.length) },
     { id: 'erz1', e: '⛏️', n: 'Glück auf', d: 'Bohr deinen ersten Erzbrocken heraus.', check: s => (s.erzArten || []).length >= 1 },
     { id: 'erz5', e: '💎', n: 'Alle fünf', d: 'Bau jede der fünf Erzsorten einmal ab.', check: s => (s.erzArten || []).length >= 5 },
-    { id: 'erz100', e: '📦', n: 'Hundert Kisten', d: 'Bring dem Recycler 100 Kisten Erz.', check: s => (s.stat.erzVerkauft || 0) >= 10000 },
+    { id: 'erz100', e: '📦', n: 'Hundert Kisten', d: 'Verkauf oder schmilz 100 Kisten Erz.', check: s => (s.stat.erzVerkauft || 0) + (s.stat.barren || 0) >= 10000 },
+    { id: 'barren1', e: '🧱', n: 'Heißes Eisen', d: 'Hol deine ersten Barren aus Nyra\'s Hochofen.', check: s => (s.stat.barren || 0) >= 1 },
+    { id: 'barren200', e: '🏭', n: 'Schmelzmeister', d: 'Hol 200 Kisten Barren aus Nyra\'s Hochofen.', check: s => (s.stat.barren || 0) >= 20000 },
     { id: 'boom', e: '💥', n: 'Großer Knall', d: 'Zerleg ein Wrack mit einer Sprengladung.', check: s => (s.stat.boomKill || 0) >= 1 },
 ];
 

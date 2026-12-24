@@ -526,7 +526,7 @@ export class Station {
         return null;
     }
     collide(p, vel, pad = 0) {
-        if (this.werft && this.werft.collide(p, vel, pad)) return;                          // Teil 12: Nordstern-Werft, weit weg von Depot-01
+        if (this.orte && this.orte.some(o => o.collide(p, vel, pad))) return;                // Teil 12 und 13: Nordstern-Werft und Raffinerie, weit weg von Depot-01
         const lp = this.group.worldToLocal(p.clone()), lv = vel.clone().applyQuaternion(ROT.clone().invert()); let hit = false;
         const ab = new THREE.Vector3(), ap = new THREE.Vector3(), q = new THREE.Vector3(), n = new THREE.Vector3();
         const push = (nn, depth) => { lp.addScaledVector(nn, depth); const vn = lv.dot(nn); if (vn < 0) lv.addScaledVector(nn, -vn * 1.3); hit = true; };
