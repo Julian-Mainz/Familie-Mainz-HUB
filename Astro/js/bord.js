@@ -11,7 +11,6 @@ import { eisenMaterialien } from './eisenlook.js';
 import { lackieren } from './lack.js';
 import { lackVon } from './daten/lack.js';
 import { LampenWahl, lampenAus } from './kern/oberflaeche.js';
-import { SUN_DIR } from './gfx.js';
 import { INNEN_DREHUNG } from './station.js';
 
 const NULL = new THREE.Vector3(), AUGE = 1.62, AUGE_DRAUSSEN = 1.65, RADIUS = 0.3, STUFE = 0.45, HALB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
@@ -126,7 +125,7 @@ export class Bord {
     // im Flug vom Sitz aufstehen: das Schiff hält die Position
     aufstehen() {
         const G = this.G, F = G.flight, id = F.id; if (G.probe) { G.ui.flash('Beim Probeflug bleibst du am Steuer'); return false; } if (this.an || !G.flying || !BORD[id] || F.landung || !this.modell(F.model)) return false; if (!this.innen[id]) this.laden(id);
-        G.flying = false; document.body.classList.remove('flying'); F.cone.visible = false; G.wrecks.beam(false); G.player.vel.set(0, 0, 0); F.holder.position.copy(G.player.pos); F.holder.updateMatrixWorld(true); this.leise(); G.sound.tone(420, 0.14, 'sine', 0.08, 0.8, 0.2);
+        F.reiseEnde(); G.flying = false; document.body.classList.remove('flying'); F.cone.visible = false; G.wrecks.beam(false); G.player.vel.set(0, 0, 0); F.holder.position.copy(G.player.pos); F.holder.updateMatrixWorld(true); this.leise(); G.sound.tone(420, 0.14, 'sine', 0.08, 0.8, 0.2);
         const S = BORD[id].sitz; this.anBord(id, S.pos[0], S.pos[1], true, S.blick); G.save(); return true;
     }
     leise() { const S = this.G.sound, stumm = { g: { gain: { setTargetAtTime() {} } } }; S.level(S.jet || stumm, 0); S.level(S.vac || stumm, 0); }
@@ -142,7 +141,7 @@ export class Bord {
         // Wal: Recycler im Laderaum und Leitstand der vier Drohnen (js/walbord.js)
         recycler: { text: () => this.fremd ? null : this.G.walbord.recyceln ? 'Recycler abschalten' : 'Recycler einschalten: verkauft die Ladung (10 % Gebühr)', f: () => this.G.walbord.recyclerTaste() },
         drohnen: { text: () => !this.imAll ? null : this.G.walbord.los ? 'Drohnen zurückrufen' : 'Vier Drohnen losschicken', f: () => this.G.walbord.drohnenTaste() },
-        luke: { text: () => this.imAll ? 'Aussteigen ins All' : 'Luke öffnen', f: () => this.imAll ? this.insAll() : this.hinaus() },
+        luke: { text: () => this.imAll ? 'Aussteigen ins All' : 'Luke öffnen', f: () => this.imAll ? this.G.flight.darfRaus() && this.insAll() : this.hinaus() },
     };
     hinsetzen() {
         const G = this.G, F = G.flight, st = G.state, W = this.imAll ? null : this.ort; if (!this.imAll && !W && st.betrieb && st.betrieb.reise) { G.ui.flash('Start gesperrt – die Station ist auf Reise'); G.sound.deny(); return; }
@@ -197,7 +196,7 @@ export class Bord {
     beleuchten(dt, wq) {
         const ck = this.G.flight.ck; if (!ck || !ck.himmel) return; if (!this.himmelAlt) this.himmelAlt = [ck.himmel.color.clone(), ck.himmel.groundColor.clone(), ck.himmel.intensity, ck.sun.intensity];
         this.licht += (this.sonneSoll() - this.licht) * Math.min(1, dt * 3); ck.himmel.color.setHex(0xe6e9ee); ck.himmel.groundColor.setHex(0xb4b7bc); ck.himmel.intensity = this.R && this.R.lampen ? 2.9 : 3.0; ck.sun.intensity = 1.2 * this.licht;
-        const d = _v.copy(SUN_DIR); if (!this.imAll && !this.ort) d.applyQuaternion(_q.copy(INNEN_DREHUNG).invert()); d.applyQuaternion(_q.copy(wq).invert()).applyQuaternion(HALB); ck.sun.position.copy(d).multiplyScalar(5);
+        const d = _v.copy(this.G.gfx.planet.sonne); if (!this.imAll && !this.ort) d.applyQuaternion(_q.copy(INNEN_DREHUNG).invert()); d.applyQuaternion(_q.copy(wq).invert()).applyQuaternion(HALB); ck.sun.position.copy(d).multiplyScalar(5);
     }
     // Schilder zum Anklicken (F halten): alle Punkte in Reichweite, in der Welt der Kamera
     schilder() { const m = this.matrix(); return this.D.punkte.filter(p => Math.hypot(this.pos.x - p.pos[0], this.pos.z - p.pos[1]) < p.r + 0.8 && Math.abs(this.pos.y - p.y) < 1).map(p => ({ text: this.TUN[p.tun].text(), act: this.TUN[p.tun].f, p: this.welt([p.pos[0], p.y + 1.3, p.pos[1]], m) })).filter(c => c.text); }

@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 24.12.2026 (9)
+
+### Astro räumt auf 1.78: Der riesige Planet und der Reiseflug (Teil 14, Schritt T14-1)
+- Großer Planet (Halbmesser 24 km, einmal herum 155 km) statt des Mondes unter der Station. Er teilt sich die Tiefe mit den Stationen und verdeckt, was hinter dem Horizont liegt. Boden aus einer selbst erzeugten, kachelbaren Kratertextur in vier Größen.
+- Schiffe haben keine Weltgrenze mehr und fliegen um den Planeten herum (220 bis 7.200 m über dem Boden). „Oben“, Himmel, Sonne, Erdschein und Spiegelungen wandern mit, das Licht ist überall dasselbe. Rund um das Depot (3 km) bleibt die Welt flach, Laufen, Landen und Kollision sind unverändert. Zu Fuß bleibt die Grenze bei 4.000 m.
+- Reiseflug (Taste T): dreifaches Tempo bei gleichem Verbrauch je Sekunde, hält die Höhe, bremst vor Stationen, Schrott und Asteroiden, endet vor einer Station von selbst.
+- Marken, Radar und Kompass zeigen den Weg um die Kugel, neue Höhenanzeige, Aussteigen nur bis 3,2 km vom Depot.
+- Das Umgebungsbild (Grundlicht der Stationen) ist unverändert.
+- Spielstand bleibt Version 9. Neuer Test tplanet.
+- Geänderte Dateien: Astro/js/ (planet neu; bord, gfx, main, player, shipfly, sturm, tools, ui), Astro/js/daten/ (planet neu; gebiete), Astro/tex/ (planet-boden.jpg, erzeugen_planet.py neu), Astro/tests/ (tplanet neu; tasteroiden, tfeld, tkern, README), Astro/index.html, Astro/hud.css, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 24.12.2026 (8)
 
 ### Astro räumt auf 1.77: Texturen und Kollisionen überall geprüft

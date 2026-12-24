@@ -1,6 +1,7 @@
 // Astro räumt auf – eigene Schiffe fliegen: Steuerung (Maus lenkt, W/S/A/D/Leertaste/Strg schieben, Umschalt Boost),
 // Cockpit- und Außenansicht (Taste V), eingebaute Saugdüse (linke Maustaste), Schneidlaser beim B1 (rechte Maustaste; beim Skorpion auch Harpune und Bohrer, js/bergung.js, beim Meißel der Bohrlaser, js/bohrlaser.js),
 // Laderaum, Abgabe an der Station, Starten und Landen im Hangar, Aussteigen und Einsteigen im All.
+// Teil 14: Schiffe fliegen um den ganzen Planeten herum. yaw und pitch gelten gegenüber dem örtlichen „oben“ (js/planet.js). Reiseflug (Taste T): dreifaches Tempo, hält die Höhe, bremst vor Zielen.
 // Je Schiff ein eigenes Cockpit nach den Konzeptbildern 28–30, Treibstoff (Tank), Ausbaustufen und Kollisionskapsel.
 import * as THREE from '../three.module.min.js';
 import { schleppGebuehr as schleppPreis, tankKosten } from './wirtschaft.js';
@@ -12,8 +13,8 @@ import { WAL, ZUSTAND as WAL_ZUSTAND } from './walbord.js';
 const EIGEN_TEILE = () => EIGEN.teile;
 import { KINDS, UP } from './data.js';
 import { DOCK, DOCK_AUS, PORTS, AIRLOCK } from './station.js';
-import { EARTH_C, EARTH_R, SUN_DIR, pbr } from './gfx.js';
-import { WELTRAND } from './daten/gebiete.js';
+import { pbr } from './gfx.js';
+import { PLANET, REISE, weich, hoeheUeber } from './daten/planet.js';
 import { teileVon, stueckIn } from './daten/erz.js';
 
 export const shipDef = id => schiffDef(id);
@@ -22,7 +23,7 @@ const FONT = (w, s) => `${w} ${s}px "Bahnschrift", "DIN Alternate", "Arial Narro
 
 export class Flight {
     constructor(G) {
-        this.G = G; this.view = 'aussen'; this.id = null; this.yaw = 0; this.pitch = 0; this.roll = 0; this.budget = 0; this.thrust = 0; this.fullT = 0;
+        this.G = G; this.view = 'aussen'; this.id = null; this.yaw = 0; this.pitch = 0; this.roll = 0; this.budget = 0; this.thrust = 0; this.fullT = 0; this.reise = false; this.reiseF = 1; this.reiseWeg = false;
         this.holder = new THREE.Group(); this.holder.visible = false; G.scene.add(this.holder);
         this.fwd = V(); this.up = V(); this.right = V(); this.tmpQ = new THREE.Quaternion();
         // Teile, die in die Düse fliegen
@@ -202,7 +203,31 @@ export class Flight {
     }
     tankZeigen(fu) { const sb = document.getElementById('fuel'); if (sb) { sb.textContent = `Tank ${Math.round(fu * 100)} %`; sb.classList.toggle('low', fu < 0.2); } }
     // ---------- Zustände ----------
-    place(p, yaw, pitch = 0) { this.G.player.pos.copy(p); this.yaw = yaw; this.pitch = pitch; this.roll = 0; this.holder.position.copy(p); this.holder.rotation.set(pitch, yaw, 0, 'YXZ'); }
+    place(p, yaw, pitch = 0) { this.G.player.pos.copy(p); this.yaw = yaw; this.pitch = pitch; this.roll = 0; this.reise = false; this.reiseF = 1; this.holder.position.copy(p); this.planet.setze(p); this.richten(); }
+    get planet() { return this.G.gfx.planet; }
+    richten() { this.holder.rotation.set(this.pitch, this.yaw, this.roll, 'YXZ'); this.holder.quaternion.premultiply(this.planet.oben); }
+    // Lage für den Spielstand: Kurs ohne die Drehung, die ein Rundweg um den Planeten übrig lässt (beim Laden fängt „oben“ frisch an)
+    lage() { const p = this.holder.position; return [...p.toArray().map(v => Math.round(v * 100) / 100), this.yaw + this.planet.dreh, this.pitch]; }
+    // ---------- Reiseflug ----------
+    reiseTaste() {
+        const G = this.G; if (this.reise) { this.reiseEnde('Reiseflug beendet'); return; } if (!this.def || this.landung) return;
+        if (this.fuel <= 0) { G.ui.flash('Ohne Treibstoff kein Reiseflug'); G.sound.deny(); return; }
+        this.reise = true; this.reiseWeg = false; G.ui.flash('Reiseflug an. Lenken mit der Maus, T oder S beendet ihn', true); G.sound.tone(300, 0.5, 'sine', 0.1, 2.2, 0.2);
+    }
+    reiseEnde(text) { if (!this.reise) return; this.reise = false; this.G.sound.tone(520, 0.4, 'sine', 0.08, 0.5, 0.2); if (text) this.G.ui.flash(text); }
+    stationWeit(p) { return Math.min(p.length() - 150, ...this.G.orte.map(o => p.distanceTo(o.group.position) - 110)); }
+    // Abstand zum nächsten Hindernis: Stationen, Schrottzonen, Asteroiden (m)
+    freiraum(p) {
+        const G = this.G; let d = this.stationWeit(p); for (const s of G.world.sectors) d = Math.min(d, p.distanceTo(s.center) - s.def.r * 1.5);
+        if (G.asteroiden) for (const x of G.asteroiden.liste) d = Math.min(d, p.distanceTo(x.c) - x.R); return d;
+    }
+    // Reiseflug-Richtung: dorthin, wohin der Bug zeigt. Wer waagerecht vom Depot wegfliegt, folgt der Rundung und hält die Höhe
+    reiseRichtung(p) {
+        const n = this.planet.senkrecht(p, V()), h = this.fwd.clone().addScaledVector(n, -this.fwd.dot(n)); if (h.lengthSq() < 0.01) return this.fwd.clone(); h.normalize();
+        const weg = p.clone().addScaledVector(n, -p.dot(n)), raus = weg.lengthSq() < 1 ? 1 : 0.5 + 0.5 * h.dot(weg.normalize()), rund = h.multiplyScalar(Math.cos(this.pitch)).addScaledVector(n, Math.sin(this.pitch)); return rund.lerp(this.fwd, 1 - raus).normalize();
+    }
+    // Aussteigen geht nur in der flachen Welt rund um das Depot, sonst käme man zu Fuß nicht mehr weg
+    darfRaus(melden = true) { const ok = this.G.player.pos.length() < PLANET.raus; if (!ok && melden) { this.G.ui.flash('So weit draußen bleibst du besser an Bord'); this.G.sound.deny(); } return ok; }
     launch() {
         const G = this.G, st = G.state; this.setShip(st.shipSel); const out = DOCK_AUS.clone(), p = DOCK.clone().addScaledVector(out, 30 + this.radius);
         this.place(p, Math.atan2(-out.x, -out.z), 0); G.player.yaw = this.yaw; G.player.pitch = 0; G.player.vel.copy(out).multiplyScalar(12);
@@ -213,7 +238,7 @@ export class Flight {
     exitEVA() {
         const G = this.G, st = G.state; G.flying = false; st.flying = false; this.holder.visible = true; document.body.classList.remove('flying'); this.cone.visible = false; this.G.wrecks.beam(false);
         this.right.set(1, 0, 0).applyQuaternion(this.holder.quaternion); G.player.pos.copy(this.holder.position).addScaledVector(this.right, -(this.radius + 2.5)); G.player.vel.set(0, 0, 0);
-        G.player.yaw = this.yaw; G.player.pitch = 0; st.shipPos = [...this.holder.position.toArray().map(v => Math.round(v * 100) / 100), this.yaw, this.pitch]; G.tools.select(st.tool); G.ui.hotbar(); G.ui.flash('Ausgestiegen – E zum Einsteigen');
+        G.player.yaw = this.yaw; G.player.pitch = 0; this.reiseEnde(); st.shipPos = this.lage(); G.tools.select(st.tool); G.ui.hotbar(); G.ui.flash('Ausgestiegen – E zum Einsteigen');
         G.sound.tone(400, 0.12, 'sine', 0.1, 0.7, 0.2); G.save();
     }
     // Astro draußen gegen das eigene Schiff: Kasten um den Rumpf (Flügelspitzen dürfen überstehen)
@@ -228,7 +253,7 @@ export class Flight {
         for (const pad of ['A1', 'A2', 'B2', 'C1', 'C2', 'D1', 'D2']) { if (!G.interior.padPasst(pad, G.state.shipSel)) continue; const d = this.holder.position.distanceTo(G.station.padPunkt(pad, 10)); if (d < bd) { bd = d; best = pad; } }
         return best; }
     // Landehilfe: das Schiff gleitet selbst auf das Pad (über dem Pad erst senkrecht hinab), danach fertig()
-    landehilfe(ziel, yaw, fertig) { const up = new THREE.Vector3(0, 1, 0); this.landung = { von: this.holder.position.clone(), ueber: ziel.clone().addScaledVector(up, 14), ziel: ziel.clone(), yaw0: this.yaw, yaw, pitch0: this.pitch, t: 0, fertig }; this.G.player.vel.set(0, 0, 0); }
+    landehilfe(ziel, yaw, fertig) { const up = new THREE.Vector3(0, 1, 0); this.landung = { von: this.holder.position.clone(), ueber: ziel.clone().addScaledVector(up, 14), ziel: ziel.clone(), yaw0: this.yaw, yaw, pitch0: this.pitch, t: 0, fertig }; this.reiseEnde(); this.G.player.vel.set(0, 0, 0); }
     canEnter() { const st = this.G.state; return !this.G.flying && st.shipAt === 'space' && this.id && this.holder.visible && this.G.player.pos.distanceTo(this.holder.position) < this.radius + 7; }
     sell(auto) {
         const G = this.G, st = G.state, cg = st.cargo || (st.cargo = { n: 0, value: 0 }), erz = !G.probe && !G.erzladung.behalten && stueckIn(st.erz.schiff); if (!cg.n && !erz) return 0; if (G.laeuft && !G.laeuft('recycler')) { G.ui.flash('Recycler ohne Strom – Ladung bleibt an Bord'); return 0; }
@@ -241,20 +266,25 @@ export class Flight {
         const G = this.G, st = G.state, P = G.player, k = P.keys, d = this.def; if (!d) return;
         if (this.landung) { const L = this.landung, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); L.t += dt; const a = Math.min(1, L.t / 2.6), b = Math.max(0, Math.min(1, (L.t - 2.6) / 1.8)), e = x => x * x * (3 - 2 * x);
             const p = a < 1 ? L.von.clone().lerp(L.ueber, e(a)) : L.ueber.clone().lerp(L.ziel, e(b)); this.yaw = L.yaw0 + wrap(L.yaw - L.yaw0) * e(a); this.pitch = L.pitch0 * (1 - e(a)); this.roll *= 0.9;
-            P.pos.copy(p); P.vel.set(0, 0, 0); this.holder.position.copy(p); this.holder.rotation.set(this.pitch, this.yaw, this.roll, 'YXZ'); P.yaw = this.yaw; P.pitch = this.pitch;
+            P.pos.copy(p); P.vel.set(0, 0, 0); this.holder.position.copy(p); this.richten(); P.yaw = this.yaw; P.pitch = this.pitch;
             if (b >= 1) { const f = L.fertig; this.landung = null; f && f(); } return; }
         // Lenken: Schiff folgt der Mausrichtung mit begrenzter Drehrate
         const agi = d.agi || (d.id === 'mf40' ? 0.9 : d.id === 'b1' ? 1.5 : 2.3), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
         const dy = wrap(P.yaw - this.yaw), dp = P.pitch - this.pitch, step = agi * dt;
         this.yaw += Math.max(-step, Math.min(step, dy * Math.min(1, dt * 6))); this.pitch += Math.max(-step, Math.min(step, dp * Math.min(1, dt * 6)));
         this.roll += (Math.max(-0.6, Math.min(0.6, -dy * 1.2)) - this.roll) * Math.min(1, dt * 3);
-        this.holder.rotation.set(this.pitch, this.yaw, this.roll, 'YXZ');
+        this.richten();
         this.fwd.set(0, 0, -1).applyQuaternion(this.holder.quaternion); this.up.set(0, 1, 0).applyQuaternion(this.holder.quaternion); this.right.set(1, 0, 0).applyQuaternion(this.holder.quaternion);
         // Schub
-        const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0), r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), u = (k.has('Space') ? 1 : 0) - (k.has('ControlLeft') || k.has('ControlRight') || k.has('KeyC') ? 1 : 0);
-        this.boost = (k.has('ShiftLeft') || k.has('ShiftRight')) && f > 0;
-        const wish = V().addScaledVector(this.fwd, f).addScaledVector(this.right, r * 0.6).addScaledVector(this.up, u * 0.6); if (wish.lengthSq() > 1) wish.normalize();
-        this.thrust += ((wish.lengthSq() > 0.01 ? (this.boost ? 1 : 0.6) : 0.08) - this.thrust) * Math.min(1, dt * 4);
+        if (this.reise && (k.has('KeyS') || k.has('ArrowDown'))) this.reiseEnde('Reiseflug beendet');
+        if (this.reise && this.fuel <= 0) this.reiseEnde('Reiseflug beendet: Tank leer');
+        const RF = this.reise, f = RF ? 1 : (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0), r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), u = (k.has('Space') ? 1 : 0) - (k.has('ControlLeft') || k.has('ControlRight') || k.has('KeyC') ? 1 : 0);
+        this.boost = (k.has('ShiftLeft') || k.has('ShiftRight')) && f > 0 && !RF;
+        // Reiseflug: je freier der Weg, desto schneller; kurz vor einer Station hört er von selbst auf
+        let frei = 1; if (RF || this.reiseF > 1.001) { const d = this.freiraum(P.pos); const s = this.stationWeit(P.pos); if (s > REISE.start) this.reiseWeg = true; if (RF && this.reiseWeg && s < REISE.ziel) this.reiseEnde('Angekommen. Reiseflug beendet'); frei = Math.min(weich(REISE.nah, REISE.frei, d), weich(PLANET.tief, PLANET.tief + 300, hoeheUeber(P.pos))); }
+        const ziel = this.reise ? 1 + (REISE.faktor - 1) * frei : 1; this.reiseF += (ziel - this.reiseF) * (1 - Math.exp(-dt * (ziel > this.reiseF ? 0.7 : 2.5)));
+        const wish = V().addScaledVector(this.reise ? this.reiseRichtung(P.pos) : this.fwd, this.reise || !RF ? f : 0).addScaledVector(this.right, r * 0.6).addScaledVector(this.up, u * 0.6); if (wish.lengthSq() > 1) wish.normalize();
+        this.thrust += ((wish.lengthSq() > 0.01 ? (this.boost || this.reise ? 1 : 0.6) : 0.08) - this.thrust) * Math.min(1, dt * 4);
         // Treibstoff: Verbrauch nach Schub; leer = nur Restschub (Steuerdüsen), N = Hank schleppt ab
         const leer = this.fuel <= 0; if (leer) this.boost = false;
         this.fuel = this.fuel - (wish.lengthSq() > 0.01 ? (this.boost ? 2 : 1) : 0.03) * dt / this.tankSek * (1 - (this.def.spar || 0));   // Solarflügel sparen
@@ -262,14 +292,14 @@ export class Flight {
         else if (this.fuel > 0.2) this.leerGemeldet = false;
         if (this.fuel > 0 && this.fuel < 0.2 && !this.knappGemeldet) { this.knappGemeldet = true; G.ui.flash('Treibstoff knapp – zurück zur Station tanken'); }
         if (this.fuel >= 0.2) this.knappGemeldet = false;
-        const acc = d.acc || (d.id === 'mf40' ? 0.6 : d.id === 'b1' ? 0.9 : 1.3); P.vel.lerp(wish.multiplyScalar(d.speed * (leer ? 0.12 : this.boost ? 1.8 : 1)), 1 - Math.exp(-acc * dt));
+        const acc = d.acc || (d.id === 'mf40' ? 0.6 : d.id === 'b1' ? 0.9 : 1.3); P.vel.lerp(wish.multiplyScalar(d.speed * (leer ? 0.12 : this.boost ? 1.8 : this.reiseF)), 1 - Math.exp(-acc * dt));
         P.pos.addScaledVector(P.vel, dt);
         // Kollisionskapsel des Schiffs gegen die Station: Prüfpunkte entlang der Längsachse, höchstens einen Radius auseinander
         const K = d.kollision, hl = Math.max(0, K.laenge / 2 - K.radius), nk = Math.max(1, Math.ceil(2 * hl / K.radius));
         for (let i = 0; i <= nk; i++) { const q = P.pos.clone().addScaledVector(this.fwd, hl - 2 * hl * i / nk), q0 = q.clone(); G.station.collide(q, P.vel, K.radius); if (G.asteroiden) G.asteroiden.anstossen(q, P.vel, K.radius * 0.8); P.pos.add(q.sub(q0)); }
-        const dp2 = P.pos.clone().sub(EARTH_C), dl = dp2.length(); if (dl < EARTH_R + 250) P.pos.copy(EARTH_C).addScaledVector(dp2.normalize(), EARTH_R + 250);
-        const ol = P.pos.length(); if (ol > WELTRAND) P.pos.multiplyScalar(WELTRAND / ol);
-        this.holder.position.copy(P.pos);
+        const gr = this.planet.grenze(P.pos, P.vel); if (gr) G.tools.hinweis('hoehe-' + gr, gr === 'tief' ? 'Tiefer geht es nicht. Landen auf dem Planeten kommt später' : 'Höher trägt dich das Schiff nicht', 9000);
+        const aus = this.planet.folge(P.pos, P.vel); if (aus) { this.yaw += aus; P.yaw += aus; }
+        this.holder.position.copy(P.pos); this.richten();
         this.glows.forEach(m => m.emissiveIntensity = 1 + this.thrust * 7); if (this.glowQuelle !== this.model.userData.quelle) this.messen();
         strahlSetzen(this.strahlen, this.thrust);
         G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0.04 + this.thrust * 0.12, 0.2);
@@ -313,7 +343,7 @@ export class Flight {
         if ((cg.n || stueckIn(st.erz.schiff)) && (PORTS.some(q => q.distanceTo(P.pos) < 30 + this.radius) || P.pos.distanceTo(DOCK) < 50 + this.radius)) this.sell(true);
         this.drawDash(false);
         // Cockpit: Licht nach der Sonne, Düse leuchtet beim Saugen, Steuerhorn dreht mit
-        const iq = cam.quaternion.clone().invert(); if (this.ck) { this.ck.sun.position.copy(SUN_DIR).applyQuaternion(iq).multiplyScalar(5); const T = this.ck.teile;
+        const iq = cam.quaternion.clone().invert(); if (this.ck) { this.ck.sun.position.copy(this.planet.sonne).applyQuaternion(iq).multiplyScalar(5); const T = this.ck.teile;
             if (T.duese) T.duese.material.emissiveIntensity = sucking ? 3 + Math.sin(performance.now() / 70) : 1.2; if (T.horn) T.horn.rotation.z = -this.roll * 0.8; }
         this.cc.aspect = cam.aspect; this.cc.fov = cam.fov; this.cc.updateProjectionMatrix();
     }

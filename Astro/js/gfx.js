@@ -1,5 +1,5 @@
-// Astro räumt auf – Grafik: Erde, Mond, Sternenhimmel mit Milchstraße, Sonne mit Blendung, Spiegelungen, Schatten, Nachbearbeitung (Glühen, Kantenglättung).
-// Aufbau in drei Schichten: ferne Szene (Himmel, Erde, Mond, Sonne) → nahe Szene (Station, Schrott, Drohnen) → Werkzeug in der Hand.
+// Astro räumt auf – Grafik: Erde, Planet, Sternenhimmel mit Milchstraße, Sonne mit Blendung, Spiegelungen, Schatten, Nachbearbeitung (Glühen, Kantenglättung).
+// Aufbau in vier Schichten: ferne Szene (Himmel, Erde, Sonne) → der große Planet (js/planet.js) → nahe Szene (Station, Schrott, Drohnen) → Werkzeug in der Hand.
 import * as THREE from '../three.module.min.js';
 import { EffectComposer } from '../vendor/postprocessing/EffectComposer.js';
 import { RenderPass } from '../vendor/postprocessing/RenderPass.js';
@@ -7,11 +7,13 @@ import { UnrealBloomPass } from '../vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from '../vendor/postprocessing/OutputPass.js';
 import { Pass, FullScreenQuad } from '../vendor/postprocessing/Pass.js';
 import { rng } from './world.js';
+import { Planet } from './planet.js';
+import { verdeckt } from './daten/planet.js';
 
 export const SUN_DIR = new THREE.Vector3(0.62, 0.32, -0.71).normalize();
 export const EARTH_R = 6000, EARTH_C = new THREE.Vector3(0, -8700, 0);
 export const MANAGER = new THREE.LoadingManager();
-const loader = new THREE.TextureLoader(MANAGER);
+const loader = new THREE.TextureLoader(MANAGER), _s = new THREE.Vector3();
 const BASE = new URL('../tex/', import.meta.url).href;
 const cache = {};
 export function tex(name, srgb = true, repeat = 1, versatz = 0) {
@@ -50,7 +52,8 @@ export class Gfx {
         r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
         r.shadowMap.enabled = q !== 'low'; r.shadowMap.type = THREE.PCFSoftShadowMap;
         this.far = new THREE.Scene(); this.farCam = new THREE.PerspectiveCamera(settings.fov, 1, 5, 60000);
-        this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(settings.fov, 1, 0.05, 6000);
+        this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(settings.fov, 1, 0.05, 26000);
+        this.planet = new Planet(SUN_DIR, tex, q); this.planet.spiegelt(this.scene); this.weltCam = this.camera;   // T14-1
         this.buildSky(); this.buildEarth(); this.buildSun(); this.buildLights(); this.buildEnv();
         if (q !== 'low') this.buildComposer();
         addEventListener('resize', () => this.resize()); this.resize();
@@ -146,9 +149,6 @@ void main(){
   #include <colorspace_fragment>
 }` }));
         atm.position.copy(EARTH_C); this.far.add(atm); this.atm = atm;
-        const moon = new THREE.Mesh(new THREE.SphereGeometry(900, 96, 48), new THREE.MeshStandardMaterial({ map: tex('mond.jpg'), roughness: 1, metalness: 0 }));
-        moon.position.set(-14000, 5200, -26000); this.far.add(moon); this.moon = moon; this.mondBasis = moon.position.clone();
-        const ml = new THREE.DirectionalLight(0xffffff, 3); ml.position.copy(SUN_DIR).multiplyScalar(1000).add(moon.position); ml.target = moon; this.far.add(ml, ml.target); this.mondLicht = ml;
     }
     // ---------- Sonne: helle Scheibe, Strahlenkranz und Blendflecken ----------
     buildSun() {
@@ -178,7 +178,7 @@ void main(){
         this.earthshine = new THREE.DirectionalLight(0x4f7dcc, 0.55); this.earthshine.position.set(0, -1, 0.15).multiplyScalar(300); s.add(this.earthshine);
         s.add(new THREE.AmbientLight(0x1a2033, 0.35));
     }
-    // Spiegelungen und Grundlicht: Umgebungsbild aus dem echten Sternenhimmel, der beleuchteten Erde (mit Nachtlichtern und Lufthülle), der Sonne und im Mondorbit dem Mond.
+    // Spiegelungen und Grundlicht: Umgebungsbild aus dem echten Sternenhimmel, der beleuchteten Erde (mit Nachtlichtern und Lufthülle), der Sonne und dem Boden darunter.
     // T4-4: vorher nur ein Farbverlauf. Wird beim Start für den Ort am Mond gerechnet.
     buildEnv() {
         const env = new THREE.Scene(), C = this.erdeC || EARTH_C, R = this.erdeR || EARTH_R, D = C.length(), A = 60, kipp = this.earth ? this.earth.rotation.x : 0;
@@ -195,8 +195,8 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
         erde.position.copy(C).normalize().multiplyScalar(A); erde.rotation.set(kipp, 2.4, 0); env.add(erde);
         const sonne = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.95, 0.88).multiplyScalar(80) }));
         sonne.position.copy(SUN_DIR).multiplyScalar(80); env.add(sonne);
-        if (this.moon && this.moon.position.length() < 20000) {                    // Mondorbit: der große Mond unter der Station spiegelt sich mit
-            const mp = this.moon.position, mr = 900 * this.moon.scale.x, md = mp.length(), mond = new THREE.Mesh(new THREE.SphereGeometry(A * mr / md, 48, 24), new THREE.MeshLambertMaterial({ map: tex('mond.jpg') }));
+        if (this.spiegelBoden) {                                                   // der Boden unter der Station spiegelt sich mit
+            const mp = new THREE.Vector3(...this.spiegelBoden.pos), mr = this.spiegelBoden.r, md = mp.length(), mond = new THREE.Mesh(new THREE.SphereGeometry(A * mr / md, 48, 24), new THREE.MeshLambertMaterial({ map: tex('mond.jpg') }));
             mond.position.copy(mp).normalize().multiplyScalar(A); env.add(mond); const l = new THREE.DirectionalLight(0xffffff, 3); l.position.copy(SUN_DIR); env.add(l); }
         const pm = new THREE.PMREMGenerator(this.renderer), alt = this.envTex; this.envTex = pm.fromScene(env, 0.02, 0.1, 100).texture; pm.dispose();
         env.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
@@ -209,8 +209,9 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
         const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: this.q === 'high' ? 8 : 4 });
         const c = this.composer = new EffectComposer(r, rt);
         c.addPass(new RenderPass(this.far, this.farCam));
-        const zw = this.zweitPass = new RenderPass(this.scene, this.camera); zw.clear = false; zw.clearDepth = true; zw.enabled = false; c.addPass(zw);   // T3-3: die andere Welt (innen ↔ außen) mit derselben Tiefe
-        const near = this.nearPass = new RenderPass(this.scene, this.camera); near.clear = false; near.clearDepth = true; c.addPass(near);
+        const pl = this.planetPass = new RenderPass(this.planet.scene, this.camera); pl.clear = false; pl.clearDepth = true; c.addPass(pl);   // T14-1: gleiche Kamera und gleiche Tiefe wie die Stationen, damit der Planet verdeckt, was hinter ihm liegt
+        const zw = this.zweitPass = new RenderPass(this.scene, this.camera); zw.clear = false; zw.clearDepth = false; zw.enabled = false; c.addPass(zw);   // T3-3: die andere Welt (innen ↔ außen) mit derselben Tiefe
+        const near = this.nearPass = new RenderPass(this.scene, this.camera); near.clear = false; near.clearDepth = false; c.addPass(near);
         if (this.q === 'high') { this.aoPass = new AOPass(this, size.x, size.y); c.addPass(this.aoPass); }   // T4-4: Umgebungsverdeckung nur auf „Hoch“
         this.vmPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()); this.vmPass.clear = false; this.vmPass.clearDepth = true; c.addPass(this.vmPass);
         const fp = this.flarePass = new RenderPass(this.flareScene, this.flareCam); fp.clear = false; fp.clearDepth = true; c.addPass(fp);
@@ -251,12 +252,11 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
     auflSetzen(k) { const A = this.aufl; A.k = Math.round(k * 100) / 100; A.t = 0; this.renderer.setPixelRatio(A.basis * A.k); this.resize(); }
     auflProzent() { return this.aufl ? this.aufl.k * 100 : 100; }
     setFov(f) { [this.camera, this.farCam].forEach(c => { c.fov = f; c.updateProjectionMatrix(); }); }
-    // Ort am Himmel (daten/gebiete.js: MOND): wo Erde und Mond stehen und wie groß sie sind
+    // Ort am Himmel (daten/gebiete.js: MOND): wo die Erde steht und wie groß sie ist
     gebiet(g) { this.sonneBasis = this.sonneBasis || this.sun.intensity;
         // Erde klein und weit weg, weniger Erdlicht
         const e = g && g.erde, s = e ? e.r : 1, c = e && e.pos ? new THREE.Vector3(...e.pos) : EARTH_C.clone().multiplyScalar(e ? e.abstand : 1); this.erdeC = c; this.erdeR = EARTH_R * s;
-        // Mondorbit: der Mond rückt groß unter die Station
-        const mo = g && g.mond; this.moon.position.copy(mo ? new THREE.Vector3(...mo.pos) : this.mondBasis); this.moon.scale.setScalar(mo ? mo.r / 900 : 1); this.mondLicht.position.copy(SUN_DIR).multiplyScalar(mo ? 8000 : 1000).add(this.moon.position);
+        this.spiegelBoden = g && g.spiegelBoden;
         [this.earth, this.clouds, this.atm].forEach(m => { m.scale.setScalar(s); m.position.copy(c); }); this.atm.material.uniforms.uC.value = c; this.atm.material.uniforms.uR.value = this.erdeR;
         this.erdlichtBasis = this.erdlichtBasis || this.earthshine.intensity; this.earthshine.intensity = this.erdlichtBasis * (e ? 0.35 : 1);
         this.buildEnv(); }
@@ -267,7 +267,7 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
         const ziel = this.expBasis, e = this.renderer.toneMappingExposure;
         this.renderer.toneMappingExposure = Math.abs(ziel - e) < 1e-3 ? ziel : e + (ziel - e) * Math.min(1, dt * 2.2);
     }
-    // Jedes Bild: ferne Kamera folgt der Drehung (Position mit), Schattenbereich folgt dem Spieler, Blendflecken
+    // Jedes Bild: ferne Kamera folgt der Drehung, Schattenbereich folgt dem Spieler, Blendflecken
     update(dt, t) {
         // T3-3: drinnen ist die Weltkamera die zweite Kamera (Blick durch die Fenster in die echte Welt); draußen werden die Räume mitgezeichnet, wenn sie zu sehen sind
         let zweitAn = false, cam = this.camera;
@@ -276,15 +276,16 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
             else { zweitAn = !this.sichtbar || this.sichtbar(this.camera); if (this.zweitPass) { this.zweitPass.scene = this.innenScene; this.zweitPass.camera = c2; } }
             const durch = this.inside || zweitAn; if (durch !== this.durch) { this.durch = durch; if (this.wechsel) this.wechsel(durch); } }
         if (this.innenScene && this.lichtWahl && (this.inside || zweitAn)) this.lichtWahl(this.inside ? this.camera : this.cam2, dt);   // T3-8: Lampen drinnen auf die sichtbaren Lichter
-        this.zweitAn = zweitAn; if (this.zweitPass) { this.zweitPass.enabled = zweitAn; this.nearPass.clearDepth = !zweitAn; }
+        this.zweitAn = zweitAn; if (this.zweitPass) { this.zweitPass.enabled = zweitAn; this.planetPass.camera = cam; }
+        this.weltCam = cam;
         // T4-4: drinnen glühen nur Lampen und Bildschirme; helle, beleuchtete Wände lagen über der Schwelle und verschleierten den ganzen Raum
         if (this.bloom) { const ziel = this.bord ? 1.15 : this.inside && !this.imFreien ? 2.0 : 1.15, b = this.bloom; const drin = !!(this.inside || this.bord), sprung = this.bloomDrin !== drin; this.bloomDrin = drin; b.threshold += (ziel - b.threshold) * (sprung ? 1 : Math.min(1, dt * 3)); }
-        this.belichtung(dt); this.farCam.position.copy(cam.position); this.farCam.quaternion.copy(cam.quaternion);
+        this.belichtung(dt); const pl = this.planet; this.farCam.quaternion.copy(pl.zurueck).multiply(cam.quaternion);   // der Himmel wandert mit, die ferne Kamera steht fest im Mittelpunkt
         this.earthU.uTime.value = t; this.earth.rotation.y += dt * 0.0006; this.clouds.rotation.y += dt * 0.00068;
-        this.sun.position.copy(cam.position).addScaledVector(SUN_DIR, 300); this.sun.target.position.copy(cam.position);
-        // Sonne verdeckt (Erde)? → Blendung aus
-        const ro = cam.position.clone().sub(this.erdeC || EARTH_C), b = ro.dot(SUN_DIR), c = ro.lengthSq() - (this.erdeR || EARTH_R) ** 2 * 1.02, hidden = b < 0 && b * b - c > 0;
-        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.farCam.quaternion), sp = SUN_DIR.clone().multiplyScalar(40000).add(this.farCam.position).project(this.farCam), on = !this.inside && !this.bord && !hidden && fwd.dot(SUN_DIR) > 0.2 && Math.abs(sp.x) < 1.3 && Math.abs(sp.y) < 1.3;
+        this.sun.position.copy(cam.position).addScaledVector(pl.sonne, 300); this.sun.target.position.copy(cam.position); this.earthshine.position.copy(pl.erdlicht).multiplyScalar(300);
+        // Sonne hinter dem Planeten? → Blendung aus
+        const hidden = verdeckt(cam.position, _s.copy(cam.position).addScaledVector(pl.sonne, 60000));
+        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.farCam.quaternion), sp = SUN_DIR.clone().multiplyScalar(40000).project(this.farCam), on = !this.inside && !this.bord && !hidden && fwd.dot(SUN_DIR) > 0.2 && Math.abs(sp.x) < 1.3 && Math.abs(sp.y) < 1.3;
         const fade = on ? Math.max(0, 1 - Math.hypot(sp.x, sp.y) / 1.6) : 0; this.sunVisible = !hidden;
         this.sunCore.visible = this.sunHalo.visible = this.sunRays.visible = !hidden; this.sunRays.material.rotation += dt * 0.01;
         const asp = this.camera.aspect;
@@ -292,7 +293,7 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
     }
     render() {
         if (this.composer) { this.composer.render(); return; }
-        const r = this.renderer; r.autoClear = true; r.render(this.far, this.farCam); r.autoClear = false; r.clearDepth();
+        const r = this.renderer; r.autoClear = true; r.render(this.far, this.farCam); r.autoClear = false; r.clearDepth(); r.render(this.planet.scene, this.weltCam);
         if (this.zweitAn) r.render(this.inside ? this.scene : this.innenScene, this.cam2);
         r.render(this.inside || this.scene, this.camera);
         if (this.vmScene && this.vmOn) { r.clearDepth(); r.render(this.vmScene, this.vmCam); } r.autoClear = true;

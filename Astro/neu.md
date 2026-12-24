@@ -1,3 +1,13 @@
+**Der riesige Planet (1.78)**
+
+- **Unter dir liegt jetzt ein riesiger Planet** mit Kratern, Bergen und dunklen Ebenen. Er ersetzt den alten Mond. Einmal ganz herum sind es **155 km**. Landen kannst du dort noch nicht, das kommt später
+- **Keine Weltgrenze mehr für Schiffe:** Du kannst um den ganzen Planeten herumfliegen. Was hinter dem Horizont liegt, siehst du nicht mehr
+- **Neu: Reiseflug mit Taste T.** Dein Schiff fliegt von allein geradeaus, **dreimal so schnell**, und bleibt dabei auf gleicher Höhe. Du lenkst mit der Maus. Vor Stationen und Asteroiden bremst es selbst ab, T oder S beendet den Reiseflug
+- **Sparsam unterwegs:** Reiseflug braucht in der Sekunde nur so viel Treibstoff wie normales Fliegen, du kommst mit einem Tank also dreimal so weit
+- Die Marke **Depot-01** zeigt dir von überall den Weg nach Hause, unten rechts siehst du deine Höhe
+- Weit weg vom Depot bleibst du an Bord. Aussteigen geht bis 3,2 km
+- Die Stationen stehen noch an ihren alten Plätzen. Sie ziehen in einem der nächsten Updates weit auseinander
+
 **Alles einmal geradegerückt (1.77)**
 
 - **Pad-Türen sind dicht:** Die Außentüren aller acht Pads sehen von draußen jetzt aus wie richtige Türen und sind nicht mehr durchsichtig. Du läufst auch nicht mehr hindurch

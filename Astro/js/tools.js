@@ -9,7 +9,6 @@
 import * as THREE from '../three.module.min.js';
 import { KINDS, UP, TOOLS } from './data.js';
 import { dotTexture } from './world.js';
-import { SUN_DIR } from './gfx.js';
 import { BAU } from './werkzeug-modelle.js';
 import { ladeWerkzeuge, bauWerkzeug, haende, beleben, TUERKIS } from './werkzeug-glb.js';
 
@@ -128,7 +127,7 @@ export class Tools {
     update(dt, down, alt) {
         const G = this.G, st = G.state, cam = G.camera;
         this.use(dt, down, alt);
-        const iq = cam.quaternion.clone().invert(); this.vSun.position.copy(SUN_DIR).applyQuaternion(iq).multiplyScalar(5); this.vEarth.position.set(0, -1, 0.15).applyQuaternion(iq).multiplyScalar(5);
+        const iq = cam.quaternion.clone().invert(); this.vSun.position.copy(G.gfx.planet.sonne).applyQuaternion(iq).multiplyScalar(5); this.vEarth.position.copy(G.gfx.planet.erdlicht).applyQuaternion(iq).multiplyScalar(5);
         // Werkzeug in der Hand: Schwung, Wackeln, Wechsel
         const m = this.models[this.cur], H = HAND[this.cur], u = m.userData, base = H.p;
         this.swingT = Math.min(1, this.swingT + dt * 3.2); this.swapT = Math.min(1, (this.swapT ?? 1) + dt * 4);

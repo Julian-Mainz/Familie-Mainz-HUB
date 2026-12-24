@@ -2,7 +2,6 @@
 // Die Logik (Ruhe → Warnung → Sturm) steht in daten/betrieb.js. Hier: Sonnenwind als schnelle Lichtstreifen von der Sonne her
 // rund um die Kamera, ein glühender Rand am Bildschirm, stärkerer Glanz (Bloom), Knistern im Funk; in der Warnung blinkt der Rand.
 import * as THREE from '../three.module.min.js';
-import { SUN_DIR } from './gfx.js';
 import { sturmPhase } from './daten/betrieb.js';
 
 const N = 700, BOX = 60, TEMPO = 160, LAENGE = 9;
@@ -15,7 +14,7 @@ export class Sonnensturm {
         geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(farbe, 3));
         this.linien = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
         this.linien.frustumCulled = false; this.linien.visible = false; G.scene.add(this.linien);
-        this.weg = SUN_DIR.clone().negate(); this.t = 0;
+        this.weg = new THREE.Vector3(); this.t = 0;
     }
     // Meteoritenschauer (T2-9): helle, schnelle Streifen aus einer zufälligen Richtung, ohne glühenden Rand
     schauer(dauer) { this.schauerRest = dauer; this.weg2 = new THREE.Vector3(Math.random() - 0.5, -0.4 - Math.random() * 0.4, Math.random() - 0.5).normalize(); }
@@ -27,7 +26,7 @@ export class Sonnensturm {
         document.body.classList.toggle('sturm', this.k > 0.05 && draussen); document.documentElement.style.setProperty('--sturm', (this.k * (draussen ? 1 : 0)).toFixed(3));
         if (G.gfx && G.gfx.bloom) { if (this.bloomBasis === undefined) this.bloomBasis = G.gfx.bloom.strength; G.gfx.bloom.strength = this.bloomBasis * (1 + this.k * 0.25); }
         const sicht = (this.k > 0.02 || schauer) && draussen; this.linien.visible = sicht; if (!sicht || !dt) return;
-        this.t += dt; const c = G.camera.position, w = this.k > 0.02 ? this.weg : this.weg2, P = this.pos;
+        this.weg.copy(G.gfx.planet.sonne).negate(); this.t += dt; const c = G.camera.position, w = this.k > 0.02 ? this.weg : this.weg2, P = this.pos;
         for (let i = 0; i < N; i++) { const s = this.seed[i], u = ((s[0] * BOX + this.t * TEMPO * (0.7 + (i % 7) * 0.06)) % BOX + BOX) % BOX - BOX / 2;
             const x = c.x + s[1] * BOX + w.x * u, y = c.y + s[2] * BOX + w.y * u, z = c.z + s[3] * BOX + w.z * u;
             P[i * 6] = x; P[i * 6 + 1] = y; P[i * 6 + 2] = z; P[i * 6 + 3] = x - w.x * LAENGE; P[i * 6 + 4] = y - w.y * LAENGE; P[i * 6 + 5] = z - w.z * LAENGE; }

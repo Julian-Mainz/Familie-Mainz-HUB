@@ -5,8 +5,8 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  await p.click('#b-play');
  await p.evaluate(()=>{const G=ASTRO,st=G.state;G.player.locked=true;G.paused=false;st.intro=true;document.querySelectorAll('#pause,#clicktip,#radio').forEach(e=>e.hidden=true);st.ships=['k1'];st.credits=3000000;G.step(0.5);
   const b=st.betrieb;b.mod={lager:2,solar:2};b.metT=1e9;b.sturm={phase:'ruhe',t:1e9};st.schrott={nachT:1e9,ereignisT:1e9,letzte:''};Object.assign(st.up,{harp:1,rep:2,laser:1,bohr:1,vac:1,akku:5});G.ui.hotbar();G.step(0.2);G.save();});
- const mo=await p.evaluate(()=>{const G=ASTRO,l=G.wrecks.list,k=l.filter(w=>w.sec===2),z=id=>k.filter(w=>w.type.id===id).length;return {mond:+G.gfx.moon.scale.x.toFixed(1),mondY:Math.round(G.gfx.moon.position.y),erde:+G.gfx.earth.scale.x.toFixed(2),funksat:z('funksat'),sonde:z('sonde'),lander:z('lander'),nurKern:!l.some(w=>w.sec<2&&(w.type.riesig||w.type.id==='sonde'||w.type.id==='lander')),stuecke:(k.find(w=>w.type.id==='funksat')||{stuecke:[]}).stuecke.length};});
- check(mo.mond===4&&mo.mondY===-5200&&mo.erde<0.2,'großer Mond unter der Station, Erde klein '+JSON.stringify(mo));
+ const mo=await p.evaluate(()=>{const G=ASTRO,l=G.wrecks.list,k=l.filter(w=>w.sec===2),z=id=>k.filter(w=>w.type.id===id).length;return {planet:G.gfx.planet.boden.geometry.parameters.radius,unten:Math.round(G.gfx.planet.boden.position.y),erde:+G.gfx.earth.scale.x.toFixed(2),funksat:z('funksat'),sonde:z('sonde'),lander:z('lander'),nurKern:!l.some(w=>w.sec<2&&(w.type.riesig||w.type.id==='sonde'||w.type.id==='lander')),stuecke:(k.find(w=>w.type.id==='funksat')||{stuecke:[]}).stuecke.length};});
+ check(mo.planet===24000&&mo.unten===-24650&&mo.erde<0.2,'großer Planet unter der Station, Erde klein '+JSON.stringify(mo));
  check(mo.funksat===3&&mo.sonde===2&&mo.lander===2&&mo.nurKern&&mo.stuecke===9,'Kern: Funksatelliten aus 9 Stücken, Sonden, Lander');
  // Funksatellit und Harpune
  const harp=await p.evaluate(async()=>{const G=ASTRO,st=G.state,T=await import('./three.module.min.js');const w=G.wrecks.list.find(x=>x.type.riesig&&x.type.id==='funksat');

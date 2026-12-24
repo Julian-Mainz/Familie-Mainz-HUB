@@ -11,6 +11,7 @@ import { preisTabelle } from './handelstafeln.js';
 import { ERZE, ERZ, ERZ_ZONEN, KISTE, ANZUG_KISTEN, BOJE, stueckIn, wertVon, kistenText } from './daten/erz.js';
 import { annehmen, fortschritt, auftragTitel, drohnenReicht, drohnenEinsatz, drohnenFrei, drohnenVerdienst, drohnenEinteilen, vonHand, sauberBuch, buchSumme, heute, DROHNEN } from './daten/schrott.js';
 import { STERNE } from './world.js';
+import { PLANET, strecke, hoeheUeber } from './daten/planet.js';
 import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, BESTELLUNG, FRACHT, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa, bestelle, lagerSumme, korbSumme, korbPreis, K, MODULE, stufe, baueModul, bewohnerAktiv, garten, solarKw, reaktorKw, SCHAEDEN, RAFF, RAFF_PRODUKTE, DROHNE_REP , stationsStrahlung, SCHILD_SCHUTZ, sturmPhase } from './daten/betrieb.js';
 const uhrzeit = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 const dauer = m => !isFinite(m) ? 'hält' : m < 1 ? 'unter 1 min' : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min`;
@@ -79,9 +80,9 @@ export class UI {
         const skala = d => R * Math.min(1, Math.log10(1 + d) / Math.log10(1 + 3200));
         c.strokeStyle = 'rgba(46,230,197,.4)'; c.lineWidth = 1; [50, 300, 3200].forEach(d => { const r = skala(d); c.beginPath(); c.ellipse(cx, cy, r, r * 0.55, 0, 0, 7); c.stroke(); });
         c.fillStyle = 'rgba(163,179,188,.85)'; c.font = '600 9px Bahnschrift, Arial'; c.textAlign = 'center'; c.fillText('50 m', cx, cy + skala(50) * 0.55 - 3); c.fillText('300 m', cx, cy + skala(300) * 0.55 - 3); c.textAlign = 'left';
-        const cam = G.camera, fwd = cam.getWorldDirection(new THREE.Vector3()); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); fwd.normalize(); const rechts = new THREE.Vector3(-fwd.z, 0, fwd.x), o = cam.position;
+        const cam = G.camera, zur = G.gfx.planet.zurueck, fwd = cam.getWorldDirection(new THREE.Vector3()).applyQuaternion(zur); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); fwd.normalize(); const rechts = new THREE.Vector3(-fwd.z, 0, fwd.x), o = cam.position;
         const schilder = [];                                              // schon beschriftete Punkte: liegen zwei Zonen auf dem Radar übereinander, trägt nur die nähere ihren Namen
-        const punkt = (p, farbe, groesse = 3, form = 'kreis', text) => { const d = p.clone().sub(o), x = d.dot(rechts), z = d.dot(fwd), hz = Math.hypot(x, z) || 1e-6, r = skala(hz), px = cx + x / hz * r, py = cy - z / hz * r * 0.55, hy = Math.max(-R * 0.4, Math.min(R * 0.4, Math.sign(d.y) * skala(Math.abs(d.y)) * 0.5));
+        const punkt = (p, farbe, groesse = 3, form = 'kreis', text) => { const d = G.gfx.planet.wegweiser(o, p).sub(o).applyQuaternion(zur), x = d.dot(rechts), z = d.dot(fwd), hz = Math.hypot(x, z) || 1e-6, r = skala(hz), px = cx + x / hz * r, py = cy - z / hz * r * 0.55, hy = Math.max(-R * 0.4, Math.min(R * 0.4, Math.sign(d.y) * skala(Math.abs(d.y)) * 0.5));
             c.strokeStyle = farbe; c.globalAlpha = 0.4; c.beginPath(); c.moveTo(px, py); c.lineTo(px, py - hy); c.stroke(); c.globalAlpha = 1; c.fillStyle = farbe; c.beginPath();
             if (form === 'kasten') c.rect(px - groesse, py - hy - groesse, groesse * 2, groesse * 2); else if (form === 'raute') { c.moveTo(px, py - hy - groesse - 1); c.lineTo(px + groesse + 1, py - hy); c.lineTo(px, py - hy + groesse + 1); c.lineTo(px - groesse - 1, py - hy); } else c.arc(px, py - hy, groesse, 0, 7);
             c.fill(); if (text && !schilder.some(([a, b]) => Math.abs(a - px) < 34 && Math.abs(b - (py - hy)) < 10)) { schilder.push([px, py - hy]); c.font = '700 9.5px Bahnschrift, Arial'; c.fillText(text, px + groesse + 3, py - hy + 3); } };
@@ -95,14 +96,14 @@ export class UI {
         c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx, cy + 2); c.lineTo(cx - 5, cy + 5); c.fill();
     }
     kompass() {
-        const G = this.G, d = G.camera.getWorldDirection(new THREE.Vector3()), kurs = (Math.atan2(d.x, -d.z) * 180 / Math.PI + 360) % 360, p = G.camera.position;
-        const z = AIRLOCK.clone().sub(p), ziel = (Math.atan2(z.x, -z.z) * 180 / Math.PI + 360) % 360, marks = [];
+        const G = this.G, pl = G.gfx.planet, d = G.camera.getWorldDirection(new THREE.Vector3()).applyQuaternion(pl.zurueck), kurs = (Math.atan2(d.x, -d.z) * 180 / Math.PI + 360) % 360, p = G.camera.position;
+        const z = pl.wegweiser(p, AIRLOCK).sub(p).applyQuaternion(pl.zurueck), ziel = (Math.atan2(z.x, -z.z) * 180 / Math.PI + 360) % 360, marks = [];
         const pos = a => { const dl = ((a - kurs + 540) % 360) - 180; return Math.abs(dl) <= 95 ? 50 + dl / 95 * 50 : null; };
         for (let a = 0; a < 360; a += 15) { const x = pos(a); if (x == null) continue; const n = { 0: 'N', 90: 'O', 180: 'S', 270: 'W' }[a]; marks.push(`<span class="${n ? 'h' : a % 45 ? 't' : 'z'}" style="left:${x}%">${n || (a % 45 ? '' : a)}</span>`); }
         const zx = pos(ziel); if (zx != null && !G.inside) marks.push(`<span class="ziel" style="left:${zx}%"></span>`);
         $('h-kband').innerHTML = marks.join(''); $('h-kurs').textContent = Math.round(kurs) % 360 + '°';
         const nah = G.orte.find(o => p.distanceTo(o.M) < 450);
-        $('h-kziel').textContent = G.bord.an ? `An Bord · ${G.flight.def.name}` : G.ort ? (G.werft.fahrt ? 'Fähre · Depot-01 – Nordstern-Werft' : `${G.ort.name} · ${G.ort.figur}`) : G.probe ? `Probeflug · noch ${Math.floor(Math.max(0, G.probe.t) / 60)}:${String(Math.floor(Math.max(0, G.probe.t) % 60)).padStart(2, '0')}` : nah ? `${nah.name} — ${fmt(p.distanceTo(nah.M))} m` : G.inside ? 'An Bord · Depot-01' : `Depot-01 — ${fmt(z.length())} m`;
+        $('h-kziel').textContent = G.bord.an ? `An Bord · ${G.flight.def.name}` : G.ort ? (G.werft.fahrt ? 'Fähre · Depot-01 – Nordstern-Werft' : `${G.ort.name} · ${G.ort.figur}`) : G.probe ? `Probeflug · noch ${Math.floor(Math.max(0, G.probe.t) / 60)}:${String(Math.floor(Math.max(0, G.probe.t) % 60)).padStart(2, '0')}` : nah ? `${nah.name} — ${fmt(p.distanceTo(nah.M))} m` : G.inside ? 'An Bord · Depot-01' : `Depot-01 — ${fmt(strecke(p, AIRLOCK))} m`;
     }
     hud(dt) {
         this.uhr = (this.uhr || 0) + dt; this.t += dt; if (this.t < 0.1) return; this.t = 0;
@@ -132,7 +133,7 @@ export class UI {
             $('h-pct').textContent = Math.floor(pct) + ' % voll'; $('h-progbar').style.width = pct + '%'; $('h-total').textContent = `${fmt(st.total)} Teile gesammelt`; }
         const sec = G.world.sectorAt(G.camera.position), tag = $('h-sector');
         if (sec) { tag.hidden = false; tag.innerHTML = `Schrottfeld · ${esc(sec.def.name)} <em>${Math.floor(sec.voll * 100)} % voll</em>`; } else { const z = G.inside ? -1 : G.asteroiden.zone(G.camera.position); tag.hidden = z < 0; if (z >= 0) { const s = G.asteroiden.strahlung(G.camera.position) > 0; tag.innerHTML = `Asteroidenfeld · ${ERZ_ZONEN[z].name}${s ? ' <em>Strahlung</em>' : ''}`; } }
-        const sp = $('h-speed'); sp.innerHTML = `<b>${Math.round(G.player.vel.length())}</b> m/s`; sp.classList.toggle('boost', G.player.boosting);
+        const sp = $('h-speed'); const F = G.flight, weg = G.flying && (F.reise || G.player.pos.length() > PLANET.flach); sp.innerHTML = `${weg ? `<i>${F.reise ? 'Reiseflug · ' : ''}Höhe ${fmt(Math.round(hoeheUeber(G.player.pos) / 10) * 10)} m</i>` : ''}<b>${Math.round(G.player.vel.length())}</b> m/s`; sp.classList.toggle('boost', G.player.boosting || (G.flying && F.reise));
         const dr = $('h-drones'); if (st.up.drones) { const t = G.drones.target(); dr.hidden = false; dr.innerHTML = `Sammler <b>${st.up.drones}</b>${st.up.dgreif ? ` · Greifer <b>${st.up.dgreif}</b>` : ''}${st.up.dscout ? ` · Scout <b>${st.up.dscout}</b>` : ''} · ${t ? drohnenEinsatz(st).map((n, i) => n ? `${SECTORS[i].name} ${n}` : '').filter(Boolean).join(', ') : 'warten'}`; } else dr.hidden = true;
         // Hinweis in der Mitte
         const pr = $('prompt');
@@ -176,7 +177,7 @@ export class UI {
         const tip = G.tools.cur === 'bohr' && !G.flying && b && A.steht(b) ? (h.d <= UP.bohr.range[st.up.bohr | 0] ? ` · <em>${ERZ[b.erz].name}</em>, Maustaste halten` : ` · <em>${ERZ[b.erz].name}</em>`) : '';
         return `Asteroid ${esc(x.a.name)} · ${weit}${tip}<small>${esc(erz)}</small>`;
     }
-    shipbar() { const d = this.G.flight.def; if (!d) return; $('shipbar').innerHTML = `<b>${esc(d.name.toUpperCase())}</b><span><kbd>Linke Maus</kbd>Saugdüse</span>${d.laser ? '<span><kbd>Rechte Maus</kbd>' + (d.bergung ? 'Bergen' : 'Schneidlaser') + '</span>' : ''}${d.bohrlaser ? '<span><kbd>Rechte Maus</kbd>Bohrlaser</span><span><kbd>Mausrad</kbd>Leistung</span>' : ''}<span><kbd>Umschalt</kbd>Boost</span><span><kbd>V</kbd>Ansicht</span>${d.drohnen ? '<span><kbd>G</kbd>Drohnen</span>' : ''}${d.recycler && !this.G.probe ? '<span><kbd>R</kbd>Recycler</span>' : ''}${this.G.probe ? `<span><kbd>E</kbd>am Dock: Probeflug beenden</span>` : ''}${this.G.probe ? '<span hidden>' : `${BORD[d.id] ? '<span><kbd>B</kbd>Aufstehen</span>' : ''}<span>`}<kbd>E</kbd>${d.bohrlaser ? 'Aussteigen' : 'Aussteigen · auf Pad C2 landen'}</span><span id="fuel">Tank</span>`; { const s = $('shipbar'); s.style.animation = 'none'; void s.offsetWidth; s.style.animation = ''; } this.G.flight.drawDash(true); }
+    shipbar() { const d = this.G.flight.def; if (!d) return; $('shipbar').innerHTML = `<b>${esc(d.name.toUpperCase())}</b><span><kbd>Linke Maus</kbd>Saugdüse</span>${d.laser ? '<span><kbd>Rechte Maus</kbd>' + (d.bergung ? 'Bergen' : 'Schneidlaser') + '</span>' : ''}${d.bohrlaser ? '<span><kbd>Rechte Maus</kbd>Bohrlaser</span><span><kbd>Mausrad</kbd>Leistung</span>' : ''}<span><kbd>Umschalt</kbd>Boost</span><span><kbd>T</kbd>Reiseflug</span><span><kbd>V</kbd>Ansicht</span>${d.drohnen ? '<span><kbd>G</kbd>Drohnen</span>' : ''}${d.recycler && !this.G.probe ? '<span><kbd>R</kbd>Recycler</span>' : ''}${this.G.probe ? `<span><kbd>E</kbd>am Dock: Probeflug beenden</span>` : ''}${this.G.probe ? '<span hidden>' : `${BORD[d.id] ? '<span><kbd>B</kbd>Aufstehen</span>' : ''}<span>`}<kbd>E</kbd>${d.bohrlaser ? 'Aussteigen' : 'Aussteigen · auf Pad C2 landen'}</span><span id="fuel">Tank</span>`; { const s = $('shipbar'); s.style.animation = 'none'; void s.offsetWidth; s.style.animation = ''; } this.G.flight.drawDash(true); }
     hotbar() {
         const st = this.G.state, cur = this.G.tools.cur;
 const L = TOOLS.filter(t => !t.teil2 || st.betrieb), an = L.find(t => t.id === cur);
@@ -199,23 +200,23 @@ const L = TOOLS.filter(t => !t.teil2 || st.betrieb), an = L.find(t => t.id === c
     drawMarkers() {
         const G = this.G, cam = G.camera, W = innerWidth, H = innerHeight, box = $('markers');
         this.markers.forEach(m => m.seen = false);
-        const st = G.state, cp = cam.position;
+        const st = G.state, cp = cam.position, weit = p => strecke(cp, p), planet = G.gfx.planet;   // weite Wege zählen um den Planeten herum
         // Station
-        const port = G.station.nearestPort(cp); if (!G.flying) this.mark('st', port, 'Abgabeport', fmt(cp.distanceTo(port)) + ' m', 'st', st.bag.n >= G.cap() ? '#f87171' : '#4ade80', true);
-        if (G.flying && G.station.padPunkt && !G.probe) { const id = G.interior.freiesPad(st.shipSel), q = G.station.padPunkt(id, 10); this.mark('dock', q, 'Pad ' + id, fmt(cp.distanceTo(q)) + ' m', 'st', '#4ade80', cp.distanceTo(q) < 600); }
-        else if (st.shipAt === 'space' && G.flight.id && G.flight.holder.visible) this.mark('ship', G.flight.holder.position, G.flight.def.name, fmt(cp.distanceTo(G.flight.holder.position)) + ' m', 'st', '#67e8f9', true);
-        if (!G.flying && cp.distanceTo(AIRLOCK) < 250) this.mark('al', AIRLOCK, 'Luftschleuse', fmt(cp.distanceTo(AIRLOCK)) + ' m', 'st', '#facc15', false);
-        for (const o of G.orte) { const q = o.markenPunkt(), d = cp.distanceTo(q), probe = o.probe, erz = o === G.raff && G.flying && stueckIn(st.erz.schiff) > 0, edel = o === G.markt && G.flying && st.barren.schiff.platin + st.barren.schiff.helium > 0, liefer = G.liefer.ziele.has(o.kennung); this.mark(o.kennung, q, probe ? probe.dock : liefer ? `${o.name} · Lieferung` : o.name, fmt(d) + ' m', 'st', o.farbe, !!probe || erz || edel || liefer || (G.flying && d < 700)); }   // mit Erz an Bord zeigt die Marke immer zur Raffinerie, mit Platin oder Helium-3 zur Handelsstation, bei einem Lieferauftrag zum nächsten Halt
-        if (st.up.gate) this.mark('gate', GATE_POS, 'Sprungtor', fmt(cp.distanceTo(GATE_POS)) + ' m', 'st', '#a78bfa', cp.distanceTo(GATE_POS) < 400);
+        const port = G.station.nearestPort(cp); if (!G.flying) this.mark('st', port, 'Abgabeport', fmt(weit(port)) + ' m', 'st', st.bag.n >= G.cap() ? '#f87171' : '#4ade80', true);
+        if (G.flying && G.station.padPunkt && !G.probe) { const id = G.interior.freiesPad(st.shipSel), q = G.station.padPunkt(id, 10); this.mark('dock', q, weit(q) > PLANET.flach ? 'Depot-01' : 'Pad ' + id, fmt(weit(q)) + ' m', 'st', '#4ade80', weit(q) < 600 || weit(q) > PLANET.flach); }
+        else if (st.shipAt === 'space' && G.flight.id && G.flight.holder.visible) this.mark('ship', G.flight.holder.position, G.flight.def.name, fmt(weit(G.flight.holder.position)) + ' m', 'st', '#67e8f9', true);
+        if (!G.flying && weit(AIRLOCK) < 250) this.mark('al', AIRLOCK, 'Luftschleuse', fmt(weit(AIRLOCK)) + ' m', 'st', '#facc15', false);
+        for (const o of G.orte) { const q = o.markenPunkt(), d = weit(q), probe = o.probe, erz = o === G.raff && G.flying && stueckIn(st.erz.schiff) > 0, edel = o === G.markt && G.flying && st.barren.schiff.platin + st.barren.schiff.helium > 0, liefer = G.liefer.ziele.has(o.kennung); this.mark(o.kennung, q, probe ? probe.dock : liefer ? `${o.name} · Lieferung` : o.name, fmt(d) + ' m', 'st', o.farbe, !!probe || erz || edel || liefer || (G.flying && d < 700)); }   // mit Erz an Bord zeigt die Marke immer zur Raffinerie, mit Platin oder Helium-3 zur Handelsstation, bei einem Lieferauftrag zum nächsten Halt
+        if (st.up.gate) this.mark('gate', GATE_POS, 'Sprungtor', fmt(weit(GATE_POS)) + ' m', 'st', '#a78bfa', weit(GATE_POS) < 400);
         // Zonen des Schrottfelds; am Anfang zeigt die Marke auf den dichten Klumpen am Eingang
-        const neu = st.stat.caught < 200; G.world.sectors.forEach((s, i) => { const n = s.def.nest, p = neu && n ? (s.eingang || (s.eingang = s.punkt(-n.vor, 0, 0))) : s.center, d = cp.distanceTo(p); if (neu ? i > 0 || d < 12 : s.abstand(cp) < s.def.r * 0.9) return; this.mark('s' + i, p, neu ? 'Schrott' : s.def.name, fmt(d) + ' m', '', '#' + s.def.tint.toString(16).padStart(6, '0'), i === 0 || d < 700); });
+        const neu = st.stat.caught < 200; G.world.sectors.forEach((s, i) => { const n = s.def.nest, p = neu && n ? (s.eingang || (s.eingang = s.punkt(-n.vor, 0, 0))) : s.center, d = weit(p); if (d > PLANET.flach) return; if (neu ? i > 0 || d < 12 : s.abstand(cp) < s.def.r * 0.9) return; this.mark('s' + i, p, neu ? 'Schrott' : s.def.name, fmt(d) + ' m', '', '#' + s.def.tint.toString(16).padStart(6, '0'), i === 0 || d < 700); });
         // Asteroidenfeld: Boje am vorderen Rand; nach dem Scannen die Erzvorkommen, die nächsten mit Namen
-        { const p = (this.boje || (this.boje = new THREE.Vector3(...BOJE))), d = cp.distanceTo(p), drin = G.asteroiden.zone(cp) >= 0; if (d > 14) this.mark('erz', p, drin ? 'Boje' : 'Asteroidenfeld', fmt(d) + ' m', 'st', '#ffa52e', !drin && cp.distanceTo(AIRLOCK) > 1200 || (!drin && st.up.bohr > 0 && G.tools.cur === 'bohr')); }
-        (G.asteroiden.marken || []).filter(b => G.asteroiden.steht(b)).slice(0, 26).forEach((b, k) => { const d = cp.distanceTo(b.mitte); if (d > 4) this.mark('e' + b.x.a.id + '_' + b.k, b.mitte, k < 9 ? ERZ[b.erz].name : '', k < 9 ? fmt(d) + ' m' : '', 'gold', '#' + ERZ[b.erz].farbe.toString(16).padStart(6, '0'), false); });
+        { const p = (this.boje || (this.boje = new THREE.Vector3(...BOJE))), d = weit(p), drin = G.asteroiden.zone(cp) >= 0; if (d > 14 && d < 4500) this.mark('erz', p, drin ? 'Boje' : 'Asteroidenfeld', fmt(d) + ' m', 'st', '#ffa52e', !drin && weit(AIRLOCK) > 1200 || (!drin && st.up.bohr > 0 && G.tools.cur === 'bohr')); }
+        (G.asteroiden.marken || []).filter(b => G.asteroiden.steht(b)).slice(0, 26).forEach((b, k) => { const d = weit(b.mitte); if (d > 4) this.mark('e' + b.x.a.id + '_' + b.k, b.mitte, k < 9 ? ERZ[b.erz].name : '', k < 9 ? fmt(d) + ' m' : '', 'gold', '#' + ERZ[b.erz].farbe.toString(16).padStart(6, '0'), false); });
         // vom Bohrlaser gelöstes Erz, das noch draußen treibt
         G.bohrlaser.lose.slice(0, 24).forEach((q, k) => this.mark('lo' + k, q.p, '', '', 'gold', '#' + ERZ[q.erz].farbe.toString(16).padStart(6, '0'), false));
         // Scanner
-        (G.scanMarks || []).forEach((m, k) => this.mark('g' + k, m.p, m.star ? 'Signal' : '', m.star ? fmt(cp.distanceTo(m.p)) + ' m' : '', m.star ? 'star' : 'gold', m.star ? '#fde68a' : '#fbbf24', true));
+        (G.scanMarks || []).forEach((m, k) => this.mark('g' + k, m.p, m.star ? 'Signal' : '', m.star ? fmt(weit(m.p)) + ' m' : '', m.star ? 'star' : 'gold', m.star ? '#fde68a' : '#fbbf24', true));
         // Randpfeile liegen auf einem Oval um die Bildmitte, damit sie nie unter den Anzeigen in den Ecken stecken. Im Cockpit nur in der Scheibe, nicht über dem Pult.
         const ck = G.flying && G.flight.view === 'cockpit', hz = this.hz, mx = W / 2, my = H * (ck ? 0.33 : 0.48), rx = W * (ck ? 0.31 : 0.315), ry = H * (ck ? 0.17 : 0.27), belegt = [], unten = H * (ck ? 0.51 : 1) - (ck ? 0 : 125 * hz), rand = 40 * hz;
         const verdeckt = (x, y) => y < rand || y > unten + (ck && Math.abs(x - mx) > W * 0.17 ? H * 0.06 : 0) || x < rand || x > W - rand || ((x < 320 * hz || x > W - 320 * hz) && (y < 230 * hz || y > H - 250 * hz)) || (!ck && Math.abs(x - mx) < 240 * hz && y < 105 * hz);
@@ -223,7 +224,7 @@ const L = TOOLS.filter(t => !t.teil2 || st.betrieb), an = L.find(t => t.id === c
         for (const [id, m] of reihe) {
             if (!m.seen) { this.markers.delete(id); const el = box.querySelector(`[data-id="${id}"]`); if (el) el.remove(); continue; }
             let el = box.querySelector(`[data-id="${id}"]`); if (!el) { el = document.createElement('div'); el.dataset.id = id; box.appendChild(el); }
-            this.v.copy(m.pos).project(cam); const behind = this.v.z > 1; let x = (this.v.x * 0.5 + 0.5) * W, y = (-this.v.y * 0.5 + 0.5) * H;
+            planet.wegweiser(cp, m.pos, this.v).project(cam); const behind = this.v.z > 1; let x = (this.v.x * 0.5 + 0.5) * W, y = (-this.v.y * 0.5 + 0.5) * H;
             if (behind) { x = W - x; y = H - y; }
             const onScreen = !behind && !verdeckt(x, y);
             if (!onScreen && !m.always) { el.style.display = 'none'; continue; }

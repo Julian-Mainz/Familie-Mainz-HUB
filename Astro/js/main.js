@@ -106,7 +106,7 @@ function newGame(state) {
     G.world = new World(G.scene, state, G.settings.quality);
     sektorenLaden(state);
     G.station = new Station(G.scene, G.settings.quality);
-    G.player = new Player(G.camera, $('c'), G.settings);
+    G.player = new Player(G.camera, $('c'), G.settings); G.player.planet = G.gfx.planet;
     if (state.player) { G.player.pos.fromArray(state.player.p); if (G.station.freistellen(G.player.pos)) state.player.p = G.player.pos.toArray(); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
     G.player.update(0, state); setzeEigenesSchiff(state.bau); G.gfx.gebiet && G.gfx.gebiet(MOND);   // Eigenbau vor dem Hangar anmelden
@@ -131,7 +131,7 @@ function save() {
     if (!G.inside) st.player = { p: G.player.pos.toArray().map(v => Math.round(v * 100) / 100), yaw: G.player.yaw, pitch: G.player.pitch };
     st.inside = G.ort ? G.ort.save() : G.bord.an ? (G.bord.imAll ? null : G.bord.save()) : G.inside ? G.interior.save() : null; st.flying = !!G.flying || (G.bord.an && G.bord.imAll);   // an Bord im All: beim nächsten Start wieder am Steuer
     if (G.funde) st.funde = G.funde.speichern();
-    if (st.shipAt === 'space' && G.flight.id && G.flight.id === st.shipSel && (!G.bord.an || G.bord.imAll)) { const h = G.flight.holder.position; st.shipPos = [...h.toArray().map(v => Math.round(v * 100) / 100), G.flight.yaw, G.flight.pitch]; }
+    if (st.shipAt === 'space' && G.flight.id && G.flight.id === st.shipSel && (!G.bord.an || G.bord.imAll)) { st.shipPos = G.flight.lage(); }
     Save.store(st);
 }
 G.save = save;
@@ -192,7 +192,7 @@ G.notruf = grund => {
     setTimeout(() => { G.player.pos.copy(AIRLOCK); enterStation(null); fade(false); G.entering = false; G.ui.flash(`Notruf: in die Station geholt (− ${fmt(fee)} ★), Akku geladen`, true); save(); }, 700);
     return true;
 };
-function homeJump() { if (!G.state.up.gate) return; G.sound.warp(); G.player.pos.copy(GATE_POS).add(new THREE.Vector3(0, 0, 0).subVectors(new THREE.Vector3(0, 6, 0), GATE_POS).normalize().multiplyScalar(-8)); G.player.vel.set(0, 0, 0); const to = AIRLOCK.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash('Zurück an der Station', true); }
+function homeJump() { if (!G.state.up.gate) return; G.flight.reiseEnde(); G.sound.warp(); G.player.pos.copy(GATE_POS).add(new THREE.Vector3(0, 0, 0).subVectors(new THREE.Vector3(0, 6, 0), GATE_POS).normalize().multiplyScalar(-8)); G.player.vel.set(0, 0, 0); const to = AIRLOCK.clone().sub(G.player.pos); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = 0; G.ui.flash('Zurück an der Station', true); }
 
 // ---------- Station betreten / verlassen ----------
 const DOSIS_ZEIT = 600, STURM_ZEIT = 25, STURM_STROM = 2;   // Sonnensturm: Dosis voll nach 25 s ohne Schild-Generator; der Generator zieht 2 Energie/s   // Sekunden draußen ohne Strahlenschutz, bis die Dosis voll ist (bei Strahlung 1)
@@ -370,14 +370,14 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyE' || (e.code === 'Escape' && G.shopOpen)) {
         if (G.shopOpen) { closeShop(); return; }
         if (G.inside) { if (!e.repeat) G.bedienung.taste(); return; }
-        if (G.flying) { if (G.flight.landung) return; const pad = G.flight.canLand(); if (pad) landShip(pad); else if (G.probe) { G.ui.flash('Beim Probeflug bleibst du an Bord'); G.sound.deny(); } else G.flight.exitEVA(); return; }
+        if (G.flying) { if (G.flight.landung) return; const pad = G.flight.canLand(); if (pad) landShip(pad); else if (G.probe) { G.ui.flash('Beim Probeflug bleibst du an Bord'); G.sound.deny(); } else if (G.flight.darfRaus()) G.flight.exitEVA(); return; }
         if (G.flight.canEnter()) { if (!G.bord.vonDraussen()) G.flight.enter(); return; }
         if (G.station.inGate(G.camera.position) && G.state.up.gate) { openShop('sektoren', { name: 'Sprungtor', job: 'Orte anspringen', tabs: ['sektoren'] }); return; }
         if (G.station.atAirlock(G.player.pos)) { startEnter(); return; }
         G.ui.flash('Händler gibt es in der Station – rein über die Luftschleuse');
     }
     if (G.inside) { if (e.code === 'KeyF' && !e.repeat) G.bedienung.fRunter(); return; }   // Teil 8: F tippen oder halten
-    if (G.flying) { if (e.code === 'KeyN' && G.flight.fuel <= 0) { G.flight.abschleppen(); landShip(null, true); return; } if (e.code === 'KeyB' && !e.repeat) G.bord.aufstehen(); if (e.code === 'KeyV') G.flight.toggleView(); if (e.code === 'KeyG' && !e.repeat) G.walbord.drohnenTaste(); if (e.code === 'KeyR' && !e.repeat) G.walbord.recyclerTaste(); if (e.code === 'KeyF') scan(); if (e.code === 'KeyH' && G.state.up.gate) homeJump(); return; }
+    if (G.flying) { if (e.code === 'KeyN' && G.flight.fuel <= 0) { G.flight.abschleppen(); landShip(null, true); return; } if (e.code === 'KeyB' && !e.repeat) G.bord.aufstehen(); if (e.code === 'KeyT' && !e.repeat) G.flight.reiseTaste(); if (e.code === 'KeyV') G.flight.toggleView(); if (e.code === 'KeyG' && !e.repeat) G.walbord.drohnenTaste(); if (e.code === 'KeyR' && !e.repeat) G.walbord.recyclerTaste(); if (e.code === 'KeyF') scan(); if (e.code === 'KeyH' && G.state.up.gate) homeJump(); return; }
     const t = TOOLS.find(x => x.key === e.key); if (t) { if (t.need(G.state)) G.tools.select(t.id); else { G.ui.flash(`${t.name} gibt es in der Werkstatt`); G.sound.deny(); } }
     if (e.code === 'KeyN' && G.akkuLeer()) { G.notruf(); return; }
     if (e.code === 'KeyF') scan();
@@ -451,6 +451,7 @@ function betriebTick(dt) {
     if (ev.some(e => e.sturm === 'sturm')) { if (!G.inside) G.shake = Math.max(G.shake || 0, 0.8); G.sound.boom && G.sound.boom(true); save(); }
     if (G.shopOpen) G.ui.renderShop();
 }
+const DAHEIM = new THREE.Vector3();
 function tick(dt) {
     if (!G.inside && G.bedienung.k + G.bedienung.f > -1) G.bedienung.aus();
     U_TIME.value += dt;
@@ -507,6 +508,7 @@ function tick(dt) {
     else if (G.playing) { G.player.look(); if (G.sound.laser) G.sound.level(G.sound.laser, 0); G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0); G.tools.update(0, false, false); }
     else { menuT += dt * 0.05; G.camera.position.set(Math.cos(menuT) * 250, 45 + Math.sin(menuT * 2) * 8, Math.sin(menuT) * 250); G.camera.lookAt(0, -35, 0); }
     if (!run && G.playing) droneUpd(dt);
+    if (!G.flying) G.gfx.planet.folge(G.playing && G.bord.an && G.bord.imAll ? G.flight.holder.position : DAHEIM);   // T14-1: „oben“, Himmel und Sonne gehören zu dem Ort, an dem Astro ist
     if (run) betriebTick(dt);
     G.frachter.update(run ? dt : 0); G.wartung.update(run ? dt : 0); G.bergung.wachen(); G.bohrlaser.leben(run ? dt : 0); G.walbord.update(run ? dt : 0); G.harpune.update(run ? dt : 0); G.sturm.update(run ? dt : 0); G.bohrer.update(run ? dt : 0); G.schuerf.update(run ? dt : 0); G.schrott.update(run ? dt : 0); G.schaufunde.update(run ? dt : 0); G.asteroiden.update(run ? dt : 0); G.erzladung.update(run ? dt : 0);
     G.station.kabine.update(dt, G.inside && G.interior.aufzug.aussicht ? G.interior.aufzug.fahrtY : null); G.station.update(dt, st); G.padleben.update(run ? dt : 0); G.orte.forEach(o => o.leben(run ? dt : 0)); G.liefer.update(run ? dt : 0); G.world.update(G.inside ? G.player.pos : G.camera.position, dt);

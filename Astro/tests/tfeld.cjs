@@ -10,7 +10,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
   const l=G.wrecks.list;o.wracks=[0,1,2].map(i=>l.filter(w=>w.sec===i).length);o.stufen=[0,1,2].map(i=>{const x=l.filter(w=>w.sec===i).map(w=>w.lv);return [Math.min(...x),Math.max(...x)];});o.kern=['funksat','sonde','lander'].map(t=>l.filter(w=>w.type.id===t&&w.sec===2).length);
   // Wracks stecken nicht ineinander und nicht an der Station
   let eng=1e9;l.forEach((a,i)=>l.forEach((b,j)=>{if(j>i)eng=Math.min(eng,a.c.distanceTo(b.c)-a.r-b.r);}));o.eng=Math.round(eng);o.wnah=Math.round(Math.min(...l.map(w=>w.c.length()-w.r)));
-  o.mond=+G.gfx.moon.scale.x.toFixed(1);o.unlocked=G.state.unlocked;o.spawn=(()=>{const s=W.sectors[0];return Math.round(St.SPAWN.distanceTo(s.center));})();return o;});
+  o.unlocked=G.state.unlocked;o.spawn=(()=>{const s=W.sectors[0];return Math.round(St.SPAWN.distanceTo(s.center));})();return o;});
  check(f.namen==='Rand,Mitte,Kern'&&f.teile.join()==='30000,45000,120000'&&f.da.every(x=>x===1)&&f.sterne.join()==='2,3,3','Drei Zonen von Anfang an offen und voll, acht Sternsplitter '+JSON.stringify(f));
  check(f.abstand[0]>=220&&f.abstand[1]<=1000&&f.drin>0.98,'Feld liegt zwischen Station und 1.000 m '+JSON.stringify(f.abstand));
  check(f.wracks.join()==='8,14,18'&&f.kern.join()==='3,2,2'&&f.stufen.every((s,i)=>s[0]>=[0,2,5][i]&&s[1]<=[1,4,7][i])&&f.eng>=0&&f.wnah>200,'40 Wracks, nach innen größer; Funksatelliten, Sonden und Lander im Kern, keins steckt im andern '+JSON.stringify([f.eng,f.wnah,f.stufen]));
