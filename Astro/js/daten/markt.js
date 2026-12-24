@@ -8,7 +8,7 @@ export const MARKT = {
     boden: 0.5,                 // tiefer als die Hälfte fällt der Preis durch eigene Verkäufe nie
     halb: 2400,                 // Sekunden, bis die Hälfte des Drucks weg ist
     welle: 0.1,                 // so weit schwankt der Kurs von selbst nach oben und unten
-    menge: { eisen: 140, kupfer: 120, titan: 80, platin: 40, helium: 20 },     // Kisten: je größer, desto langsamer fällt der Preis
+    menge: { eisen: 280, kupfer: 240, titan: 160, platin: 80, helium: 40 },     // Kisten: je größer, desto langsamer fällt der Preis. So lohnen sich auch volle Laderäume großer Bergbauschiffe
 };
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return ((h ^ h >>> 13) >>> 0) / 4294967296; };
 const schluessel = (ort, ware, art) => `${ort}:${art}:${ware}`;

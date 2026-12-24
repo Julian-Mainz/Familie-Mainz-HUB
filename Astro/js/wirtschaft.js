@@ -5,14 +5,15 @@
 import { KINDS, SECTORS, UP, MISSIONS, WRECK_TYPES, EXTRA_WRACKS, wreckHp } from './data.js';
 import { MODULE } from './daten/betrieb.js';
 import { NACHSCHUB, drohnenRate, drohnenEinsatz, teilwertIn } from './daten/schrott.js';
+import { LASER, ausbeute, aderZeit } from './daten/bohrlaser.js';
 import { grundPreis } from './daten/ankauf.js';
 import { MARKT } from './daten/markt.js';
 import { LIEFER, strecke } from './daten/lieferung.js';
 import { ERZ, ERZ_ZONEN, ERZFELD, KISTE, ANZUG_KISTEN, rohpreis, asteroidenPlan, inhalt, wertVon } from './daten/erz.js';
 
 // ---------- Schiffe: Kaufpreis und volle Tankfüllung ----------
-export const SCHIFF_PREIS = { k1: 200000, b1: 700000, mf40: 1200000, l3: 1200000, s8: 4000000, w56: 7000000 };
-export const TANK_PREIS = { k1: 2500, b1: 9000, mf40: 25000, l3: 8000, s8: 18000, w56: 40000 };      // eine volle Tankfüllung (Grundtank)
+export const SCHIFF_PREIS = { k1: 200000, b1: 700000, mf40: 1200000, l3: 1200000, s8: 4000000, w56: 7000000, m5: 600000 };
+export const TANK_PREIS = { k1: 2500, b1: 9000, mf40: 25000, l3: 8000, s8: 18000, w56: 40000, m5: 9000 };      // eine volle Tankfüllung (Grundtank)
 
 // ---------- Laufende Kosten und Gebühren ----------
 export const PREIS = {
@@ -101,6 +102,16 @@ export function barrenTour(st, zone) {
 }
 // Lieferaufträge mit Fracht (T13-6): Lohn und Zeit einer mittleren Fahrt. Neue Angebote kommen nur alle LIEFER.neuAlle Sekunden, das begrenzt den Verdienst je Stunde
 export function lieferTour(id) { const S = SCHIFF[id], n = Math.max(1, S.cargo / KISTE.teile * 0.65), km = strecke('handel', 'depot'), lohn = LIEFER.je_km * km * n ** 0.42, zeit = km * 1000 / S.speed + 2 * 45; return { lohn, zeit, jeStunde: lohn * Math.min(3600 / LIEFER.neuAlle, 3600 / zeit) }; }
+// Bergbau mit dem Schiff (T13-5): eine Runde ist ein voller Laderaum. S = SHIPS-Eintrag mit bohrlaser, treffer = Anteil der Adern, die sauber brechen. Schiffe ohne Bohrlaser nehmen den Bohrer am Arm (Skorpion).
+// Ertrag in ★ je Sekunde: roh gleich an der Waage oder als Barren auf derselben Runde wie barrenTour (Feld, Raffinerie, Biber, mit Platin oder Helium-3 auch Handelsstation, Feld)
+const RAFFINERIE_WEG = [1260, 1640, 1750];                                    // Meter vom Teil des Felds (vorn, mitte, außen) zur Raffinerie, einfach
+export function schiffBergbau(S, zone, treffer = 0.85) {
+    const L = asteroidenPlan().filter(a => a.zone === zone).flatMap(a => a.vorkommen), je = f => L.reduce((a, v) => a + v.n * f(v), 0) / L.length, stueck = je(v => ERZ[v.erz].stueck), rohWert = je(v => ERZ[v.erz].stueck * rohpreis(v.erz)) / stueck, B = S.bohrlaser, n = je(() => 1);
+    // je Ader: aufheizen, aufreißen, einsaugen, zur nächsten. Der Bohrer am Arm löst jeden Brocken einzeln und muss dafür dicht heran
+    const ader = B ? treffer * ausbeute(stueck, 'bruch', B) + (1 - treffer) * ausbeute(stueck, 'geplatzt', B) : stueck, zeit = B ? LASER.traege * 1.4 + aderZeit(n, B) + 4 + 7 : n * 2.1 + 14, voll = S.cargo / KISTE.teile * KISTE.stueck, arbeit = voll / ader * zeit, weg = RAFFINERIE_WEG[zone], edel = L.some(v => !grundPreis('biber', v.erz)), runde = arbeit + (weg + 1030 + 1630 + (edel ? UMWEG_HANDEL : 0)) / S.speed + HALTE + (edel ? 45 : 0);
+    const anteil = {}; for (const v of L) anteil[v.erz] = (anteil[v.erz] || 0) + v.n * ERZ[v.erz].stueck / (stueck * L.length); const wert = Object.entries(anteil).reduce((a, [e, t]) => a + t * (grundPreis('biber', e) || grundPreis('handel', e)) * dauerTeil(e, voll / KISTE.stueck * t, runde), 0);   // mittlerer Preis, wenn man Runde um Runde verkauft (T13-6)
+    return { stueck: voll, arbeit, barren: voll * wert / KISTE.stueck / runde, roh: voll * rohWert / KISTE.stueck / (arbeit + 2 * weg / S.speed + 75) };
+}
 // eine Schürfdrohne: eine Kiste je Flug aus dem vorderen und mittleren Teil
 export const schuerfRate = () => { const w = [0, 1].reduce((a, z) => { const g = Object.entries(ERZ_ZONEN[z].gewichte); return a + g.reduce((s, [id, n]) => s + n * rohpreis(id), 0) / g.reduce((s, x) => s + x[1], 0) / 2; }, 0); return w / (2 * 2050 / 60 + 9 * 8 + 5); };
 

@@ -1,6 +1,6 @@
 // Teil 4: Schiffe aus der Modell-Werkstatt (T4-1 K1, T4-2 B1, T4-3 MF-40). Lädt die .glb, prüft Detailstufen, Maße, Materialien, Größe und den Tausch im Spiel.
 const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low';
-const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8,28],tri:[20000,60000],mb:4},mf40:{mass:[16.4,11.2,56],tri:[25000,70000],mb:4.5},l3:{mass:[17,5.26,16.88],tri:[15000,50000],mb:3.5},s8:{mass:[19.14,15.97,37.81],tri:[25000,60000],mb:3.5},w56:{mass:[27.3,17.85,56],tri:[40000,80000],mb:4.5}};
+const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8,28],tri:[20000,60000],mb:4},mf40:{mass:[16.4,11.2,56],tri:[25000,70000],mb:4.5},l3:{mass:[17,5.26,16.88],tri:[15000,50000],mb:3.5},s8:{mass:[19.14,15.97,37.81],tri:[25000,60000],mb:3.5},w56:{mass:[27.3,17.85,56],tri:[40000,80000],mb:4.5},m5:{mass:[11.38,7.26,24.12],tri:[20000,80000],mb:4.5}};
 (async()=>{const {p,check,ende,rein}=await start(Q);
  for(const id of Object.keys(SOLL)){const S0=SOLL[id];
  const r=await p.evaluate(async(id)=>{const T=await import('./three.module.min.js'),S=await import('./js/ships.js');
@@ -26,7 +26,7 @@ const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8
  check(r.glas&&r.leucht>=4,N+': Glas und Leuchtteile ('+r.leucht+')');
  check(r.bytes<S0.mb*1e6,N+': Datei klein genug ('+(r.bytes/1e6).toFixed(2)+' MB)');
  check(r.flug==='glb',N+' im Flug aus der Datei');
- check((['l3','s8','w56'].includes(id)?!r.schau.length:r.schau.length>0)&&r.schau.every(q=>q==='glb'),N+(['l3','s8','w56'].includes(id)?' steht nicht bei Luxx, nur auf der Werft (':' im Schauraum getauscht (')+r.schau.join(',')+')');}
+ check((['l3','s8','w56','m5'].includes(id)?!r.schau.length:r.schau.length>0)&&r.schau.every(q=>q==='glb'),N+(['l3','s8','w56','m5'].includes(id)?' steht nicht bei Luxx, nur bei seinem Händler (':' im Schauraum getauscht (')+r.schau.join(',')+')');}
   // T4-5: Bauteile der Station aus der Werkstatt
  const st=await p.evaluate(async()=>{const S=ASTRO.station;for(let i=0;i<80&&Object.keys(S.teileGeladen||{}).length<9;i++)await new Promise(r=>setTimeout(r,250));
   const T=await import('./three.module.min.js'),out={};for(const [art,l] of Object.entries(S.teileGeladen||{})){let tri=[0,0,0],farben=true,leer=0;l.levels.forEach((lv,i)=>lv.object.traverse(o=>{if(!o.isMesh)return;const g=o.geometry;tri[i]+=(g.index?g.index.count:g.attributes.position.count)/3;if(!o.material)leer++;if(o.material&&o.material.vertexColors&&!g.attributes.color)farben=false;const ca=g.attributes.color;if(ca&&!(ca.array instanceof Float32Array)&&!ca.normalized)farben=false;}));
@@ -92,6 +92,6 @@ const SOLL={k1:{mass:[8.2,4.1,12.9],tri:[15000,50000],mb:3.5},b1:{mass:[18.5,7.8
    F.thrust=1;const bytes=m?(await(await fetch('modelle/cp-'+id+'.glb')).arrayBuffer()).byteLength:0;aus[id]={da:!!m,tri:Math.round(tri),mats:mats.size,farben,schirme:Object.keys(F.ck.schirme),duese:!!F.ck.teile.duese,strahlen:F.strahlen.length,gluehen:F.glows.length,bytes};}
   S.setzeEigenesSchiff({name:'Probe',teile:[['cockpit',0,0,0],['triebwerk',0,0,1]]});F.setShip('eigen');for(let i=0;i<120&&!F.ck.modell;i++)await new Promise(r=>setTimeout(r,250));const bug=F.ck.modell&&F.ck.modell.getObjectByName('BUG');aus.eigen={da:!!F.ck.modell,bugAus:!!bug&&!bug.visible,plan:!!F.ck.schirme.bauplan};F.setShip(null);S.setzeEigenesSchiff(null);return aus;});
  console.log('cockpit',JSON.stringify(cp));
- for(const [id,c] of Object.entries(cp))if(id!=='eigen'){check(c.da&&c.farben&&c.tri>15000&&c.tri<45000&&c.mats<=22&&c.bytes<2.6e6&&c.schirme.includes('holo')&&(c.duese||['l3','s8','w56'].includes(id)),id+': Cockpit aus der Werkstatt ('+c.tri+' Flächen, '+(c.bytes/1e6).toFixed(2)+' MB)');check(c.strahlen>=2&&c.gluehen>0,id+': Triebwerke glühen und haben einen Strahl');}
+ for(const [id,c] of Object.entries(cp))if(id!=='eigen'){check(c.da&&c.farben&&c.tri>15000&&c.tri<45000&&c.mats<=22&&c.bytes<2.6e6&&c.schirme.includes('holo')&&(c.duese||['l3','s8','w56','m5'].includes(id)),id+': Cockpit aus der Werkstatt ('+c.tri+' Flächen, '+(c.bytes/1e6).toFixed(2)+' MB)');check(c.strahlen>=2&&c.gluehen>0,id+': Triebwerke glühen und haben einen Strahl');}
  check(cp.eigen.da&&cp.eigen.bugAus&&cp.eigen.plan,'Eigenbau: neues Cockpit mit Bauplan, ohne K1-Bug '+JSON.stringify(cp.eigen));
  await ende();})();

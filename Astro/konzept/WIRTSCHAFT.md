@@ -93,8 +93,22 @@ Preise stehen in `js/daten/ankauf.js` (`ankaufPreis(ort, ware, art)`), Schmelzau
 
 - Drei Öfen, je Ofen eine Erzsorte und höchstens 120 Kisten. Ein Auftrag dauert 2 Minuten plus 5 Sekunden je Kiste und läuft weiter, wenn das Spiel zu ist.
 - Schmelzen kostet nichts. Der Preis dafür ist der Weg: Asteroidenfeld, Raffinerie, Werft, rund 3,8 km je Runde.
-- Mit Schiff und Raffinerie bringt Bergbau zu Fuß rund doppelt so viel wie roh, je nach Teil des Felds etwa 230.000 bis 760.000 ★ je Stunde (Bohrer Stufe 2, B1, mit nachgebenden Preisen). Schrott mit Schiff bringt weiter mehr.
+- Mit Schiff und Raffinerie bringt Bergbau zu Fuß rund doppelt so viel wie roh, je nach Teil des Felds etwa 240.000 bis 780.000 ★ je Stunde (Bohrer Stufe 2, B1, mit nachgebenden Preisen). Schrott mit Schiff bringt weiter mehr.
 - Wer die Raffinerie einmal besucht hat, dessen Erz bleibt beim Landen auf Depot-01 an Bord, statt roh verkauft zu werden.
+
+## Bergbauschiff Meißel M5 (T13-5)
+
+- Preis 600.000 ★, volle Tankfüllung 9.000 ★, 20 Kisten Laderaum (10.000 Teile), 55 m/s.
+- Der Bohrlaser nimmt eine ganze Erzader auf einmal. Bricht sie im grünen Bereich, bringt sie doppelt so viel Erz wie mit dem Handbohrer. Platzt sie, bleiben 40 % vom einfachen Inhalt übrig.
+- Eine Ader braucht 9 bis 10 Sekunden, volle Kisten rund 7 bis 10 Minuten (gerechnet mit 85 % sauberen Adern).
+
+| Teil des Felds | Meißel, Barren je Stunde | Skorpion mit Bohrer | zu Fuß, voll ausgerüstet, mit B1 |
+|---|---|---|---|
+| vorn | 600.000 ★ | 426.000 ★ | 304.000 ★ |
+| mitte | 871.000 ★ | 609.000 ★ | 474.000 ★ |
+| außen | 1.849.000 ★ | 1.212.000 ★ | 726.000 ★ |
+
+- Damit ist der Meißel nach etwa einer Stunde bezahlt. Schrott und Wracks mit großem Schiff (rund 3,5 Mio. ★ je Stunde am Ende) bleiben vorn, dort setzt der Rammbock an.
 - Aufträge: „Heißes Eisen“ 100.000 ★, „Metall für Biber“ 200.000 ★.
 
 ## Markt und Lieferaufträge (T13-6)
@@ -102,7 +116,7 @@ Preise stehen in `js/daten/ankauf.js` (`ankaufPreis(ort, ware, art)`), Schmelzau
 Preise in `js/daten/markt.js`, Lieferaufträge in `js/daten/lieferung.js` (Spielseite `js/auslieferung.js`).
 
 - Kurs: Jede Ware schwankt an jeder Station für sich um höchstens 10 % nach oben und unten.
-- Eigene Verkäufe drücken den Preis, schon während des Verkaufs. Zehn Kisten Eisen bringen etwa 3.930 ★ je Kiste, 240 Kisten auf einmal nur noch 2.960 ★. Unter die Hälfte fällt ein Preis durch Verkäufe nie.
+- Eigene Verkäufe drücken den Preis, schon während des Verkaufs. Zehn Kisten Eisen bringen etwa 3.970 ★ je Kiste, 240 Kisten auf einmal nur noch 3.340 ★. Unter die Hälfte fällt ein Preis durch Verkäufe nie.
 - Der Druck halbiert sich alle 40 Minuten, auch wenn das Spiel zu ist.
 - Lieferaufträge gibt es an der Tafel der Handelsstation: höchstens fünf Angebote, alle zehn Minuten kommt eines dazu, drei dürfen gleichzeitig laufen. Die Frist zählt nur Spielzeit, eine Strafe gibt es nicht.
 - Fracht: 8.000 ★ je km mal Kisten hoch 0,42. Das sind je Stunde höchstens etwa 200.000 ★ (K1), 330.000 ★ (B1) und 1.040.000 ★ (MF-40), weil neue Aufträge nur nach und nach kommen.

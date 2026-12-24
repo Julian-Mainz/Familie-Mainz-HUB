@@ -6,7 +6,8 @@
 import * as THREE from '../three.module.min.js';
 import { BORD } from './daten/schiffsraeume.js';
 import { ladeModell } from './kern/asset.js';
-import { spielMaterialien } from './ships.js';
+import { spielMaterialien, haendlerVon } from './ships.js';
+import { eisenMaterialien } from './eisenlook.js';
 import { LampenWahl, lampenAus } from './kern/oberflaeche.js';
 import { SUN_DIR } from './gfx.js';
 import { INNEN_DREHUNG } from './station.js';
@@ -30,13 +31,14 @@ export class Bord {
         return this.innen[id] = this.innen[id] || ladeModell(D.datei).then(m => { if (!m) return null; return this.bauen(id, D, m); });
     }
     bauen(id, D, m) {
-        const G = this.G; spielMaterialien(m, id, true); const env = G.interior.scene.environment, g = new THREE.Group(), stat = new THREE.Group(); g.name = 'bord-' + id; g.add(stat); stat.add(m);
+        const G = this.G; spielMaterialien(m, id, true); const lampen = lampenAus(m), wahl = lampen.length ? new LampenWahl(lampen, G.settings.quality === 'low' ? 3 : 8) : null; if (haendlerVon(id) === 'eisenhart') eisenMaterialien(m, { kachel: 1, licht: wahl && wahl.licht });
+        const env = G.interior.scene.environment, g = new THREE.Group(), stat = new THREE.Group(); g.name = 'bord-' + id; g.add(stat); stat.add(m);
         m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = false; const mt = o.material; if (mt.envMapIntensity !== undefined && !mt.name.startsWith('leucht')) { mt.envMapIntensity = 0.6; if (env) mt.envMap = env; if (mt.clearcoat) mt.clearcoat = 0.2; }
             if (GLUT[mt.name]) mt.emissiveIntensity = GLUT[mt.name]; if (mt.name === 'leucht_tuerkis') mt.emissive.setHex(0x14c8b4); });
         const R = { g, tueren: [], stufen: [] };
         // Die Leuchten an der Decke sind echte Lampen: Glanzlichter und Schatten in Fugen, Naht und Lack. Das weiche Licht im Raum steckt weiter in den Eckfarben
-        const lampen = lampenAus(m), flaechen = new Set(); m.traverse(o => { if (o.isMesh && o.material.isFlaeche) flaechen.add(o.material); });
-        if (lampen.length) { R.lampen = new LampenWahl(lampen, G.settings.quality === 'low' ? 3 : 8); flaechen.forEach(mt => { mt.lampen = R.lampen.licht; mt.needsUpdate = true; }); }
+        const flaechen = new Set(); m.traverse(o => { if (o.isMesh && o.material.isFlaeche) flaechen.add(o.material); });
+        if (wahl) { R.lampen = wahl; flaechen.forEach(mt => { mt.lampen = R.lampen.licht; mt.needsUpdate = true; }); }
         for (const t of D.tueren) { const h = new THREE.Group(); h.position.set(...t.pos); h.rotation.y = t.dreh; g.add(h); const F = ['A', 'B'].map((k, i) => { const o = m.getObjectByName(`TUER_${t.name}_${k}`); if (o) { h.add(o); o.userData.weg = (i ? 1 : -1) * (t.breite / 2 - 0.03); } return o; }); R.tueren.push({ t, F, auf: 0 }); }
         // Schrottwürfel: zwei Formen, als Instanzen; gezeigt werden so viele, wie der Laderaum voll ist
         R.wuerfel = []; if (D.wuerfel) for (const i of [0, 1]) { const o = m.getObjectByName('WUERFEL_' + i); if (!o) continue; o.removeFromParent(); const plaetze = D.wuerfel.map((p, k) => [p, k]).filter(([, k]) => (k + (k >> 2)) % 2 === i);

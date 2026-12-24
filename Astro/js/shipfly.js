@@ -1,5 +1,5 @@
 // Astro räumt auf – eigene Schiffe fliegen: Steuerung (Maus lenkt, W/S/A/D/Leertaste/Strg schieben, Umschalt Boost),
-// Cockpit- und Außenansicht (Taste V), eingebaute Saugdüse (linke Maustaste), Schneidlaser beim B1 (rechte Maustaste; beim Skorpion auch Harpune und Bohrer, js/bergung.js),
+// Cockpit- und Außenansicht (Taste V), eingebaute Saugdüse (linke Maustaste), Schneidlaser beim B1 (rechte Maustaste; beim Skorpion auch Harpune und Bohrer, js/bergung.js, beim Meißel der Bohrlaser, js/bohrlaser.js),
 // Laderaum, Abgabe an der Station, Starten und Landen im Hangar, Aussteigen und Einsteigen im All.
 // Je Schiff ein eigenes Cockpit nach den Konzeptbildern 28–30, Treibstoff (Tank), Ausbaustufen und Kollisionskapsel.
 import * as THREE from '../three.module.min.js';
@@ -138,6 +138,7 @@ export class Flight {
             c.fillStyle = farbe; c.fillRect(W * 0.04, H * 0.07, W * 0.012, H * 0.11); c.font = FONT(700, H * 0.1); c.fillText(titel, W * 0.07, H * 0.165);
             c.globalAlpha = 0.35; c.fillRect(W * 0.04, H * 0.215, W * 0.92, 2); c.globalAlpha = 1; };
         const bar = (c, x, y, w, h, v, farbe) => { c.fillStyle = '#1e293b'; c.fillRect(x, y, w, h); c.fillStyle = farbe; c.fillRect(x, y, w * Math.max(0, Math.min(1, v)), h); };
+        if (this.def.haendler === 'eisenhart') { G.bohrlaser.schirme(S); this.tankZeigen(fu); return; }          // Eisenhart: eigene Bildschirme in Bernstein (js/m5anzeigen.js)
         const draw = (name, fn) => { const t = S[name]; if (!t) return; const c = t.image.getContext('2d'); fn(c, t.image.width, t.image.height); t.needsUpdate = true; };
         const tankFarbe = fu < 0.2 ? '#ef4444' : fu < 0.4 ? '#facc15' : '#22c55e';
         const tankZeile = (c, W, y, x) => { const t = `TANK ${Math.round(fu * 100)} %`, x1 = x + c.measureText(t).width + W * 0.04; c.fillText(t, x, y); bar(c, x1, y - W * 0.035, W * 0.95 - x1, W * 0.035, fu, tankFarbe); };   // Balken beginnt hinter dem Text
@@ -156,7 +157,7 @@ export class Flight {
             const inv = this.holder.quaternion.clone().invert(), punkt = (p, farbe, rr) => { const d = p.clone().sub(G.player.pos).applyQuaternion(inv), dist = d.length(), k = Math.min(1, Math.log10(1 + dist) / 3.4), n = d.normalize();
                 c.fillStyle = farbe; c.beginPath(); c.arc(cx + n.x * r * 1.4 * k, cy + n.z * r * 0.6 * k - n.y * r * 0.4 * k, rr, 0, 7); c.fill(); };
             punkt(AIRLOCK, '#4ade80', 5); G.orte.forEach(o => punkt(o.M, o.farbe, 5)); if (G.world) G.world.sectors.forEach(sc => punkt(sc.center, '#facc15', 3));
-            c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx - 5, cy + 5); c.fill(); c.font = FONT(500, H * 0.09); c.fillStyle = '#94a3b8'; c.fillText('DEPOT-01 ●  WERFT ●  HOCHOFEN ●  MARKT ●  SCHROTTFELD ●', W * 0.05, H * 0.95, W * 0.9); });
+            c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx - 5, cy + 5); c.fill(); c.font = FONT(500, H * 0.09); c.fillStyle = '#94a3b8'; c.fillText('DEPOT-01 ●  WERFT ●  HOCHOFEN ●  HAFEN ●  SCHROTTFELD ●', W * 0.05, H * 0.95, W * 0.9); });
         draw('bauplan', (c, W, H) => { const T = EIGEN_TEILE() || [], d = this.def; bg(c, W, H, ((d && d.name) || 'Eigenbau').toUpperCase().slice(0, 18), '#22d3ee'); if (!T.length) return;
             const xs = T.map(t => t[1]), zs = T.map(t => t[3]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), z = Math.min(W * 0.9 / (x1 - x0 + 1), H * 0.66 / (z1 - z0 + 1)), ox = W / 2 - (x0 + x1 + 1) / 2 * z, oy = H * 0.24 + (H * 0.68 - (z1 - z0 + 1) * z) / 2 - z0 * z;
             const oben = new Map(); T.forEach(t => { const k = t[1] + ',' + t[3]; if (!oben.has(k) || oben.get(k)[2] < t[2]) oben.set(k, t); });
@@ -192,8 +193,9 @@ export class Flight {
             c.fillStyle = an ? '#4ade80' : '#94a3b8'; c.font = FONT(700, H * 0.13); c.fillText(an ? (cg.n ? 'VERKAUFT' : 'WARTET') : 'AUS', W * 0.42, H * 0.41, W * 0.54); c.fillStyle = '#e2e8f0'; c.font = FONT(600, H * 0.1); c.fillText(`+ ${Math.floor(WB.gesamt.v).toLocaleString('de-DE')} ★`, W * 0.42, H * 0.57, W * 0.54);
             c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.085); c.fillText(`${Math.floor(WB.gesamt.n).toLocaleString('de-DE')} TEILE`, W * 0.42, H * 0.7, W * 0.54); bar(c, W * 0.05, H * 0.77, W * 0.9, H * 0.06, f, '#f97316'); c.fillText(`${Math.round((this.def.recycler || 0) * 100)} % GEBÜHR // ${an ? 'LÄUFT' : 'TASTE R'}`, W * 0.05, H * 0.94, W * 0.9); });
         draw('kran', (c, W, H) => { bg(c, W, H, 'BORDKRAN', '#eaa81b'); c.fillStyle = '#94a3b8'; c.font = FONT(500, H * 0.12); c.fillText('BEREIT · LAST 0 t', W * 0.06, H * 0.55); });
-        const sb = document.getElementById('fuel'); if (sb) { sb.textContent = `Tank ${Math.round(fu * 100)} %`; sb.classList.toggle('low', fu < 0.2); }
+        this.tankZeigen(fu);
     }
+    tankZeigen(fu) { const sb = document.getElementById('fuel'); if (sb) { sb.textContent = `Tank ${Math.round(fu * 100)} %`; sb.classList.toggle('low', fu < 0.2); } }
     // ---------- Zustände ----------
     place(p, yaw, pitch = 0) { this.G.player.pos.copy(p); this.yaw = yaw; this.pitch = pitch; this.roll = 0; this.holder.position.copy(p); this.holder.rotation.set(pitch, yaw, 0, 'YXZ'); }
     launch() {
@@ -281,8 +283,8 @@ export class Flight {
         const sucking = mouse.l; this.cone.visible = sucking;
         if (sucking) {
             const len = d.range, rad = Math.tan(Math.acos(Math.cos(d.cone))) * len * 0.9; this.cone.scale.set(rad, len, rad); this.cone.position.copy(noz).addScaledVector(this.fwd, len / 2); this.cone.quaternion.setFromUnitVectors(V().set(0, -1, 0), this.fwd);
-            this.coneMat.opacity = 0.05 + Math.sin(performance.now() / 60) * 0.02;
-            if (this.belegt >= this.cap) { if (performance.now() - this.fullT > 3000) { this.fullT = performance.now(); G.sound.full(); G.ui.flash('Laderaum voll – ab zur Station (Abgabeport oder Pad C2)'); } this.budget = 0; }
+            this.coneMat.color.setHex(d.haendler === 'eisenhart' ? 0xffa53a : 0x67e8f9); this.coneMat.opacity = (d.bohrlaser ? this.view === 'cockpit' ? 0.012 : 0.03 : 0.05) + Math.sin(performance.now() / 60) * 0.02;
+            if (this.belegt >= this.cap) { if (performance.now() - this.fullT > 3000) { this.fullT = performance.now(); G.sound.full(); G.ui.flash(d.bohrlaser ? 'Laderaum voll. Ab zur Raffinerie damit' : 'Laderaum voll – ab zur Station (Abgabeport oder Pad C2)'); } this.budget = 0; }
             else if (sec) {
                 this.budget = Math.min(this.budget + this.rate * dt, this.rate * 0.3 + 1); const n = Math.floor(this.budget);
                 if (n > 0) { const list = sec.cone(noz, this.fwd, d.range, Math.cos(d.cone), Math.min(n, this.cap - cg.n)); let got = 0;
@@ -300,6 +302,7 @@ export class Flight {
         this.fly.count = c; this.fly.instanceMatrix.needsUpdate = true;
         // Schneidlaser (B7)
         if (d.bergung) G.bergung.update(dt, mouse.r);
+        else if (d.bohrlaser) G.bohrlaser.update(dt, mouse.r, sucking);
         else if (d.laser) { const on = mouse.r; G.wrecks.beam(on, noz.clone().addScaledVector(this.up, -0.4), noz, this.fwd, d.laserRange, d.laser, dt); }
         // Abgabe an der Station
         if ((cg.n || stueckIn(st.erz.schiff)) && (PORTS.some(q => q.distanceTo(P.pos) < 30 + this.radius) || P.pos.distanceTo(DOCK) < 50 + this.radius)) this.sell(true);

@@ -1,4 +1,4 @@
-// Astro räumt auf – Raffinerie, Halle von Eisenhart Industrie und Bergbauschiff Meißel M5 als Daten (Teil 13). Station und Halle: js/raffinerie.js (T13-4). Der Meißel (BORD_M5, GELENK_M5, DUESEN_M5) kommt erst mit T13-5 ins Spiel.
+// Astro räumt auf – Raffinerie, Halle von Eisenhart Industrie und Bergbauschiff Meißel M5 als Daten (Teil 13). Station und Halle: js/raffinerie.js (T13-4). Meißel (BORD_M5, GELENK_M5, DUESEN_M5): js/ships.js und js/daten/schiffsraeume.js.
 // Maße passen zu werkstatt/raffinerie.py, raffinerie_innen.py, meissel.py und meissel_innen.py.
 const PI = Math.PI;
 
