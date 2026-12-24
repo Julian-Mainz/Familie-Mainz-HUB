@@ -89,7 +89,7 @@ def rumpf(b):
     for x in (-30, 0, 30):                                              # Anker: hängende Masten unter dem Kiel mit Antennen und Radiatoren
         b.zylinder(D, .7, .45, 12 if x else 20, (x, -32 if x else -36, 0), LIEGE, 14); b.kugel(LA if not x else 'leucht_rot', .5, (x, -38.2 if x else -46.2, 0), seg=12)
         if not x:
-            for a in range(4): w = a * PI / 2 + PI / 4; d = V3((math.sin(w), 0, math.cos(w))); S.traeger(b, 'haut_solar', d * 1.4 + V3((0, -39, 0)), d * 13 + V3((0, -37.5, 0)), (.14, 6), (.14, 3.4), quer=(d.z, 0, -d.x), fase=.02); b.stab(MS, d * .4 + V3((0, -42, 0)), d * 13 + V3((0, -39.2, 0)), .12, 8)
+            for a in range(4): w = a * PI / 2 + PI / 4; d = V3((math.sin(w), 0, math.cos(w))); q = V3((d.z, 0, -d.x)); S.traeger(b, CR, d * 1.4 + V3((0, -39, 0)), d * 13 + V3((0, -37.5, 0)), (.14, 6), (.14, 3.4), quer=q, fase=.02); [b.stab(MS if k % 2 else BE, d * (1.4 + k * 1.45) + V3((0, -41.8 + k * .32, 0)) + q * .12, d * (1.4 + k * 1.45) + V3((0, -36.2 - k * .06, 0)) + q * .12, .07, 6) for k in range(9)]; b.stab(MS, d * .4 + V3((0, -42, 0)), d * 13 + V3((0, -39.2, 0)), .12, 8)
 FARBEN = [CW, CP, CS, CH, CO, CR, CP, CW, CH, CO]
 def container(b, m, x, y, z, s, nr):                                    # 6,3 × 2,9 × 2,7 m, Längsseite nach außen
     L, H, T = 6.2, 2.85, 4.6; b.kasten(m, (L - .2, H - .2, T - .1), (x, y, z), fase=.03)

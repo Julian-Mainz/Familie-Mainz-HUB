@@ -112,7 +112,7 @@ def tresen(b):
     b.kasten(WE, (6.6, .85, .12), (0, 4.9, z + 1.2), fase=.03); [b.kasten(MS, (6.8, .07, .16), (0, 4.9 + q * .45, z + 1.2), fase=.015) for q in (-1, 1)]; b.schrift(LA, 'AN- UND VERKAUF', .46, (0, 4.95, z + 1.27), (0, 0, 1), (1, 0, 0), fett=True)
 def tafelstaender(b):
     for name, (x, y, z, d, w, h) in TAFELN.items():
-        L = an_wand(x, y, z, d); I.kasten_an(b, HD, L, (w + .1, h + .1, .12), (0, 0, -.08), fase=.02)
+        L = an_wand(x, y, z, d); I.kasten_an(b, HD, L, (w + .1, h + .1, .12), (0, 0, -.08), fase=.02); [I.kasten_an(b, [HO, WE][q % 2], L, (w / 6 - .05, h - .1, .03), (-w / 2 + (q + .5) * w / 6, 0, -.155), fase=.01) for q in range(6)]
         for s in (-1, 1): I.kasten_an(b, HO, L, (w + .5, .16, .2), (0, s * (h / 2 + .1), -.04), fase=.03); I.kasten_an(b, HO, L, (.16, h + .3, .2), (s * (w / 2 + .1), 0, -.04), fase=.03); I.kasten_an(b, HD, L, (.12, y + h / 2 + .1, .12), (s * (w / 2 - .3), -y + (y + h / 2 + .1) / 2, -.2), fase=.02); I.kasten_an(b, HD, L, (.16, .1, 1.1), (s * (w / 2 - .3), -y + .05, -.2), fase=.02); [I.kasten_an(b, MS, L, (.22, .22, .24), (s * (w / 2 + .1), q * (h / 2 + .1), -.04), fase=.03) for q in (-1, 1)]
         I.kasten_an(b, WE, L, (w * .62, .42, .14), (0, h / 2 + .42, -.04), fase=.03); I.kasten_an(b, MS, L, (w * .66, .05, .18), (0, h / 2 + .65, -.04), fase=.012); I.text_an(b, LA, L, {'auftraege': 'AUFTRÄGE', 'ankauf': 'ANKAUF'}[name], .25, (0, h / 2 + .42, .032))
         p = L @ V3((0, h / 2 + .9, .75)); I.kasten_an(b, LI, L, (w * .7, .025, .06), (0, h / 2 + .13, .14), fase=0); b.lampe(tuple(L @ V3((0, .6, 1.4))), WARM, 1.1, 4)
@@ -139,7 +139,7 @@ def himmel(b):                                                           # Later
     for i, (x, y, z) in enumerate(LAMPEN):
         r = .62 if abs(x) < 9 else .46; o = 6 + 13 * math.sqrt(1 - (x / 20) ** 2) - .3; laterne(b, (x, y, z), r, o - y - r * 1.1); b.lampe((x, y - .3, z), WARM, 6.0 if r > .5 else 4.0, 13)
     rnd = random.Random(6); M_ = [SE, SH, 'stoff_petrol', 'stoff_senf']
-    for z in (9.8, 4.7, -1.9, -8.4):
+    for z in (9.8, 4.7, -1.9):                                             # weiter hinten hingen sie vor der Kurstafel
         n = 44; q = [V3((-17.8 + 35.6 * k / n, 7.6 - 1.5 * math.sin(PI * ((k / n * 2) % 1)), z)) for k in range(n + 1)]; [b.stab(D, u, v, .012, 5) for u, v in zip(q, q[1:])]
         for k in range(n):
             u, v = q[k].lerp(q[k + 1], .12), q[k].lerp(q[k + 1], .88); w = rnd.uniform(-.1, .1); netz(b, M_[k % 4], [[u, v], [u.lerp(v, .3) - V3((0, .34, -w * .6)), u.lerp(v, .7) - V3((0, .34, -w * .6))], [u.lerp(v, .49) - V3((0, .56, -w)), u.lerp(v, .51) - V3((0, .56, -w))]])

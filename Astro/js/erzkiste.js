@@ -1,11 +1,12 @@
-// Astro räumt auf – Erz und Barren einladen und verkaufen (Teil 13): Kisten am Anzug, Erz und Barren im Laderaum des Schiffs, Ankauf im Recycler von Depot-01, an der Raffinerie und bei Biber.
+// Astro räumt auf – Erz und Barren einladen und verkaufen (Teil 13): Kisten am Anzug, Erz und Barren im Laderaum des Schiffs, Ankauf im Recycler von Depot-01, an der Raffinerie, bei Biber und an der Handelsstation.
 // Zu Fuß schweben bis zu drei Kisten (je 100 Stück) neben Astro her, man sieht das Erz darin liegen. An Bord wandert alles in den Laderaum, dort belegt eine Kiste so viel Platz wie 500 Teile Schrott.
 // Spielstand: st.erz und st.barren = { an: Anzug, schiff: Laderaum }, je Erz die Zahl der Stücke. Barren brauchen so viel Platz wie Erz. Preise und Rechnen: js/daten/erz.js und js/daten/schmelze.js.
 import * as THREE from '../three.module.min.js';
 import { ladeModell } from './kern/asset.js';
 import { flaeche } from './kern/oberflaeche.js';
 import { ERZE, ERZ, KISTE, ANZUG_KISTEN, sauber, stueckIn, wertVon, teileVon, kistenText } from './daten/erz.js';
-import { ANKAUF, ankaufPreis, ankaufWert, waren } from './daten/ankauf.js';
+import { ANKAUF, grundPreis, ankaufWert, waren } from './daten/ankauf.js';
+import { marktAnmelden, verkauft } from './daten/markt.js';
 import { abholen, schmelzeSauber } from './daten/schmelze.js';
 import { rng } from './world.js';
 
@@ -28,7 +29,7 @@ const barrenPlatz = j => [(j % 2 - 0.5) * 0.45, 0.125 + Math.floor(j / 6) * 0.10
 
 export class Erzladung {
     constructor(G) {
-        this.G = G; const st = G.state, e = st.erz && typeof st.erz === 'object' ? st.erz : {}; const b = st.barren || {}; st.erz = { an: sauber(e.an), schiff: sauber(e.schiff) }; st.barren = { an: sauber(b.an), schiff: sauber(b.schiff) }; st.schmelze = schmelzeSauber(st.schmelze); this.kisten = []; this.gier = null; this.da = false; this.stand = '';
+        this.G = G; const st = G.state, e = st.erz && typeof st.erz === 'object' ? st.erz : {}; const b = st.barren || {}; st.erz = { an: sauber(e.an), schiff: sauber(e.schiff) }; st.barren = { an: sauber(b.an), schiff: sauber(b.schiff) }; st.schmelze = schmelzeSauber(st.schmelze); marktAnmelden(st); this.kisten = []; this.gier = null; this.da = false; this.stand = '';
         this.gruppe = new THREE.Group(); this.gruppe.name = 'erzkisten'; this.gruppe.visible = false; G.scene.add(this.gruppe);
         this.fertig = Promise.all([ladeModell('erze'), G.asteroiden.fertig]).then(([m]) => m && this.bauen(m));
     }
@@ -60,17 +61,17 @@ export class Erzladung {
         if (m) this.G.ui.ereignis(`${kistenText(m)} Kisten in den Laderaum geladen`, 'ok'); return m;
     }
     // Einziger Weg, Erz (art 'erz') oder Barren (art 'barren') zu verkaufen. ort = Ankaufstelle in js/daten/ankauf.js, wos = woher: 'schiff' (Laderaum), 'an' (Anzug).
-    // Ohne ware und stueck geht alles weg, was die Stelle nimmt. Gibt { n: Stück, v: Erlös, je: { eisen: Stück, … } } zurück. Strom im Recycler ist vorher geprüft
+    // Der Verkauf drückt den Preis an dieser Stelle (js/daten/markt.js). Ohne ware und stueck geht alles weg, was die Stelle nimmt. Gibt { n: Stück, v: Erlös, je: { eisen: Stück, … } } zurück. Strom im Recycler ist vorher geprüft
     verkaufen(ort, art, wos, { ware = null, stueck = Infinity } = {}) {
-        const G = this.G, st = G.state, je = sauber(); let n = 0; for (const id of ware ? [ware] : waren(ort, art)) if (ankaufPreis(ort, id, art) > 0) for (const wo of wos) { const o = st[art][wo], k = Math.min(o[id], stueck - je[id]); if (k > 0) { o[id] -= k; je[id] += k; n += k; } }
-        if (!n) return { n, v: 0, je }; const v = ankaufWert(ort, art, je), z = art === 'erz' ? 'erzVerkauft' : 'barrenVerkauft', arten = ERZE.filter(e => je[e.id]).map(e => e.name); st.credits += v; st.stat.earned += v; st.stat[z] = (st.stat[z] || 0) + n;
+        const G = this.G, st = G.state, je = sauber(); let n = 0; for (const id of ware ? [ware] : waren(ort, art)) if (grundPreis(ort, id, art) > 0) for (const wo of wos) { const o = st[art][wo], k = Math.min(o[id], stueck - je[id]); if (k > 0) { o[id] -= k; je[id] += k; n += k; } }
+        if (!n) return { n, v: 0, je }; const v = ankaufWert(ort, art, je); verkauft(ort, art, je); const z = art === 'erz' ? 'erzVerkauft' : 'barrenVerkauft', arten = ERZE.filter(e => je[e.id]).map(e => e.name); st.credits += v; st.stat.earned += v; st.stat[z] = (st.stat[z] || 0) + n; if (ort === 'handel') st.stat.handelVerkauft = (st.stat.handelVerkauft || 0) + n;
         G.ui.flash(`${ANKAUF[ort].name} kauft ${art === 'erz' ? 'Erz' : 'Barren'}: ${kistenText(n)} ${n === KISTE.stueck ? 'Kiste' : 'Kisten'} (${arten.join(', ')}) + ${fmt(v)} ★`, true); G.sound.cash(); return { n, v, je };
     }
     // Fertige Barren aus der Raffinerie mitnehmen, so viele Platz haben
     barrenHolen(wo) { const st = this.G.state, { n, L } = abholen(st.schmelze, wo === 'schiff' ? this.schiffPlatz : this.anzugPlatz); for (const e of ERZE) st.barren[wo][e.id] += L[e.id]; if (n) st.stat.barren = (st.stat.barren || 0) + n; return n; }
     // Kleineres Schiff gewählt: Was nicht mehr hineinpasst, geht nicht verloren. Barren bringt die Raffinerie in ihr Lager, Erz wird roh verkauft
     ueberladung() {
-        const G = this.G, st = G.state, F = G.flight; if (!F.def || F.id !== st.shipSel || G.probe || G.bord.an || F.belegt <= F.cap) return; const B = st.barren.schiff, E = st.erz.schiff; let zu = Math.ceil((F.belegt - F.cap) * KISTE.stueck / KISTE.teile), b = 0, roh = sauber();
+        const G = this.G, st = G.state, F = G.flight; if (!F.def || F.id !== st.shipSel || G.probe || G.bord.an || F.belegt <= F.cap) return; if (G.liefer.zurueck(F.belegt - F.cap) && F.belegt <= F.cap) return; const B = st.barren.schiff, E = st.erz.schiff; let zu = Math.ceil((F.belegt - F.cap) * KISTE.stueck / KISTE.teile), b = 0, roh = sauber();
         for (const e of ERZE) { const k = Math.min(B[e.id], zu); B[e.id] -= k; st.schmelze.lager[e.id] += k; zu -= k; b += k; } for (const e of ERZE) { const k = Math.min(E[e.id], zu); E[e.id] -= k; roh[e.id] = k; zu -= k; } const r = stueckIn(roh), v = wertVon(roh);
         if (b) G.ui.ereignis(`Laderaum zu klein: ${kistenText(b)} Kisten Barren liegen im Lager von Nyra\'s Hochofen`, 'port'); if (r) { st.credits += v; st.stat.earned += v; st.stat.erzVerkauft = (st.stat.erzVerkauft || 0) + r; G.ui.ereignis(`Laderaum zu klein: ${kistenText(r)} Kisten Erz roh verkauft, + ${fmt(v)} ★`, 'port'); }
     }
