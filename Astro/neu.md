@@ -1,3 +1,11 @@
+**Farbe und Leben auf der Nordstern-Werft (1.76)**
+
+- **Vier Lackfarben je Tierschiff:** An der Tafel vor Libelle, Skorpion und Wal drückst du auf eine Farbe, und Bibers Lackdrohnen spritzen das Schiff vor deinen Augen um. Die Farbe gilt auch innen und im Cockpit
+- **Dein Schiff umlackieren kostet nichts.** Das geht an den Docktafeln und am Besucherpad der Werft. Beim Kauf ist jede Farbe im Preis drin
+- **Sechs Lehrlinge:** Knabber, Nagel, Späne, Planke, Dübel und Stift arbeiten jetzt auf der Werft. Stell dich zu ihnen und klatsch sie ab
+- **Mehr los an den Docks:** Kräne fahren, Drohnen schleppen Fracht, die Fähre legt an und ab, und am Baudock wächst ein neuer Rohbau
+- **Drei neue Aufträge und sechs Erfolge** rund um Biber und seine Schiffe
+
 **Der Rammbock ist da: das große Bergbauschiff (1.75)**
 
 - **Neues Schiff: Rammbock R40.** 40 Meter lang, **120 Erzkisten**. Er steht neben dem Meißel auf Platz EISENHART bei Nyra's Hochofen und kostet **5.500.000 ★**

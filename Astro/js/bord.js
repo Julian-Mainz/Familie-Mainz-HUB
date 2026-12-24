@@ -8,6 +8,8 @@ import { BORD } from './daten/schiffsraeume.js';
 import { ladeModell } from './kern/asset.js';
 import { spielMaterialien, haendlerVon } from './ships.js';
 import { eisenMaterialien } from './eisenlook.js';
+import { lackieren } from './lack.js';
+import { lackVon } from './daten/lack.js';
 import { LampenWahl, lampenAus } from './kern/oberflaeche.js';
 import { SUN_DIR } from './gfx.js';
 import { INNEN_DREHUNG } from './station.js';
@@ -112,7 +114,8 @@ export class Bord {
     // ---------- An Bord gehen und verlassen ----------
     anBord(id, x, z, imAll, blick = null) {
         const G = this.G, F = G.flight, I = G.interior, D = BORD[id]; if (this.an) return; this.laden(id).then(R => { if (R && this.an && this.id === id) { this.einhaengen(R); R.g.visible = true; } });
-        if (F.id !== id) F.setShip(id); if (!imAll) F.holder.visible = false; this.id = id; this.imAll = imAll; this.an = true; const m = this.matrix(); m.decompose(_v, _q, _s);
+        // Lack des Schiffs, in das Astro steigt: ein Ausstellungsstück kann anders aussehen als das eigene
+        const vor = !imAll && this.ort && this.ort.schiffNah(), lack = vor ? vor.huelle.userData.lack : imAll ? F.lack : lackVon(G.state, id); this.laden(id).then(R => { if (R && lack) lackieren(R.g, id, lack, true); }); F.setShip(id, lack); if (!imAll) F.holder.visible = false; this.id = id; this.imAll = imAll; this.an = true; const m = this.matrix(); m.decompose(_v, _q, _s);
         if (blick != null) { G.player.yaw = blick; G.player.pitch = -0.04; } else { _e.setFromQuaternion(_q, 'YXZ'); G.player.yaw -= _e.y; }
         const y = imFeld(D.kammer.r, x, z) ? D.kammer.y : this.boden(x, z, 99) ?? D.kammer.y; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.stufe = 0; this.fuellen(true); this.huelleZeigen(D.huelle); if (!imAll) { if (this.ort) this.ort.vel.set(0, 0, 0); else this.steg = { ...I.save() }; I.draussen = null; I.vel.set(0, 0, 0); } this.licht = this.sonneSoll();
         G.inside = true; document.body.classList.add('inside'); G.mouse.l = G.mouse.r = false; G.gfx.bord = true; const st = G.state; st.stat.bord = (st.stat.bord || 0) + 1; if (st.stat.bord === 1) setTimeout(() => G.ui.flash(`An Bord: ${G.shipDef(id).name}`, true), 200); this.update(0);

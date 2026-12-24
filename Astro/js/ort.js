@@ -40,8 +40,9 @@ export class Ort {
     ferne(lod, ab) { if (!lod || this.fernDa) return; const o = lod.levels[lod.levels.length - 1].object, da = m => !m.map || m.map.image && (m.map.image.complete ?? true) && m.map.image.width; let ok = true; o.traverse(q => { if (q.isMesh && !da(q.material)) ok = false; }); if (ok) { this.fernDa = true; lod.addLevel(ferneStufe(o), ab); } }
     // ---------- Schiffe auf der Station ----------
     // schiffe[0] ist immer das eigene Schiff, alle anderen Einträge sind Ausstellungsschiffe
-    schiffStellen(platz, id) {
-        const D = this.G.shipDef(id), L = D.kollision, laenge = L ? L.laenge : 12, r = L ? L.radius : 4, P = this.platzLage(platz, laenge), g = new THREE.Group(), huelle = buildShip(id); g.position.set(P.x, SCHIFF_Y, P.z); g.rotation.y = P.gier; g.add(huelle); this.nahTeile.add(g); g.updateMatrixWorld(true);
+    // lack = Farbe eines Tierschiffs (js/lack.js), sonst die aus dem Spielstand
+    schiffStellen(platz, id, lack) {
+        const D = this.G.shipDef(id), L = D.kollision, laenge = L ? L.laenge : 12, r = L ? L.radius : 4, P = this.platzLage(platz, laenge), g = new THREE.Group(), huelle = buildShip(id, lack || undefined); g.position.set(P.x, SCHIFF_Y, P.z); g.rotation.y = P.gier; g.add(huelle); this.nahTeile.add(g); g.updateMatrixWorld(true);
         if (id === 'eigen') { const bb = new THREE.Box3().setFromObject(huelle); huelle.position.y -= bb.min.y - this.M.y - SCHIFF_Y; }
         return { platz, id, g, huelle, laenge, gier: P.gier, breite: r * 0.85, hoch: D.hoehe || r * 1.3 };
     }
@@ -55,7 +56,7 @@ export class Ort {
     schiffNah() { let best = null, d = 45; for (const s of Object.values(this.schiffe)) { if (!BORD[s.id]) continue; const e = Math.hypot(s.g.position.x - this.pos.x, s.g.position.z - this.pos.z); if (e < d) { d = e; best = s; } } return best; }
     fremd(id) { return !(this.G.state.ships || []).includes(id); }
     // Laderaum des eigenen Schiffs, das hier steht: nach dem Laden eines Spielstands oder einem Rundgang im Ausstellungsschiff ist sonst ein anderes angemeldet
-    eigenesLaden() { const st = this.G.state, F = this.G.flight; if (st.shipAt !== this.kennung || !this.G.shipDef(st.shipSel) || this.G.bord.an) return false; if (F.id !== st.shipSel) F.setShip(st.shipSel); F.holder.visible = false; return true; }
+    eigenesLaden() { const st = this.G.state, F = this.G.flight; if (st.shipAt !== this.kennung || !this.G.shipDef(st.shipSel) || this.G.bord.an) return false; F.setShip(st.shipSel); F.holder.visible = false; return true; }
     // Knopf mit data-ort in einem Dialog der Station
     klick() {}
     // Schiff eines Kunden bereitstellen: das alte kommt ins Lager
@@ -75,7 +76,7 @@ export class Ort {
     }
     weg() { const G = this.G; this.an = false; this.near = null; G.bedienung.aus(); G.interior.draussen = null; G.interior.near = null; G.inside = false; document.body.classList.remove('inside'); }
     // eigenes Schiff, das draußen schwebt, nach einem Rundgang im Ausstellungsschiff wieder hinstellen
-    eigenesZurueck() { const G = this.G, F = G.flight, st = G.state; if (st.shipAt !== 'space' || !st.shipPos) { if (st.shipAt !== 'space') F.holder.visible = false; return; } if (F.id !== st.shipSel) { F.setShip(st.shipSel); const [x, y, z, yaw, pitch] = st.shipPos, p = V(x, y, z); F.yaw = yaw || 0; F.pitch = pitch || 0; F.holder.position.copy(p); F.holder.rotation.set(F.pitch, F.yaw, 0, 'YXZ'); } F.holder.visible = true; }
+    eigenesZurueck() { const G = this.G, F = G.flight, st = G.state; if (st.shipAt !== 'space' || !st.shipPos) { if (st.shipAt !== 'space') F.holder.visible = false; return; } if (F.id !== st.shipSel) { F.setShip(st.shipSel); const [x, y, z, yaw, pitch] = st.shipPos, p = V(x, y, z); F.yaw = yaw || 0; F.pitch = pitch || 0; F.holder.position.copy(p); F.holder.rotation.set(F.pitch, F.yaw, 0, 'YXZ'); } else F.setShip(st.shipSel); F.holder.visible = true; }
     // Astro im Anzug setzt auf dem Deck auf
     deckLandung(p, v) {
         const M = this.M, x = p.x - M.x, y = p.y - M.y, z = p.z - M.z; if (y < 0.2 || y > 2 || v.y > 0.8 || Math.abs(x) > this.weite || Math.abs(z) > this.weite) return false; this.pos.set(x, 0, z); if (this.boden(x, z) !== 0 || !this.frei(x, z)) return false; for (const a of [0, 1, 2, 3]) if (this.boden(x + [0.6, -0.6, 0, 0][a], z + [0, 0, 0.6, -0.6][a]) == null) return false;
@@ -86,7 +87,7 @@ export class Ort {
     // ---------- Landen und Starten mit dem eigenen Schiff ----------
     nah(p, r) { return p.distanceTo(this.M) < r; }
     landen(platz = this.probe ? this.probe.arm : this.eigenerPlatz()) {
-        const fertig = s => this.probe ? this.probeEnde(true) : this.angelegt(s), G = this.G, F = G.flight, s = this.schiffStellen(platz, F.id), ziel = s.g.position.clone().add(this.M); s.g.removeFromParent(); ziel.y += F.H / 2;
+        const fertig = s => this.probe ? this.probeEnde(true) : this.angelegt(s), G = this.G, F = G.flight, s = this.schiffStellen(platz, F.id, F.lack || undefined), ziel = s.g.position.clone().add(this.M); s.g.removeFromParent(); ziel.y += F.H / 2;
         F.landehilfe(ziel, s.gier + Math.PI, () => fertig(s)); G.ui.flash(this.texte.anflug); G.sound.tone(660, 0.15, 'sine', 0.1, 1.2, 0.2);
     }
     angelegt(s) {
@@ -97,7 +98,7 @@ export class Ort {
     amSchiff(s) { const D = BORD[s.id], [x, z] = D ? [D.rampe.fuss[0] - 1.6, D.rampe.fuss[1] + (D.versatz || 0)] : [-s.breite - 3, 0]; const p = s.g.position, k = Math.sin(s.gier), c = Math.cos(s.gier); return [p.x + x * c + z * k, p.z - x * k + z * c]; }
     blickAuf(s) { this.G.player.yaw = Math.atan2(-(s.g.position.x - this.pos.x), -(s.g.position.z - this.pos.z)); this.G.player.pitch = 0; }
     abheben(s, id) {
-        const G = this.G, F = G.flight, p = s.g.position.clone().add(this.M); this.weg(); F.camInit = false; F.setShip(id); p.y += F.H / 2; F.place(p, s.gier + Math.PI, 0); G.player.yaw = F.yaw; G.player.pitch = 0; G.player.vel.set(0, 5, 0); F.board(); G.sound.warp();
+        const G = this.G, F = G.flight, p = s.g.position.clone().add(this.M); this.weg(); F.camInit = false; F.setShip(id, s.huelle.userData.lack || undefined); p.y += F.H / 2; F.place(p, s.gier + Math.PI, 0); G.player.yaw = F.yaw; G.player.pitch = 0; G.player.vel.set(0, 5, 0); F.board(); G.sound.warp();
     }
     starten() { const st = this.G.state; if (st.shipAt !== this.kennung || !this.schiffe[0]) return; this.abheben(this.schiffe[0], st.shipSel); st.shipAt = 'space'; st.stat.shipFlights = (st.stat.shipFlights || 0) + 1; this.eigenesZeigen(); this.G.save(); }
     // ---------- Probeflug ----------
@@ -113,7 +114,7 @@ export class Ort {
     }
     probeEnde(gelandet) {
         const G = this.G, st = G.state, F = G.flight, q = this.probe; if (!q) return; if (G.bord.an) G.bord.verlassen(); G.walbord.einholen(); const c = st.cargo; let v = 0; if (c.n) v = F.sell(true) || 0; if (c.n) { c.n = 0; c.value = 0; }
-        this.probe = null; st.cargo = q.cargo; if (q.fuel == null) delete st.shipFuel[q.id]; else st.shipFuel[q.id] = q.fuel; F.landung = null; F.holder.visible = false; F.cone.visible = false; G.wrecks.beam(false); const s = this.schiffe[q.arm]; s.g.visible = true; st.stat.probeflug = (st.stat.probeflug || 0) + 1; this.betreten(...this.amSchiff(s)); this.blickAuf(s); G.tools.select(st.tool);
+        this.probe = null; st.cargo = q.cargo; if (q.fuel == null) delete st.shipFuel[q.id]; else st.shipFuel[q.id] = q.fuel; F.landung = null; F.holder.visible = false; F.cone.visible = false; G.wrecks.beam(false); const s = this.schiffe[q.arm]; s.g.visible = true; st.stat.probeflug = (st.stat.probeflug || 0) + 1; { const L = st.probiert || (st.probiert = []); if (!L.includes(q.id)) L.push(q.id); } this.betreten(...this.amSchiff(s)); this.blickAuf(s); G.tools.select(st.tool);
         G.ui.radio(gelandet ? `Sauber gelandet! Und? ${v ? `Deine ${fmt(v)} ★ vom Sammeln darfst du behalten.` : this.texte.probeEnde}` : 'Zeit ist um, ich hab dich per Fernsteuerung reingeholt. Na, wie war’s?', this.wer); G.save();
     }
     // ---------- Jedes Bild auf der Station ----------

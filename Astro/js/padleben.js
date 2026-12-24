@@ -13,7 +13,7 @@ const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x), gegen = (a, b, 
 const GAST = { pads: ['A1', 'B2', 'D2'], erst: 40, pause: [70, 130], steht: [45, 75], anflug: 15, sinken: 6, abflug: 11, hoch: 26 };
 
 // sammelt Körper mit Farbe in den Ecken: matt (beleuchtet) und licht (leuchtet, k = Stärke)
-class Farben {
+export class Farben {
     constructor() { this.matt = []; this.licht = []; }
     add(g, farbe, k = 0) { g = g.index ? g.toNonIndexed() : g; const c = new THREE.Color(farbe), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(k ? [c.r * k, c.g * k, c.b * k] : [c.r, c.g, c.b], i * 3); for (const q of Object.keys(g.attributes)) if (q !== 'position' && q !== 'normal') g.deleteAttribute(q); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); (k ? this.licht : this.matt).push(g); return this; }
     box(w, h, d, x, y, z, farbe, k = 0) { return this.add(new THREE.BoxGeometry(w, h, d).translate(x, y, z), farbe, k); }
@@ -32,12 +32,12 @@ function lotse() {
     A.add(new THREE.CylinderGeometry(0.035, 0.035, 0.14, 8).translate(0, -0.9, 0), DUNKEL).add(new THREE.CylinderGeometry(0.045, 0.04, 0.55, 10).translate(0, -1.23, 0), 0xff7a1e, 3.4); return [F, A];
 }
 // Frachtdrohne FD-4: flacher Rumpf, vier Ringdüsen, Greifer darunter
-function drohne() {
+export function drohne() {
     const F = new Farben(); F.add(new RoundedBoxGeometry(1.15, 0.36, 1.5, 3, 0.14), WEISS).box(0.5, 0.12, 1.56, 0, 0.14, 0, ORANGE).add(new RoundedBoxGeometry(0.8, 0.24, 0.9, 2, 0.08).translate(0, -0.24, 0), DUNKEL).box(0.44, 0.09, 0.03, 0, 0.02, 0.755, 0x9ff5e6, 2.6).box(0.3, 0.07, 0.03, 0, 0.02, -0.755, 0xff3b30, 2.4);
     for (const x of [-1, 1]) for (const z of [-1, 1]) { const m = [x * 1.0, 0.02, z * 0.78]; F.add(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 8).rotateZ(HALB).translate(x * 0.62, 0.02, z * 0.62), DUNKEL).add(new THREE.CylinderGeometry(0.38, 0.33, 0.24, 20, 1, true).translate(...m), GRAU).add(new THREE.TorusGeometry(0.38, 0.045, 6, 20).rotateX(HALB).translate(m[0], 0.14, m[2]), ORANGE).add(new THREE.CylinderGeometry(0.31, 0.31, 0.02, 18).translate(m[0], 0, m[2]), 0x7fd8ff, 1.7); }
     for (const s of [-1, 1]) F.box(0.08, 0.5, 0.12, s * 0.6, -0.42, 0, GELB).box(0.16, 0.06, 0.4, s * 0.55, -0.66, 0, GELB); return F;
 }
-function kiste() { const F = new Farben(); F.add(new RoundedBoxGeometry(1.08, 0.95, 1.08, 2, 0.06), 0xffffff); for (const s of [-1, 1]) F.box(0.09, 0.98, 1.11, s * 0.3, 0, 0, 0x444b53).box(1.11, 0.1, 1.11, 0, s * 0.43, 0, 0x555d66); F.box(0.34, 0.2, 1.12, 0, 0.02, 0, 0x9ff5e6, 1.2); return F; }
+export function kiste() { const F = new Farben(); F.add(new RoundedBoxGeometry(1.08, 0.95, 1.08, 2, 0.06), 0xffffff); for (const s of [-1, 1]) F.box(0.09, 0.98, 1.11, s * 0.3, 0, 0, 0x444b53).box(1.11, 0.1, 1.11, 0, s * 0.43, 0, 0x555d66); F.box(0.34, 0.2, 1.12, 0, 0.02, 0, 0x9ff5e6, 1.2); return F; }
 // Pendelschiff PS-1 „Möwe“, eigener Entwurf: kurzer, hoher Rumpf mit abgeflachten Kanten, Glasbug, zwei Triebwerksgondeln an Stummelflügeln. Bug = +z, Unterkante der Beine y = 0
 function pendler() {
     const F = new Farben(), glas = [], prisma = (pts, z0, z1, f = 0.18) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); return new THREE.ExtrudeGeometry(s, { depth: z1 - z0 - 2 * f, bevelEnabled: true, bevelThickness: f, bevelSize: f, bevelOffset: -f, bevelSegments: 1, curveSegments: 1 }).translate(0, 0, z0 + f); };

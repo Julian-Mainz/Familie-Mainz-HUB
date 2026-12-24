@@ -3,7 +3,7 @@
 // werkstatt/werft.py. Laufen, Landen und Starten stehen in js/ort.js, hier alles, was nur die Werft hat: Halle, Biber, Docks, Probeflug und Fähre.
 import * as THREE from '../three.module.min.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { ORT, ARM, armWinkel, HALLE, TORE, TOR_HALB, FAEHRDOCK, RUND, FEST, GELAENDER, KOERPER, DOCKS, TAFEL, PAD_Z, SCHWEISSEN } from './daten/werft.js';
+import { ORT, ARM, armWinkel, HALLE, TORE, TOR_HALB, FAEHRDOCK, RUND, FEST, GELAENDER, KOERPER, DOCKS, TAFEL, PAD_Z } from './daten/werft.js';
 import { ERZ, kistenText } from './daten/erz.js';
 import { ankaufWert, waren } from './daten/ankauf.js';
 import { preisMit } from './handelstafeln.js';
@@ -12,8 +12,11 @@ import { ladeModell } from './kern/asset.js';
 import { raumlicht, LampenWahl } from './kern/oberflaeche.js';
 import { Ort, RADIUS, STUFE } from './ort.js';
 import { spielMaterialien, eigenLicht, SHIPS } from './ships.js';
-import { Tafel, FARBE, FONT, knopfMalen, eckig, passend, schiffBild } from './tafeln.js';
+import { Tafel, FARBE, FONT, knopfMalen, eckig, passend, schiffBild, lackKnoepfe, lackMalen } from './tafeln.js';
+import { LACKE, RUMPF, lackDef, lackVon } from './daten/lack.js';
+import { Umlackierung, lackieren } from './lack.js';
 import { pendelschiff } from './padleben.js';
+import { Werftleben } from './werftleben.js';
 import { AIRLOCK } from './station.js';
 
 const NAH = 420, FAHRT = 13;
@@ -28,12 +31,12 @@ const imKasten = (r, x, z) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
 
 export class Werft extends Ort {
     constructor(G) {
-        super(G, { kennung: 'werft', pad: 'WERFT', name: 'Nordstern-Werft', kurz: 'Werft', figur: 'Biber', farbe: '#c9b6fb', M, wer: WER, weite: 130, start: [0, 9, Math.PI], haendler: { id: 'biber', titel: 'Biber · Schiffe nach Tieren gebaut', stimme: 0.95, kauf: S => `Gute Wahl! ${S.id === 'l3' ? 'Deine' : 'Dein'} ${S.name} steht auf dem Besucherpad, frisch gewachst. Einmal geradeaus durchs Tor. Und füttere ${S.id === 'l3' ? 'sie' : 'ihn'} mit Schrott!` },
+        super(G, { kennung: 'werft', pad: 'WERFT', name: 'Nordstern-Werft', kurz: 'Werft', figur: 'Biber', farbe: '#c9b6fb', M, wer: WER, weite: 130, start: [0, 9, Math.PI], haendler: { id: 'biber', titel: 'Biber · Schiffe nach Tieren gebaut', stimme: 0.95, kauf: S => `Gute Wahl! ${S.id === 'l3' ? 'Deine' : 'Dein'} ${S.name} steht auf dem Besucherpad, frisch lackiert in „${lackDef(S.id, lackVon(G.state, S.id)).name}“. Einmal geradeaus durchs Tor. Und füttere ${S.id === 'l3' ? 'sie' : 'ihn'} mit Schrott!` },
             texte: { landen: 'Auf der Nordstern-Werft landen', steht: 'steht am Besucherpad der Werft', holen: 'Aufs Besucherpad stellen', hallo: 'Willkommen auf der Nordstern-Werft! Ich bin Biber. Ich schaue mir Tiere an und baue Schiffe daraus. Komm rein in die Kuppel!',
             aufgesetzt: 'Auf der Nordstern-Werft aufgesetzt – Schwerkraft an', anflug: 'Landehilfe: Anflug auf die Nordstern-Werft', gelandet: 'Gelandet auf dem Besucherpad',
             probe: 'Drei Minuten, dann reden wir über den Preis!', probeEnde: 'Fliegt sich wie von selbst, oder?' } });
-        this.fahrt = null; this.koerper = KOERPER.slice(); this.group.updateMatrixWorld(true);
-        this.lampenBauen(); this.laden(); this.torvorhaenge(); this.funken(); DOCKS.forEach(d => this.tafelBauen(d));
+        this.fahrt = null; this.koerper = KOERPER.slice(); this.muster = {}; this.umlackierungen = []; this.group.updateMatrixWorld(true);
+        this.lampenBauen(); this.laden(); this.torvorhaenge(); this.belegschaft = new Werftleben(this); DOCKS.forEach(d => this.tafelBauen(d));
         for (const d of DOCKS) if (d.schiff) this.schiffe[d.arm] = this.schiffStellen(d.arm, d.schiff);
     }
     // ---------- Modelle ----------
@@ -76,29 +79,44 @@ export class Werft extends Ort {
         const t = this.vorhangT = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
         const g = mergeGeometries(TORE.map(w => new THREE.PlaneGeometry(5.36, 3.7).translate(0, 1.85, 21.4).rotateY(w * Math.PI / 180))), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = false; this.nahTeile.add(m);
     }
-    funken() {
-        const P = new Float32Array(SCHWEISSEN.length * 3); SCHWEISSEN.forEach(([i, x, y, z], k) => { const [a, b] = ausArm(i, x, z); P.set([a, y, b], k * 3); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); this.funkenFarbe = new THREE.BufferAttribute(new Float32Array(P.length), 3); g.setAttribute('color', this.funkenFarbe);
-        const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), v = x.createRadialGradient(32, 32, 0, 32, 32, 32); v.addColorStop(0, '#fff'); v.addColorStop(0.2, 'rgba(190,225,255,.8)'); v.addColorStop(1, 'rgba(60,120,255,0)'); x.fillStyle = v; x.fillRect(0, 0, 64, 64);
-        const m = new THREE.Points(g, new THREE.PointsMaterial({ size: 3.2, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.frustumCulled = false; this.nahTeile.add(m);
-    }
     // ---------- Schiffe auf den Armen ----------
     platzLage(arm, laenge) { const [x, z] = ausArm(arm, 0, PAD_Z(laenge)); return { x, z, gier: armWinkel(arm) }; }
-    schiffStellen(arm, id) { const s = super.schiffStellen(arm, id), z = s.z = PAD_Z(s.laenge), r = s.breite; s.koerper = [arm, -r, 0, z - s.laenge / 2, r, s.hoch, z + s.laenge / 2]; return s; }
+    schiffStellen(arm, id, lack = arm ? this.musterVon(id) : lackVon(this.G.state, id)) { const s = super.schiffStellen(arm, id, lack), z = s.z = PAD_Z(s.laenge), r = s.breite; s.koerper = [arm, -r, 0, z - s.laenge / 2, r, s.hoch, z + s.laenge / 2]; return s; }
+    // wechselt das Schiff auf dem Besucherpad, sind die Lackdrohnen dort fertig
+    eigenesZeigen() { const vor = this.schiffe[0]; super.eigenesZeigen(); if (vor && this.schiffe[0] !== vor) this.umlackierungen = this.umlackierungen.filter(u => { if (u.arm === 0) u.u.ende(); return u.arm !== 0; }); }
+    // ---------- Lackfarben ----------
+    // Lack des Ausstellungsschiffs: was Astro an der Tafel gewählt hat, sonst der eigene, sonst ab Werft
+    musterVon(id) { return LACKE[id] ? this.muster[id] || lackVon(this.G.state, id) : null; }
+    // Schiff auf einem Arm in einen anderen Lack bringen; in Sichtweite fliegen die Lackdrohnen, sonst ist es gleich fertig
+    farbWechsel(arm, lack) {
+        const s = this.schiffe[arm]; if (!s || !lackDef(s.id, lack)) return; const lauf = this.umlackierungen.find(u => u.arm === arm); if (lauf) { lauf.u.ende(); this.umlackierungen.splice(this.umlackierungen.indexOf(lauf), 1); }
+        const von = s.huelle.userData.lack; if (von === lack) return; s.huelle.userData.lack = lack; if (!this.nahTeile.visible || !this.lackDrohne || s.huelle.userData.quelle !== 'glb') { lackieren(s.huelle, s.id, lack); return; }
+        this.umlackierungen.push({ arm, s, u: new Umlackierung(this.G, { eltern: s.g, huelle: s.huelle, schiff: s.id, von, nach: lack, laenge: s.laenge, breite: RUMPF[s.id][0], hoehe: RUMPF[s.id][1], drohne: this.lackDrohne }) });
+    }
+    // Farbe am Ausstellungsschiff ansehen
+    musterWaehlen(id, lack) { const d = DOCKS.find(q => q.schiff === id), st = this.G.state; if (!d || !lackDef(id, lack) || this.probe) return; const P = st.lackProbe || (st.lackProbe = []); for (const l of [this.musterVon(id), lack]) if (!P.includes(id + '/' + l)) P.push(id + '/' + l); this.muster[id] = lack; this.farbWechsel(d.arm, lack); this.G.sound.tone(520, 0.08, 'triangle', 0.08, 1.4, 0.05); }
+    // eigenes Tierschiff umlackieren, gratis. Nicht, solange es im All treibt
+    umlackieren(id, lack) {
+        const G = this.G, st = G.state, l = lackDef(id, lack); if (!l || l.id !== lack || !(st.ships || []).includes(id) || lackVon(st, id) === lack) return false; if (st.shipSel === id && st.shipAt === 'space') { G.ui.flash('Dein Schiff ist draußen. Bring es erst zur Werft.'); G.sound.deny(); return false; }
+        this.muster[id] = lack; st.shipLack = { ...(st.shipLack || {}), [id]: lack }; st.stat.lack = (st.stat.lack || 0) + 1; const d = DOCKS.find(q => q.schiff === id), P = st.lackProbe || (st.lackProbe = []); if (!P.includes(id + '/' + lack)) P.push(id + '/' + lack); if (d) this.farbWechsel(d.arm, lack); if (this.schiffe[0] && this.schiffe[0].id === id) this.farbWechsel(0, lack);
+        if (st.shipSel === id && st.shipAt === 'hangar' && st.shipPad) G.interior.setHangarShip(id, st.shipPad); G.sound.buy(); G.ui.flash(`${G.shipDef(id).name}: Lack „${l.name}“`, true); this.rede = 2; G.save(); return true;
+    }
     // ---------- Tafeln an den Docks ----------
     tafelBauen(d) {
         const G = this.G, def = d.schiff ? G.shipDef(d.schiff) : null, meins = () => def && (G.state.ships || []).includes(d.schiff);
-        const knoepfe = () => !def ? [] : [{ id: 'kauf', x: 40, y: 590, w: 540, h: 96, text: meins() ? 'AUSBAU UND DATEN' : `KAUFEN · ${fmt(def.price)} ★`, tipp: meins() ? 'Ausbau ansehen' : 'Kauf bei Biber ansehen', act: () => G.showShips(SHIPS.indexOf(def)) }, { id: 'probe', x: 620, y: 590, w: 540, h: 96, text: meins() ? 'STEHT AM BESUCHERPAD' : 'PROBEFLUG · 3 MINUTEN', an: !meins(), tipp: 'Probeflug starten', act: () => this.probeStart(d.schiff) }];
+        const eigen = () => !d.arm && G.state.shipAt === 'werft' && LACKE[G.state.shipSel] ? G.state.shipSel : null, anders = () => meins() && lackVon(G.state, d.schiff) !== this.musterVon(d.schiff);
+        const knoepfe = () => !d.arm && eigen() ? lackKnoepfe(eigen(), 60, 560, 110, l => this.umlackieren(eigen(), l), l => `Umlackieren: ${l.name}`) : !def ? [] : [{ id: 'kauf', x: 40, y: 590, w: 540, h: 96, text: meins() ? 'AUSBAU UND DATEN' : `KAUFEN · ${fmt(def.price)} ★`, tipp: meins() ? 'Ausbau ansehen' : 'Kauf bei Biber ansehen', act: () => G.showShips(SHIPS.indexOf(def)) }, { id: 'probe', x: 620, y: 590, w: 540, h: 96, text: anders() ? 'MEIN SCHIFF SO LACKIEREN' : meins() ? 'DAS IST DEIN LACK' : 'PROBEFLUG · 3 MINUTEN', an: !meins() || anders(), tipp: meins() ? 'Dein Schiff umlackieren (gratis)' : 'Probeflug starten', act: () => meins() ? this.umlackieren(d.schiff, this.musterVon(d.schiff)) : this.probeStart(d.schiff) }, ...lackKnoepfe(d.schiff, 770, 236, 84, l => this.musterWaehlen(d.schiff, l))];
         const T = new Tafel({ name: 'werft-' + d.arm, art: 'werft', breite: TAFEL.breite, hoehe: TAFEL.hoehe, px: 1200, reichweite: 5, tipp: () => '', knoepfe,
-            stand: () => { const st = G.state, b = def && schiffBild(G.interior, d.schiff); return [meins(), st.credits >= (def ? def.price : 0), d.arm ? '' : st.shipAt + st.shipSel, b ? b.nr : 0, d.schiff && st.shipSel].join('/'); },
+            stand: () => { const st = G.state, b = def && schiffBild(G.interior, d.schiff, this.musterVon(d.schiff)); return [def ? this.musterVon(d.schiff) : eigen() && lackVon(st, eigen()), anders(), meins(), st.credits >= (def ? def.price : 0), d.arm ? '' : st.shipAt + st.shipSel, b ? b.nr : 0, d.schiff && st.shipSel].join('/'); },
             malen: (x, T) => {
                 x.fillStyle = FARBE.grund; x.fillRect(0, 0, T.W, T.H); x.fillStyle = FARBE.feld; x.fillRect(0, 0, T.W, 118); x.fillStyle = FARBE.tuerkis; x.fillRect(0, 114, T.W, 4); x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = FARBE.text; x.font = FONT(700, 74); x.fillText(def ? def.name.toUpperCase() : d.titel, 40, 62);
                 x.textAlign = 'right'; x.fillStyle = d.stand ? FARBE.orange : FARBE.tuerkis; x.font = FONT(700, 40); x.fillText(d.stand || (d.arm ? 'AUSSTELLUNG' : 'NORDSTERN-WERFT'), T.W - 40, 64); x.textAlign = 'left';
-                if (!d.arm) { const st = G.state, da = st.shipAt === 'werft' && G.shipDef(st.shipSel); x.fillStyle = FARBE.text; x.font = FONT(700, 60); x.fillText(da ? da.name : 'Pad ist frei', 60, 240); x.fillStyle = FARBE.matt; x.font = FONT(500, 42); (da ? ['Dein Schiff ist betankt und startklar.', 'Einsteigen: über die Rampe oder direkt am Rumpf.'] : ['Lande hier mit deinem Schiff.', 'Die Landehilfe übernimmt ab 60 Metern.']).forEach((t, i) => x.fillText(t, 60, 330 + i * 60)); x.fillStyle = FARBE.tuerkis; x.font = FONT(600, 42); x.fillText('Geradeaus durch das Tor: Biber und seine Tierschiffe', 60, 560); return; }
+                if (!d.arm) { const st = G.state, da = st.shipAt === 'werft' && G.shipDef(st.shipSel); x.fillStyle = FARBE.text; x.font = FONT(700, 60); x.fillText(da ? da.name : 'Pad ist frei', 60, 240); x.fillStyle = FARBE.matt; x.font = FONT(500, 42); (da ? ['Dein Schiff ist betankt und startklar.', 'Einsteigen: über die Rampe oder direkt am Rumpf.', ...(eigen() ? [] : ['Geradeaus durch das Tor: Biber und seine Tierschiffe'])] : ['Lande hier mit deinem Schiff.', 'Die Landehilfe übernimmt ab 60 Metern.']).forEach((t, i) => x.fillText(t, 60, 330 + i * 60)); if (eigen()) { lackMalen(x, T, eigen(), lackVon(st, eigen())); x.fillStyle = FARBE.matt; x.font = FONT(500, 34); x.fillText('Umlackieren ist für', 640, 590); x.fillText('Bibers Kunden gratis.', 640, 636); } else if (!da) { x.fillStyle = FARBE.tuerkis; x.font = FONT(600, 42); x.fillText('Geradeaus durch das Tor: Biber und seine Tierschiffe', 60, 560); } return; }
                 if (!def) { tierBild(x, d.tier, 860, 390, 300, 'rgba(46,230,197,.85)'); x.fillStyle = FARBE.text; d.bau.forEach((t, i) => { x.font = FONT(i ? 500 : 700, i ? 38 : 48); passend(x, t, 50, 210 + i * 78, 620, i ? 500 : 700, i ? 38 : 48); }); x.fillStyle = FARBE.orange; x.fillRect(50, 600, 1100, 14); x.fillStyle = FARBE.feld2; x.fillRect(50 + 1100 * 0.6, 600, 1100 * 0.4, 14); x.fillStyle = FARBE.matt; x.font = FONT(500, 36); x.fillText('Biber baut noch. Schau später wieder vorbei.', 50, 660); return; }
-                const b = schiffBild(G.interior, d.schiff); eckig(x, 40, 140, 700, 290, 16); x.fillStyle = '#0d1e22'; x.fill(); if (b) { x.save(); x.clip(); x.drawImage(b.c, 20, 145, 740, 292); x.restore(); } tierBild(x, d.tier, 950, 250, 100, 'rgba(46,230,197,.9)');
+                const b = schiffBild(G.interior, d.schiff, this.musterVon(d.schiff)); eckig(x, 40, 140, 700, 290, 16); x.fillStyle = '#0d1e22'; x.fill(); if (b) { x.save(); x.clip(); x.drawImage(b.c, 20, 145, 740, 292); x.restore(); } tierBild(x, d.tier, 660, 200, 44, 'rgba(46,230,197,.9)'); lackMalen(x, T, d.schiff, this.musterVon(d.schiff));
                 const alt = G.state.shipSel !== d.schiff && G.shipDef(G.state.shipSel); if (alt) { x.fillStyle = FARBE.matt; x.font = FONT(600, 22); x.fillText('ZUM VERGLEICH', 770, 372); x.fillStyle = FARBE.text; passend(x, `${alt.name}: ${fmt(alt.cargo)} Teile · ${alt.speed} m/s`, 770, 406, 390, 600, 28); }
                 def.specs.forEach(([a, w], i) => { const X = 40 + (i % 3) * 380, Y = 446 + Math.floor(i / 3) * 66; x.fillStyle = FARBE.feld; x.fillRect(X, Y, 368, 58); x.fillStyle = FARBE.matt; x.font = FONT(600, 20); x.fillText(a.toUpperCase(), X + 14, Y + 17); x.fillStyle = FARBE.text; passend(x, w, X + 14, Y + 41, 344, 700, 27); });
-                for (const k of T.knoepfe()) knopfMalen(x, T, k, { farbe: k.id === 'kauf' ? FARBE.tuerkis : FARBE.orange, groesse: 42, voll: k.id === 'kauf' });
+                for (const k of T.knoepfe()) if (!k.lack) knopfMalen(x, T, k, { farbe: k.id === 'kauf' ? FARBE.tuerkis : FARBE.orange, groesse: 42, voll: k.id === 'kauf' });
             } });
         const m = T.schirm(), [x, z] = ausArm(d.arm, TAFEL.x, TAFEL.z); m.position.set(x, TAFEL.y, z); m.rotation.y = armWinkel(d.arm) + Math.PI; this.nahTeile.add(m); this.tafeln.push(T);
     }
@@ -109,7 +127,7 @@ export class Werft extends Ort {
     }
     // Kreis um (x, z) frei?
     frei(x, z) {
-        const r = Math.hypot(x, z), p = RADIUS; if (this.G.bord.sperrt(x, z)) return false; if (r < HALLE.tresen + p) return false;
+        const r = Math.hypot(x, z), p = RADIUS; if (this.G.bord.sperrt(x, z)) return false; if (r < HALLE.tresen + p) return false; if (this.pos.y < 1 && this.belegschaft.sperrt(x, z, p)) return false;
         if (r > HALLE.innen - p && r < HALLE.aussen + p && !TORE.some(g => { const w = g * Math.PI / 180, q = x * Math.cos(w) - z * Math.sin(w), l = x * Math.sin(w) + z * Math.cos(w); return l > 0 && Math.abs(q) < TOR_HALB - p; })) return false;
         if (r < HALLE.innen) { for (const [g, d, rr] of RUND) { const w = g * Math.PI / 180; if (Math.hypot(x - Math.sin(w) * d, z - Math.cos(w) * d) < rr + p) return false; } return true; }
         if (this.pos.y > 0.15 && this.G.bord.hoeheAussen(x, z) != null) return true;
@@ -154,7 +172,7 @@ export class Werft extends Ort {
     // ---------- Biber ----------
     reden() {
         const G = this.G, st = G.state; this.rede = 2.5; G.sound.voice(0.95, 6); st.stat.biber = (st.stat.biber || 0) + 1; const S = SHIPS.filter(s => s.haendler === 'biber');
-        const spruch = st.stat.biber === 1 ? 'Moin! Ich bin Biber. Die Natur baut seit Millionen Jahren die besten Maschinen. Ich schau nur ab.' : pick(['Eine Libelle steht in der Luft still und ist im nächsten Moment weg. Genau das wollte ich.', 'Der Skorpion ist fertig! Eine Schere, ein Bohrer und im Schwanz eine Harpune. Der Schwanz hat mich drei Nächte gekostet.', 'Zerleg mal einen Funksatelliten mit dem Skorpion. Du bleibst einfach sitzen und hältst die Maustaste.', 'Der Wal ist fertig! Mein größtes Tier. Vier Drohnen auf den Flossen, und an Bord passen 500 Kisten.', 'Weißt du, wie ein Wal frisst? Maul auf, durch die Wolke, fertig. Genau so fliegst du ihn.', 'Setz dich im Wal mal abends aufs Panoramadeck. Kaffee, Sessel, Erde. Mehr brauchst du nicht.', 'Metall! Ich brauche immer Metall. Eisen, Kupfer, Titan, als Barren. Ich zahl gut, nur nicht für hundert Kisten auf einmal.', 'Fass ruhig alles an. Nur nicht meinen Schwanz, der ist frisch poliert.']);
+        const spruch = st.stat.biber === 1 ? 'Moin! Ich bin Biber. Die Natur baut seit Millionen Jahren die besten Maschinen. Ich schau nur ab.' : pick(['Eine Libelle steht in der Luft still und ist im nächsten Moment weg. Genau das wollte ich.', 'Der Skorpion ist fertig! Eine Schere, ein Bohrer und im Schwanz eine Harpune. Der Schwanz hat mich drei Nächte gekostet.', 'Zerleg mal einen Funksatelliten mit dem Skorpion. Du bleibst einfach sitzen und hältst die Maustaste.', 'Der Wal ist fertig! Mein größtes Tier. Vier Drohnen auf den Flossen, und an Bord passen 500 Kisten.', 'Weißt du, wie ein Wal frisst? Maul auf, durch die Wolke, fertig. Genau so fliegst du ihn.', 'Setz dich im Wal mal abends aufs Panoramadeck. Kaffee, Sessel, Erde. Mehr brauchst du nicht.', 'Metall! Ich brauche immer Metall. Eisen, Kupfer, Titan, als Barren. Ich zahl gut, nur nicht für hundert Kisten auf einmal.', 'Mein Weiß ist dir zu brav? An jeder Docktafel stehen vier Farben. Drück drauf, meine Lackdrohnen freuen sich.', 'Schon alle Lehrlinge abgeklatscht? Sechs Stück. Den Lilanen findest du immer bei den Pflanzen.', 'Fass ruhig alles an. Nur nicht meinen Schwanz, der ist frisch poliert.']);
         G.dialog(`<div class="ship-dlg"><small style="color:var(--mut)">Biber · Nordstern-Werft</small><h2 style="margin:0">Schiffe nach Tieren gebaut</h2><p style="margin:0">„${spruch}“</p><div class="ship-tabs">${S.map(s => `<button type="button" class="btn pri" data-ship="${SHIPS.indexOf(s)}" style="font-size:15px;padding:9px 12px;text-align:center">${s.name}</button>`).join('')}${DOCKS.filter(d => d.bau).map(d => `<button type="button" class="btn" disabled style="opacity:.55;cursor:default;font-size:15px;padding:9px 12px;text-align:center">${d.titel[0] + d.titel.slice(1).toLowerCase()} · im Bau</button>`).join('')}</div>${this.metallHtml()}${meineSchiffe(G)}<button type="button" class="btn pri" data-act="ok">Bis später, Biber</button></div>`);
     }
     // ---------- Jedes Bild auf der Werft ----------
@@ -168,13 +186,14 @@ export class Werft extends Ort {
     klick(was) { if (was !== 'metall') return; const st = this.G.state, { n } = this.G.erzladung.verkaufen('biber', 'barren', this.metallWo); if (n) { st.stat.metallBiber = (st.stat.metallBiber || 0) + n; this.G.save(); } this.reden(); }
     // Was kann man hier tun?
     orte() {
-        const w = FAEHRDOCK.winkel, L = [{ x: 0, z: 0, r: 6.4, y: 0.5, vor: 3.4, label: 'Mit Biber reden', act: () => this.reden() }, { x: Math.sin(w) * 33, z: Math.cos(w) * 33, r: 5, y: 1.6, label: 'Mit der Fähre zurück zu Depot-01', act: () => this.faehre(false) }];
+        const w = FAEHRDOCK.winkel, L = [{ x: 0, z: 0, r: 6.4, y: 0.5, vor: 3.4, label: 'Mit Biber reden', act: () => this.reden() }, { x: Math.sin(w) * 33, z: Math.cos(w) * 33, r: 5, y: 1.6, label: 'Mit der Fähre zurück zu Depot-01', act: () => this.faehre(false) }, ...this.belegschaft.orte()];
         const s = this.schiffe[0]; if (s && !BORD[s.id]) L.push({ x: s.g.position.x, z: s.g.position.z, r: Math.max(s.koerper[4], s.laenge / 2) + 3, y: 2.2, label: `In ${this.G.shipDef(s.id).name} einsteigen und starten`, act: () => this.starten() }); return L;
     }
     // ---------- Jedes Bild, auch aus der Ferne ----------
     leben(dt) {
         const G = this.G; this.t += dt; const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.hinweisFunk(dt); if (!nah) return; this.lampen.waehle(this.G.camera.position); if (d < 170) this.spiegeln();
-        this.vorhangT.offset.y = this.t * 0.11; this.vorhangT.offset.x = Math.sin(this.t * 0.7) * 0.05; const C = this.funkenFarbe; for (let i = 0; i < C.count; i++) { const an = Math.sin(this.t * 0.6 + i * 2.1) > 0 && Math.random() > 0.35 ? 0.5 + Math.random() * 1.6 : 0; C.setXYZ(i, an, an, an); } C.needsUpdate = true;
+        for (const q of this.umlackierungen) q.weiter = q.u.update(dt, this.an ? Math.max(0, 1 - q.s.g.getWorldPosition(_p).distanceTo(G.camera.position) / 70) : 0); if (this.umlackierungen.length) this.umlackierungen = this.umlackierungen.filter(q => q.weiter);
+        this.vorhangT.offset.y = this.t * 0.11; this.vorhangT.offset.x = Math.sin(this.t * 0.7) * 0.05; this.belegschaft.update(dt, this.an && !this.fahrt && !G.bord.an ? this.pos : null, V().copy(G.camera.position).sub(M));
         const b = this.biber; if (!b) return; this.holoLaden(); this.holo.rotation.y = this.t * 0.35; this.holoMat.opacity = 0.17 + 0.03 * Math.sin(this.t * 3) + (Math.random() < 0.02 ? 0.1 : 0);
         const T = this.biberTeile, x = G.camera.position.x - M.x, z = G.camera.position.z - M.z, weit = Math.hypot(x, z), hin = Math.atan2(x, z), wrap = q => Math.atan2(Math.sin(q), Math.cos(q)), soll = this.an && weit < 19 ? hin : Math.sin(this.t * 0.13) * 2.4, dreh = wrap(soll - this.biberGier); this.biberGier += Math.sign(dreh) * Math.min(Math.abs(dreh), dt * 1.5); b.rotation.y = this.biberGier; b.position.x = Math.sin(this.biberGier) * 1.35; b.position.z = Math.cos(this.biberGier) * 1.35; b.position.y = 0.1 + Math.abs(dreh) * 0.04 * Math.abs(Math.sin(this.t * 9)) * (Math.abs(dreh) > 0.05 ? 1 : 0);
         this.rede = Math.max(0, this.rede - dt); const red = this.rede > 0 ? 1 : 0; T.kopf.rotation.y = Math.max(-0.7, Math.min(0.7, wrap(hin - this.biberGier))) * (weit < 25 ? 1 : 0) + Math.sin(this.t * 0.9) * 0.05; T.kopf.rotation.x = Math.sin(this.t * 1.3) * 0.03 + red * Math.sin(this.t * 13) * 0.07 - (weit < 6 ? 0.06 : 0); T.kopf.rotation.z = Math.sin(this.t * 0.7) * 0.05;
@@ -191,10 +210,11 @@ export class Werft extends Ort {
         if (L.y > 3.5) { const R = 21 + pad, H = 15.4 + pad, n = _n.set(L.x / R, (L.y - 3.7) / H, L.z / R), q = n.length(); if (q < 1) { n.set(L.x / (R * R), (L.y - 3.7) / (H * H), L.z / (R * R)).normalize(); push(n.x, n.y, n.z, (1 - q) * Math.min(R, H)); } saeule(18, 37, L.y > 27 ? 4.4 : 1.4); }
         for (let i = 0; i < 5; i++) { const [a, c] = inArm(i, L.x, L.z); if (c < 20 - pad || c > 112 + pad) continue; const hb = Math.max(2.2, breit(Math.max(20, Math.min(112, c)))), q = hb + pad - Math.abs(a), o = pad + 0.02 - L.y, u = L.y + 2.4 + pad, v = 112 + pad - c; if (q <= 0 || o <= 0 || u <= 0) continue; const t = Math.min(q, o, u, v), s = SIN[i * 2], k = COS[i * 2]; if (t === o) push(0, 1, 0, t); else if (t === u) push(0, -1, 0, t); else if (t === q) { const g = Math.sign(a) || 1; push(g * k, 0, -g * s, t); } else push(s, 0, k, t); }
         const kasten = ([i, x0, y0, z0, x1, y1, z1]) => { const s = SIN[Math.round(i * 2)], k = COS[Math.round(i * 2)], a = L.x * k - L.z * s, c = L.x * s + L.z * k, T = [a - x0 + pad, x1 + pad - a, L.y - y0 + pad, y1 + pad - L.y, c - z0 + pad, z1 + pad - c], t = Math.min(...T); if (t <= 0) return; const j = T.indexOf(t), v = j & 1 ? 1 : -1; if (j < 2) push(v * k, 0, -v * s, t); else if (j < 4) push(0, v, 0, t); else push(v * s, 0, v * k, t); };
-        for (const K of KOERPER) kasten(K); for (const s of Object.values(this.schiffe)) if (s.g.visible) kasten(s.koerper);
+        for (const K of KOERPER) kasten(K); if (this.belegschaft.faehreDa) kasten(FAEHRE); for (const s of Object.values(this.schiffe)) if (s.g.visible) kasten(s.koerper);
         if (hit) p.copy(L).add(M); return hit;
     }
 }
+const FAEHRE = [0.5, -3.8, -1, 36.6, 3.8, 3.4, 45.8];                    // Fähre am Dock (js/werftleben.js)
 const pick = a => a[Math.floor(Math.random() * a.length)];
 // eigene Schiffe, die Biber aus dem Lager holen kann
 function meineSchiffe(G) { const st = G.state, L = (st.ships || []).filter(id => G.shipDef(id)); return L.length ? `<div class="ship-up"><b style="font-family:var(--head)">Deine Schiffe</b>${L.map(id => { const da = st.shipSel === id && st.shipAt === 'werft'; return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px"><span>${G.shipDef(id).name}</span>${da ? '<small style="color:var(--ok)">steht am Besucherpad</small>' : `<button type="button" class="btn" data-werftruf="${id}" style="font-size:14px;padding:6px 10px">Aufs Besucherpad stellen</button>`}</div>`; }).join('')}</div>` : ''; }

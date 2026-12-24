@@ -19,8 +19,8 @@ export const SCHIRME = {
 };
 function leinwand(px, w, h) { const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 
-// Baut Licht, Bildschirme und Schwebeanzeige sofort, das Modell kommt nach. Fehlt die Datei, ruft es ersatz() auf.
-export function cockpitBauen(gfx, id, eigen, ersatz) {
+// Baut Licht, Bildschirme und Schwebeanzeige sofort, das Modell kommt nach. Fehlt die Datei, ruft es ersatz() auf, sonst am Ende fertig().
+export function cockpitBauen(gfx, id, eigen, fertig, ersatz) {
     const s = new THREE.Scene(), ck = { scene: s, id, schirme: {}, teile: {}, modern: true };
     s.add(new THREE.HemisphereLight(0x8fa3bd, 0x2a323c, 1.9)); ck.sun = new THREE.DirectionalLight(0xfff1dc, 1.9); s.add(ck.sun); if (gfx) gfx.envSetzen(s);
     const eisen = haendlerVon(id) === 'eisenhart', pult = new THREE.PointLight(eisen ? 0xffb860 : 0x7fe9e2, eisen ? 0.25 : 0.2, 1.8, 2); pult.position.set(0, -0.22, -0.72); s.add(pult);          // Schein der Bildschirme auf Pult und Holmen
@@ -33,6 +33,6 @@ export function cockpitBauen(gfx, id, eigen, ersatz) {
     ladeModell('cp-' + id).then(m => { if (!m) return ersatz(); spielMaterialien(m, id, true); if (eisen) eisenMaterialien(m, { kachel: 0.5, nah: 1 });
         m.traverse(o => { if (o.isMesh && o.material.name === 'leucht_kern') ck.teile.duese = o; });
         ck.teile.hebel = m.getObjectByName('LASERHEBEL'); ck.teile.zeiger = [0, 1, 2].map(i => m.getObjectByName('ZEIGER_' + i)).filter(Boolean);      // Schiffe mit Bohrlaser: Hebel und Uhren bewegt js/bohrlaser.js
-        const bug = m.getObjectByName('BUG'); if (bug && eigen) bug.visible = false; s.add(m); ck.modell = m; });
+        const bug = m.getObjectByName('BUG'); if (bug && eigen) bug.visible = false; s.add(m); ck.modell = m; fertig(); });
     return ck;
 }

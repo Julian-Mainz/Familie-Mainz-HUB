@@ -2,6 +2,17 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 24.12.2026 (7)
+
+### Astro räumt auf 1.76: Feinschliff der Nordstern-Werft (Teil 12, Schritt T12-6)
+- Vier Lackfarben je Tierschiff (Libelle, Skorpion, Wal), außen, innen und im Cockpit. Auswahl an den Docktafeln und im Schiffsdialog, in Sichtweite spritzen Lackdrohnen das Schiff um. Umlackieren ist gratis, geht aber nicht, solange das Schiff draußen schwebt. Schiffe der anderen Händler behalten ihre Farben.
+- Leben auf der Werft: sechs Lehrlinge mit eigenen Wegen zum Abklatschen, fahrende Laufkatzen an den Kränen, Frachtdrohnen, Fähre am Dock, neuer Rohbau am Baudock.
+- Drei neue Aufträge (Besuch bei Biber, Probeflug, erstes Tierschiff) und sechs Erfolge.
+- Lack und Probeflug-Merkliste laufen über die gemeinsame Stationsgrundlage js/ort.js, damit ein lackiertes Schiff auch an Raffinerie und Handelsstation seine Farbe behält.
+- Spielstand bleibt Version 9, neue Felder shipLack, lackProbe, lehrlinge und probiert. Neuer Test twerftleben.
+- Geänderte Dateien: Astro/js/ (lack, werftleben neu; bord, cockpit, data, main, ort, padleben, raffinerie, save, shipfly, ships, tafeln, werft, wirtschaft), Astro/js/daten/ (lack neu; werft), Astro/js/kern/ (asset, oberflaeche), Astro/modelle/ (werft-leben.glb neu; werft.glb), Astro/werkstatt/ (leben neu; werft, werftteile), Astro/tests/, Astro/style.css, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 24.12.2026 (6)
 
 ### Astro räumt auf 1.75: Bergbauschiff Rammbock R40 (Teil 13, Schritt T13-8)

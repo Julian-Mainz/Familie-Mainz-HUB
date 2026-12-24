@@ -9,6 +9,8 @@ import { Station, SPAWN, PORTS, GATE_POS, AIRLOCK, AIRLOCK_AUS, INNEN_MATRIX, IN
 import { Interior } from './interior.js';
 import { Wrecks } from './wrecks.js';
 import { SHIPS, SCHIFF_AUSBAU, ausbauStufe, setzeEigenesSchiff, haendlerVon } from './ships.js';
+import { LACKE, lackDef, lackVon } from './daten/lack.js';
+import { LACKWAHL } from './lack.js';
 import { Werft } from './werft.js';
 import { Raffinerie } from './raffinerie.js';
 import { Handelsstation } from './handelsstation.js';
@@ -99,7 +101,7 @@ function umzugText(st, drohnen) {
         <p>Alles, was dir gehört, ist noch da: Sternmünzen, Ausrüstung, Schiffe, Drohnen, Module, Erfolge und deine ${fmt(st.total)} Teile.</p>${geld ? `<ul>${zeile('Stationsantrieb erstattet', u.erstattet)}${zeile('Lose Fundstücke ausgezahlt', u.funde)}${zeile('Deine Drohnen haben weitergearbeitet', drohnen)}</ul>` : ''}<button type="button" class="btn pri" data-act="ok">Weiter</button>`;
 }
 function newGame(state) {
-    G.state = state;
+    G.state = LACKWAHL.st = state;
     // Zonen: gespeicherten Stand übernehmen
     G.world = new World(G.scene, state, G.settings.quality);
     sektorenLaden(state);
@@ -268,7 +270,7 @@ function takeShip(id) {
 const stationVon = S => G.orte.find(o => o.haendler && o.haendler.id === haendlerVon(S.id));   // Händler auf einer Station draußen (Biber, Amboss), sonst Luxx im Depot
 G.buyShip = id => {
     const st = G.state, S = shipDef(id); if (!S || st.credits < S.price || (st.ships || []).includes(id)) { G.sound.deny(); return; }
-    st.credits -= S.price; st.ships = [...(st.ships || []), id]; G.sound.cash(); takeShip(id); check();
+    st.credits -= S.price; st.ships = [...(st.ships || []), id]; if (LACKE[id]) st.shipLack = { ...(st.shipLack || {}), [id]: G.werft.musterVon(id) }; G.sound.cash(); takeShip(id); check();
     const o = stationVon(S); if (o) { o.rede = 3; setTimeout(() => G.ui.radio(o.haendler.kauf(S), o.wer), 600); G.showShips(SHIPS.indexOf(S)); return; }
     setTimeout(() => G.ui.radio(`Glückwunsch zum ${S.name}! Er steht schon auf Pad ${G.state.shipPad}. Geh raus aufs Pad und steig ein – einlagern und rufen geht an jedem Schiffsterminal.`, { n: 'Hank', job: 'Werft', id: 'hank' }), 600);
     G.showShips(SHIPS.indexOf(S));
@@ -306,12 +308,18 @@ function landShip(pad = G.flight.canLand(), abgeschleppt = false) {
     const ziel = new THREE.Vector3(px, 0.13, pz).applyMatrix4(INNEN_MATRIX);   // lange Schiffe stehen auf manchen Pads verschoben (PADS.lang)
     G.flight.landehilfe(ziel, gier + INNEN_WINKEL - Math.PI, fertig); G.ui.flash(`Landehilfe: Anflug auf Pad ${pad}`); G.sound.tone(660, 0.15, 'sine', 0.1, 1.2, 0.2);
 }
+// Lack aussuchen (nur Tierschiffe): vier Farben, im Preis enthalten. Beim eigenen Schiff wird umlackiert, sonst zeigt das Ausstellungsschiff die Farbe
+function lackWahl(S) {
+    const L = LACKE[S.id]; if (!L) return ''; const own = (G.state.ships || []).includes(S.id), w = lackDef(S.id, own ? lackVon(G.state, S.id) : G.werft.musterVon(S.id));
+    return `<div class="ship-lack"><span>Lack: <b>${w.name}</b><small>${own ? 'Umlackieren ist gratis' : 'im Preis enthalten'}</small></span><div>${L.map(l => `<button type="button" data-lack="${S.id}:${l.id}" title="${l.name}" aria-label="Lack ${l.name}" aria-pressed="${l === w}" style="--a:${l.feld[0]};--b:${l.feld[1]}"></button>`).join('')}</div></div>`;
+}
+G.lackSetzen = (id, lack) => { if ((G.state.ships || []).includes(id)) G.werft.umlackieren(id, lack); else G.werft.musterWaehlen(id, lack); G.showShips(SHIPS.findIndex(x => x.id === id)); };
 G.showShips = k => {
     const st = G.state; st.stat.showroom = Math.max(1, st.stat.showroom || 0); const i = k < 0 ? 0 : k, S = SHIPS[i], o = stationVon(S), r = G.interior.robots.luxx; if (o) o.rede = 2; else if (r) r.talk(2);
     dialog(`<div class="ship-dlg"><small style="color:var(--mut)">${o ? o.haendler.titel : 'Luxx · Schiffe'}</small><h2 style="margin:0">${S.name}</h2>
         <div class="ship-tabs">${SHIPS.map((x, j) => haendlerVon(x.id) !== haendlerVon(S.id) ? '' : `<button type="button" class="btn${j === i ? ' pri' : ''}" data-ship="${j}" style="font-size:15px;padding:9px 12px;text-align:center">${x.name.split(' ')[0]}</button>`).join('')}</div>
         <p style="margin:0">${S.text}</p><table>${S.specs.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
-        <div class="price">${fmt(S.price)} ★</div><p class="ship-kosten">Volle Tankfüllung ${fmt(TANK_PREIS[S.id])} ★ · Abschleppen ${fmt(schleppGebuehr(S.id))} ★</p>${shipButton(S)}${ausbauListe(S)}
+        <div class="price">${fmt(S.price)} ★</div><p class="ship-kosten">Volle Tankfüllung ${fmt(TANK_PREIS[S.id])} ★ · Abschleppen ${fmt(schleppGebuehr(S.id))} ★</p>${lackWahl(S)}${shipButton(S)}${ausbauListe(S)}
         <button type="button" class="btn pri" data-act="ok">Weiter ansehen</button></div>`);
     G.sound.voice(o ? o.haendler.stimme : 1.3, 4);
 };
@@ -386,6 +394,7 @@ document.body.addEventListener('click', e => {
     const ru = e.target.closest('[data-ortruf]'); if (ru && G.ort) { G.ort.bereitstellen(ru.dataset.ortruf); G.ui.flash(`${shipDef(ru.dataset.ortruf).name} steht auf dem Landeplatz`, true); G.ort.reden(); return; }
     const ok = e.target.closest('[data-ort]'); if (ok && G.ort) { G.ort.klick(ok.dataset.ort); return; }
     const bu = e.target.closest('[data-shipup]'); if (bu) { const [id, art] = bu.dataset.shipup.split(':'); G.buyShipUp(id, art); return; }
+    const bl = e.target.closest('[data-lack]'); if (bl) { G.lackSetzen(...bl.dataset.lack.split(':')); return; }
     const bs = e.target.closest('[data-shipsel]'); if (bs) { takeShip(bs.dataset.shipsel); G.showShips(SHIPS.findIndex(x => x.id === bs.dataset.shipsel)); return; }
     const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
     if (a === 'resume') { $('pause').hidden = true; lock(); }

@@ -9,6 +9,8 @@ import { SCHIFF_PREIS, TANK_PREIS } from './wirtschaft.js';
 import { ZELLE, schiffWerte, sauber } from './daten/bauteile.js';
 import { ladeModell } from './kern/asset.js';
 import { flaeche, werkstoff } from './kern/oberflaeche.js';
+import { LACKE, lackVon } from './daten/lack.js';
+import { LACKWAHL, lackieren, lackbar } from './lack.js';
 import { eisenMaterialien } from './eisenlook.js';
 import { GELENK_M5, DUESEN_M5 } from './daten/eisenhart.js';
 import { GELENK_R40, PLAETZE_R40, DUESEN_R40 } from './daten/rammbock.js';
@@ -224,11 +226,12 @@ function mf40() {
 // genau auf die Maße des Bauplans bringen (L × B × H)
 const DIM = { k1: [12.9 / 12.0, 8.2 / 8.5, 4.1 / 4.4], b1: [28 / 29.5, 18.5 / 18.9, 1], mf40: [56 / 56.3, 16.4 / 16.8, 11.2 / 12.1] };
 function codeSchiff(id) { const g = id === 'k1' ? k1() : id === 'mf40' || id === 'w56' ? mf40() : b1(), d = DIM[id === 'w56' ? 'mf40' : id] || DIM.b1; g.scale.set(d[1], d[2], d[0]); return g; }
-export function buildShip(id) {
+// lack: nur bei Tierschiffen (js/daten/lack.js), sonst gilt der Lack aus dem Spielstand
+export function buildShip(id, lack = lackVon(LACKWAHL.st, id)) {
     if (id === 'eigen') return eigenesModell(EIGEN.teile || []);
-    const w = new THREE.Group(); w.userData.schiff = id;           // userData: wird beim Bündeln der Räume nicht zusammengefasst (Modell wird später getauscht)
+    const w = new THREE.Group(); w.userData.schiff = id; w.userData.lack = lack;           // userData: wird beim Bündeln der Räume nicht zusammengefasst (Modell wird später getauscht)
     const v = DATEI_SCHIFFE.includes(id) ? vorlage(id) : null;
-    if (v) { w.add(v.clone()); w.userData.quelle = 'glb'; return w; }
+    if (v) { w.add(v.clone()); w.userData.quelle = 'glb'; return lackieren(w, id, lack); }
     w.add(codeSchiff(id)); w.userData.quelle = 'code';
     if (DATEI_SCHIFFE.includes(id) && GLB[id] === undefined) WARTEND.push(w);
     return w;
@@ -250,7 +253,7 @@ const HAUT_MAT = { rumpf_weiss: 'weiss', rumpf_grau: 'grau', lack_gelb: 'gelb', 
 function vorlage(id) {
     if (GLB[id] === undefined && !GLB['laedt:' + id]) { GLB['laedt:' + id] = true;
         GLB['fertig:' + id] = ladeModell(id).then(m => { GLB[id] = m ? glbSchiff(id, m) : null;
-            for (const w of WARTEND.splice(0)) { const sid = w.userData.schiff; if (GLB[sid] === undefined) WARTEND.push(w); if (!GLB[sid]) continue; w.clear(); w.add(GLB[sid].clone()); w.userData.quelle = 'glb'; } }); }
+            for (const w of WARTEND.splice(0)) { const sid = w.userData.schiff; if (GLB[sid] === undefined) WARTEND.push(w); if (!GLB[sid]) continue; w.clear(); w.add(GLB[sid].clone()); w.userData.quelle = 'glb'; lackieren(w, sid, w.userData.lack); } }); }
     return GLB[id] || null;
 }
 // wartet auf das Modell eines Schiffs: true, wenn es da ist, false ohne Datei
@@ -284,7 +287,7 @@ function glbSchiff(id, g) {
         const k = (MASSE_Z[id] || 12.9) / 12.9;          // größere Schiffe wechseln später
         [0, 1, 2].forEach(i => { const o = par.getObjectByName(l0.name.replace(/LOD0$/, 'LOD' + i)); if (o) { par.remove(o); lod.addLevel(o, LOD_ABSTAND[i] * k); } }); par.add(lod); }
     for (const i of [0, 1]) { const o = g.getObjectByName('KISTE_' + i); if (o) o.visible = false; }      // Muster der Erzkisten, aufgestellt werden sie in js/bohrlaser.js
-    spielMaterialien(g, id); const ka = g.getObjectByName('KAMMER'); if (haendlerVon(id) === 'eisenhart') eisenSchiff(g, ka); else if (ka) ka.traverse(o => { if (o.isMesh && o.material.vertexColors) eigenLicht(o.material, 0.85); });
+    spielMaterialien(g, id); if (LACKE[id]) g.traverse(o => { if (o.isMesh && lackbar(o.material.name)) o.material.lack = true; }); const ka = g.getObjectByName('KAMMER'); if (haendlerVon(id) === 'eisenhart') eisenSchiff(g, ka); else if (ka) ka.traverse(o => { if (o.isMesh && o.material.vertexColors) eigenLicht(o.material, 0.85); });
     g.userData.quelle = 'glb'; if (id === 'vf2') g.position.y = -2.86; return g;          // Pelikan: Ursprung in der Mitte wie beim Code-Modell
 }
 // Schiffe von Eisenhart Industrie: eigene Oberflächen. Die Schleusenkammer leuchtet mit ihrem eingebackenen Licht und braucht deshalb eigene Materialien

@@ -79,8 +79,8 @@ export class Raffinerie extends Ort {
         return modellFertig('m5').then(da => { if (!da) return; const m = buildShip('m5'); eisenBeleuchten(m, this.hallenLicht, 0.12); m.traverse(o => { o.castShadow = false; }); m.position.set(MUSTER[0], SOCKEL, MUSTER[1]); this.innen.add(this.muster = m); });
     }
     // Schiffe von Eisenhart stehen hier im Licht der Masten und Strahler, wie das Deck
-    schiffStellen(platz, id) {
-        const s = super.schiffStellen(platz, id); if (haendlerVon(id) === 'eisenhart') modellFertig(id).then(da => { if (da) eisenBeleuchten(s.huelle, this.deckLicht); }); return s;
+    schiffStellen(platz, id, lack) {
+        const s = super.schiffStellen(platz, id, lack); if (haendlerVon(id) === 'eisenhart') modellFertig(id).then(da => { if (da) eisenBeleuchten(s.huelle, this.deckLicht); }); return s;
     }
     // Aufsteller am Landeplatz EISENHART: Fuß, zwei Pfosten und Rahmen für die Tafel (Name aus AUFSTELLER)
     standBauen(name) {
