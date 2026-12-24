@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 24.12.2026 (3)
+
+### Astro räumt auf 1.72: Raffinerie „Nyra's Hochofen“ mit Eisenhart Industrie (Teil 13, Schritt T13-4)
+- Neue Station 1.700 m vom Depot, auf einem Asteroiden: drei Öfen, Schmelzmeisterei, Barrenlager, drei Landeplätze (MF-40 und Wal nur auf der Verladung) und die Halle von Eisenhart Industrie mit Händler Amboss. Begehbar, mit eigener Kollision, Sprungziel, Marke in Radar und Kompass.
+- Schmelzaufträge: je Ofen eine Erzsorte, höchstens 120 Kisten, 2 Minuten plus 5 Sekunden je Kiste. Sie laufen nach der Uhr weiter, auch wenn das Spiel zu ist. Barren liegen sichtbar in den Kisten am Anzug und zählen im Laderaum wie Erz.
+- Ankauf: Biber zahlt für Eisen, Kupfer und Titan den vollen Barrenpreis, die Waage der Raffinerie nimmt rohes Erz (45 %) sowie Barren aus Platin und Helium-3 (80 %). Alle Preise laufen über eine Funktion in js/daten/ankauf.js.
+- Nach dem ersten Besuch der Raffinerie wird Erz bei der Landung auf Depot-01 nicht mehr automatisch verkauft.
+- Gemeinsame Grundlage für alle Stationen draußen (js/ort.js), die Nordstern-Werft nutzt sie jetzt auch. Aus der Ferne wird die Raffinerie in zwei Zeichenaufrufen gezeichnet.
+- Modelle für das Bergbauschiff Meißel liegen schon im Ordner, im Spiel erscheint es mit T13-5.
+- Zwei neue Aufträge, zwei Erfolge. Spielstand bleibt Version 9, neue Felder barren, schmelze und ortPad. Neuer Test traffinerie. Tabelle in Astro/konzept/WIRTSCHAFT.md.
+- Geänderte Dateien: Astro/js/ort.js, Astro/js/raffinerie.js, Astro/js/eisenlook.js, Astro/js/eisentafeln.js, Astro/js/m5anzeigen.js, Astro/js/daten/ (ankauf, schmelze, eisenhart) (neu), Astro/js/ (bedienung, bord, data, erzkiste, interior, main, save, shipfly, station, tafeln, ui, walbord, werft, wirtschaft), Astro/js/kern/ (asset, oberflaeche), Astro/modelle/ (raffinerie, raffinerie-halle, m5, si-m5, cp-m5 neu), Astro/tex/ (eisen-* neu), Astro/werkstatt/, Astro/tests/, Astro/hud.css, Astro/style.css, Astro/index.html, Astro/konzept/WIRTSCHAFT.md, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 24.12.2026 (2)
 
 ### Astro räumt auf 1.71: Asteroidenfeld mit fünf Erzen (Teil 13, Schritt T13-3)
