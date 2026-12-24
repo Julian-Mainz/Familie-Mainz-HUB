@@ -283,7 +283,7 @@ export class Flight {
         const sucking = mouse.l; this.cone.visible = sucking;
         if (sucking) {
             const len = d.range, rad = Math.tan(Math.acos(Math.cos(d.cone))) * len * 0.9; this.cone.scale.set(rad, len, rad); this.cone.position.copy(noz).addScaledVector(this.fwd, len / 2); this.cone.quaternion.setFromUnitVectors(V().set(0, -1, 0), this.fwd);
-            this.coneMat.color.setHex(d.haendler === 'eisenhart' ? 0xffa53a : 0x67e8f9); this.coneMat.opacity = (d.bohrlaser ? 0.03 : 0.05) + Math.sin(performance.now() / 60) * 0.02;
+            this.coneMat.color.setHex(d.haendler === 'eisenhart' ? 0xffa53a : 0x67e8f9); this.coneMat.opacity = (d.bohrlaser ? this.view === 'cockpit' ? 0.012 : 0.03 : 0.05) + Math.sin(performance.now() / 60) * 0.02;
             if (this.belegt >= this.cap) { if (performance.now() - this.fullT > 3000) { this.fullT = performance.now(); G.sound.full(); G.ui.flash(d.bohrlaser ? 'Laderaum voll. Ab zur Raffinerie damit' : 'Laderaum voll – ab zur Station (Abgabeport oder Pad C2)'); } this.budget = 0; }
             else if (sec) {
                 this.budget = Math.min(this.budget + this.rate * dt, this.rate * 0.3 + 1); const n = Math.floor(this.budget);

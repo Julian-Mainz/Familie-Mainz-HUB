@@ -243,10 +243,12 @@ export function glattLack(n, o = {}) { const [color, roughness, metalness, klarl
 const HAUT_MAT = { rumpf_weiss: 'weiss', rumpf_grau: 'grau', lack_gelb: 'gelb', lack_orange: 'orange', metall_dunkel: 'dunkel', metall_blank: 'metall', container_orange: 'cOrange', container_blau: 'cBlau', container_grau: 'cGrau', container_weiss: 'cWeiss', warn: 'warn' };
 function vorlage(id) {
     if (GLB[id] === undefined && !GLB['laedt:' + id]) { GLB['laedt:' + id] = true;
-        ladeModell(id).then(m => { GLB[id] = m ? glbSchiff(id, m) : null;
+        GLB['fertig:' + id] = ladeModell(id).then(m => { GLB[id] = m ? glbSchiff(id, m) : null;
             for (const w of WARTEND.splice(0)) { const sid = w.userData.schiff; if (GLB[sid] === undefined) WARTEND.push(w); if (!GLB[sid]) continue; w.clear(); w.add(GLB[sid].clone()); w.userData.quelle = 'glb'; } }); }
     return GLB[id] || null;
 }
+// wartet auf das Modell eines Schiffs: true, wenn es da ist, false ohne Datei
+export const modellFertig = id => { vorlage(id); return GLB['fertig:' + id].then(() => !!GLB[id]); };
 // Materialnamen aus der Werkstatt → Materialien des Spiels (auch für die Cockpits, js/cockpit.js)
 // Blanke und dunkle Metallteile in Innenräumen: gebürstet, nicht ganz metallisch, damit sie im Lampenlicht nicht schwarz werden
 const METALL_INNEN = { metall_blank: [0x9aa2a9, 0.34, 0.6], metall_dunkel: [0x3a4148, 0.45, 0.4] };

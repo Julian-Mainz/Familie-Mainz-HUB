@@ -95,14 +95,14 @@ export function barrenTour(st, zone) {
     const kisten = Math.min(TOUR, SCHIFF[id].cargo / KISTE.teile), jeKiste = g.reduce((a, [e, n]) => a + n * ERZ[e].stueck * (ankaufPreis('biber', e) || ankaufPreis('raffinerie', e)), 0) / summe * (zone && st.up.scan ? ERZ_WAHL : 1), zeit = B.arbeit * kisten / ANZUG_KISTEN + kisten / ANZUG_KISTEN * 25 + WEG_BARREN / SCHIFF[id].speed + HALTE;
     return { rate: kisten * jeKiste / zeit, zeit, stueck: kisten * KISTE.stueck, biber: g.reduce((a, [e, n]) => a + (ankaufPreis('biber', e) ? n * ERZ[e].stueck : 0), 0) / summe };
 }
-// Bergbau mit dem Schiff (T13-5): eine Runde ist ein voller Laderaum, dazu der Flug zur Raffinerie und zurück und das Ausladen. S = SHIPS-Eintrag mit bohrlaser, treffer = Anteil der Adern, die sauber brechen.
-// Bohrer des Skorpions zum Vergleich: S.bergung statt S.bohrlaser. Ertrag in ★ je Sekunde, als Barren und roh
-export const RAFFINERIE_WEG = [1260, 1640, 1750];                             // Meter vom Teil des Felds (vorn, mitte, außen) zur Raffinerie, einfach
+// Bergbau mit dem Schiff (T13-5): eine Runde ist ein voller Laderaum. S = SHIPS-Eintrag mit bohrlaser, treffer = Anteil der Adern, die sauber brechen. Schiffe ohne Bohrlaser nehmen den Bohrer am Arm (Skorpion).
+// Ertrag in ★ je Sekunde: roh gleich an der Waage oder als Barren auf derselben Runde wie barrenTour (Feld, Raffinerie, Biber, Feld)
+const RAFFINERIE_WEG = [1260, 1640, 1750];                                    // Meter vom Teil des Felds (vorn, mitte, außen) zur Raffinerie, einfach
 export function schiffBergbau(S, zone, treffer = 0.85) {
-    const L = asteroidenPlan().filter(a => a.zone === zone).flatMap(a => a.vorkommen), stueck = L.reduce((a, v) => a + v.n * ERZ[v.erz].stueck, 0) / L.length, wert = L.reduce((a, v) => a + v.n * ERZ[v.erz].stueck * ERZ[v.erz].barren, 0) / L.length / stueck, B = S.bohrlaser, n = L.reduce((a, v) => a + v.n, 0) / L.length;
+    const L = asteroidenPlan().filter(a => a.zone === zone).flatMap(a => a.vorkommen), je = f => L.reduce((a, v) => a + v.n * f(v), 0) / L.length, stueck = je(v => ERZ[v.erz].stueck), wert = je(v => ERZ[v.erz].stueck * (ankaufPreis('biber', v.erz) || ankaufPreis('raffinerie', v.erz))) / stueck, rohWert = je(v => ERZ[v.erz].stueck * rohpreis(v.erz)) / stueck, B = S.bohrlaser, n = je(() => 1);
     // je Ader: aufheizen, aufreißen, einsaugen, zur nächsten. Der Bohrer am Arm löst jeden Brocken einzeln und muss dafür dicht heran
-    const je = B ? treffer * ausbeute(stueck, 'bruch', B) + (1 - treffer) * ausbeute(stueck, 'geplatzt', B) : stueck, zeit = B ? LASER.traege * 1.4 + aderZeit(n, B) + 4 + 7 : n * 2.1 + 14, voll = S.cargo / KISTE.teile * KISTE.stueck, runde = voll / je * zeit + 2 * RAFFINERIE_WEG[zone] / S.speed + 75;
-    return { stueck: voll, zeit: runde, je, barren: voll / runde * wert / KISTE.stueck, roh: voll / runde * wert / KISTE.stueck * rohpreis('eisen') / ERZ.eisen.barren };
+    const ader = B ? treffer * ausbeute(stueck, 'bruch', B) + (1 - treffer) * ausbeute(stueck, 'geplatzt', B) : stueck, zeit = B ? LASER.traege * 1.4 + aderZeit(n, B) + 4 + 7 : n * 2.1 + 14, voll = S.cargo / KISTE.teile * KISTE.stueck, arbeit = voll / ader * zeit, weg = RAFFINERIE_WEG[zone];
+    return { stueck: voll, arbeit, barren: voll * wert / KISTE.stueck / (arbeit + (weg + 1030 + 1630) / S.speed + HALTE), roh: voll * rohWert / KISTE.stueck / (arbeit + 2 * weg / S.speed + 75) };
 }
 // eine Schürfdrohne: eine Kiste je Flug aus dem vorderen und mittleren Teil
 export const schuerfRate = () => { const w = [0, 1].reduce((a, z) => { const g = Object.entries(ERZ_ZONEN[z].gewichte); return a + g.reduce((s, [id, n]) => s + n * rohpreis(id), 0) / g.reduce((s, x) => s + x[1], 0) / 2; }, 0); return w / (2 * 2050 / 60 + 9 * 8 + 5); };
