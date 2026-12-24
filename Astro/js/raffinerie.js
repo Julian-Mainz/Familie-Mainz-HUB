@@ -12,7 +12,7 @@ import { raumlicht, LampenWahl } from './kern/oberflaeche.js';
 import { eisenMaterialien } from './eisenlook.js';
 import { TAFELN, maleTafel } from './eisentafeln.js';
 import { Ort, RADIUS, STUFE } from './ort.js';
-import { SHIPS, spielMaterialien, buildShip, modellFertig } from './ships.js';
+import { SHIPS, spielMaterialien, buildShip, modellFertig, haendlerVon, eisenBeleuchten } from './ships.js';
 import { Tafel } from './tafeln.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _p = V(), fmt = n => Math.round(n).toLocaleString('de-DE'), pick = a => a[Math.floor(Math.random() * a.length)], hex = c => '#' + c.toString(16).padStart(6, '0');
@@ -74,7 +74,11 @@ export class Raffinerie extends Ort {
     }
     // Ausstellungsstück auf dem Sockel in der Halle: ein Meißel im Licht der Hallenlampen, nicht begehbar. Der zum Einsteigen steht draußen auf Platz EISENHART
     musterBauen() {
-        return modellFertig('m5').then(da => { if (!da) return; const m = buildShip('m5'); eisenMaterialien(m, { kachel: 2, eigen: 0.12, licht: this.hallenLicht }); m.traverse(o => { o.castShadow = false; }); m.position.set(MUSTER[0], SOCKEL, MUSTER[1]); this.innen.add(this.muster = m); });
+        return modellFertig('m5').then(da => { if (!da) return; const m = buildShip('m5'); eisenBeleuchten(m, this.hallenLicht, 0.12); m.traverse(o => { o.castShadow = false; }); m.position.set(MUSTER[0], SOCKEL, MUSTER[1]); this.innen.add(this.muster = m); });
+    }
+    // Schiffe von Eisenhart stehen hier im Licht der Masten und Strahler, wie das Deck
+    schiffStellen(platz, id) {
+        const s = super.schiffStellen(platz, id); if (haendlerVon(id) === 'eisenhart') modellFertig(id).then(da => { if (da) eisenBeleuchten(s.huelle, this.deckLicht); }); return s;
     }
     // Aufsteller am Landeplatz EISENHART: Fuß, zwei Pfosten und Rahmen für die Tafel „stand“
     standBauen() {
@@ -198,7 +202,10 @@ export class Raffinerie extends Ort {
     oefenMelden() {
         const G = this.G; if (!G.playing) return; for (const [i, o] of G.state.schmelze.oefen.entries()) if (o && !o.gemeldet && ofenStand(o).fertig) { o.gemeldet = 1; G.ui.ereignis(`${NAME}: Ofen ${i + 1} fertig // ${kisten(o.n)} ${ERZ[o.erz].name}`, 'ok'); G.ui.flash(`Schmelzauftrag fertig: ${kisten(o.n)} ${ERZ[o.erz].name}-Barren`, true); G.sound.tone(880, 0.25, 'sine', 0.07, 1.4, 0.3); }
     }
-    hinweisFunk(dt) { const G = this.G, Z = G.state.stat; if (Z.raffFunk || Z.raffinerie || !(Z.erz >= 100) || !G.playing || G.paused) return; this.funkT = (this.funkT || 0) + dt; if (this.funkT > 15) { Z.raffFunk = 1; G.ui.radio(`Kowalski hier: Bevor du dein Erz roh verschleuderst: Bei ${NAME} schmelzen sie es dir zu Barren, die bringen mehr als das Doppelte. Die Raffinerie liegt 1.700 Meter draußen, zwischen Asteroidenfeld und Werft.`); } }
+    hinweisFunk(dt) {
+        const G = this.G, Z = G.state.stat; if (Z.schmelz >= 2 && !Z.meisselFunk && G.playing && !G.paused && !this.an && !G.probe && this.fremd('m5') && (this.m5T = (this.m5T || 0) + dt) > 40) { Z.meisselFunk = 1; G.ui.radio('Amboss hier. Ich sehe, was du an Erz bringst. Kiste für Kiste, zu Fuß. Respekt, aber es geht auch schneller: Auf Platz EISENHART steht der Meißel, drei Minuten Probeflug gehen aufs Haus.', this.wer); }
+        if (Z.raffFunk || Z.raffinerie || !(Z.erz >= 100) || !G.playing || G.paused) return; this.funkT = (this.funkT || 0) + dt; if (this.funkT > 15) { Z.raffFunk = 1; G.ui.radio(`Kowalski hier: Bevor du dein Erz roh verschleuderst: Bei ${NAME} schmelzen sie es dir zu Barren, die bringen mehr als das Doppelte. Die Raffinerie liegt 1.700 Meter draußen, zwischen Asteroidenfeld und Werft.`); }
+    }
     // ---------- Kollision für Schiffe und Astro im Anzug ----------
     collide(p, vel, pad = 0) {
         if (p.distanceToSquared(M) > (170 + pad) ** 2) return false; let hit = false; const [lx, lz] = ein(p.x - M.x, p.z - M.z), L = _p.set(lx, p.y - M.y, lz);

@@ -93,6 +93,20 @@ Preise stehen in `js/daten/ankauf.js` (`ankaufPreis(ort, ware, art)`), Schmelzau
 - Schmelzen kostet nichts. Der Preis dafür ist der Weg: Asteroidenfeld, Raffinerie, Werft, rund 3,8 km je Runde.
 - Mit Schiff und Raffinerie bringt Bergbau zu Fuß rund doppelt so viel wie roh, je nach Teil des Felds etwa 270.000 bis 780.000 ★ je Stunde (Bohrer Stufe 2, B1). Schrott mit Schiff bringt weiter mehr.
 - Wer die Raffinerie einmal besucht hat, dessen Erz bleibt beim Landen auf Depot-01 an Bord, statt roh verkauft zu werden.
+
+## Bergbauschiff Meißel M5 (T13-5)
+
+- Preis 600.000 ★, volle Tankfüllung 9.000 ★, 20 Kisten Laderaum (10.000 Teile), 55 m/s.
+- Der Bohrlaser nimmt eine ganze Erzader auf einmal. Bricht sie im grünen Bereich, bringt sie doppelt so viel Erz wie mit dem Handbohrer. Platzt sie, bleiben 40 % vom einfachen Inhalt übrig.
+- Eine Ader braucht 9 bis 10 Sekunden, volle Kisten rund 7 bis 10 Minuten (gerechnet mit 85 % sauberen Adern).
+
+| Teil des Felds | Meißel, Barren je Stunde | Skorpion mit Bohrer | zu Fuß, voll ausgerüstet, mit B1 |
+|---|---|---|---|
+| vorn | 600.000 ★ | 426.000 ★ | 304.000 ★ |
+| mitte | 871.000 ★ | 609.000 ★ | 474.000 ★ |
+| außen | 1.849.000 ★ | 1.212.000 ★ | 726.000 ★ |
+
+- Damit ist der Meißel nach etwa einer Stunde bezahlt. Schrott und Wracks mit großem Schiff (rund 3,5 Mio. ★ je Stunde am Ende) bleiben vorn, dort setzt der Rammbock an.
 - Aufträge: „Heißes Eisen“ 100.000 ★, „Metall für Biber“ 200.000 ★.
 
 ## Durchrechnung
