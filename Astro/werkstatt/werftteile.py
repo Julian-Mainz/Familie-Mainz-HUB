@@ -40,6 +40,7 @@ def wandtafel(b, L, w, h, m=H, art='g', dick=.05):
 
 # ---------- Kisten ----------
 # Transportkiste: Rahmen mit Eckbeschlägen, eingelassene Seiten mit Rippen, Griffe, Verschlüsse, Aufkleber; Mitte unten bei pos
+KISTENMARKE = ['NW']                                                       # Aufdruck, andere Stationen tragen ihren eigenen ein
 def kiste(b, m, g, pos, dreh=0.0):
     x, y, z = g; t = B.Bau('t', b.stufe); k = .1; t.kasten(m, (x - .1, y - .16, z - .1), (0, y / 2 + .03, 0), fase=.02); nr = str(int(abs(pos[0] * 37 + pos[2] * 91)) % 900 + 100)
     if not b.stufe:
@@ -57,7 +58,7 @@ def kiste(b, m, g, pos, dreh=0.0):
                     u = -q / 2 + .2 + (i + .5) * (q - .4) / n
                     if abs(u) > .25: I.kasten_an(t, m, E, (.1, y * .56, .05), (u, y * .5 + .02, .005), fase=0)
                 I.kasten_an(t, D, E, (.34, .1, .03), (0, y * .7, .012), fase=0); t.stab(W, E @ Vector((-.12, y * .7, .05)), E @ Vector((.12, y * .7, .05)), .014, 8)
-                I.kasten_an(t, H, E, (.38, .2, .012), (0, y * .42, .012), fase=0); I.text_an(t, D, E, 'NW ' + nr, .085, (0, y * .42, .019))
+                I.kasten_an(t, H, E, (.38, .2, .012), (0, y * .42, .012), fase=0); I.text_an(t, D, E, KISTENMARKE[0] + ' ' + nr, .085, (0, y * .42, .019))
                 for u in (-.32, .32): I.kasten_an(t, W, E, (.09, .15, .04), (u * q, y - .14, .055), fase=0); I.kasten_an(t, O, E, (.05, .05, .02), (u * q, y - .17, .078), fase=0)
         t.kasten(D, (x - .34, .02, z - .34), (0, y - .045, 0), fase=0); t.kasten('warn', (x * .5, .008, .08), (0, y - .034, z * .3), fase=0)
     setzen(b, t, Matrix.Translation(Vector(pos)) @ Matrix.Rotation(dreh, 4, 'Y'))
