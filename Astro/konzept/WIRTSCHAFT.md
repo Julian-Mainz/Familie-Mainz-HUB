@@ -113,6 +113,19 @@ Gerechnet mit nachgebenden Preisen und dem Weg zur Handelsstation für Platin un
 - Damit ist der Meißel nach etwa einer Stunde bezahlt. Schrott und Wracks mit großem Schiff (rund 3,5 Mio. ★ je Stunde am Ende) bleiben vorn, dort setzt der Rammbock an.
 - Aufträge: „Heißes Eisen“ 100.000 ★, „Metall für Biber“ 200.000 ★.
 
+## Bergbauschiff Rammbock R40 (T13-8)
+
+- Preis 5.500.000 ★, volle Tankfüllung 34.000 ★, 120 Kisten Laderaum (60.000 Teile), 48 m/s, Bohrlaser bis 140 m.
+- Bricht eine Ader sauber, bringt sie viermal so viel Erz wie mit dem Handbohrer. Volle Kisten nach rund 18 bis 26 Minuten.
+
+| Teil des Felds | Rammbock, Barren je Stunde | bezahlt nach |
+|---|---|---|
+| vorn | 1.354.000 ★ | 4,1 Stunden |
+| mitte | 1.969.000 ★ | 2,8 Stunden |
+| außen | 4.440.000 ★ | 1,2 Stunden |
+
+- Gerechnet mit nachgebenden Preisen (T13-6). Das ist rund 2,5- bis 2,8-mal so viel wie mit dem Meißel. Außen bringt er mehr als Schrott mit großem Schiff, vorn und in der Mitte weniger.
+
 ## Markt und Lieferaufträge (T13-6)
 
 Preise in `js/daten/markt.js`, Lieferaufträge in `js/daten/lieferung.js` (Spielseite `js/auslieferung.js`).

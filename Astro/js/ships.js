@@ -11,6 +11,7 @@ import { ladeModell } from './kern/asset.js';
 import { flaeche, werkstoff } from './kern/oberflaeche.js';
 import { eisenMaterialien } from './eisenlook.js';
 import { GELENK_M5, DUESEN_M5 } from './daten/eisenhart.js';
+import { GELENK_R40, PLAETZE_R40, DUESEN_R40 } from './daten/rammbock.js';
 
 // Ausbaustufen je Schiff (bei Luxx): je zwei Stufen, Preis als Anteil am Schiffspreis
 export const SCHIFF_AUSBAU = [
@@ -48,11 +49,16 @@ export const SHIPS = [
         sitz: [1.55, 3.7, 6.15], duese: [1.55, 1.45, 8.3], bohrlaser: { gelenk: GELENK_M5, spitze: 7.3, dreh: [0.5, 0.1, 0.3], weite: 90, kraft: 1.15, tempo: 1.2, ausbeute: 2 },
         specs: [['Maße', '24 × 11,4 × 7,3 m'], ['Besatzung', '1'], ['Laderaum', '10.000 Teile, 20 Erzkisten'], ['Bohrlaser', 'regelbar, bis 90 m'], ['Erzscanner', 'bis 380 m'], ['Tempo', '55 m/s']],
         text: 'Der Einstieg in den Bergbau. Rechts neben der Kabine sitzt der Bohrlaser, die Leistung regelst du mit dem Mausrad. Triffst du den grünen Bereich, bricht die Ader sauber und gibt doppelt so viel Erz her wie mit dem Handbohrer. Drehst du zu weit auf, platzt sie. Das Saugmaul unter der Kabine holt die Brocken in die 20 Kisten im Heck.' },
+    // tore, offen = Hälften des Rammkopfs (Objekt, Seite) und ihr Winkel; objekt = was sich im Modell zum Ziel dreht; plaetze = Lage der sichtbaren Erzkisten; dick = Stärke des Strahls
+    { id: 'r40', haendler: 'eisenhart', name: 'Rammbock R40', sub: 'Schweres Bergbauschiff', price: SCHIFF_PREIS.r40, cargo: 60000, speed: 48, rate: 520, range: 55, cone: 0.62, laser: 0, tank: 420, agi: 0.95, acc: 0.65, erzscan: 600, kollision: { laenge: 39.7, radius: 7.6 }, hoehe: 12, sichtbar: true,
+        sitz: [0, 8.75, 10.3], duese: [0, 4.2, 14.5], bohrlaser: { objekt: 'RAMMLASER', gelenk: GELENK_R40.laser, tore: GELENK_R40.tore, offen: GELENK_R40.offen, spitze: 5.6, dreh: [0.26, 0.26, 0.2], dick: 1.9, weite: 140, kraft: 1.5, tempo: 2.4, ausbeute: 4, kisten: 120, plaetze: PLAETZE_R40 },
+        specs: [['Maße', '40 × 15,5 × 12 m'], ['Laderaum', '60.000 Teile, 120 Erzkisten'], ['Bohrlaser', 'schwer, bis 140 m'], ['Erzscanner', 'bis 600 m'], ['Innen', 'Brücke, Quartier, Arbeitsdeck, Laserraum'], ['Tempo', '48 m/s']],
+        text: 'Der große Bruder vom Meißel. Vorn sitzt ein Rammkopf aus zwei gepanzerten Hälften. Zum Bohren schwenken sie auf und geben den schweren Laser frei, der doppelt so schnell arbeitet und viermal so viel Erz aus einer Ader holt wie der Handbohrer. Hinten stehen 120 Erzkisten links und rechts vom Kistengang, vorn oben hast du von der Brücke alles im Blick.' },
 ];
 export const haendlerVon = id => (SHIPS.find(s => s.id === id) || {}).haendler || 'luxx';
 
 let MAT = null;
-const HAUT = { k1: ['rumpf', 0.3, 0], b1: ['rumpf-b1', 0.3, 0], mf40: ['rumpf-mf40', 0.25, 0], l3: ['rumpf', 0.3, 0], s8: ['rumpf', 0.3, 0], w56: ['rumpf', 0.3, 0], m5: ['rumpf', 0.3, 0], eigen: ['bauteil', 1, 0.5] };   // jedes Schiff hat seine eigene Außenhaut
+const HAUT = { k1: ['rumpf', 0.3, 0], b1: ['rumpf-b1', 0.3, 0], mf40: ['rumpf-mf40', 0.25, 0], l3: ['rumpf', 0.3, 0], s8: ['rumpf', 0.3, 0], w56: ['rumpf', 0.3, 0], m5: ['rumpf', 0.3, 0], r40: ['rumpf', 0.3, 0], eigen: ['bauteil', 1, 0.5] };   // jedes Schiff hat seine eigene Außenhaut
 const MATS = {};
 function mats(art = 'k1') {
     if (MATS[art]) return MATS[art];
@@ -230,10 +236,10 @@ export function buildShip(id) {
 
 // ---------- Teil 4 (T4-1): Schiffe aus der Modell-Werkstatt (.glb mit drei Detailstufen) ----------
 // Solange die Datei lädt (oder wenn sie fehlt), steht das Code-Modell da; danach wird in allen gebauten Schiffen getauscht.
-export const DATEI_SCHIFFE = ['k1', 'b1', 'mf40', 'l3', 's8', 'w56', 'm5'];
+export const DATEI_SCHIFFE = ['k1', 'b1', 'mf40', 'l3', 's8', 'w56', 'm5', 'r40'];
 const GLB = {}, WARTEND = [];
 export const LOD_ABSTAND = [0, 45, 140];                              // ab diesen Metern die nächste Detailstufe (für 12,9 m Länge, wächst mit der Schiffslänge)
-const MASSE_Z = { k1: 12.9, b1: 28, mf40: 56, l3: 17, s8: 38, w56: 56, m5: 24.1, vf2: 25 };
+const MASSE_Z = { k1: 12.9, b1: 28, mf40: 56, l3: 17, s8: 38, w56: 56, m5: 24.1, r40: 39.7, vf2: 25 };
 const LEUCHT = { duese: 3, kern: 2.2, licht: 5, rot: 5, gruen: 5, anzeige: 1.6, bernstein: 2.5, tuerkis: 2.2, raum: 1.5 };
 // Teil 6: glatter Lack ohne Textur wie die Außenhaut der Station: Farbe, Rauheit, Metall, Klarlack
 const GLATT = { haut_hell: [0x9ba3ab, 0.5, 0.2, 0.25], haut_mittel: [0x59636e, 0.48, 0.3, 0.2], haut_dunkel: [0x23292f, 0.45, 0.55, 0], haut_signal: [0xcf5f18, 0.45, 0.12, 0.3],
@@ -277,6 +283,7 @@ function glbSchiff(id, g) {
     if (l0) { const par = l0.parent, lod = new THREE.LOD();
         const k = (MASSE_Z[id] || 12.9) / 12.9;          // größere Schiffe wechseln später
         [0, 1, 2].forEach(i => { const o = par.getObjectByName(l0.name.replace(/LOD0$/, 'LOD' + i)); if (o) { par.remove(o); lod.addLevel(o, LOD_ABSTAND[i] * k); } }); par.add(lod); }
+    for (const i of [0, 1]) { const o = g.getObjectByName('KISTE_' + i); if (o) o.visible = false; }      // Muster der Erzkisten, aufgestellt werden sie in js/bohrlaser.js
     spielMaterialien(g, id); const ka = g.getObjectByName('KAMMER'); if (haendlerVon(id) === 'eisenhart') eisenSchiff(g, ka); else if (ka) ka.traverse(o => { if (o.isMesh && o.material.vertexColors) eigenLicht(o.material, 0.85); });
     g.userData.quelle = 'glb'; if (id === 'vf2') g.position.y = -2.86; return g;          // Pelikan: Ursprung in der Mitte wie beim Code-Modell
 }
@@ -291,7 +298,7 @@ export function eisenBeleuchten(g, licht, eigen = 0) { const ka = g.getObjectByN
 export const DUESEN = { k1: [[-3.16, 2.1, -6.3, 0.42], [3.16, 2.1, -6.3, 0.42], [0, 2.22, -5.35, 0.36]], b1: [[-6.65, 2.72, -13.4, 0.72], [-6.65, 4.48, -13.4, 0.72], [6.65, 2.72, -13.4, 0.72], [6.65, 4.48, -13.4, 0.72]], mf40: [[-5.98, 3.05, -27.8, 1], [-5.98, 7.15, -27.8, 1], [5.98, 3.05, -27.8, 1], [5.98, 7.15, -27.8, 1]], l3: [[-2.62, 3.05, -3.5, 0.4], [2.62, 3.05, -3.5, 0.4]],
     s8: [[-7.9, 4.6, -16.4, 0.9], [7.9, 4.6, -16.4, 0.9], [-1.15, 4.1, -15.7, 0.62], [1.15, 4.1, -15.7, 0.62]],
     w56: [[0, 8.5, -25.6, 0.9], [-3.45, 8.85, -26.25, 0.8], [3.45, 8.85, -26.25, 0.8], [-6.48, 9.32, -27.4, 0.62], [6.48, 9.32, -27.4, 0.62]],
-    m5: DUESEN_M5,
+    m5: DUESEN_M5, r40: DUESEN_R40,
     vf2: [[-3.5, 1.69, 2.1, 0.46], [3.5, 1.69, 2.1, 0.46], [-3.5, 2.14, -8.3, 0.46], [3.5, 2.14, -8.3, 0.46]] };
 DATEI_SCHIFFE.forEach(vorlage); vorlage('vf2');
 // Strahl der Triebwerke aus Austrittspunkten [x, y, z, Radius]: je zwei Kegel (außen blau, innen hell), beim Gasgeben sichtbar (strahlSetzen)

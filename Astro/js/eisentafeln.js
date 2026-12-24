@@ -2,7 +2,7 @@
 // Malt nur, alle Werte kommen von außen. Lage der Rahmen: TAFELN in werkstatt/raffinerie_innen.py, hier dieselben Zahlen: Mitte, Drehung um y, Größe in Metern.
 export const TAFELN = {
     meissel: [[31.1, 4.0, 7.0], Math.PI / 2, [4.2, 2.5]], rammbock: [[31.1, 4.0, 1.0], Math.PI / 2, [4.2, 2.5]],
-    sockel: [[46.2, 1.75, 8.4], 0.35, [1.9, 1.15]], stand: [[43.2, 1.75, 38.2], Math.PI, [1.9, 1.15]],                              // stand = Aufsteller am Landeplatz EISENHART (standBauen in js/raffinerie.js)
+    sockel: [[46.2, 1.75, 8.4], 0.35, [1.9, 1.15]], stand: [[57, 1.75, 38.2], Math.PI, [1.9, 1.15]], stand_r40: [[35.8, 1.75, 37.2], Math.PI, [1.9, 1.15]],      // stand… = Aufsteller am Landeplatz EISENHART (standBauen in js/raffinerie.js)
     schmelze: [[23.55, 2.25, -14.72], 0, [3.4, 1.95]],
 };
 const A = '#ffb02e', M = '#a8782c', D = '#3a2a12', G = '#0b0805', W = '#ffe9c4', K = '#ff7a2a', OK = '#8fd14f';
@@ -18,9 +18,11 @@ const RISSE = {
         ['r', [-6.2, 1.9], [5.6, 1.9], [6.4, 2.6], [6.4, 4.2], [5.2, 6.1], [-5, 6.1], [-6.2, 5]], ['r', [4.2, 2.7], [8.6, 2.7], [9.4, 3.4], [8.8, 5.8], [4.6, 5.8]], ['g', [6.4, 3.6], [9.1, 3.6], [8.6, 5.4], [6.2, 5.4]],
         ['r', [-11.6, 1.8], [-6.2, 1.8], [-6.2, 5.2], [-11.6, 5.2]], ...[0, 1, 2, 3, 4].map(i => ['k', [-11.3 + i, 2.1], [-10.45 + i, 2.1], [-10.45 + i, 3.2], [-11.3 + i, 3.2]]), ...[0, 1, 2, 3, 4].map(i => ['k', [-11.3 + i, 3.4], [-10.45 + i, 3.4], [-10.45 + i, 4.5], [-11.3 + i, 4.5]]),
         ['b', [5, 3.2], [8.2, 3.2], [12.2, 2.9], [8.2, 1.9], [5, 1.9]], ['r', [-10, 5.3], [-4.6, 5.3], [-4, 4.6], [-4, 3], [-10.8, 3], [-10.8, 4.6]], ['r', [-7.4, 1.8], [-7, 1.8], [-7, .3], [-6.4, 0], [-8, 0], [-7.4, .3]], ['r', [3.4, 1.8], [3.8, 1.8], [3.8, .3], [4.4, 0], [2.8, 0], [3.4, .3]]] },
-    rammbock: { mitte: [0, 6], breit: 62, teile: [
-        ['r', [-26, 3], [18, 3], [22, 5], [22, 10], [18, 12.5], [-22, 12.5], [-26, 9]], ['b', [22, 2.6], [27, 4], [27, 11], [22, 12.6]], ['r', [6, 12.5], [15, 12.5], [13.6, 15.6], [7.4, 15.6]], ['g', [11, 13.2], [14.4, 13.2], [13.5, 15.1], [11, 15.1]],
-        ...[0, 1, 2, 3, 4, 5].map(i => ['k', [-20 + i * 4, 4.4], [-16.6 + i * 4, 4.4], [-16.6 + i * 4, 10.6], [-20 + i * 4, 10.6]]), ['r', [-30, 4.6], [-26, 4], [-26, 8], [-30, 7.4]], ...[-18, 0, 14].map(x => ['r', [x, 3], [x + 1.4, 3], [x + 1.4, .6], [x + 2.6, 0], [x - 1.2, 0], [x, .6]])] },
+    rammbock: { mitte: [0, 5.6], breit: 44, teile: [
+        ['r', [-17.6, 2], [-4, 2], [-4, 6.9], [-17.6, 6.9]], ...Array.from({ length: 30 }, (_, i) => { const z = -5.6 - Math.floor(i / 3) * 1.18, y = 2.4 + (i % 3) * 1.45; return ['k', [z, y], [z + 1, y], [z + 1, y + 1.2], [z, y + 1.2]]; }),
+        ['r', [-4, 1.9], [9.4, 1.9], [12.2, 1.4], [12.2, 7.1], [9.4, 6.9], [5.2, 9], [-4, 9]], ['r', [3.3, 7], [12, 7], [12.8, 9.7], [11.4, 10.3], [3.3, 10.3]], ['g', [6, 8], [12, 8], [12.5, 9.6], [6, 9.6]], ['g', [-3, 6.5], [-1.5, 6.5], [-1.5, 7.5], [-3, 7.5]], ['g', [-1.1, 6.5], [.4, 6.5], [.4, 7.5], [-1.1, 7.5]],
+        ['b', [12.4, 1.3], [18, 1.3], [20, 2.8], [20, 5.6], [18.6, 7.4], [12.4, 7.4]], ['r', [-17.7, 7], [-5.9, 7], [-4.6, 7.6], [-4.6, 9.5], [-5.9, 10.2], [-17.7, 10.2]], ['r', [-19.7, 7.3], [-17.7, 7.5], [-17.7, 9.6], [-19.7, 9.8]],
+        ...[-15.6, -8.3, 7].map(z => ['r', [z - .4, 1.9], [z + .4, 1.9], [z + .4, .4], [z + 1.1, 0], [z - 1.1, 0], [z - .4, .4]])] },
 };
 function riss(c, name, x, y, w, h, matt) {
     const R = RISSE[name], s = Math.min(w / R.breit, h / (R.breit * .34)), P = ([a, b]) => [x + w / 2 + (a - R.mitte[0]) * s, y + h / 2 - (b - R.mitte[1]) * s]; c.lineJoin = 'round';
@@ -48,4 +50,4 @@ const MALEN = {
             const n = 40, s = w * .895 / n; for (let k = 0; k < n; k++) { c.fillStyle = k < a.anteil * n ? a.anteil >= 1 ? OK : K : D; c.fillRect(w * .06 + k * s, y + h * .19, s * .75, h * .025); } }
     },
 };
-export function maleTafel(canvas, name, v) { const c = canvas.getContext('2d'); if (name === 'schmelze') MALEN.schmelze(c, canvas.width, canvas.height, v); else MALEN.schiff(c, canvas.width, canvas.height, v, name === 'rammbock' ? name : 'meissel'); }
+export function maleTafel(canvas, name, v) { const c = canvas.getContext('2d'); if (name === 'schmelze') MALEN.schmelze(c, canvas.width, canvas.height, v); else MALEN.schiff(c, canvas.width, canvas.height, v, v.riss || 'meissel'); }

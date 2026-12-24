@@ -19,7 +19,7 @@ const {start}=require('./kopf.cjs');
  check(f1.weit>40&&f1.weit<130&&f1.name==="Nyra's Hochofen"&&f1.depot>1650&&f1.depot<1760&&!f1.an&&f1.auf&&f1.y===0&&f1.stat===1,'Sprung vor die Station und im Anzug aufsetzen '+js(f1));
  // 2 alles zu Fuß erreichbar, nirgends durch Wände
  const f2=await ev(()=>{const w=.25,e=D.PADS.erzannahme,q=[[e[0],e[1]]],d=new Set(),key=(x,z)=>Math.round(x/w)+','+Math.round(z/w),P=[];R.pos.y=0;d.add(key(...q[0]));while(q.length&&P.length<600000){const [x,z]=q.pop();P.push([x,z]);for(const [a,b] of [[w,0],[-w,0],[0,w],[0,-w]]){const u=x+a,v=z+b,k=key(u,v);if(d.has(k))continue;const n=aus(u,v);if(!R.frei(...n)||R.boden(...n)!==0)continue;d.add(k);q.push([u,v]);}}
-  const nah=(x,z,r=.6)=>P.some(([a,b])=>Math.hypot(a-x,b-z)<r),ziel={verladung:nah(D.PADS.verladung[0],D.PADS.verladung[1]),eisenhart:nah(43.2,36)&&nah(44,53),halle:nah(60,10),hinten:nah(46,-15)};for(const p of D.PUNKTE)ziel[p.tun]=nah(...p.pos,p.r*.6);
+  const nah=(x,z,r=.6)=>P.some(([a,b])=>Math.hypot(a-x,b-z)<r),ziel={verladung:nah(D.PADS.verladung[0],D.PADS.verladung[1]),eisenhart:nah(35.8,35)&&nah(56,53),halle:nah(60,10),hinten:nah(46,-15)};for(const p of D.PUNKTE)ziel[p.tun]=nah(...p.pos,p.r*.6);
   const falsch=P.filter(([x,z])=>D.FEST.some(f=>x>f[0]&&x<f[2]&&z>f[1]&&z<f[3])).length;return {n:P.length,fehlt:Object.keys(ziel).filter(k=>!ziel[k]),falsch};});
  check(f2.n>60000&&!f2.fehlt.length&&!f2.falsch,'Deck, drei Landeplätze, Halle und Schmelzmeisterei zu Fuß erreichbar, Wände dicht '+js(f2));
  // 3 Amboss, Luft in den Räumen, Tür der Meisterei zu Fuß

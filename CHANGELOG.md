@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 24.12.2026 (6)
+
+### Astro räumt auf 1.75: Bergbauschiff Rammbock R40 (Teil 13, Schritt T13-8)
+- Rammbock R40 (40 m, 120 Erzkisten = 60.000 Teile, 48 m/s, 5.500.000 ★) bei Eisenhart Industrie: begehbar auf zwei Decks mit Arbeitsdeck, Laserraum, Kistengang, Quartier und Brücke, eigenes Cockpit, Probeflug und Kauf bei Amboss oder am Aufsteller.
+- Der Bohrlaser sitzt im Rammkopf. Der Kopf fährt vor einer Ader auf, erst dann feuert der Laser. Reichweite 140 m, sauber gebrochen vierfache Ausbeute gegenüber dem Handbohrer. Technik und Bedienung wie beim Meißel (js/bohrlaser.js, je Schiff eingestellt).
+- Die 120 Kisten sind von außen, vom Kistengang aus und auf der Anzeige einzeln zu sehen.
+- Meißel und Rammbock stehen zusammen auf Platz EISENHART, jeder mit eigenem Aufsteller. Eigene Schiffe landen auf ERZANNAHME und VERLADUNG.
+- Ertrag als Barren, mit nachgebenden Preisen: rund 1.354.000 / 1.969.000 / 4.440.000 ★ je Stunde (vorn / mitte / außen). Tabelle in Astro/konzept/WIRTSCHAFT.md.
+- Spielstand bleibt Version 9. Neuer Test trammbock.
+- Geänderte Dateien: Astro/js/r40anzeigen.js, Astro/js/daten/rammbock.js (neu), Astro/js/ (bohrlaser, bord, cockpit, eisentafeln, raffinerie, ships, wirtschaft), Astro/js/daten/schiffsraeume.js, Astro/js/kern/ (asset, vertrag), Astro/modelle/ (r40, si-r40, cp-r40 neu), Astro/werkstatt/ (rammbock, rammbock_innen, rammbock_cockpit neu; eisenhart), Astro/tests/, Astro/konzept/WIRTSCHAFT.md, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 24.12.2026 (5)
 
 ### Astro räumt auf 1.74: Handelsstation Silberhafen, bewegliche Preise und Lieferaufträge (Teil 13, Schritte T13-6 und T13-7)

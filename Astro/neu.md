@@ -1,3 +1,11 @@
+**Der Rammbock ist da: das große Bergbauschiff (1.75)**
+
+- **Neues Schiff: Rammbock R40.** 40 Meter lang, **120 Erzkisten**. Er steht neben dem Meißel auf Platz EISENHART bei Nyra's Hochofen und kostet **5.500.000 ★**
+- **Schwerer Bohrlaser im Rammkopf:** Vor einer Erzader fährt der Rammkopf auf, dann feuert der Laser bis 140 m weit. Bricht die Ader sauber, gibt sie **viermal so viel Erz** wie mit dem Handbohrer. Bedient wird er wie der Meißel
+- **Volle Kisten** hast du nach rund 20 bis 25 Minuten. Das bringt etwa zweieinhalbmal so viel wie der Meißel
+- **Zum Reingehen:** Arbeitsdeck, Laserraum, Kistengang zwischen deinen Erzkisten, Quartier mit vier Kojen und eine Brücke mit Rundumblick
+- **Kauftafeln:** Vor beiden Bergbauschiffen steht eine Tafel. Dort startest du den Probeflug (drei Minuten) oder kaufst direkt
+
 **Der Silberhafen ist offen: handeln und liefern (1.74)**
 
 - **Neue Station: Silberhafen.** Ein altes Handelsschiff mit roten Segeln liegt 2.600 m vom Depot vor Anker. Du kannst landen, übers Deck laufen und in die Markthalle gehen. Mit dem Sprungtor springst du direkt hin
