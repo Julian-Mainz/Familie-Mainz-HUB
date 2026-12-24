@@ -1,4 +1,6 @@
 // Astro räumt auf – Teil 13 (T13-3): Asteroidenfeld und Erze als Daten, ohne three.js (läuft auch in Node).
+import { ORTE } from './orte.js';
+
 // Einheit im Spielstand ist das Stück: 100 Stück füllen eine Erzkiste. Eine Kiste belegt im Schiff so viel Platz wie 500 Teile Schrott.
 export const KISTE = { stueck: 100, teile: 500 };
 export const ANZUG_KISTEN = 3;                                              // so viele Kisten zieht Astro zu Fuß hinter sich her
@@ -25,20 +27,23 @@ export const teileVon = o => stueckIn(o) * KISTE.teile / KISTE.stueck;          
 export const kistenText = n => (n / KISTE.stueck).toLocaleString('de-DE', { minimumFractionDigits: n % KISTE.stueck ? 1 : 0, maximumFractionDigits: n % 10 ? 2 : 1 });
 
 // ---------- Das Feld ----------
-// Vom Depot aus gesehen gegenüber dem Schrottfeld, die Sonne steht im Rücken. nah/fern = Abstand vom Depot, winkel = halbe Breite (Bogenmaß)
+// 5 km neben Nyra's Hochofen, an der Boje steht die Sonne im Rücken. Gebaut ist es als Ausschnitt eines Rings um einen gedachten Punkt (KERN):
+// nah/fern = Abstand davon, winkel = halbe Breite (Bogenmaß). Der KERN liegt so, dass die Mitte des Felds auf dem Ort „erz“ sitzt (js/daten/orte.js)
 export const ERZFELD = { richtung: 3.30, nah: 1900, fern: 2900, winkel: 0.36, hoehe: 130, y: 40, boje: 1790, nachwachsen: 3600, ruhe: 300 };
+const MITTE = (ERZFELD.nah + ERZFELD.fern) / 2, KERN = [ORTE.erz.p[0] - Math.cos(ERZFELD.richtung) * MITTE, ORTE.erz.p[1], ORTE.erz.p[2] - Math.sin(ERZFELD.richtung) * MITTE];
 // Drei Teile hintereinander. gewichte = wie oft ein Erz vorkommt
 export const ERZ_ZONEN = [
     { id: 'erz-vorn', name: 'vorderer Teil', von: 1900, bis: 2230, gewichte: { eisen: 58, kupfer: 42, titan: 0, platin: 0, helium: 0 } },
     { id: 'erz-mitte', name: 'mittlerer Teil', von: 2230, bis: 2560, gewichte: { eisen: 34, kupfer: 32, titan: 27, platin: 7, helium: 0 } },
     { id: 'erz-aussen', name: 'äußerer Teil', von: 2560, bis: 2900, gewichte: { eisen: 20, kupfer: 24, titan: 28, platin: 18, helium: 10 } },
 ];
-// Strahlung nur im äußeren Teil (0 bis 1): d = Abstand vom Depot. In 60 m steigt sie von null auf voll, außerhalb des Felds gibt es keine
+// Strahlung nur im äußeren Teil (0 bis 1): d = Abstand vom KERN. In 60 m steigt sie von null auf voll, außerhalb des Felds gibt es keine
 export function strahlungBei(x, y, z) {
+    x -= KERN[0]; y -= KERN[1]; z -= KERN[2];
     const d = Math.hypot(x, y, z), a = Math.atan2(z, x); let w = Math.abs(a - ERZFELD.richtung) % (Math.PI * 2); if (w > Math.PI) w = Math.PI * 2 - w;
     return w > ERZFELD.winkel + 0.2 ? 0 : Math.max(0, Math.min(1, (d - ERZ_ZONEN[2].von) / 60));
 }
-export const erzZone = (x, y, z) => { const d = Math.hypot(x, y, z), i = ERZ_ZONEN.findIndex(q => d < q.bis + (q.id === 'erz-aussen' ? 120 : 0)); let w = Math.abs(Math.atan2(z, x) - ERZFELD.richtung) % (Math.PI * 2); if (w > Math.PI) w = Math.PI * 2 - w; return d < ERZFELD.nah - 80 || w > ERZFELD.winkel + 0.12 || Math.abs(y - ERZFELD.y) > 420 ? -1 : i; };
+export const erzZone = (x, y, z) => { x -= KERN[0]; y -= KERN[1]; z -= KERN[2]; const d = Math.hypot(x, y, z), i = ERZ_ZONEN.findIndex(q => d < q.bis + (q.id === 'erz-aussen' ? 120 : 0)); let w = Math.abs(Math.atan2(z, x) - ERZFELD.richtung) % (Math.PI * 2); if (w > Math.PI) w = Math.PI * 2 - w; return d < ERZFELD.nah - 80 || w > ERZFELD.winkel + 0.12 || Math.abs(y - ERZFELD.y) > 420 ? -1 : i; };
 
 const zufall = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const ziehe = (r, g) => { const l = Object.entries(g).filter(x => x[1] > 0); let w = r() * l.reduce((a, x) => a + x[1], 0); for (const [id, n] of l) if ((w -= n) < 0) return id; return l[0][0]; };
@@ -60,9 +65,9 @@ export function asteroidenPlan() {
         for (const [zahl, r0, r1, art] of [[1, 11, 13, 'mond'], [6, 10, 26, 'mittel'], [5, 4, 9, 'klein']]) { if (art === 'mond' && zone < 2) continue;
             for (let k = 0, v = 0; k < zahl && v < 300; v++) { const q = r0 + (r1 - r0) * r() ** 1.6, d = kugel(r), ab = rad * 1.45 + q * 1.4 + 14 + r() * (art === 'klein' ? 70 : 105), p = [m[0] + d[0] * ab, m[1] + d[1] * ab * 0.55, m[2] + d[2] * ab], D = Math.hypot(...p); if (D < F.nah + q || D > F.fern + 60 - q || !frei(p, q, 7) || (zone < 2 && D > ERZ_ZONEN[2].von - q)) continue; setze(zone, g, art, q, p, art === 'mond' ? ['helium', 'helium'] : null); k++; } }
     }
-    return (PLAN = L);
+    for (const a of L) a.p = a.p.map((v, i) => v + KERN[i]); return (PLAN = L);
 }
 // Was in einem Asteroiden steckt: { eisen: Stück, … } (weg = je Vorkommen eine Bitmaske der schon herausgebohrten Brocken)
 export const inhalt = (a, weg = []) => { const o = leer(); a.vorkommen.forEach((v, k) => { for (let b = 0; b < v.n; b++) if (!((weg[k] | 0) & (1 << b))) o[v.erz] += ERZ[v.erz].stueck; }); return o; };
 // Boje am vorderen Rand: Sprungziel, lädt Akku und Sauerstoff
-export const BOJE = [Math.cos(ERZFELD.richtung) * ERZFELD.boje, ERZFELD.y, Math.sin(ERZFELD.richtung) * ERZFELD.boje];
+export const BOJE = [KERN[0] + Math.cos(ERZFELD.richtung) * ERZFELD.boje, KERN[1] + ERZFELD.y, KERN[2] + Math.sin(ERZFELD.richtung) * ERZFELD.boje];

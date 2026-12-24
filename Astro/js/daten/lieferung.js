@@ -4,14 +4,15 @@
 // Spielstand: st.liefer = { liste: [{ id, art, was | ware, n: Kisten, von, ziel, lohn, zeit, rest, status: 'offen' | 'laeuft', da: gelieferte Stücke, geladen, seit }], neu: Zeit des nächsten Angebots, nr }
 import { ERZE, ERZ, KISTE } from './erz.js';
 import { ANKAUF } from './ankauf.js';
+import { ORTE, wegZwischen } from './orte.js';
 
-export const LIEFER = { angebote: 5, laufend: 3, neuAlle: 600, altNach: 7200, fracht: 1500, barren: 4500, je_km: 8000, zuschlag: 1.3 };     // neuAlle/altNach in Sekunden (Uhrzeit), fracht/barren = Frist in Sekunden Spielzeit
+export const LIEFER = { angebote: 5, laufend: 3, neuAlle: 600, altNach: 7200, fracht: 1500, barren: 4500, je_km: 1400, barren_km: 400, zuschlag: 1.3 };     // neuAlle/altNach in Sekunden (Uhrzeit), fracht/barren = Frist in Sekunden Spielzeit
 // Kennung der Stationen wie in js/ort.js; bei = „abholen …“, nach = „bring es …“
 export const ZIELE = {
-    depot: { name: 'Depot-01', bei: 'bei Depot-01', nach: 'zu Depot-01', p: [0, 0, 0] }, werft: { name: 'Nordstern-Werft', bei: 'bei der Nordstern-Werft', nach: 'zur Nordstern-Werft', p: [-516, 300, 737] },
-    raffinerie: { name: ANKAUF.raffinerie.name, bei: `bei ${ANKAUF.raffinerie.name}`, nach: `zu ${ANKAUF.raffinerie.name}`, p: [-1474, -60, 848] }, handel: { get name() { return ANKAUF.handel.name; }, get bei() { return `im ${ANKAUF.handel.name}`; }, get nach() { return `zum ${ANKAUF.handel.name}`; }, p: [442, 140, 2558] },
+    depot: { name: 'Depot-01', bei: 'bei Depot-01', nach: 'zu Depot-01', p: ORTE.depot.p }, werft: { name: 'Nordstern-Werft', bei: 'bei der Nordstern-Werft', nach: 'zur Nordstern-Werft', p: ORTE.werft.p },
+    raffinerie: { name: ANKAUF.raffinerie.name, bei: `bei ${ANKAUF.raffinerie.name}`, nach: `zu ${ANKAUF.raffinerie.name}`, p: ORTE.raffinerie.p }, handel: { get name() { return ANKAUF.handel.name; }, get bei() { return `im ${ANKAUF.handel.name}`; }, get nach() { return `zum ${ANKAUF.handel.name}`; }, p: ORTE.handel.p },
 };
-export const strecke = (a, b) => Math.hypot(...ZIELE[a].p.map((v, i) => v - ZIELE[b].p[i])) / 1000;     // in km
+export const strecke = (a, b) => wegZwischen(a, b) / 1000;     // Weg um den Planeten in km
 const FRACHT = [
     ['handel', 'depot', ['Kaffee und Nudeln', 'Saatgut für den Garten', 'Kissen und Decken', 'Gewürze und Tee']], ['handel', 'werft', ['Honig und Holzleim', 'Lack in 40 Farben', 'Polsterstoff']], ['handel', 'raffinerie', ['Schamottsteine', 'Arbeitshandschuhe', 'Eintopf in Dosen']],
     ['depot', 'handel', ['Gebrauchte Solarzellen', 'Recycelte Kabel', 'Fundstücke aus dem Schrottfeld']], ['werft', 'handel', ['Schiffsmodelle aus Holz', 'Reste vom Rumpfbau']], ['raffinerie', 'handel', ['Schlackesteine', 'Gussformen']], ['raffinerie', 'werft', ['Niete und Bolzen', 'Stahlplatten']],
@@ -30,7 +31,7 @@ export function neuesAngebot(st, laderaum, jetzt = Date.now(), r = Math.random) 
     }
     const wahl = BESTELLT.filter(b => b[1].some(w => kennt.includes(w))); let [ziel, waren, wer] = pick(wahl, r), ware = pick(waren.filter(w => kennt.includes(w)), r); for (let v = 0; v < 8 && offen.some(a => a.ziel === ziel && a.ware === ware); v++) { [ziel, waren, wer] = pick(wahl, r); ware = pick(waren.filter(w => kennt.includes(w)), r); }
     const max = laderaum ? Math.min(HOECHSTENS[ware] * (laderaum > 100 ? 2 : 1), Math.max(3, laderaum)) : Math.min(3, HOECHSTENS[ware]), n = Math.max(1, Math.round(max * (0.4 + r() * 0.6)));
-    return { ...grund, art: 'barren', ware, wer, ziel, n, zeit: LIEFER.barren, lohn: runde(ERZ[ware].barren * n * LIEFER.zuschlag + 3000 * strecke('raffinerie', ziel)) };
+    return { ...grund, art: 'barren', ware, wer, ziel, n, zeit: LIEFER.barren, lohn: runde(ERZ[ware].barren * n * LIEFER.zuschlag + LIEFER.barren_km * strecke('raffinerie', ziel)) };
 }
 // Tafel auffüllen: anfangs voll, danach alle zehn Minuten ein neues Angebot; liegen gebliebene verschwinden nach zwei Stunden. Gibt true zurück, wenn sich etwas geändert hat
 export function angebote(st, laderaum, jetzt = Date.now(), r = Math.random) {

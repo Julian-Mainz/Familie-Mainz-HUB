@@ -17,7 +17,7 @@ Die Quelle im Code ist `Astro/js/kern/vertrag.js`. Beim Start prüft das Spiel a
 | Was | Version |
 |---|---|
 | Vertrag | 1 |
-| Spielstand | 9 (1 = bis Astro 1.5; 2 = ab 1.6: Schiff „b7“ heißt „b1“; 3 = ab 1.12: Schiffs-Ausbau „shipUp“ und Tankstand „shipFuel“; 4 = ab 1.13: Anzug-Akku „akku“, Fundstücke „funde“, geknackte Wracks „wreckOpen“; 5 = ab 1.14: höchstens 30 Drohnen, Strom-Restbetrag „stromOffen“; 6 = ab 1.15: Eigenbau „bau“; 7 = ab 1.16: Sauerstoff „o2“, Rucksack nach Sorten „bag.k“, Bauteil-Drehung als 5. Wert; 8 = ab 1.18: Stationsbetrieb „betrieb“; 9 = ab 1.67: fester Ort am Mond, Zonen statt Sektoren, fehlende Teile als Bitfeld „sec[i].b“, Aufträge als Liste „missionen“, Wracks mit Zeitpunkt „wrackZeit“; der alte Stand bleibt unter `astro-aufraeumen-v1-sicherung` auf dem Gerät) |
+| Spielstand | 10 (1 = bis Astro 1.5; 2 = ab 1.6: Schiff „b7“ heißt „b1“; 3 = ab 1.12: Schiffs-Ausbau „shipUp“ und Tankstand „shipFuel“; 4 = ab 1.13: Anzug-Akku „akku“, Fundstücke „funde“, geknackte Wracks „wreckOpen“; 5 = ab 1.14: höchstens 30 Drohnen, Strom-Restbetrag „stromOffen“; 6 = ab 1.15: Eigenbau „bau“; 7 = ab 1.16: Sauerstoff „o2“, Rucksack nach Sorten „bag.k“, Bauteil-Drehung als 5. Wert; 8 = ab 1.18: Stationsbetrieb „betrieb“; 9 = ab 1.67: fester Ort am Mond, Zonen statt Sektoren, fehlende Teile als Bitfeld „sec[i].b“, Aufträge als Liste „missionen“, Wracks mit Zeitpunkt „wrackZeit“; der alte Stand bleibt unter `astro-aufraeumen-v1-sicherung` auf dem Gerät; 10 = ab 1.80: Stationen und Asteroidenfeld liegen weit auseinander, Lagen auf dem Kartenblatt aus `js/daten/orte.js`, „shipPos“ hat als sechsten Wert den Ort) |
 | Speicher-Schlüssel | `astro-aufraeumen-v1` (bleibt fest, auch im Konto) |
 
 ## IDs

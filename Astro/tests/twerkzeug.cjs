@@ -67,7 +67,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
 
  // 8 Fundstücke überleben das Speichern
  const sp=await p.evaluate(async()=>{const G=ASTRO,S=await import('./js/save.js');G.funde.paket(G.player.pos.clone().add(new G.player.pos.constructor(0,0,-20)),12,12,30,1);G.funde.segment(G.player.pos.clone().add(new G.player.pos.constructor(5,0,-20)),500,'tank',1.5);G.save();const o=S.load();const n=G.funde.list.length;G.funde.laden(o.funde);return {gespeichert:o.funde.length,vorher:n,nachher:G.funde.list.length,v:o.v};});
- check(sp.gespeichert===sp.vorher&&sp.nachher===sp.vorher&&sp.v===9,'Netzpakete und Segmente stehen im Spielstand '+JSON.stringify(sp));
+ check(sp.gespeichert===sp.vorher&&sp.nachher===sp.vorher&&sp.v===10,'Netzpakete und Segmente stehen im Spielstand '+JSON.stringify(sp));
 
  if(SHOTS){
   for(const id of ['net','vac','beam','nade','laser','charge']){

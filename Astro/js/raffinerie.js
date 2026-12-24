@@ -11,6 +11,7 @@ import { ladeModell } from './kern/asset.js';
 import { raumlicht, LampenWahl } from './kern/oberflaeche.js';
 import { eisenMaterialien } from './eisenlook.js';
 import { TAFELN, maleTafel } from './eisentafeln.js';
+import { ORTE } from './daten/orte.js';
 import { Ort } from './ort.js';
 import { SHIPS, spielMaterialien, buildShip, modellFertig, haendlerVon, eisenBeleuchten } from './ships.js';
 import { Tafel } from './tafeln.js';
@@ -19,10 +20,10 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _p = V(), fmt = n
 const BALD = [];                                          // Schiffe, die Amboss ankündigt. Fertige stehen mit haendler: 'eisenhart' in js/ships.js und erscheinen von selbst
 // Ausstellung von Eisenhart Industrie: [{ platz: Landeplatz aus PADS (ist dann belegt), schiff: id in SHIPS, dock: Name für die Zielmarke, probe: Satz von Amboss vor dem Probeflug }]. Begehen, Kauf und Probeflug laufen damit von selbst.
 // Zwei Schiffe auf einem Landeplatz: platz ist dann ein eigener Name, auf = der Landeplatz, seite = Meter nach links von dessen Mitte
-const AUSSTELLUNG = [{ platz: 'eisenhart', seite: 10.5, schiff: 'm5', dock: 'Platz EISENHART', probe: 'Rechts bohrt, links saugt, am Mausrad die Leistung. Das Asteroidenfeld liegt direkt vor der Tür.' },
+const AUSSTELLUNG = [{ platz: 'eisenhart', seite: 10.5, schiff: 'm5', dock: 'Platz EISENHART', probe: 'Rechts bohrt, links saugt, am Mausrad die Leistung. Zum Asteroidenfeld sind es nur fünf Kilometer, nimm den Reiseflug.' },
     { platz: 'eisenhart-r40', auf: 'eisenhart', seite: -7.5, schiff: 'r40', dock: 'Platz EISENHART', probe: 'Rechts bohrt, links saugt. Der Rammkopf geht von selbst auf, wenn eine Ader in Reichweite ist. Und denk an den Bremsweg.' }];
 const NAME = ANKAUF.raffinerie.name;                                  // „Nyra's Hochofen“ (Name von Julian)
-const M = V(-1474, -60, 848), GIER = 2.785, S = Math.sin(GIER), C = Math.cos(GIER);          // 1.700 m vom Depot, zwischen Asteroidenfeld und Werft; die Landeplätze liegen in der Sonne
+const M = V(...ORTE.raffinerie.p), GIER = 2.785, S = Math.sin(GIER), C = Math.cos(GIER);          // 16 km vom Depot, 5 km vom Asteroidenfeld; die Landeplätze liegen in der Sonne
 // Rahmen des Modells (Daten) und Lage in der Welt ab der Mitte M
 const ein = (x, z) => [x * C - z * S, x * S + z * C], aus = (x, z) => [x * C + z * S, -x * S + z * C];
 const WER = { n: 'Amboss', job: 'Eisenhart Industrie', id: 'amboss' };
@@ -197,7 +198,7 @@ export class Raffinerie extends Ort {
     }
     hinweisFunk(dt) {
         const G = this.G, Z = G.state.stat; if (Z.schmelz >= 2 && !Z.meisselFunk && G.playing && !G.paused && !this.an && !G.probe && this.fremd('m5') && (this.m5T = (this.m5T || 0) + dt) > 40) { Z.meisselFunk = 1; G.ui.radio('Amboss hier. Ich sehe, was du an Erz bringst. Kiste für Kiste, zu Fuß. Respekt, aber es geht auch schneller: Auf Platz EISENHART steht der Meißel, drei Minuten Probeflug gehen aufs Haus.', this.wer); }
-        if (Z.raffFunk || Z.raffinerie || !(Z.erz >= 100) || !G.playing || G.paused) return; this.funkT = (this.funkT || 0) + dt; if (this.funkT > 15) { Z.raffFunk = 1; G.ui.radio(`Kowalski hier: Bevor du dein Erz roh verschleuderst: Bei ${NAME} schmelzen sie es dir zu Barren, die bringen mehr als das Doppelte. Die Raffinerie liegt 1.700 Meter draußen, zwischen Asteroidenfeld und Werft.`); }
+        if (Z.raffFunk || Z.raffinerie || !(Z.erz >= 100) || !G.playing || G.paused) return; this.funkT = (this.funkT || 0) + dt; if (this.funkT > 15) { Z.raffFunk = 1; G.ui.radio(`Kowalski hier: Bevor du dein Erz roh verschleuderst: Bei ${NAME} schmelzen sie es dir zu Barren, die bringen mehr als das Doppelte. Die Raffinerie liegt 16 Kilometer vom Depot, gleich neben dem Asteroidenfeld. Auf der Sternkarte im Orbi (F1) findest du sie.`); }
     }
     // ---------- Kollision für Schiffe und Astro im Anzug ----------
     collide(p, vel, pad = 0) {

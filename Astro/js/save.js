@@ -8,8 +8,9 @@ import { SPIELSTAND_VERSION, SCHIFFE_ALT } from './kern/vertrag.js';
 import { sauberBetrieb, kapazitaet } from './daten/betrieb.js';
 import { ALTE_GEBIETE, ANTRIEB_PREISE } from './daten/gebiete.js';
 import { sauberBuch } from './daten/schrott.js';
+import { ORTE } from './daten/orte.js';
 
-export const SICHERUNG = SAVE_KEY + '-sicherung';                            // Kopie des Spielstands vor der Umwandlung auf Version 9 (nur auf diesem Gerät)
+export const SICHERUNG = SAVE_KEY + '-sicherung';                            // Kopie des Spielstands vor einer großen Umwandlung (Version 9 und 10, nur auf diesem Gerät)
 
 // Der Stationsantrieb hat seit Teil 13 keine Aufgabe mehr: was er gekostet hat, kommt zurück aufs Konto. Gibt den Betrag zurück.
 function antriebErstatten(o) {
@@ -35,6 +36,21 @@ function zumMond(o) {
     const m = o.mission | 0; o.missionen = MISSIONS.filter(x => x.alt !== undefined && x.alt < m).map(x => x.id); o.mission = 99;   // 99: eine ältere Version zahlt damit nichts doppelt
     o.umzug = u; o.v = 9; return o;
 }
+// 9 → 10 (Teil 14, T14-3): Die Stationen und das Asteroidenfeld liegen weit auseinander. Wer bei einem Ort war, ist es danach auch noch, mit dem gleichen Abstand.
+// Ein Schiff, das irgendwo dazwischen schwebte, steht beim nächsten Ort. Alt = Lage bis 1.79, nah = so weit gehörte etwas zu diesem Ort (m)
+const ALTE_LAGE = [['werft', [-516, 300, 737], 700], ['raffinerie', [-1474, -60, 848], 700], ['handel', [442, 140, 2558], 800], ['erz', [Math.cos(3.3) * 2400, 0, Math.sin(3.3) * 2400], 1100], ['depot', [0, 0, 0], 2400]];
+const lagen = p => Array.isArray(p) && p.length >= 3 && p.slice(0, 3).every(Number.isFinite);
+function auseinander(o) {
+    const finde = p => {
+        const L = ALTE_LAGE.map(([id, m, nah]) => ({ id, m, nah, d: Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2]) })), depot = L[4], feld = SECTORS.some(s => Math.hypot(p[0] - s.cx, p[1] - s.cy, p[2] - s.cz) < s.r * 1.2);
+        if (feld) return depot; const da = L.filter(x => x.d < x.nah).sort((a, b) => a.d / a.nah - b.d / b.nah); return da.find(x => x !== depot) || da[0] || L.sort((a, b) => a.d - b.d)[0];
+    };
+    const setze = (p, x) => { const k = x.d > x.nah ? (x.nah - 200) / x.d : 1, z = ORTE[x.id].p; return p.slice(0, 3).map((v, i) => Math.round((z[i] + (v - x.m[i]) * k) * 100) / 100); };
+    let schiff = null; const sp = o.shipPos, vor = lagen(sp) ? sp.slice(0, 3) : null;
+    if (vor) { schiff = finde(vor); o.shipPos = [...setze(vor, schiff), +sp[3] || 0, schiff.d > schiff.nah ? 0 : +sp[4] || 0, schiff.id]; } else if (o.shipAt === 'space') { o.shipAt = 'hangar'; o.shipPos = null; o.flying = false; }
+    const pl = o.player; if (pl && lagen(pl.p)) { const p = pl.p, nah = vor && Math.hypot(p[0] - vor[0], p[1] - vor[1], p[2] - vor[2]) < 300; pl.p = o.flying && vor ? o.shipPos.slice(0, 3) : setze(p, nah ? { ...schiff, d: Math.hypot(...p.map((v, i) => v - schiff.m[i])) } : finde(p)); } else o.player = null;
+    if (o.vorher === 9) o.weite = 1; o.v = 10; return o;                       // einmalige Meldung im Spiel
+}
 // Umwandlungen alter Spielstände: je Version eine Funktion, die genau eine Stufe hochhebt
 const UMWANDELN = {
     1: o => { const neu = id => SCHIFFE_ALT[id] || id;                     // 1 → 2: Schiff „b7“ heißt jetzt „b1“
@@ -46,6 +62,7 @@ const UMWANDELN = {
     6: o => { o.o2 = null; if (o.bag && !Array.isArray(o.bag.k)) o.bag.k = [0, 0, 0, 0, 0, o.bag.n | 0]; if (o.bau && Array.isArray(o.bau.teile)) o.bau.teile = o.bau.teile.map(t => t.length > 4 ? t : [...t, 0]); o.v = 7; return o; },   // 6 → 7: Sauerstoff, Rucksack nach Sorten, Bauteile mit Drehung
     7: o => { o.betrieb = sauberBetrieb(o.betrieb); o.v = 8; return o; },   // 7 → 8: Teil 2 – Stationsbetrieb 
     8: zumMond,
+    9: auseinander,
 };
 export let umgewandelt = 0;                                                  // von welcher Version in dieser Sitzung umgewandelt wurde (0 = nicht)
 export function umwandeln(o) {
@@ -67,7 +84,7 @@ function sichern(roh) {
 }
 export function load() {
     try {
-        const roh = localStorage.getItem(SAVE_KEY); let o = JSON.parse(roh || 'null'); if (!o || typeof o !== 'object') return null; if ((Number(o.v) || 1) < 9) sichern(roh); o = umwandeln(o); if (o.vorher < SPIELSTAND_VERSION) umgewandelt = o.vorher;   // bleibt für die Sitzung gesetzt
+        const roh = localStorage.getItem(SAVE_KEY); let o = JSON.parse(roh || 'null'); if (!o || typeof o !== 'object') return null; if ((Number(o.v) || 1) < SPIELSTAND_VERSION) sichern(roh); o = umwandeln(o); if (o.vorher < SPIELSTAND_VERSION) umgewandelt = o.vorher;   // bleibt für die Sitzung gesetzt
         // neuere Spielstände (aus einer späteren Version) werden mit allen Feldern übernommen, nichts geht verloren
         const s = fresh(); Object.assign(s, o); s.up = Object.assign(fresh().up, o.up || {}); s.stat = Object.assign(fresh().stat, o.stat || {});
         s.sec = SECTORS.map((_, i) => Object.assign({ a: '', b: '', done: 0, cur: 0 }, (o.sec || [])[i] || {})); s.unlocked = SECTORS.length; s.stat.zone = SECTORS.map((_, i) => +(s.stat.zone || [])[i] || 0); s.missionen = Array.isArray(o.missionen) ? o.missionen : []; s.found = Array.isArray(o.found) ? o.found : []; s.ach = Array.isArray(o.ach) ? o.ach : []; s.wrecks = Array.isArray(o.wrecks) ? o.wrecks : []; s.ships = Array.isArray(o.ships) ? o.ships : []; s.cargo = Object.assign({ n: 0, value: 0 }, o.cargo || {}); s.funde = Array.isArray(o.funde) ? o.funde : []; if (!s.shipLack || typeof s.shipLack !== 'object') s.shipLack = {}; for (const k of ['lackProbe', 'lehrlinge', 'probiert']) if (!Array.isArray(s[k])) s[k] = []; if (!s.bau || !Array.isArray(s.bau.teile)) { s.bau = null; s.ships = (s.ships || []).filter(x => x !== 'eigen'); if (s.shipSel === 'eigen') s.shipSel = null; } s.wreckOpen = Array.isArray(o.wreckOpen) ? o.wreckOpen : []; delete s.vorher;

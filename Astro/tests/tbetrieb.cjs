@@ -11,7 +11,7 @@ const {start}=require('./kopf.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms))
  check(an.box&&an.b&&/Energie/.test(an.txt)&&/Zustand/.test(an.txt)&&an.feed.some(t=>/Station wird jetzt betrieben/.test(t)),'Mit dem ersten Schiff startet der Stationsbetrieb, Stationsanzeige sichtbar '+JSON.stringify(an.feed));
  // Spielstand v8 mit Betrieb
  const sv=await p.evaluate(()=>{ASTRO.save();const o=JSON.parse(localStorage.getItem('astro-aufraeumen-v1'));return {v:o.v,b:!!o.betrieb,bew:Object.keys(o.betrieb.bew).length};});
- check(sv.v===9&&sv.b&&sv.bew===16,'Spielstand Version 9 mit Stationsbetrieb '+JSON.stringify(sv));
+ check(sv.v===10&&sv.b&&sv.bew===16,'Spielstand Version 10 mit Stationsbetrieb '+JSON.stringify(sv));
  // Leitstelle: Reiter Stationsbetrieb
  const tab=await p.evaluate(()=>{const G=ASTRO;G.openVendor('kowalski');G.ui.tab='betrieb';G.ui.renderShop();const m=document.getElementById('s-main');return {tabs:[...document.querySelectorAll('#s-tabs button')].map(b=>b.textContent),txt:m.innerText,knoepfe:m.querySelectorAll('[data-liefer]').length,schalter:m.querySelectorAll('[data-schalt]').length};});
  check(tab.tabs.some(t=>/Stationsbetrieb/.test(t))&&/Mira Sander/.test(tab.txt)&&/Lebenserhaltung/.test(tab.txt)&&tab.knoepfe===5&&tab.schalter===4,'Leitstelle zeigt Strom, Vorräte, Bewohner '+JSON.stringify({k:tab.knoepfe,s:tab.schalter}));

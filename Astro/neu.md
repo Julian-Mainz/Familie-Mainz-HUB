@@ -1,3 +1,14 @@
+**Weite Wege rund um den Planeten (1.80)**
+
+- **Die Stationen liegen jetzt weit auseinander.** Die Nordstern-Werft ist 13 km vom Depot entfernt, Nyra's Hochofen 16 km und der Silberhafen 20 km. Du siehst sie erst, wenn du hinfliegst
+- **Das Asteroidenfeld ist mit umgezogen.** Es liegt jetzt nur 5 km neben Nyra's Hochofen, vom Erz zum Ofen ist es also nicht weit
+- **So kommst du hin:** F1 drücken, auf der Sternkarte ein Ziel setzen, ins Schiff steigen und mit **T** in den Reiseflug. Zum Silberhafen fliegst du je nach Schiff gut anderthalb bis zweieinhalb Minuten
+- **Das Sprungtor bringt nur noch dich selbst ans Ziel.** Mit Schiff und Ladung musst du fliegen. Zu Fuß holt dich Taste H weiter nach Hause
+- **Lieferfahrten lohnen sich mehr:** Groschen zahlt nach der Strecke, für eine Fahrt gibt es mindestens ein Drittel mehr als vorher
+- **Schürfdrohnen** schaffen die weite Strecke weiter von allein
+- Zu Fuß kommst du 2,5 km weit weg von einer Station oder vom Asteroidenfeld. Aussteigen geht bis 1,7 km
+- **Dein Spielstand bleibt komplett erhalten.** Wenn dein Schiff im All schwebte, wartet es beim nächsten Ort. Vor dem Umzug legt das Spiel eine Sicherung an
+
 **Der Orbi: dein Computer am Handgelenk (1.79)**
 
 - **Drück F1**, und Astro hebt den Arm. Über dem Handgelenk erscheint ein Hologramm. Das geht überall: draußen, in der Station und im Schiff. Das Spiel läuft dabei weiter, im Reiseflug hält dein Schiff den Kurs

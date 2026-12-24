@@ -12,7 +12,7 @@ function soll(o){const n=(o.betrieb&&o.betrieb.mod&&o.betrieb.mod.antrieb)|0,rec
  const sich0=await p.evaluate(()=>{const r=localStorage.getItem('astro-aufraeumen-v1-sicherung');return r&&JSON.parse(r).gebiet;});check(sich0==='geo','Der alte Stand liegt unverändert als Sicherung bereit');
  const lade=async o=>p.evaluate(async([o,KEY])=>{const S=await import('./js/save.js');for(const k of [S.SICHERUNG,S.SICHERUNG+'-2',S.SICHERUNG+'-kurz'])localStorage.removeItem(k);const roh=JSON.stringify(o),vorher=localStorage.getItem(KEY);localStorage.setItem(KEY,roh);const s=S.load(),sich=localStorage.getItem(S.SICHERUNG)===roh;S.store(s);const s2=S.load();if(vorher!=null)localStorage.setItem(KEY,vorher);return {s,sich,s2,len:JSON.stringify(s).length};},[o,KEY]);
  const pruefe=async(name,o)=>{const e=soll(o),r=await lade(o),s=r.s,f=[];const g=(ok,t)=>{if(!ok)f.push(t);};if(!s){check(false,name+': lädt nicht');return;}
-  g(s.v===9,'Version '+s.v);g(s.credits===(o.credits||0)+e.antrieb+e.funde,`Münzen ${s.credits} statt ${(o.credits||0)+e.antrieb+e.funde}`);g(s.total===(o.total||0)+e.pakete,'Teile '+s.total);
+  g(s.v===10,'Version '+s.v);g(s.credits===(o.credits||0)+e.antrieb+e.funde,`Münzen ${s.credits} statt ${(o.credits||0)+e.antrieb+e.funde}`);g(s.total===(o.total||0)+e.pakete,'Teile '+s.total);
   for(const k of Object.keys(o.up||{}))g(s.up[k]===o.up[k],'Ausrüstung '+k);
   g(JSON.stringify(s.ships)===JSON.stringify((o.ships||[]).map(x=>x==='b7'?'b1':x)),'Schiffe '+s.ships);g((s.shipSel||null)===((o.shipSel==='b7'?'b1':o.shipSel)||null),'gewähltes Schiff');
   g(JSON.stringify(s.shipUp||{})===JSON.stringify(o.shipUp||{})&&JSON.stringify(s.shipFuel||{})===JSON.stringify(o.shipFuel||{}),'Schiffsausbau/Tank');g((s.cargo.n||0)===((o.cargo&&o.cargo.n)||0)&&s.cargo.value===((o.cargo&&o.cargo.value)||0),'Ladung');g(s.bag.n===((o.bag&&o.bag.n)||0),'Rucksack');
@@ -21,7 +21,7 @@ function soll(o){const n=(o.betrieb&&o.betrieb.mod&&o.betrieb.mod.antrieb)|0,rec
   const mod=(o.betrieb&&o.betrieb.mod)||{};for(const k of Object.keys(mod))g(k==='antrieb'?!(s.betrieb.mod.antrieb>0):s.betrieb.mod[k]===mod[k],'Modul '+k);
   if(o.betrieb){g(s.betrieb.geld===undefined||s.betrieb.geld===o.betrieb.geld,'Kasse');g(!s.betrieb.reise,'Reise noch aktiv');}
   g(!s.gebiet&&!s.gebiete&&s.sec.length===3&&s.sec.every(x=>!x.b)&&!s.funde.length&&!s.wrecks.length,'Feld nicht neu');g(s.shipAt!=='space'&&!s.flying,'Schiff noch im All');g(o.shipAt!=='werft'||s.shipAt==='werft','Schiff an der Werft');
-  g(r.sich,'Sicherung fehlt');g(r.s2&&r.s2.credits===s.credits&&r.s2.total===s.total&&r.s2.v===9,'zweites Laden ändert etwas');g(r.len<200000,'zu groß '+r.len);
+  g(r.sich,'Sicherung fehlt');g(r.s2&&r.s2.credits===s.credits&&r.s2.total===s.total&&r.s2.v===10,'zweites Laden ändert etwas');g(r.len<200000,'zu groß '+r.len);
   check(!f.length,`${name}: umgewandelt, alles noch da (${s.credits} ★, Antrieb + ${e.antrieb}, Fundstücke + ${e.funde}, ${s.missionen.length} Aufträge übernommen)${f.length?' FEHLT: '+f.join('; '):''}`);return s;};
  // 1 Umwandlung für viele Stände, ohne das Spiel zu starten
  const A=lies('anfang'),M=lies('mond');await pruefe('Anfänger in Orbit 1',A);await pruefe('Mondorbit, Antrieb 4',M);await pruefe('GEO mit Fundstücken',geo);
@@ -38,7 +38,7 @@ function soll(o){const n=(o.betrieb&&o.betrieb.mod&&o.betrieb.mod.antrieb)|0,rec
  await p.click('#b-play');await W(300);
  const sp=await p.evaluate(()=>{const G=ASTRO,d=document.getElementById('dialog');return {offen:!d.hidden,t:d.innerText,cr:G.state.credits,ships:G.state.ships.length,at:G.state.shipAt,z:G.world.sectors.map(s=>s.def.name).join(),m:document.getElementById('h-mission').innerText,umzug:!!G.state.umzug,v:G.state.v};});
  check(sp.offen&&/zum Mond/.test(sp.t)&&/1\.550\.000/.test(sp.t)&&/6\.448/.test(sp.t),'Umzugsmeldung mit Erstattung '+JSON.stringify(sp.t));
- check(sp.z==='Rand,Mitte,Kern'&&sp.ships===5&&sp.at==='werft'&&sp.v===9&&sp.cr>=3000004+1550000+6448,'Spiel läuft mit altem Stand im neuen Feld weiter '+JSON.stringify({...sp,t:undefined}));
+ check(sp.z==='Rand,Mitte,Kern'&&sp.ships===5&&sp.at==='werft'&&sp.v===10&&sp.cr>=3000004+1550000+6448,'Spiel läuft mit altem Stand im neuen Feld weiter '+JSON.stringify({...sp,t:undefined}));
  if(SHOTS)await p.screenshot({path:'/home/claude/t/zst/umzug-meldung.png'});
  const nach=await p.evaluate(async KEY=>{const G=ASTRO;document.querySelector('#dialog [data-act="ok"]').click();G.player.locked=true;G.paused=false;document.querySelectorAll('#pause,#clicktip,#radio').forEach(e=>e.hidden=true);const zu=document.getElementById('dialog').hidden;for(let i=0;i<20;i++)G.step(0.1);const s=G.world.sectors[0];if(!s.built)s.build();let k=0;for(let i=0;i<s.n&&k<700;i+=3)if(s.take(i))k++;G.save();const o=JSON.parse(localStorage.getItem(KEY));return {zu,umzug:o.umzug,left:s.left,cr:G.state.credits,b:o.sec[0].b.length};},KEY);
  check(nach.zu&&!nach.umzug&&nach.b>0,'Meldung kommt nur einmal, Feld wird gespeichert '+JSON.stringify(nach));

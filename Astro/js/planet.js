@@ -1,8 +1,10 @@
 // Astro räumt auf – Teil 14 (T14-1): der große Planet unter den Stationen und die Lage „oben“ für Schiffe, die um ihn herumfliegen.
 // Der Planet liegt in einer eigenen Szene zwischen Himmel und Stationen (js/gfx.js) und teilt sich mit den Stationen die Tiefe: Was hinter dem Horizont liegt, verdeckt er.
-// oben (Drehung): Wer um die Kugel fliegt, nimmt Himmel und Sonne mit. So steht die Sonne an jedem Ort gleich, und jede Station hat dasselbe Licht. Am Depot ist die Drehung null.
+// oben (Drehung): Wer um die Kugel fliegt, nimmt Himmel und Sonne mit. So steht die Sonne an jedem Ort gleich, und jede Station hat dasselbe Licht. An jedem Ort ist die Drehung null.
+// Alles hier gilt in der Welt des nächsten Orts (HIER in js/daten/planet.js). Den Wechsel von einer Welt in die nächste macht js/rahmen.js, die Kugel dreht sich dabei passend mit.
 import * as THREE from '../three.module.min.js';
-import { PLANET, weich, rundung, hoeheUeber, strecke, verdeckt } from './daten/planet.js';
+import { PLANET, HIER, weich, rundung, hoeheUeber, strecke, verdeckt, ortsAbstand } from './daten/planet.js';
+import { ORTE } from './daten/orte.js';
 
 const MITTE = new THREE.Vector3(PLANET.mitte.x, PLANET.mitte.y, PLANET.mitte.z), HOCH = new THREE.Vector3(0, 1, 0);
 const _n = new THREE.Vector3(), _a = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Quaternion();
@@ -26,14 +28,14 @@ vec4 lage(vec3 p, vec3 w, float gr, float dreh){
 
 export class Planet {
     constructor(sonne, tex, guete) {
-        this.himmelSonne = sonne; this.sonne = sonne.clone(); this.erdlicht = new THREE.Vector3(0, -1, 0.15).normalize(); this.oben = new THREE.Quaternion(); this.zurueck = new THREE.Quaternion(); this.ort = new THREE.Vector3(); this.mitte = MITTE;
+        this.himmelSonne = sonne; this.sonne = sonne.clone(); this.erdlicht = new THREE.Vector3(0, -1, 0.15).normalize(); this.oben = new THREE.Quaternion(); this.zurueck = new THREE.Quaternion(); this.ort = new THREE.Vector3(); this.mitte = MITTE; this.welt = new THREE.Quaternion(); this.sonneEcht = sonne.clone();   // welt = Drehung aus dieser Welt in die des Depots, dort liegt die Landschaft fest
         this.scene = new THREE.Scene(); const seg = guete === 'low' ? 160 : 256;
         this.boden = new THREE.Mesh(new THREE.SphereGeometry(PLANET.r, seg, seg / 2), new THREE.ShaderMaterial({
-            defines: { LAGEN: guete === 'low' ? 3 : 4 }, uniforms: { tB: { value: tex('planet-boden.jpg', false) }, uSonne: { value: this.sonne } },
+            defines: { LAGEN: guete === 'low' ? 3 : 4 }, uniforms: { tB: { value: tex('planet-boden.jpg', false) }, uSonne: { value: this.sonneEcht }, uMitte: { value: MITTE }, uWelt: { value: new THREE.Matrix3() } },
             vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }',
-            fragmentShader: `uniform sampler2D tB; uniform vec3 uSonne; varying vec3 vP;
+            fragmentShader: `uniform sampler2D tB; uniform vec3 uSonne, uMitte; uniform mat3 uWelt; varying vec3 vP;
 ${BODEN}void main(){
-  vec3 n = normalize(vP), w = pow(abs(n), vec3(6.)); w /= w.x + w.y + w.z; vec3 V = cameraPosition - vec3(${MITTE.x.toFixed(1)}, ${MITTE.y.toFixed(1)}, ${MITTE.z.toFixed(1)}) - vP; float weit = length(V); V /= weit;
+  vec3 n = normalize(vP), w = pow(abs(n), vec3(6.)); w /= w.x + w.y + w.z; vec3 V = uWelt * (cameraPosition - uMitte) - vP; float weit = length(V); V /= weit;
   vec4 A = lage(vP, w, 7300., .4), B = lage(vP, w, 1730., 2.1), C = lage(vP, w, 390., 4.4);
   vec3 g = A.xyz * .55 + B.xyz * .55 + C.xyz * .48; float h = A.w * .75 + B.w * .5 + C.w * .4;
   #if LAGEN > 3
@@ -51,28 +53,33 @@ ${BODEN}void main(){
 }` }));
         this.boden.position.copy(MITTE); this.scene.add(this.boden);
     }
+    // In die Welt eines Orts wechseln: Mittelpunkt und Landschaft stimmen danach dort. „oben“ dreht js/rahmen.js mit
+    wechsel(id) {
+        const L = ORTE[id]; HIER.id = id; Object.assign(HIER.mitte, L.mitte); [HIER.ort.x, HIER.ort.y, HIER.ort.z] = L.p; MITTE.copy(HIER.mitte);
+        this.welt.fromArray(L.q); this.boden.position.copy(MITTE); this.boden.quaternion.copy(this.welt).invert(); this.boden.material.uniforms.uWelt.value.setFromMatrix4(_m4.makeRotationFromQuaternion(this.welt)); this.fertig();
+    }
     // Das Umgebungsbild dreht sich nur in dieser Szene mit (Stationen und Schiffe draußen), nicht in Räumen, Cockpit und Hand
     spiegelt(szene) { szene.onBeforeRender = () => { ENV_DREH.setFromMatrix4(_m4.makeRotationFromQuaternion(this.zurueck)); }; szene.onAfterRender = () => { ENV_DREH.copy(GERADE); }; }
-    // „oben“ an einem Ort: am Depot +y, weiter draußen geneigt bis zur Senkrechten über dem Boden
+    // „oben“ an einem Punkt: an einer Station +y, weiter draußen geneigt bis zur Senkrechten über dem Boden
     richtung(p, o = new THREE.Vector3()) {
         const w = rundung(p); o.set(0, 1, 0); if (w <= 0) return o; const n = this.senkrecht(p, _a); if (w >= 1) return o.copy(n);
         const t = Math.acos(Math.max(-1, Math.min(1, n.y))), s = Math.sin(t); return s < 1e-6 ? o : o.multiplyScalar(Math.sin((1 - w) * t) / s).addScaledVector(n, Math.sin(w * t) / s).normalize();
     }
     senkrecht(p, o = new THREE.Vector3()) { return o.copy(p).sub(MITTE).normalize(); }
-    // Sprung oder Laden: kürzeste Drehung vom Depot hierher
+    // Sprung oder Laden: kürzeste Drehung vom Ort hierher
     setze(p) { this.ort.copy(p); this.oben.setFromUnitVectors(HOCH, this.richtung(p, _n)); this.fertig(); }
     // Drehung um die eigene Hochachse gegenüber setze(): So viel hat man sich durch einen Rundweg um die Kugel verdreht
     get dreh() { _q.setFromUnitVectors(HOCH, this.richtung(this.ort, _n)).invert().multiply(this.oben); return wrap(2 * Math.atan2(_q.y, _q.w)); }
-    // Jedes Bild: „oben“ wandert mit dem Schiff mit, die Geschwindigkeit auch. Auf dem Weg zum Depot dreht sich der Himmel nach und nach in seine Grundstellung zurück.
+    // Jedes Bild: „oben“ wandert mit dem Schiff mit, die Geschwindigkeit auch. Auf dem Weg zu einem Ort dreht sich der Himmel nach und nach in seine Grundstellung zurück.
     // Rückgabe: so viel muss der Kurs (yaw) ausgleichen, damit das Schiff in dieselbe Richtung zeigt
     folge(p, vel) {
         if (this.ort.distanceToSquared(p) > 1e6) { this.setze(p); return 0; }
-        const alt = Math.hypot(this.ort.x, this.ort.y, this.ort.z), neu = Math.hypot(p.x, p.y, p.z); if (neu < PLANET.flach && alt < PLANET.flach) { this.ort.copy(p); return 0; }
+        const alt = ortsAbstand(this.ort), neu = ortsAbstand(p); if (neu < PLANET.flach && alt < PLANET.flach) { this.ort.copy(p); return 0; }
         const n = this.richtung(p, _n).clone(); _q.setFromUnitVectors(_a.copy(HOCH).applyQuaternion(this.oben).normalize(), n); this.oben.premultiply(_q); if (vel) vel.applyQuaternion(_q); this.ort.copy(p); let aus = 0;
         const g = d => weich(PLANET.flach, PLANET.ausdrehen, d); if (neu < alt && neu < PLANET.ausdrehen) { const d = this.dreh, soll = d * (g(neu) / Math.max(1e-9, g(alt))); aus = d - soll; this.oben.setFromUnitVectors(HOCH, n).multiply(_p.setFromAxisAngle(HOCH, soll)); }
         this.fertig(); return aus;
     }
-    fertig() { this.oben.normalize(); this.zurueck.copy(this.oben).invert(); this.sonne.copy(this.himmelSonne).applyQuaternion(this.oben); this.erdlicht.set(0, -1, 0.15).applyQuaternion(this.oben).normalize(); }
+    fertig() { this.oben.normalize(); this.zurueck.copy(this.oben).invert(); this.sonne.copy(this.himmelSonne).applyQuaternion(this.oben); this.sonneEcht.copy(this.sonne).applyQuaternion(this.welt); this.erdlicht.set(0, -1, 0.15).applyQuaternion(this.oben).normalize(); }
     // Schiff nicht in den Boden und nicht ins Leere: gibt 'tief', 'hoch' oder null zurück
     grenze(p, vel) {
         const h = hoeheUeber(p), ziel = Math.max(PLANET.tief, Math.min(PLANET.hoch, h)); if (ziel === h) return null; const n = this.senkrecht(p, _n), vn = vel.dot(n);

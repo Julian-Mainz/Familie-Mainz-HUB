@@ -1,9 +1,9 @@
 // Astro räumt auf – Teil 14 (T14-2): die Sternkarte im Orbi. Ein Hologramm vom Planeten zum Drehen und Zoomen, darauf Stationen, Felder, das eigene Schiff und die Route.
 // Der Planet kommt aus derselben Landschaft wie draußen (BODEN in js/planet.js) und wird nur neu gerechnet, wenn sich der Blick ändert. Zeichen und Schrift liegen als zweite Leinwand darüber.
 import * as THREE from '../three.module.min.js';
-import { PLANET, strecke } from './daten/planet.js';
+import { PLANET } from './daten/planet.js';
 import { BODEN } from './planet.js';
-import { KARTE, ortZu, blickSauber, kamera, aufsBild, schieben, bogen, kreis, wegText } from './daten/karte.js';
+import { wegKarte as strecke, KARTE, ortZu, blickSauber, kamera, aufsBild, schieben, bogen, kreis, wegText } from './daten/karte.js';
 
 const M = PLANET.mitte, HELL = '#e8fffa', TUERKIS = '#2ee6c5', ORANGE = '#ffa22e', SCHRIFT = '"Bahnschrift", "DIN Alternate", "Barlow Condensed", "Segoe UI", system-ui, sans-serif', RINGE = [1000, 2000, 5000, 10000, 20000, 40000];
 

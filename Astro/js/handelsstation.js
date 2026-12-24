@@ -18,7 +18,7 @@ import { Tafel } from './tafeln.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _p = V(), fmt = n => Math.round(n).toLocaleString('de-DE'), pick = a => a[Math.floor(Math.random() * a.length)], hex = c => '#' + c.toString(16).padStart(6, '0');
 const NAME = ANKAUF.handel.name, WER = { n: 'Groschen', job: NAME, id: 'groschen' };
-const M = V(...ZIELE.handel.p), GIER = 2.95, S = Math.sin(GIER), C = Math.cos(GIER);                      // 2.600 m vom Depot; die Landeplätze zeigen zum Depot und liegen in der Sonne
+const M = V(...ZIELE.handel.p), GIER = 2.95, S = Math.sin(GIER), C = Math.cos(GIER);                      // 20 km vom Depot; die Landeplätze liegen in der Sonne
 // Rahmen des Modells (Daten) und Lage in der Welt ab der Mitte M
 const ein = (x, z) => [x * C - z * S, x * S + z * C], aus = (x, z) => [x * C + z * S, -x * S + z * C];
 const NAH = 420, HALLE_AB = 1200, LICHTER = 8, GROSS = 1.3;                                                 // HALLE_AB: Erst so nah lädt das Modell der Halle
@@ -130,7 +130,7 @@ export class Handelsstation extends Ort {
         this.wurf -= dt; const w = this.wurf, u = w < 0.9 && w > 0 ? (0.9 - w) / 0.9 : 0; if (w <= 0) { this.wurf = red ? 2 : 4 + Math.random() * 5; if (this.an && this.drin && weit < 16) G.sound.tone(2100, 0.18, 'triangle', 0.03 * (1 - weit / 18), 1.02, 0.25); }
         T.l.rotation.x = -0.12 + Math.sin(this.t * 0.9) * 0.05 - red * 0.55 * Math.abs(Math.sin(this.t * 3.3)); T.r.rotation.x = -0.35 - 0.25 * Math.sin(u * Math.PI) - red * 0.15 * Math.abs(Math.sin(this.t * 2.7)); const a = T.r.rotation.x; T.muenze.position.set(-0.43, 0.9 - 0.44 * Math.cos(a) - 0.3 * Math.sin(a) + 0.1 + Math.sin(u * Math.PI) * 0.75, 0.3 * Math.cos(a) - 0.44 * Math.sin(a)); T.muenze.rotation.set(-Math.PI / 2 + u * Math.PI * 8, 0, 0);
     }
-    hinweisFunk(dt) { const G = this.G, Z = G.state.stat; if (Z.handelFunk || Z.handel || !((Z.barren || 0) >= 100) || !G.playing || G.paused) return; this.funkT = (this.funkT || 0) + dt; if (this.funkT > 25) { Z.handelFunk = 1; G.ui.radio(`Kowalski hier: Für Platin und Helium-3 gibt es einen eigenen Händler, im ${NAME}. Das ist das alte Schiff mit den roten Segeln, 2.600 Meter draußen. Der Händler heißt Groschen und vergibt auch Lieferaufträge.`); } }
+    hinweisFunk(dt) { const G = this.G, Z = G.state.stat; if (Z.handelFunk || Z.handel || !((Z.barren || 0) >= 100) || !G.playing || G.paused) return; this.funkT = (this.funkT || 0) + dt; if (this.funkT > 25) { Z.handelFunk = 1; G.ui.radio(`Kowalski hier: Für Platin und Helium-3 gibt es einen eigenen Händler, im ${NAME}. Das ist das alte Schiff mit den roten Segeln, 20 Kilometer vom Depot. Der Händler heißt Groschen und vergibt auch Lieferaufträge.`); } }
     // ---------- Kollision für Schiffe und Astro im Anzug ----------
     collide(p, vel, pad = 0) {
         if (p.distanceToSquared(M) > (125 + pad) ** 2) return false; let hit = false; const [lx, lz] = ein(p.x - M.x, p.z - M.z), L = _p.set(lx, p.y - M.y, lz);
