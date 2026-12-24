@@ -1,3 +1,12 @@
+**Nyra's Hochofen: Aus Erz werden Barren (1.72)**
+
+- **Neue Station:** Die Raffinerie **Nyra's Hochofen** sitzt auf einem Asteroiden, 1.700 m vom Depot, zwischen Asteroidenfeld und Werft. Du kannst dort landen, mit dem Anzug aufsetzen oder mit dem Sprungtor hinspringen
+- **Einschmelzen:** Drei Öfen machen aus deinem Erz Barren. Das kostet nichts und läuft weiter, wenn du wegfliegst oder das Spiel zu ist
+- **Mehr Geld:** Barren bringen mehr als doppelt so viel wie rohes Erz. **Biber** kauft auf der Nordstern-Werft Eisen, Kupfer und Titan. Platin und Helium-3 nimmt die Waage bei Nyra's Hochofen
+- **Dein Erz bleibt an Bord:** Warst du einmal bei Nyra's Hochofen, verkauft Depot-01 dein Erz nach der Landung nicht mehr automatisch
+- **Eisenhart Industrie:** In der großen Halle nebenan arbeitet **Amboss**. Er baut Schiffe zum Arbeiten, sein erstes kommt bald
+- Dazu zwei neue Aufträge und zwei Erfolge
+
 **Das Asteroidenfeld ist offen (1.71)**
 
 - **111 Asteroiden** liegen 1.900 bis 2.900 m vom Depot, auf der anderen Seite vom Schrottfeld. Neun davon sind riesig. Mit dem Sprungtor springst du direkt zur **Bergbau-Boje**, sie lädt Akku und Sauerstoff
