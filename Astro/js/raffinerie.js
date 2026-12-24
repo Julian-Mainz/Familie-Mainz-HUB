@@ -2,7 +2,7 @@
 // Drei Landeplätze, Schmelzmeisterei (Aufträge und Barren), Waage (Ankauf) und in der Halle Amboss, der Händler für Industrieschiffe. Laufen, Landen und Starten stehen in js/ort.js.
 // Maße und Hindernisse: js/daten/eisenhart.js, Schmelzaufträge: js/daten/schmelze.js, Barren im Anzug und im Laderaum: js/erzkiste.js, Modelle: werkstatt/raffinerie.py und raffinerie_innen.py.
 import * as THREE from '../three.module.min.js';
-import { DECK, PADS, UEBERGAENGE, HALLE, MEISTEREI, FEST, KOERPER, PUNKTE } from './daten/eisenhart.js';
+import { DECK, PADS, UEBERGAENGE, HALLE, MEISTEREI, KOERPER, PUNKTE } from './daten/eisenhart.js';
 import { BORD } from './daten/schiffsraeume.js';
 import { ERZE, ERZ, KISTE, stueckIn, kistenText } from './daten/erz.js';
 import { ANKAUF, ankaufPreis, ankaufWert, waren } from './daten/ankauf.js';
@@ -11,7 +11,7 @@ import { ladeModell } from './kern/asset.js';
 import { raumlicht, LampenWahl } from './kern/oberflaeche.js';
 import { eisenMaterialien } from './eisenlook.js';
 import { TAFELN, maleTafel } from './eisentafeln.js';
-import { Ort, RADIUS, STUFE } from './ort.js';
+import { Ort } from './ort.js';
 import { SHIPS, spielMaterialien, buildShip, modellFertig, haendlerVon, eisenBeleuchten } from './ships.js';
 import { Tafel } from './tafeln.js';
 
@@ -28,7 +28,7 @@ const ein = (x, z) => [x * C - z * S, x * S + z * C], aus = (x, z) => [x * C + z
 const WER = { n: 'Amboss', job: 'Eisenhart Industrie', id: 'amboss' };
 const NAH = 420, LAMPEN = 8, AMBOSS = [HALLE.amboss[0], 0.02, HALLE.amboss[1]], KOPF = [0, 1.62, 0.1], ARM = 1.42;
 const PLATZ = { verladung: { gier: -Math.PI / 2, lang: 66, name: 'VERLADUNG' }, erzannahme: { gier: 0, lang: 41, name: 'ERZANNAHME' }, eisenhart: { gier: 0, lang: 41, name: 'EISENHART' } };       // gier = Bug zeigt vom Deck weg
-const MUSTER = [HALLE.sockel[0], HALLE.sockel[1]], SOCKEL = 0.05, AUFSTELLER = { stand: 'm5', stand_r40: 'r40' }, STAND = Object.keys(AUFSTELLER).map(n => { const [x, , z] = TAFELN[n][0]; return [x - 1, z - 0.3, x + 1, z + 0.6]; });          // Ausstellungsstück in der Halle, Aufsteller am Landeplatz mit ihren Kästen
+const MUSTER = [HALLE.sockel[0], HALLE.sockel[1]], SOCKEL = 0.05, AUFSTELLER = { stand: 'm5', stand_r40: 'r40' };          // Ausstellungsstück in der Halle, Aufsteller am Landeplatz
 const imKasten = (r, x, z, p = 0) => x >= r[0] - p && x <= r[2] + p && z >= r[1] - p && z <= r[3] + p;
 const aufPlatz = ([mx, mz, w, t], x, z) => { const a = w / 2 - Math.abs(x - mx), b = t / 2 - Math.abs(z - mz); return a >= 0 && b >= 0 && a + b >= 5; };      // Ecken abgeschrägt
 const imVieleck = (L, x, z) => { let in_ = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const [a, b] = L[i], [c, d] = L[j]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) in_ = !in_; } return in_; };
@@ -36,7 +36,7 @@ const kisten = n => `${kistenText(n)} ${n === KISTE.stueck ? 'Kiste' : 'Kisten'}
 
 export class Raffinerie extends Ort {
     constructor(G) {
-        super(G, { kennung: 'raffinerie', pad: 'RAFFINERIE', name: NAME, kurz: 'Hochofen', figur: 'Eisenhart Industrie', farbe: '#ffb02e', M, wer: WER, weite: 160, start: [...aus(-22, 26), GIER], haendler: { id: 'eisenhart', titel: 'Amboss · Eisenhart Industrie', stimme: 0.62, kauf: S => `Der ${S.name} gehört dir. Steht draußen auf ${PLATZ[this.eigenerPlatz()].name}. Mach ihn dreckig, dafür ist er da.` }, texte: {
+        super(G, { kennung: 'raffinerie', pad: 'RAFFINERIE', name: NAME, kurz: 'Hochofen', figur: 'Eisenhart Industrie', farbe: '#ffb02e', M, wer: WER, weite: 160, drehung: GIER, figuren: [[AMBOSS[0], AMBOSS[2], 0.75]], start: [...aus(-22, 26), GIER], haendler: { id: 'eisenhart', titel: 'Amboss · Eisenhart Industrie', stimme: 0.62, kauf: S => `Der ${S.name} gehört dir. Steht draußen auf ${PLATZ[this.eigenerPlatz()].name}. Mach ihn dreckig, dafür ist er da.` }, texte: {
             landen: `Bei ${NAME} landen`, steht: `steht bei ${NAME}`, holen: 'Hierher holen', hallo: `Willkommen bei ${NAME}. Erz abgeben, einschmelzen, Barren mitnehmen: Das geht in der Schmelzmeisterei links neben der Halle. Und wer Schiffe zum Arbeiten braucht, kommt zu mir. Ich bin Amboss.`,
             aufgesetzt: `Bei ${NAME} aufgesetzt – Schwerkraft an`, anflug: `Landehilfe: Anflug auf ${NAME}`, gelandet: `Gelandet bei ${NAME}`,
             probe: 'Drei Minuten. Dann will ich es wiederhaben oder dein Geld.', probeEnde: 'Der steckt was weg, was?' } });
@@ -106,19 +106,8 @@ export class Raffinerie extends Ort {
             const m = T.schirm(); m.material.color.setHex(0xc4c4c4); m.position.set(...p); m.rotation.y = d; this.innen.add(m); this.tafeln.push(T);
         }
     }
-    // ---------- Boden und Hindernisse zum Laufen ----------
-    boden(x, z) {
-        if (this.an) { const b = this.G.bord.hoeheAussen(x, z); if (b != null && b <= this.pos.y + STUFE) return b; } const [a, c] = ein(x, z);
-        return imVieleck(DECK, a, c) || Object.values(PADS).some(P => aufPlatz(P, a, c)) || UEBERGAENGE.some(r => imKasten(r, a, c)) ? 0 : null;
-    }
-    // Kreis um (x, z) frei?
-    frei(x, z) {
-        const p = RADIUS, [a, c] = ein(x, z), y = this.pos.y; if (this.an && this.G.bord.sperrt(x, z)) return false; if (this.an && y > 0.15 && this.G.bord.hoeheAussen(x, z) != null) return true;
-        for (const f of FEST) if (y < f[4] && a > f[0] - p && a < f[2] + p && c > f[1] - p && c < f[3] + p) return false; if (Math.hypot(a - AMBOSS[0], c - AMBOSS[2]) < 1.1 + p) return false;
-        for (const r of BORD.m5.aussen) if (y < 5 && imKasten(r, a - MUSTER[0], c - MUSTER[1] - BORD.m5.versatz, p)) return false; if (STAND.some(r => imKasten(r, a, c, p))) return false;
-        for (const s of Object.values(this.schiffe)) { if (!s.g.visible) continue; const D = BORD[s.id], dx = x - s.g.position.x, dz = z - s.g.position.z, k = Math.sin(s.gier), q = Math.cos(s.gier), u = dx * q - dz * k, w = dx * k + dz * q - (D && D.versatz || 0); for (const r of D ? D.aussen : [[-s.breite, -s.laenge / 2, s.breite, s.laenge / 2]]) if (imKasten(r, u, w, p)) return false; }
-        return true;
-    }
+    // Deck zum Laufen (Hindernisse: js/kern/laufkarte.js)
+    deck(x, z) { const [a, c] = ein(x, z); return imVieleck(DECK, a, c) || Object.values(PADS).some(P => aufPlatz(P, a, c)) || UEBERGAENGE.some(r => imKasten(r, a, c)); }
     get lokal() { return ein(this.pos.x, this.pos.z); }
     get raum() { const [a, c] = this.lokal; return imKasten(HALLE.r, a, c) ? 'halle' : imKasten(MEISTEREI.r, a, c) ? 'meisterei' : null; }
     get drin() { return !!this.raum; }

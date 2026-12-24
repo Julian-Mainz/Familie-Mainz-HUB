@@ -12,7 +12,7 @@ const FONT = (w, s) => `${w} ${s}px "Bahnschrift", "DIN Alternate", "Arial Narro
 const M = n => typeof n === 'string' ? material(n) : n;
 const EIGEN = new Map();
 const eigen = (k, f) => { if (!EIGEN.has(k)) EIGEN.set(k, f()); return EIGEN.get(k); };
-const lackFarbe = c => eigen('lack' + c, () => pbr('lack', { repeat: 0.6, ao: true, color: c, env: 0.8 }));
+const lackFarbe = c => eigen('lack' + c, () => pbr('moebellack', { repeat: 0.6, ao: true, color: c, env: 0.8 }));
 const metallFarbe = c => eigen('metall' + c, () => pbr('metall', { repeat: 0.6, color: c, env: 1 }));
 
 export function leinwand(w, h, malen) {
@@ -251,8 +251,13 @@ const BAU = {
     // Frachtcontainer (Wellblech), Länge entlang x, Türen an der +x-Seite
     container({ laenge = 6.06, hoehe = 2.6, tiefe = 2.44, farbe = MARKE.cargoBlue, aufschrift = '' }) {
         const b = new Bau(), L = laenge, m = farbe === MARKE.rustOrange ? 'containerO' : farbe === MARKE.cargoBlue ? 'container' : eigen('cont' + farbe, () => pbr('container', { repeat: 0.5, ao: true, color: farbe, env: 0.7 }));
-        b.k(L, hoehe, tiefe, 0, hoehe / 2, tiefe / 2, m);
-        for (const sx of [-1, 1]) for (const sy of [0, 1]) for (const sz of [0, 1]) b.k(0.18, 0.16, 0.18, sx * (L / 2 - 0.09), 0.08 + sy * (hoehe - 0.16), 0.09 + sz * (tiefe - 0.18), 'rahmen');
+        // Rippen in echter Größe (etwa 28 cm): Texturkoordinaten in Metern statt einmal über die ganze Wand gezogen
+        const kern = b.k(L - 0.08, hoehe - 0.08, tiefe - 0.08, 0, hoehe / 2, tiefe / 2, m), uv = kern.geometry.attributes.uv;
+        for (let i = 0; i < uv.count; i++) { const f = i >> 2; uv.setXY(i, uv.getX(i) * (f < 2 ? tiefe : L), uv.getY(i) * (f === 2 || f === 3 ? tiefe : hoehe)); }
+        // Rahmen: Holme oben und unten, Eckpfosten, Eckbeschläge
+        for (const y of [0.06, hoehe - 0.06]) { for (const z of [0.05, tiefe - 0.05]) b.k(L - 0.02, 0.12, 0.1, 0, y, z, m); for (const sx of [-1, 1]) b.k(0.1, 0.12, tiefe - 0.02, sx * (L / 2 - 0.05), y, tiefe / 2, m); }
+        for (const sx of [-1, 1]) for (const z of [0.07, tiefe - 0.07]) b.k(0.14, hoehe - 0.02, 0.14, sx * (L / 2 - 0.07), hoehe / 2, z, m);
+        for (const sx of [-1, 1]) for (const sy of [0, 1]) for (const sz of [0, 1]) b.k(0.18, 0.16, 0.18, sx * (L / 2 - 0.08), 0.08 + sy * (hoehe - 0.16), 0.08 + sz * (tiefe - 0.16), 'rahmen');
         for (const sz of [0.3, tiefe - 0.3]) for (const y of [0.4, hoehe - 0.4]) b.k(0.04, 0.06, 0.06, L / 2 + 0.02, y, sz, 'metall');
         for (const z of [tiefe * 0.25, tiefe * 0.5, tiefe * 0.75]) b.zyl(0.025, 0.025, hoehe - 0.3, L / 2 + 0.04, hoehe / 2, z, 'metall', 6);
         if (aufschrift) { const t = leinwand(512, 96, (c, W, H) => { c.font = FONT(700, 70); c.fillStyle = 'rgba(216,218,211,.85)'; c.textBaseline = 'middle'; c.fillText(aufschrift, 16, H / 2); });
@@ -355,13 +360,13 @@ const BAU = {
         let tt = Math.random() * 5; b.belebt = dt => { tt += dt; p.position.y = 1.75 + Math.sin(tt * 1.3) * 0.03; p.material.opacity = 0.85 + Math.sin(tt * 3) * 0.1; };
         b.box(-0.3, -0.25, 0.3, 0.25); return b.fertig();
     },
-    // Werbeposter (beleuchteter Rahmen) – Bild eines Schiffs aus Linien
+    // Werbeposter (beleuchteter Rahmen). Das Bild des Schiffs malt js/interior.js hinein, sobald man in den Raum kommt (userData.poster)
     poster({ breite = 2, hoehe = 1.3, titel = 'LUXX', sub = '' }) {
         const b = new Bau(); b.k(breite + 0.12, hoehe + 0.12, 0.08, 0, 0, 0.04, 'rahmen');
-        b.schirm(breite, hoehe, 0, 0, 0.085, (c, Wp, Hp) => { const g = c.createLinearGradient(0, 0, 0, Hp); g.addColorStop(0, '#0b1220'); g.addColorStop(1, '#1c3d5a'); c.fillStyle = g; c.fillRect(0, 0, Wp, Hp);
-            c.strokeStyle = '#eaa81b'; c.lineWidth = 3; c.beginPath(); c.moveTo(Wp * 0.2, Hp * 0.55); c.lineTo(Wp * 0.55, Hp * 0.4); c.lineTo(Wp * 0.85, Hp * 0.5); c.lineTo(Wp * 0.55, Hp * 0.62); c.closePath(); c.stroke();
-            c.fillStyle = '#7cc4ff'; c.beginPath(); c.arc(Wp * 0.2, Hp * 0.55, 10, 0, 7); c.fill();
-            c.fillStyle = '#f8fafc'; c.font = FONT(700, Hp * 0.13); c.fillText(titel, Wp * 0.06, Hp * 0.18); c.fillStyle = '#cbd5e1'; c.font = FONT(500, Hp * 0.08); c.fillText(sub, Wp * 0.06, Hp * 0.9); });
+        const zeile = (c, text, x, y, w, gewicht, px) => { c.font = FONT(gewicht, px); c.font = FONT(gewicht, px * Math.min(1, w / c.measureText(text).width)); c.fillText(text, x, y); };
+        const malen = (c, Wp, Hp, bild) => { const g = c.createLinearGradient(0, 0, 0, Hp); g.addColorStop(0, '#0b1220'); g.addColorStop(1, '#1c3d5a'); c.fillStyle = g; c.fillRect(0, 0, Wp, Hp); if (bild) c.drawImage(bild, 0, Hp * 0.17, Wp, Wp * bild.height / bild.width);
+            c.fillStyle = '#eaa81b'; c.fillRect(Wp * 0.06, Hp * 0.215, Wp * 0.12, 3); c.fillStyle = '#f8fafc'; zeile(c, titel, Wp * 0.06, Hp * 0.17, Wp * 0.88, 700, Hp * 0.12); c.fillStyle = '#cbd5e1'; zeile(c, sub, Wp * 0.06, Hp * 0.92, Wp * 0.88, 500, Hp * 0.08); };
+        const t = b.schirm(breite, hoehe, 0, 0, 0.085, malen, 0, 0, 320).material.emissiveMap; b.g.userData.poster = bild => { const c = t.userData.canvas; malen(c.getContext('2d'), c.width, c.height, bild); t.needsUpdate = true; };
         return b.fertig();
     },
     // ---------- Krankenstation, Lager, Wohnring ----------

@@ -31,7 +31,9 @@ export const LANDEPADS = Object.entries(PADS).map(([id, P]) => {
     const stege = []; for (let i = 0; i < weg.length - 1; i++) { const [a, b] = [weg[i], weg[i + 1]], ux = Math.sign(b[0] - a[0]), uz = Math.sign(b[1] - a[1]), s0 = i === 0 ? -DECK.wand : 1.4, s1 = i === weg.length - 2 ? 0 : 1.4;
         const A0 = [a[0] - ux * s0, a[1] - uz * s0], B0 = [b[0] + ux * s1, b[1] + uz * s1];
         stege.push({ x0: ux ? Math.min(A0[0], B0[0]) : a[0] - 1.4, x1: ux ? Math.max(A0[0], B0[0]) : a[0] + 1.4, z0: uz ? Math.min(A0[1], B0[1]) : a[1] - 1.4, z1: uz ? Math.max(A0[1], B0[1]) : a[1] + 1.4, lang: !!ux, erstes: i === 0, ux, uz }); }
-    return { id, mitte: [cx, cz], s, weg, dir, stege, klein: P.groesse <= 24 };
+    // Flutlichtmasten an den Ecken weg vom Steg (Ankunftsrichtung = letztes Stück des Stegs)
+    const [p, q] = weg.slice(-2), ax = Math.sign(q[0] - p[0]), az = Math.sign(q[1] - p[1]), masten = [[-1, -1], [1, -1], [-1, 1], [1, 1]].filter(([a, b]) => !(ax && a === -ax) && !(az && b === -az)).map(([a, b]) => [cx + a * (s - 1.6), cz + b * (s - 1.6)]);
+    return { id, mitte: [cx, cz], s, weg, dir, stege, masten, klein: P.groesse <= 24 };
 });
 // T7-4: Serviceplatz an jedem Pad: Balkon an der Kante quer zum Steg, auf der Seite, die von der Station weg zeigt.
 // e = Mitte an der Padkante, o = Richtung hinaus, a = entlang der Kante (a × oben = o); halb = halbe Länge, tief = Tiefe. Platz(a, b) → [x, z]

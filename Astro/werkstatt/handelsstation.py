@@ -91,7 +91,7 @@ def rumpf(b):
         if not x:
             for a in range(4): w = a * PI / 2 + PI / 4; d = V3((math.sin(w), 0, math.cos(w))); q = V3((d.z, 0, -d.x)); S.traeger(b, CR, d * 1.4 + V3((0, -39, 0)), d * 13 + V3((0, -37.5, 0)), (.14, 6), (.14, 3.4), quer=q, fase=.02); [b.stab(MS if k % 2 else BE, d * (1.4 + k * 1.45) + V3((0, -41.8 + k * .32, 0)) + q * .12, d * (1.4 + k * 1.45) + V3((0, -36.2 - k * .06, 0)) + q * .12, .07, 6) for k in range(9)]; b.stab(MS, d * .4 + V3((0, -42, 0)), d * 13 + V3((0, -39.2, 0)), .12, 8)
 FARBEN = [CW, CP, CS, CH, CO, CR, CP, CW, CH, CO]
-def container(b, m, x, y, z, s, nr):                                    # 6,3 × 2,9 × 2,7 m, Längsseite nach außen
+def container(b, m, x, y, z, s, nr, frei=False):                        # 6,3 × 2,9 × 4,6 m, Längsseite nach außen; frei = steht an Deck: auch Rückseite und Enden sind gerippt
     L, H, T = 6.2, 2.85, 4.6; b.kasten(m, (L - .2, H - .2, T - .1), (x, y, z), fase=.03)
     if b.stufe > 1: return
     a = z + s * T / 2
@@ -99,6 +99,12 @@ def container(b, m, x, y, z, s, nr):                                    # 6,3 ×
     for sy in (-1, 1): b.kasten(m, (L, .2, .22), (x, y + sy * (H / 2 - .1), a), fase=.03)
     if b.stufe: return
     for i in range(13): b.kasten(m, (.2, H - .5, .13), (x - L / 2 + .45 + i * .442, y, a - .02), fase=0)
+    if frei:
+        h = z - s * T / 2
+        for sy in (-1, 1): b.kasten(m, (L, .2, .22), (x, y + sy * (H / 2 - .1), h), fase=.03); [b.kasten(m, (.22, .2, T), (x + sx * L / 2, y + sy * (H / 2 - .1), z), fase=.03) for sx in (-1, 1)]
+        for sx in (-1, 1): b.kasten(D, (.2, H, .22), (x + sx * (L / 2 - .1), y, h), fase=.03)
+        for i in range(13): b.kasten(m, (.2, H - .5, .13), (x - L / 2 + .45 + i * .442, y, h + s * .02), fase=0)
+        for i in range(9): [b.kasten(m, (.13, H - .5, .2), (x + sx * (L / 2 - .08), y, z + (i - 4) * .47), fase=0) for sx in (-1, 1)]
     for sx in (-1, 1):
         for sy in (-1, 1): b.kasten(MB, (.26, .26, .28), (x + sx * (L / 2 - .13), y + sy * (H / 2 - .13), a), fase=.05)
     if nr % 3 == 0: b.kasten(D, (2.3, .8, .06), (x + .8, y + .5, a + .06), fase=.01); b.schrift(SH, ['ERZ', 'BARREN', 'HE-3', 'TEE', 'TEILE', 'GLAS'][nr // 3 % 6], .55, (x + .8, y + .5, a + .1), (0, 0, s), (s, 0, 0), fett=True)
@@ -314,11 +320,11 @@ def tanks(b):
 def stapel(b):
     r = random.Random(21)
     for x, z, h, dr in ((30.5, -14, 2, 0), (30.5, -19.2, 3, 0), (49, -9.5, 2, .5), (-29.5, -18.5, 2, 0), (57, 7, 1, -.35)):
-        for j in range(h): t = B.Bau('t', b.stufe); container(t, FARBEN[r.randint(0, 9)], 0, 0, 0, 1, r.randint(0, 20)); container(t, D, 0, 0, 0, -1, 1) if 0 else None; setzen(b, t, Matrix.Translation(V3((x, 1.45 + j * 2.9, z))) @ Matrix.Rotation(dr, 4, 'Y'))
+        for j in range(h): t = B.Bau('t', b.stufe); container(t, FARBEN[r.randint(0, 9)], 0, 0, 0, 1, r.randint(0, 20), True); setzen(b, t, Matrix.Translation(V3((x, 1.45 + j * 2.9, z))) @ Matrix.Rotation(dr, 4, 'Y'))
     # Ladekran am Bug: Säule, Ausleger, hängender Container
     b.zylinder(D, 1.6, 1.4, 1.2, (47, .6, 2), LIEGE, 24, fase=.1); b.zylinder(WE, .9, .75, 15, (47, 8.4, 2), LIEGE, 20); [b.zylinder(MS, 1.0, 1.0, .35, (47, y, 2), LIEGE, 20, fase=.05) for y in (4, 9, 14)]
     a, c = V3((44, 16, 3.5)), V3((60, 19, 24)); d = (c - a).normalized(); u = d.cross(V3((0, 1, 0))).normalized(); S.traeger(b, WE, a, c, (1.2, 1.4), (.6, .7), quer=tuple(u), fase=.1); b.stab(MS, V3((47, 19.5, 2)), a.lerp(c, .8) + V3((0, .4, 0)), .07, 6); b.stab(MS, V3((47, 19.5, 2)), a, .07, 6); b.zylinder(MS, .3, .2, 4, (47, 17.7, 2), LIEGE, 12); b.kasten(CR, (2.2, 2.2, 2.4), (47, 14.6, 3.6), (0, .62, 0), fase=.15); b.kasten(LA, (1.8, .9, .1), (47.7, 14.9, 4.6), (0, .62, 0), fase=0)
-    p = a.lerp(c, .92); [b.stab(MB, p, p + V3((sx * 2.4, -5.6, 0)), .04, 5) for sx in (-1, 1)]; t = B.Bau('t', b.stufe); container(t, CP, 0, 0, 0, 1, 3); setzen(b, t, Matrix.Translation(p + V3((0, -7.2, 0))) @ Matrix.Rotation(.2, 4, 'Y')); laterne(b, c + V3((0, -.9, 0)), .4)
+    p = a.lerp(c, .92); [b.stab(MB, p, p + V3((sx * 2.4, -5.6, 0)), .04, 5) for sx in (-1, 1)]; t = B.Bau('t', b.stufe); container(t, CP, 0, 0, 0, 1, 3, True); setzen(b, t, Matrix.Translation(p + V3((0, -7.2, 0))) @ Matrix.Rotation(.2, 4, 'Y')); laterne(b, c + V3((0, -.9, 0)), .4)
 def bude(b, x, z, dreh, ware, nr):                                      # Marktstand: Tisch, Pfosten, Stoffdach, Ware
     t = B.Bau('t', b.stufe); w = 4.0
     if b.stufe < 2:

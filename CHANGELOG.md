@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 24.12.2026 (8)
+
+### Astro räumt auf 1.77: Texturen und Kollisionen überall geprüft
+- Pad-Türen: Von außen schien der Innenraum durch, weil die Schattierung (Grafik „Hoch“) Innenraum und Außenwelt verwechselt hat. Behoben, dazu neue Außenseiten mit Platten, Riegeln und Lichtlinie. Astro bleibt vor dem Türblatt stehen, vorher lief er hindurch.
+- Laufkarten: Hindernisse an Werft, Hochofen, Silberhafen und an allen acht Schiffen sind jetzt aus den Modellen gemessen (10 cm genau) statt von Hand als Kästen eingetragen. Unter Rümpfen und Flügeln ist Platz, ausgefahrene Rampen sind von der Seite fest. Wer feststeckt, wird zur nächsten freien Stelle geschoben.
+- Schauraum bei Luxx: um alle Schiffe herumlaufen, Podeste begehbar, Absperrpfosten entfernt, Poster zeigen die echten Schiffe.
+- Schiffsinnenräume: Lücken in den Wänden bei B1, S8 und R40 geschlossen.
+- Texturen: eigener Möbellack ohne Risse, Container mit Rippen in echter Größe, Kisten ohne Mauermuster, neuer Holzboden, Drohnenplätze, Bildschirm in Schleuse 1 lesbar. Container im Silberhafen rundum gerippt.
+- Neues Werkzeug Astro/werkstatt/laufkarten.cjs: nach jeder Änderung an einem Außenmodell neu laufen lassen. Neuer Test tlaufkarten prüft das.
+- Spielstand bleibt Version 9.
+- Geänderte Dateien: Astro/js/ (bord, deko, gfx, handelsstation, interior, ort, raffinerie, robots, ships, station, werft), Astro/js/kern/ (laufkarte neu; flaechen, material, moebel, moebel-glb), Astro/js/daten/ (laufkarten neu; eisenhart, handelsort, raeume, rammbock, schiffsraeume, station, werft), Astro/modelle/handel.glb, Astro/tex/ (moebellack neu; b-holzdeck, container), Astro/werkstatt/ (vermessen und laufkarten neu; handelsstation), Astro/tests/, Astro/index.html, Astro/exe/package.json, Astro/neu.md
+- Firestore-Regeln: keine Änderung
+
 ## 24.12.2026 (7)
 
 ### Astro räumt auf 1.76: Feinschliff der Nordstern-Werft (Teil 12, Schritt T12-6)
