@@ -142,9 +142,9 @@ export class Bohrlaser {
     // Schiffe mit Kistenplätzen (Rammbock): KISTE_0 und KISTE_1 aus dem Modell als Instanzen aufstellen, von vorn nach hinten gefüllt
     stapeln(m, P, k) {
         let L = m.userData.stapelQuelle === m.userData.quelle && m.userData.stapel; if (!L) {
-            const teile = [0, 1].map(i => m.getObjectByName('KISTE_' + i)); if (!teile[0] || !teile[1]) return; const g = new THREE.Group(), par = teile[0].parent, M4 = new THREE.Matrix4(); par.updateWorldMatrix(true, true); const inv = par.matrixWorld.clone().invert(); g.name = 'KISTENSTAPEL'; L = { g, teile: [], n: -1 };
+            const teile = [0, 1].map(i => m.getObjectByName('KISTE_' + i)); if (!teile[0] || !teile[1]) return; const g = new THREE.Group(), par = teile[0].parent, M4 = new THREE.Matrix4(); par.updateWorldMatrix(true, true); g.name = 'KISTENSTAPEL'; L = { g, teile: [], n: -1 };
             teile.forEach((o, i) => { const nr = P.map((p, j) => j).filter(j => (j + (j >> 2)) % 2 === i); o.visible = false;
-                o.traverse(x => { if (!x.isMesh) return; const lage = inv.clone().multiply(x.matrixWorld), im = new THREE.InstancedMesh(x.geometry, x.material, nr.length); nr.forEach((j, n) => im.setMatrixAt(n, M4.makeTranslation(...P[j]).multiply(lage))); im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; im.castShadow = im.receiveShadow = true; g.add(im); L.teile.push({ im, nr }); }); });
+                o.traverse(x => { if (!x.isMesh) return; const lage = o.matrixWorld.clone().invert().multiply(x.matrixWorld), im = new THREE.InstancedMesh(x.geometry, x.material, nr.length); nr.forEach((j, n) => im.setMatrixAt(n, M4.makeTranslation(...P[j]).multiply(lage))); im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; im.castShadow = im.receiveShadow = true; g.add(im); L.teile.push({ im, nr }); }); });
             par.add(g);
             m.userData.stapel = L; m.userData.stapelQuelle = m.userData.quelle; }
         const n = Math.ceil(k * P.length - 1e-6); if (L.n !== n) { L.n = n; for (const t of L.teile) t.im.count = t.nr.filter(j => j < n).length; } L.g.visible = n > 0 && L.g.getWorldPosition(_v).distanceTo(this.G.camera.position) < TOR.weit;

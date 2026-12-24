@@ -3,7 +3,7 @@
 # Aufbau: vorn der massive Rammkopf aus zwei gepanzerten Torhälften, dahinter in der Kammer der schwere Bohrlaser. Zum Bohren schwenken die Hälften auf.
 # Mittschiffs zwei Decks mit der Brücke obenauf, hinten das offene Gestell mit 120 Erzkisten links und rechts vom verglasten Kistengang, darüber zwei Triebwerke.
 # Achsen wie im Spiel: +x links in Flugrichtung, +y oben, +z Bug, y = 0 Unterkante der Füße. Innen: rammbock_innen.py
-# Eigene Objekte (Ursprung im Gelenk, Zahlen: GELENK): RAMMLASER, TOR_L, TOR_R (drehen um y), dazu KISTE_0/1 als Muster für die sichtbare Ladung.
+# Eigene Objekte (Ursprung im Gelenk, Zahlen: GELENK): RAMMLASER, TOR_L, TOR_R (drehen um y), dazu KISTE_0/1 als Muster für die sichtbare Ladung. Die Muster liegen auf y = 5 im Rumpf: Der Lader stellt das Schiff auf seinen tiefsten Punkt.
 import sys, os, math
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -248,7 +248,7 @@ if __name__ == '__main__':
     else:
         lod = B.stufen_bauen('R40', einstieg.mit_ausschnitt(rumpf, EINSTIEG), abstand=1.6, proben=proben); extra = einstieg.objekte(rumpf, EINSTIEG, proben)
         for name, f in (('RAMMLASER', rammlaser), ('TOR_L', lambda b: tor(b, 1)), ('TOR_R', lambda b: tor(b, -1)), ('KISTE_0', lambda b: musterkiste(b, 0)), ('KISTE_1', lambda b: musterkiste(b, 1))):
-            t = B.Bau(name); f(t); q = t.fertig(); B.uv_wie_spiel(q); B.ao_backen(q, proben=proben // 2, abstand=1.2); q.location = B.SPIEL_ZU_BLENDER @ Vector(GELENK.get(name, (0, 0, 0))); extra.append(q)
+            t = B.Bau(name); f(t); q = t.fertig(); B.uv_wie_spiel(q); B.ao_backen(q, proben=proben // 2, abstand=1.2); q.location = B.SPIEL_ZU_BLENDER @ Vector(GELENK.get(name, (0, 5, 0))); extra.append(q)
     import bpy; bpy.context.view_layer.update()
     bb = [o.matrix_world @ Vector(c) for o in (lod[0], *extra[3:6]) for c in o.bound_box]; mn = [min(v[i] for v in bb) for i in range(3)]; mx = [max(v[i] for v in bb) for i in range(3)]
     print('MASSE Spiel x=%.2f..%.2f y=%.2f..%.2f z=%.2f..%.2f' % (mn[0], mx[0], mn[2], mx[2], -mx[1], -mn[1])); print('DREIECKE', [B.dreiecke(o) for o in lod], [(q.name, B.dreiecke(q)) for q in extra], 'MATERIALIEN', len(lod[0].data.materials))
