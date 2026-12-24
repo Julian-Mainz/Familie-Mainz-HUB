@@ -16,9 +16,11 @@ import { SHIPS, spielMaterialien } from './ships.js';
 import { Tafel } from './tafeln.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _p = V(), fmt = n => Math.round(n).toLocaleString('de-DE'), pick = a => a[Math.floor(Math.random() * a.length)], hex = c => '#' + c.toString(16).padStart(6, '0');
-const BALD = ['Rammbock · im Bau'];                                          // Schiffe, die Amboss ankündigt. Fertige stehen mit haendler: 'eisenhart' in js/ships.js und erscheinen von selbst
-// Ausstellung von Eisenhart Industrie: [{ platz: Landeplatz aus PADS (ist dann belegt), schiff: id in SHIPS, dock: Name für die Zielmarke, probe: Satz von Amboss vor dem Probeflug }]. Begehen, Kauf und Probeflug laufen damit von selbst
-const AUSSTELLUNG = [{ platz: 'eisenhart', schiff: 'm5', dock: 'Platz EISENHART', probe: 'Rechts bohrt, links saugt, am Mausrad die Leistung. Das Asteroidenfeld liegt direkt vor der Tür.' }];
+const BALD = [];                                          // Schiffe, die Amboss ankündigt. Fertige stehen mit haendler: 'eisenhart' in js/ships.js und erscheinen von selbst
+// Ausstellung von Eisenhart Industrie: [{ platz: Landeplatz aus PADS (ist dann belegt), schiff: id in SHIPS, dock: Name für die Zielmarke, probe: Satz von Amboss vor dem Probeflug }]. Begehen, Kauf und Probeflug laufen damit von selbst.
+// Zwei Schiffe auf einem Landeplatz: platz ist dann ein eigener Name, auf = der Landeplatz, seite = Meter nach links von dessen Mitte
+const AUSSTELLUNG = [{ platz: 'eisenhart', seite: 10.5, schiff: 'm5', dock: 'Platz EISENHART', probe: 'Rechts bohrt, links saugt, am Mausrad die Leistung. Das Asteroidenfeld liegt direkt vor der Tür.' },
+    { platz: 'eisenhart-r40', auf: 'eisenhart', seite: -7.5, schiff: 'r40', dock: 'Platz EISENHART', probe: 'Rechts bohrt, links saugt. Der Rammkopf geht von selbst auf, wenn eine Ader in Reichweite ist. Und denk an den Bremsweg.' }];
 const NAME = ANKAUF.raffinerie.name;                                  // „Nyra's Hochofen“ (Name von Julian)
 const M = V(-1474, -60, 848), GIER = 2.785, S = Math.sin(GIER), C = Math.cos(GIER);          // 1.700 m vom Depot, zwischen Asteroidenfeld und Werft; die Landeplätze liegen in der Sonne
 // Rahmen des Modells (Daten) und Lage in der Welt ab der Mitte M
@@ -75,7 +77,7 @@ export class Raffinerie extends Ort {
     // ---------- Tafeln ----------
     tafelnBauen() {
         const st = this.G.state, M5 = { titel: 'MEISSEL M5', zeile: 'Bergbauschiff', laenge: '24 m', werte: [['ERZKISTEN', '20 Stück'], ['LADERAUM', '10.000 Teile'], ['BESATZUNG', '1 Person']], status: 'KOMMT BALD', preis: '' };
-        const V_ = { meissel: () => M5, sockel: () => ({ ...M5, zeile: 'Dieser Platz ist für ihn' }), rammbock: () => ({ titel: 'RAMMBOCK R40', zeile: 'Schweres Bergbauschiff', matt: true, werte: [['ERZKISTEN', 'folgt'], ['LASER', 'folgt'], ['BESATZUNG', 'folgt']], status: 'IM BAU', preis: '' }),
+        const V_ = { meissel: () => M5, sockel: () => ({ ...M5, zeile: 'Dieser Platz ist für ihn' }), rammbock: () => ({ titel: 'RAMMBOCK R40', zeile: 'Schweres Bergbauschiff', laenge: '40 m', werte: [['ERZKISTEN', '120 Stück'], ['LADERAUM', '60.000 Teile'], ['BOHRLASER', 'bis 140 m']], status: 'STEHT DRAUSSEN', preis: `${fmt(this.G.shipDef('r40').price)} ★` }),
             schmelze: () => { const jetzt = Date.now(), L = st.schmelze.oefen.map(o => { if (!o) return null; const s = ofenStand(o, jetzt); return { name: ERZ[o.erz].name.toUpperCase(), farbe: hex(ERZ[o.erz].farbe), menge: kisten(o.n), anteil: s.anteil, rest: zeitText(s.rest) }; }); L.belegt = L.filter(Boolean).length; return { oefen: OEFEN, auftraege: L }; } };
         for (const [name, [p, d, [b, h]]] of Object.entries(TAFELN)) {
             const T = new Tafel({ name, art: name, breite: b, hoehe: h, px: 1024, reichweite: name === 'schmelze' ? 3.6 : 0, stand: () => name === 'schmelze' ? JSON.stringify(V_.schmelze().auftraege) : '', tipp: () => 'Schmelzaufträge ansehen', malen: (x, T) => maleTafel(T.c, name, V_[name]()),
@@ -102,7 +104,7 @@ export class Raffinerie extends Ort {
     // ---------- Landeplätze ----------
     ausstellung(id) { const a = AUSSTELLUNG.find(a => a.schiff === id); return a || null; }
     passt(platz, id) { const D = this.G.shipDef(id), L = D && D.kollision; return !!PADS[platz] && !AUSSTELLUNG.some(a => a.platz === platz) && (L ? L.laenge : 12) <= PLATZ[platz].lang; }
-    platzLage(platz) { const [mx, mz] = PADS[platz], [x, z] = aus(mx, mz); return { x, z, gier: GIER + PLATZ[platz].gier }; }
+    platzLage(platz) { const a = AUSSTELLUNG.find(a => a.platz === platz), n = a && a.auf || platz, [mx, mz] = PADS[n], g = PLATZ[n].gier, d = a && a.seite || 0, [x, z] = aus(mx + d * Math.cos(g), mz - d * Math.sin(g)); return { x, z, gier: GIER + g }; }
     eigenerPlatz() { const st = this.G.state; return this.passt(st.ortPad, st.shipSel) ? st.ortPad : this.passt('erzannahme', st.shipSel) ? 'erzannahme' : 'verladung'; }
     // nächster passender Platz für das fliegende Schiff und sein Abstand
     naechster() { if (this.probe) { const p = this.platzLage(this.probe.arm); return { platz: this.probe.arm, d: this.G.flight.holder.position.distanceTo(_p.set(p.x, 8, p.z).add(M)) }; } const F = this.G.flight; let best = null, d = 1e9; for (const n in PADS) { if (!this.passt(n, F.id)) continue; const [x, z] = aus(PADS[n][0], PADS[n][1]), e = F.holder.position.distanceTo(_p.set(x, 8, z).add(M)); if (e < d) { d = e; best = n; } } return { platz: best, d }; }

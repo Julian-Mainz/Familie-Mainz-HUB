@@ -53,16 +53,19 @@ class Bau(_Kanten, B.Bau): R = None                               # R: Rahmen, d
 class Innen(_Kanten, I.Innen): pass
 
 # ---------- Bausteine ----------
+# Schrauben der Panzerplatten: Abstand in Metern, boden = auch die Unterseite bauen. Große Schiffe setzen weniger davon (rammbock.py)
+SCHRAUBE = dict(abstand=.95, boden=True)
 # Panzerplatte aus Eckpunkten (eben), mit Schrauben entlang des Rands. nach = Außenrichtung
 def platte(b, mat, pts, nach, dick=.1, ein=.03, fase=.03, schrauben=True, hoch=0.0):
     S.tafel(b, mat, pts, nach, dick, ein, hoch, fase)
     if not schrauben or b.stufe: return
     P = [Vector(p) for p in pts]; n = (P[1] - P[0]).cross(P[2] - P[0]).normalized(); n = n if n.dot(Vector(nach)) > 0 else -n; m = sum(P, Vector()) / len(P)
     for i, p in enumerate(P):
-        q = P[(i + 1) % len(P)]; lang = (q - p).length; k = max(1, round(lang / .95))
+        q = P[(i + 1) % len(P)]; lang = (q - p).length; k = max(1, round(lang / SCHRAUBE['abstand']))
         for j in range(k):
             r = p.lerp(q, (j + .16) / k if k > 1 else .5); r = r + (m - r).normalized() * .15 + n * (hoch + dick)
             u = (q - p).normalized(); v = n.cross(u); bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=.034, radius2=.028, depth=.03)
+            if not SCHRAUBE['boden']: bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -.9], context='FACES')
             b._rein(MB, bm, Matrix(((u.x, v.x, n.x, r.x), (u.y, v.y, n.y, r.y), (u.z, v.z, n.z, r.z), (0, 0, 0, 1))))
 # Viereckfläche in Platten teilen: P = vier Ecken (umlaufend), nu × nv Felder, mats wiederholt sich; aus = Felder, die frei bleiben
 def felder(b, P, nach, nu, nv, mats, dick=.1, luft=.035, aus=(), schrauben=True, fase=.03):

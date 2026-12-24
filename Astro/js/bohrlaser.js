@@ -2,17 +2,21 @@
 // Der Laser nimmt sich die Erzader vor dem Bug (ein ganzes Vorkommen, drei bis fünf Brocken) und heizt sie auf. Im grünen Bereich reißt sie sauber und das lose Erz treibt vor dem Asteroiden,
 // zu heiß platzt sie und mehr als die Hälfte ist weg. Mit der linken Maustaste holt das Saugmaul die losen Brocken in den Laderaum, zu Fuß sammelt Astro sie im Vorbeischweben ein.
 // Zahlen und Rechnung: js/daten/bohrlaser.js, Schiffe: Feld „bohrlaser“ in js/ships.js. Im Modell gehört dazu das Objekt MEISSEL (dreht um das Gelenk), im Cockpit LASERHEBEL und ZEIGER_0 bis 2.
+// Der Rammbock R40 (T13-8) nutzt dasselbe mit eigenen Zahlen: Objekt RAMMLASER, Rammkopf aus zwei Torhälften, die vor dem Bohren aufschwenken (Feld „tore“), und 120 Erzkisten, die einzeln aufgestellt werden (Feld „plaetze“).
 import * as THREE from '../three.module.min.js';
 import { ERZE, ERZ, KISTE, rohpreis, stueckIn, teileVon } from './daten/erz.js';
 import { LASER, HITZE_GRAD, neueAder, schritt, bereich, gruen, ausbeute, aufteilen } from './daten/bohrlaser.js';
 import { maleM5, zeigerWinkel } from './m5anzeigen.js';
+import { SHIPS } from './ships.js';
+import { maleR40 } from './r40anzeigen.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), VOR = V(0, 0, 1), RUHE = new THREE.Quaternion(), _q = new THREE.Quaternion(), _v = V(), hex = c => '#' + c.toString(16).padStart(6, '0'), grad = a => a.hitze * HITZE_GRAD;
 const DUNKEL = new THREE.Color(0xff3a08), HELL = new THREE.Color(0xffd9a0), KASTEN = { z: -4, art: ['eisen_fels', 'eisen_erz'] };
+const MALER = { m5: maleM5, r40: maleR40 }, TOR = { auf: 1.5, zu: 2.2, warten: 3, frei: 0.75, weit: 520 };          // Rammkopf: Sekunden zum Öffnen und Schließen, Pause bis zum Schließen, ab diesem Anteil feuert der Laser; weit = so weit weg sieht man die Kisten
 
 export class Bohrlaser {
     constructor(G) {
-        this.G = G; this.W = null; this.meissel = null; this.leistung = 0.5; this.an = false; this.ader = null; this.ziel = null; this.lose = []; this.saugt = false; this.piepT = 0; this.knisterT = 0; this.kistenT = 0; this.dreh = new THREE.Quaternion(); this.geladen = { n: 0, erz: null, t: 0 };
+        this.G = G; this.W = null; this.meissel = null; this.leistung = 0.5; this.an = false; this.ader = null; this.ziel = null; this.lose = []; this.saugt = false; this.piepT = 0; this.knisterT = 0; this.kistenT = 0; this.dreh = new THREE.Quaternion(); this.geladen = { n: 0, erz: null, t: 0 }; this.tor = 0; this.torRest = 0; this.tore = [];
         const rohr = r => new THREE.CylinderGeometry(r, r * 0.7, 1, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
         this.strahl = new THREE.Group(); this.kern = new THREE.Mesh(rohr(0.09), mat(0xfff0cc, 0.95)); this.hof = new THREE.Mesh(rohr(0.34), mat(0xff8a1e, 0.35)); this.strahl.add(this.kern, this.hof);
         const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(0.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
@@ -41,7 +45,7 @@ export class Bohrlaser {
         const G = this.G, F = G.flight, S = this.S, W = G.bord.modell(F.model); this.saugt = saugen; if (!W) return; if (W !== this.W) this.anbauen(W); W.updateWorldMatrix(true, false);
         const auge = F.seat.clone().applyMatrix4(F.holder.matrixWorld), Z = this.ziel = this.zielen(auge, F.fwd), nah = !!Z && Z.k >= 0 && Z.d <= S.weite; if (Z && nah) this.hinweis('laserStart', 'Rechte Maustaste: Bohrlaser. Mit dem Mausrad die Leistung in den grünen Bereich drehen', 900000);
         const voll = this.voll; if (an && Z && Z.k < 0) this.hinweis('laserLeer', `${Z.x.a.name}: hier ist nur Fels, ziel auf die Erzbrocken`); else if (an && Z && !nah) this.hinweis('laserNah', `Bohrlaser: noch ${Math.ceil(Z.d - S.weite)} m näher heran`); else if (an && nah && voll) this.hinweis('laserVoll', `Laderaum voll. ${G.probe ? 'Beim Probeflug passt eine Kiste hinein' : 'Ab zur Raffinerie damit'}`);
-        this.an = an && !(nah && voll); const trifft = this.an && nah;
+        this.torRest = nah || an || saugen ? TOR.warten : this.torRest - dt; this.torStellen(dt, this.torRest > 0); this.an = an && !(nah && voll) && (!S.tore || this.tor > TOR.frei); const trifft = this.an && nah;
         if (Z && Z.k >= 0 && (!this.ader || this.ader.x !== Z.x || this.ader.k !== Z.k)) { if (trifft || !this.ader || this.ader.hitze < 0.08) this.ader = Object.assign(neueAder(Z.erz, Z.L.length), { x: Z.x, k: Z.k }); }
         const a = this.ader; if (a) { const meine = Z && Z.x === a.x && Z.k === a.k, r = schritt(a, trifft && meine ? this.leistung : 0, meine ? Z.d : S.weite, S, dt); if (trifft && meine) { this.arbeiten(dt, a, Z); if (r) this.brechen(a, Z, r); } else if (a.hitze < 0.02 && !meine) this.ader = null; }
         this.saugmaul(dt, saugen); this.zeigen(dt, Z, trifft, nah);
@@ -80,15 +84,21 @@ export class Bohrlaser {
     }
     melden() { const L = this.geladen; if (!L.n) return; const G = this.G, o = G.state.erz.schiff; G.ui.ereignis(`+ ${L.n} ${ERZ[L.erz].name} // ${G.probe ? 'Probekiste' : 'Laderaum'} ${(G.probe ? G.state.cargo.n / KISTE.teile : stueckIn(o) / KISTE.stueck).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Kisten`, 'teile'); L.n = 0; L.erz = null; }
     // ---------- Modell, Strahl, Anzeigen ----------
-    anbauen(W) { this.reset(); this.W = W; this.meissel = W.getObjectByName('MEISSEL'); }
-    reset() { this.an = false; this.ader = null; this.ziel = null; this.strahl.visible = this.glut.visible = this.austritt.visible = this.ring.visible = false; this.dreh.copy(RUHE); if (this.meissel) this.meissel.quaternion.copy(RUHE); const s = this.G.sound; if (s.laser) s.level(s.laser, 0); if (s.laserTone) s.level(s.laserTone, 0); }
+    anbauen(W) { this.reset(); this.W = W; this.meissel = W.getObjectByName((this.S && this.S.objekt) || 'MEISSEL'); this.tore = (this.S && this.S.tore || []).map(([n, s]) => [W.getObjectByName(n), s]).filter(t => t[0]); }
+    // Rammkopf auf- und zufahren, k = 0 zu bis 1 offen
+    torStellen(dt, auf) {
+        const S = this.S; if (!S || !S.tore) return; const vor = this.tor, soll = auf ? 1 : 0; if (vor === soll) return; this.tor = auf ? Math.min(1, vor + dt / TOR.auf) : Math.max(0, vor - dt / TOR.zu); const k = this.tor * this.tor * (3 - 2 * this.tor), s = this.G.sound;
+        if (vor === 0 || vor === 1) { if (s.hiss) s.hiss(1.2); s.tone(auf ? 58 : 74, 1.2, 'sawtooth', 0.05, auf ? 1.5 : 0.7, 0.2); } if (this.tor === 0 || this.tor === 1) { s.tone(44, 0.4, 'sine', 0.22, 0.6, 0.1); this.G.shake = Math.max(this.G.shake || 0, 0.12); }
+        for (const [o, seite] of this.tore) o.rotation.y = seite * S.offen * k;
+    }
+    reset() { this.an = false; this.ader = null; this.ziel = null; this.strahl.visible = this.glut.visible = this.austritt.visible = this.ring.visible = false; this.dreh.copy(RUHE); if (this.meissel) this.meissel.quaternion.copy(RUHE); this.tor = this.torRest = 0; for (const [o] of this.tore) o.rotation.y = 0; const s = this.G.sound; if (s.laser) s.level(s.laser, 0); if (s.laserTone) s.level(s.laserTone, 0); }
     zeigen(dt, Z, trifft, nah) {
         const G = this.G, F = G.flight, S = this.S, s = G.sound, a = this.ader, L = this.leistung, t = performance.now() / 1000, gel = V(...S.gelenk);
         // Ausleger folgt der Ader, weit nach links geht es nicht (Kabine): dreh = [rechts, links, hoch und runter] im Bogenmaß
         const ende = trifft || nah ? Z.m : V().copy(F.fwd).multiplyScalar(S.weite).add(this.W.localToWorld(gel.clone())), ri = this.W.worldToLocal(ende.clone()).sub(gel).normalize(), gier = Math.max(-S.dreh[0], Math.min(S.dreh[1], Math.atan2(ri.x, ri.z))), neig = Math.max(-S.dreh[2], Math.min(S.dreh[2], Math.asin(ri.y)));
         _q.setFromUnitVectors(VOR, _v.set(Math.sin(gier) * Math.cos(neig), Math.sin(neig), Math.cos(gier) * Math.cos(neig))); this.dreh.slerp(nah || this.an ? _q : RUHE, 1 - Math.exp(-dt * 6)); if (this.meissel) this.meissel.quaternion.copy(this.dreh);
         const spitze = this.W.localToWorld(gel.clone().add(V(0, 0, S.spitze).applyQuaternion(this.dreh))), flacker = 0.88 + Math.random() * 0.24; this.strahl.visible = this.austritt.visible = this.an; this.glut.visible = !!(trifft && a);
-        if (this.an) { const l = spitze.distanceTo(ende); this.strahl.position.copy(spitze); this.strahl.lookAt(ende); const d = 0.35 + L * 0.95; this.kern.scale.set(d * flacker, d * flacker, l); this.hof.scale.set(d * 1.1, d * 1.1, l); this.hof.material.opacity = (0.14 + L * 0.26) * flacker; this.austritt.position.copy(spitze); this.austritt.scale.setScalar(1.6 + L * 2.4 * flacker); }
+        if (this.an) { const l = spitze.distanceTo(ende); this.strahl.position.copy(spitze); this.strahl.lookAt(ende); const d = (0.35 + L * 0.95) * (S.dick || 1); this.kern.scale.set(d * flacker, d * flacker, l); this.hof.scale.set(d * 1.1, d * 1.1, l); this.hof.material.opacity = (0.14 + L * 0.26) * flacker; this.austritt.position.copy(spitze); this.austritt.scale.setScalar((1.6 + L * 2.4 * flacker) * (S.dick || 1)); }
         if (this.glut.visible) { const k = Math.min(1, a.hitze); this.glut.position.copy(Z.m).addScaledVector(Z.auf, 0.6); this.glut.scale.setScalar((3 + k * 6) * flacker); this.glut.material.color.copy(DUNKEL).lerp(HELL, k * k); }
         const zeig = nah && !F.landung; this.ring.visible = zeig; if (zeig) { this.ring.position.copy(Z.m); this.ring.quaternion.copy(G.camera.quaternion); this.ring.scale.setScalar(Math.max(1.5, Z.L.reduce((r, b) => Math.max(r, b.mitte.distanceTo(Z.m) + b.r * 1.2), 0)) * (1 + 0.03 * Math.sin(t * 4))); const b = this.an && a ? bereich(a) : ''; this.ring.material.color.setHex(b === 'heiss' ? 0xff4a2a : b === 'gruen' ? 0x8fd14f : 0xffb02e); }
         if (s.laser) s.level(s.laser, this.an ? 0.03 + L * 0.05 : 0, 0.05); if (s.laserTone && s.ctx) { s.level(s.laserTone, this.an ? 0.05 + L * 0.06 : 0, 0.06); s.laserTone.o.frequency.setTargetAtTime(46 + L * 60, s.ctx.currentTime, 0.08); }
@@ -100,7 +110,7 @@ export class Bohrlaser {
         const ziele = nahe.map((x, i) => { const p = fremd(x.c), k = A.gescannt(x); return { x: p.x, z: p.z, art: 'fels', name: i < 2 ? x.a.name : '', farbe: k ? '#ffb02e' : '#a8782c' }; }); for (const o of G.orte || []) { const p = fremd(o.M), d = Math.hypot(p.x, p.z), k = Math.min(1, weit / d); ziele.push({ x: p.x * k, z: p.z * k, name: o.kurz.toUpperCase(), farbe: '#8fd14f' }); }
         let ziel = null; if (Z) { const o = A.inhalt(Z.x), n = stueckIn(o), kennt = A.gescannt(Z.x); ziel = { nr: Z.x.a.id, name: Z.x.a.name, abstand: Z.d, kisten: kennt ? n * (F.def.bohrlaser ? F.def.bohrlaser.ausbeute : 1) / KISTE.stueck : null, anteile: kennt && n ? ERZE.filter(e => o[e.id]).map(e => [e.name.toUpperCase(), o[e.id] / n, hex(e.farbe)]).sort((p, q) => q[1] - p[1]).slice(0, 3) : [] }; }
         const zeile = !Z ? ['KEIN ZIEL', 0] : Z.k < 0 ? ['NUR FELS', 0] : Z.d > F.def.bohrlaser.weite ? [`ZU WEIT: ${Math.round(Z.d)} m`, 0] : a && a.hitze > 0.05 ? [{ kalt: 'ZU KALT', gruen: `RISS ${Math.round(a.riss * 100)} %`, heiss: 'LEISTUNG RUNTER' }[bereich(a)], { kalt: 0, gruen: 1, heiss: 2 }[bereich(a)]] : ['IN REICHWEITE', 1], erz = Z && Z.k >= 0 ? Z.erz : null;
-        const B = G.state.barren; maleM5(S, { teile: F.belegt, jeKiste: F.cap / 20, tank: F.fuel, tempo: G.player.vel.length(), kurs: -F.yaw * 180 / Math.PI, radar: { weit, ziele }, ziel, laser: { an: this.an, zeile, leistung: this.leistung, grad: a ? grad(a) : 0, hitze: a ? a.hitze : 0, heiss: !!a && bereich(a) === 'heiss', gruen: erz ? gruen(erz) : null } });
+        const B = G.state.barren; (MALER[F.id] || maleM5)(S, { teile: F.belegt, jeKiste: F.cap / (F.def.bohrlaser.kisten || 20), tank: F.fuel, tempo: G.player.vel.length(), kurs: -F.yaw * 180 / Math.PI, radar: { weit, ziele }, ziel, laser: { an: this.an, zeile, leistung: this.leistung, grad: a ? grad(a) : 0, hitze: a ? a.hitze : 0, heiss: !!a && bereich(a) === 'heiss', gruen: erz ? gruen(erz) : null } });
     }
     // Anzeige in der Bildmitte (js/ui.js): fertiges HTML oder null
     anzeige() {
@@ -114,7 +124,7 @@ export class Bohrlaser {
     }
     // ---------- Jedes Bild, auch zu Fuß ----------
     leben(dt) {
-        const G = this.G, F = G.flight, fliegt = G.flying && !F.landung && !!this.S; if (!fliegt && (this.an || this.ader || this.ring.visible || this.ziel || (this.meissel && this.meissel.quaternion.w < 0.99999))) this.reset(); if (!dt) { if (!fliegt || G.paused) { this.strahl.visible = this.austritt.visible = this.glut.visible = false; } return; }
+        const G = this.G, F = G.flight, fliegt = G.flying && !F.landung && !!this.S; if (!fliegt && (this.an || this.ader || this.ring.visible || this.ziel || this.tor > 0 || (this.meissel && this.meissel.quaternion.w < 0.99999))) this.reset(); if (!dt) { if (!fliegt || G.paused) { this.strahl.visible = this.austritt.visible = this.glut.visible = false; } return; }
         if ((this.geladen.t -= dt) <= 0) this.melden();
         const wo = G.flying ? F.holder.position : G.player.pos, fuss = G.playing && !G.inside && !G.flying && G.erzladung.anzugPlatz > 0, A = G.asteroiden;
         for (let i = this.lose.length - 1; i >= 0; i--) { const q = this.lose[i], d = q.p.distanceTo(wo); q.t += dt; if (q.t > LASER.treiben || d > 700) { this.weg(i); continue; }
@@ -125,10 +135,21 @@ export class Bohrlaser {
     // Erzhaufen in den offenen Kisten am Heck: so viele, wie Erz an Bord ist. Ausstellungsschiffe zeigen alle
     kisten() {
         const G = this.G, st = G.state, F = G.flight, I = G.interior, eigen = st.shipSel && teileVon(st.erz.schiff) > 0 ? Math.min(1, teileVon(st.erz.schiff) / Math.max(1, (G.shipDef(st.shipSel) || {}).cargo || 1)) : 0, probe = G.probe ? (F.belegt > 0 ? 0.1 : 0) : eigen;
-        const setzen = (m, k) => { if (!m) return; const L = m.userData.erzhaufen !== undefined && m.userData.haufenQuelle === m.userData.quelle ? m.userData.erzhaufen : haufenSuchen(m); if (!L || L.k === k) return; L.k = k; for (const h of L) { const n = Math.ceil(k * h.enden.length - 1e-6); h.geo.setDrawRange(0, n ? h.enden[n - 1] : h.anfang); } };
-        if (F.model) setzen(F.model, probe); if (I.hangarShip && I.hangarShip.children[0]) setzen(I.hangarShip.children[0], eigen); for (const o of G.orte || []) if (o.schiffe[0]) setzen(o.schiffe[0].huelle, eigen); const R = G.bord.an && G.bord.R; if (R) setzen(R.g, G.bord.fremd ? 1 : eigen);
+        const setzen = (m, k) => { if (!m) return; const P = plaetze(m); if (P) { this.stapeln(m, P, k); return; } const L = m.userData.erzhaufen !== undefined && m.userData.haufenQuelle === m.userData.quelle ? m.userData.erzhaufen : haufenSuchen(m); if (!L || L.k === k) return; L.k = k; for (const h of L) { const n = Math.ceil(k * h.enden.length - 1e-6); h.geo.setDrawRange(0, n ? h.enden[n - 1] : h.anfang); } };
+        if (F.model) setzen(F.model, probe); if (I.hangarShip && I.hangarShip.children[0]) setzen(I.hangarShip.children[0], eigen); for (const o of G.orte || []) for (const [k, s] of Object.entries(o.schiffe)) setzen(s.huelle, k === '0' ? eigen : 1); const R = G.bord.an && G.bord.R; if (R) setzen(R.g, G.bord.fremd ? 1 : eigen);
+    }
+    // Schiffe mit Kistenplätzen (Rammbock): KISTE_0 und KISTE_1 aus dem Modell als Instanzen aufstellen, von vorn nach hinten gefüllt
+    stapeln(m, P, k) {
+        let L = m.userData.stapelQuelle === m.userData.quelle && m.userData.stapel; if (!L) {
+            const teile = [0, 1].map(i => m.getObjectByName('KISTE_' + i)); if (!teile[0] || !teile[1]) return; const g = new THREE.Group(), par = teile[0].parent, M4 = new THREE.Matrix4(); par.updateWorldMatrix(true, true); const inv = par.matrixWorld.clone().invert(); g.name = 'KISTENSTAPEL'; L = { g, teile: [], n: -1 };
+            teile.forEach((o, i) => { const nr = P.map((p, j) => j).filter(j => (j + (j >> 2)) % 2 === i); o.visible = false;
+                o.traverse(x => { if (!x.isMesh) return; const lage = inv.clone().multiply(x.matrixWorld), im = new THREE.InstancedMesh(x.geometry, x.material, nr.length); nr.forEach((j, n) => im.setMatrixAt(n, M4.makeTranslation(...P[j]).multiply(lage))); im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; im.castShadow = im.receiveShadow = true; g.add(im); L.teile.push({ im, nr }); }); });
+            par.add(g);
+            m.userData.stapel = L; m.userData.stapelQuelle = m.userData.quelle; }
+        const n = Math.ceil(k * P.length - 1e-6); if (L.n !== n) { L.n = n; for (const t of L.teile) t.im.count = t.nr.filter(j => j < n).length; } L.g.visible = n > 0 && L.g.getWorldPosition(_v).distanceTo(this.G.camera.position) < TOR.weit;
     }
 }
+const plaetze = m => { const d = SHIPS.find(s => s.id === m.userData.schiff); return d && d.bohrlaser && d.bohrlaser.plaetze || null; };
 // Erz in den Kisten suchen: Netze aus eisen_fels und eisen_erz, die Dreiecke liegen Kiste für Kiste hintereinander (werkstatt/meissel.py). Jedes Schiff bekommt eigene Zeichenbereiche
 function haufenSuchen(m) {
     const L = []; m.userData.haufenQuelle = m.userData.quelle; m.traverse(o => { if (!o.isMesh || !KASTEN.art.includes(o.material.name) || !o.geometry.index) return; const P = o.geometry.attributes.position, I = o.geometry.index, enden = []; let anfang = -1, alt = null;

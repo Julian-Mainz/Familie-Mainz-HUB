@@ -9,6 +9,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eisenhart import *
 import einstieg, rammbock_innen
+SCHRAUBE.update(abstand=2.0, boden=False)                            # großes Schiff, viele Platten: weniger Schrauben
 
 RUMPF = [(-3.7, 1.9), (3.7, 1.9), (4.9, 2.9), (4.9, 6.35), (4.9, 7.6), (3.6, 9.0), (-3.6, 9.0), (-4.9, 7.6), (-4.9, 6.35), (-4.9, 2.9)]      # Querschnitt mittschiffs
 VORN = [(-3.7, 1.9), (3.7, 1.9), (4.9, 2.9), (4.9, 6.1), (4.1, 6.9), (-4.1, 6.9), (-4.9, 6.1), (-4.9, 2.9)]                                  # unter der Brücke

@@ -167,7 +167,7 @@ export class Bord {
     }
     raum() { const z = this.pos.z; return this.D.raeume.find(r => z >= r.z[0] && z < r.z[1] && (!r.y || Math.abs(this.pos.y - r.y) < 2)) || this.D.raeume[0]; }
     sonneSoll() { return this.raum().sonne || 0; }
-    fuellen(sofort) { const G = this.G, R = this.R, voll = Math.min(1, (this.fremd ? 0 : G.flight.belegt) / Math.max(1, G.flight.cap || 1)), key = Math.ceil(voll * (this.D.wuerfel || []).length); if (!R || (!sofort && this._voll === key)) return; this._voll = key; for (const w of R.wuerfel) w.im.count = w.nr.filter(k => k < key).length; }
+    fuellen(sofort) { const G = this.G, R = this.R, voll = Math.min(1, (this.fremd ? this.D.wuerfelVoll ? 1e9 : 0 : G.flight.belegt) / Math.max(1, G.flight.cap || 1)), key = Math.ceil(voll * (this.D.wuerfel || []).length); if (!R || (!sofort && this._voll === key)) return; this._voll = key; for (const w of R.wuerfel) w.im.count = w.nr.filter(k => k < key).length; }
     update(dt) {
         const G = this.G, P = G.player, k = P.keys, cam = G.camera, D = this.D, bedient = G.bedienung.ansicht; P.look();
         const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0), r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), schnell = k.has('ShiftLeft') || k.has('ShiftRight'), sp = (schnell ? 5.6 : 3.4) * (bedient || this.blende > 0.3 ? 0 : 1);
