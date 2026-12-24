@@ -74,9 +74,26 @@ Alle Werte stehen in `js/daten/erz.js`. 100 Stück füllen eine Kiste, eine Kist
 - Der Rohpreis ist fest (45 % der Barren), der Recycler-Ausbau zählt nur für Schrott.
 - Zu Fuß trägt Astro drei Kisten. Laderaum: K1 5 Kisten, B1 16, MF-40 240, Libelle 12, Skorpion 80, Wal 500 (geteilt mit dem Schrott).
 - Bohrer 15.000 / 120.000 / 600.000 ★ (vorher ab 1.500.000), Schürfdrohnen 200.000 / 600.000 / 1.500.000 ★.
-- Bergbau zu Fuß bringt je Stunde etwa 95.000 bis 200.000 ★ mit dem ersten Bohrer und bis 470.000 ★ mit voller Ausrüstung. Er lohnt sich also vor dem ersten Schiff; mit Schiff ist Schrott schneller. Das ändern Raffinerie (T13-4) und Bergbauschiff (T13-5).
+- Bergbau zu Fuß bringt je Stunde etwa 95.000 bis 200.000 ★ mit dem ersten Bohrer und bis 470.000 ★ mit voller Ausrüstung. Er lohnt sich also vor dem ersten Schiff; mit Schiff ist Schrott schneller. Die Raffinerie verdoppelt den Ertrag (siehe unten), das Bergbauschiff (T13-5) soll ihn weiter heben.
 - Eine Schürfdrohne bringt rund 88.000 ★ je Stunde.
 - Ein abgebauter Asteroid wächst nach einer Stunde nach, aber nie näher als 300 m an Astro.
+
+## Barren und Raffinerie (T13-4)
+
+Preise stehen in `js/daten/ankauf.js` (`ankaufPreis(ort, ware, art)`), Schmelzaufträge in `js/daten/schmelze.js`. Eine Kiste Erz wird eine Kiste Barren.
+
+| Wer kauft | Was | Preis |
+|---|---|---|
+| Recycler auf Depot-01 | rohes Erz | 45 % vom Barrenpreis |
+| Waage bei Nyra's Hochofen | rohes Erz | 45 % vom Barrenpreis |
+| Waage bei Nyra's Hochofen | Barren aus Platin und Helium-3 | 80 %, bis es die Handelsstation gibt (T13-7) |
+| Biber auf der Nordstern-Werft | Barren aus Eisen, Kupfer und Titan | voller Preis |
+
+- Drei Öfen, je Ofen eine Erzsorte und höchstens 120 Kisten. Ein Auftrag dauert 2 Minuten plus 5 Sekunden je Kiste und läuft weiter, wenn das Spiel zu ist.
+- Schmelzen kostet nichts. Der Preis dafür ist der Weg: Asteroidenfeld, Raffinerie, Werft, rund 3,8 km je Runde.
+- Mit Schiff und Raffinerie bringt Bergbau zu Fuß rund doppelt so viel wie roh, je nach Teil des Felds etwa 270.000 bis 780.000 ★ je Stunde (Bohrer Stufe 2, B1). Schrott mit Schiff bringt weiter mehr.
+- Wer die Raffinerie einmal besucht hat, dessen Erz bleibt beim Landen auf Depot-01 an Bord, statt roh verkauft zu werden.
+- Aufträge: „Heißes Eisen“ 100.000 ★, „Metall für Biber“ 200.000 ★.
 
 ## Durchrechnung
 

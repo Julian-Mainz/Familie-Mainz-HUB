@@ -6,6 +6,7 @@ import { KINDS, SECTORS, UP, MISSIONS, WRECK_TYPES, EXTRA_WRACKS, wreckHp } from
 import { MODULE } from './daten/betrieb.js';
 import { NACHSCHUB, drohnenRate, drohnenEinsatz, teilwertIn } from './daten/schrott.js';
 import { LASER, ausbeute, aderZeit } from './daten/bohrlaser.js';
+import { ankaufPreis } from './daten/ankauf.js';
 import { ERZ, ERZ_ZONEN, ERZFELD, KISTE, ANZUG_KISTEN, rohpreis, asteroidenPlan, inhalt, wertVon } from './daten/erz.js';
 
 // ---------- Schiffe: Kaufpreis und volle Tankfüllung ----------
@@ -84,7 +85,15 @@ export function bergbau(st, zone) {
     const v = k => UP[k].vals[st.up[k] || 0], bohr = v('bohr'); if (!bohr) return { rate: 0, zeit: 0 }; const Z = ERZ_ZONEN[zone], g = Object.entries(Z.gewichte), summe = g.reduce((a, x) => a + x[1], 0), menge = ANZUG_KISTEN * KISTE.stueck;
     const jeBrocken = g.reduce((a, [id, n]) => a + n * ERZ[id].stueck, 0) / summe, wert = g.reduce((a, [id, n]) => a + n * ERZ[id].stueck * rohpreis(id) / KISTE.stueck, 0) / summe * (zone && st.up.scan ? ERZ_WAHL : 1), brocken = menge / jeBrocken;
     const jet = v('jet') * 1.7, tor = st.up.gate > 0, rein = (Z.von + Z.bis) / 2 - (tor ? ERZFELD.boje : 60), hin = rein / jet + (tor ? 14 : 0), heim = tor ? 14 : hin, arbeit = brocken * (4 / bohr + 2.2) + brocken / 4 * 6;
-    const energie = brocken * 12 / bohr + (rein / jet * (tor ? 1 : 2) + arbeit * .2) * 2.4, laden = Math.max(0, energie / (v('akku') * .9) - 1) * (rein / jet * 2 + 12), zeit = hin + arbeit + heim + laden + 6; return { rate: brocken * wert / zeit, zeit, wert: brocken * wert, stueck: menge, energie };
+    const energie = brocken * 12 / bohr + (rein / jet * (tor ? 1 : 2) + arbeit * .2) * 2.4, laden = Math.max(0, energie / (v('akku') * .9) - 1) * (rein / jet * 2 + 12), zeit = hin + arbeit + heim + laden + 6; return { rate: brocken * wert / zeit, zeit, arbeit, wert: brocken * wert, stueck: menge, energie };
+}
+// Bergbau mit Raffinerie (T13-4): Das Schiff wartet am Feld, der Laderaum wird Kiste für Kiste zu Fuß gefüllt (höchstens TOUR Kisten), dann zu Nyra's Hochofen und mit den Barren vom letzten Mal zu Biber.
+// Ertrag in ★ je Sekunde, dazu der Anteil in Stück, den Biber nimmt. Gewartet wird nicht: Die Öfen schmelzen, während der Spieler wieder gräbt
+const TOUR = 24, WEG_BARREN = 1170 + 1030 + 1630, HALTE = 3 * 45;            // Feld, Raffinerie, Werft, Feld in m, dazu Landen und Umladen
+export function barrenTour(st, zone) {
+    const B = bergbau(st, zone), id = ['mf40', 's8', 'b1', 'k1'].find(x => st.schiffe.includes(x)); if (!B.rate || !id) return { rate: 0, zeit: 0, stueck: 0, biber: 0 }; const g = Object.entries(ERZ_ZONEN[zone].gewichte), summe = g.reduce((a, [e, n]) => a + n * ERZ[e].stueck, 0);
+    const kisten = Math.min(TOUR, SCHIFF[id].cargo / KISTE.teile), jeKiste = g.reduce((a, [e, n]) => a + n * ERZ[e].stueck * (ankaufPreis('biber', e) || ankaufPreis('raffinerie', e)), 0) / summe * (zone && st.up.scan ? ERZ_WAHL : 1), zeit = B.arbeit * kisten / ANZUG_KISTEN + kisten / ANZUG_KISTEN * 25 + WEG_BARREN / SCHIFF[id].speed + HALTE;
+    return { rate: kisten * jeKiste / zeit, zeit, stueck: kisten * KISTE.stueck, biber: g.reduce((a, [e, n]) => a + (ankaufPreis('biber', e) ? n * ERZ[e].stueck : 0), 0) / summe };
 }
 // Bergbau mit dem Schiff (T13-5): eine Runde ist ein voller Laderaum, dazu der Flug zur Raffinerie und zurück und das Ausladen. S = SHIPS-Eintrag mit bohrlaser, treffer = Anteil der Adern, die sauber brechen.
 // Bohrer des Skorpions zum Vergleich: S.bergung statt S.bohrlaser. Ertrag in ★ je Sekunde, als Barren und roh
@@ -116,8 +125,9 @@ export function durchrechnen(stunden = 24) {
         const las = UP.laser.vals[st.up.laser] * (st.schiffe.length ? 1.5 : 1) * 60 * WRACK_ZEIT * WRACK_TREFF;
         const wahl = SECTORS.map((s, i) => { const L = leistung(st, s), n = Math.min(voll[i], L.rate * 60 * (las ? 1 - WRACK_ZEIT : 1) * Math.min(1, 0.25 + voll[i] / s.count)), h = Math.min(wrackDa[i], las), teile = n * s.per * teilwertIn(s) * rec, wracks = h * 1.2 * 1.3 * rec; return { i, n, h, teile, wracks, kosten: n * L.kosten, netto: teile + wracks - n * L.kosten, schiff: L.schiff }; }).sort((a, b) => (b.i === ziel) - (a.i === ziel) || b.netto - a.netto)[0];
         erzVoll.forEach((v, k) => { erzDa[k] = Math.min(v, erzDa[k] + v * 60 / ERZFELD.nachwachsen); });
-        const gang = erzDa.map((v, k) => { const B = bergbau(st, k); return { k, v: k === 2 && !st.up.strahl ? 0 : Math.min(v, B.rate * 60 * Math.min(1, .4 + v / erzVoll[k])), stueck: B.zeit ? B.stueck / B.zeit * 60 : 0 }; }).sort((a, b) => b.v - a.v)[0], mussErz = st.up.bohr && ((stat.erzVerkauft || 0) < 100 || (st.up.bohr > 1 && !arten.has('titan'))), graebt = gang.v > wahl.netto || (mussErz && gang.v > 0);
-        if (graebt) { erzDa[gang.k] -= gang.v; stat.erzVerkauft = (stat.erzVerkauft || 0) + gang.stueck; arten.add('eisen'); if (gang.k) arten.add('titan'); Object.assign(wahl, { n: 0, h: 0, teile: 0, wracks: 0, kosten: 0, netto: gang.v, schiff: false }); }
+        const gang = erzDa.map((v, k) => { const B = bergbau(st, k), T = barrenTour(st, k), q = T.rate > B.rate ? T : B, mal = q === T ? T.rate * T.zeit / T.stueck / (B.wert / B.stueck) : 1;   // mal = so viel mehr bringt ein Stück als Barren
+            return { k, mal, v: k === 2 && !st.up.strahl ? 0 : Math.min(v * mal, q.rate * 60 * Math.min(1, .4 + v / erzVoll[k])), stueck: q.zeit ? q.stueck / q.zeit * 60 : 0, biber: q === T ? T.biber : 0, tour: q === T }; }).sort((a, b) => b.v - a.v)[0], mussErz = st.up.bohr && ((st.schiffe.length && ['barren1', 'metall1'].includes((MISSIONS[missionen.length] || {}).id)) || (stat.erzVerkauft || 0) < 100 || (st.up.bohr > 1 && !arten.has('titan'))), graebt = gang.v > wahl.netto || (mussErz && gang.v > 0);
+        if (graebt) { erzDa[gang.k] -= gang.v / gang.mal; if (gang.tour) { stat.barren = (stat.barren || 0) + gang.stueck; stat.metallBiber = (stat.metallBiber || 0) + gang.stueck * gang.biber; } else stat.erzVerkauft = (stat.erzVerkauft || 0) + gang.stueck; arten.add('eisen'); if (gang.k) arten.add('titan'); Object.assign(wahl, { n: 0, h: 0, teile: 0, wracks: 0, kosten: 0, netto: gang.v, schiff: false }); }
         const i = wahl.i, s = SECTORS[i]; voll[i] -= wahl.n; wrackDa[i] -= wahl.h;
         let dn = 0, dv = 0; drohnenEinsatz(st).forEach((k, j) => { const m = Math.min(voll[j] * SECTORS[j].per, drohnenRate(st, j, k) * 60); dn += m; dv += m * teilwertIn(SECTORS[j], 1) * rec; voll[j] -= m / SECTORS[j].per; });
         const erzD = Math.min(erzDa[0] + erzDa[1], UP.schuerf.vals[st.up.schuerf] * schuerfRate() * 60); erzDa[1] -= erzD / 2; erzDa[0] -= erzD / 2; const miete = st.schiffe.length ? 8 * 40 * 0.7 - UNTERHALT / 60 : 0;
