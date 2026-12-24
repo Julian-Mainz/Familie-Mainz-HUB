@@ -13,13 +13,13 @@ import { eisenMaterialien } from './eisenlook.js';
 import { TAFELN, maleTafel } from './eisentafeln.js';
 import { Ort, RADIUS, STUFE } from './ort.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { SHIPS, spielMaterialien } from './ships.js';
+import { SHIPS, spielMaterialien, buildShip, modellFertig, haendlerVon, eisenBeleuchten } from './ships.js';
 import { Tafel } from './tafeln.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _p = V(), fmt = n => Math.round(n).toLocaleString('de-DE'), pick = a => a[Math.floor(Math.random() * a.length)], hex = c => '#' + c.toString(16).padStart(6, '0');
-const BALD = ['Meißel · kommt bald', 'Rammbock · im Bau'];                    // Schiffe, die Amboss ankündigt. Fertige stehen mit haendler: 'eisenhart' in js/ships.js und erscheinen von selbst
+const BALD = ['Rammbock · im Bau'];                                          // Schiffe, die Amboss ankündigt. Fertige stehen mit haendler: 'eisenhart' in js/ships.js und erscheinen von selbst
 // Ausstellung von Eisenhart Industrie: [{ platz: Landeplatz aus PADS (ist dann belegt), schiff: id in SHIPS, dock: Name für die Zielmarke, probe: Satz von Amboss vor dem Probeflug }]. Begehen, Kauf und Probeflug laufen damit von selbst
-const AUSSTELLUNG = [];
+const AUSSTELLUNG = [{ platz: 'eisenhart', schiff: 'm5', dock: 'Platz EISENHART', probe: 'Rechts bohrt, links saugt, am Mausrad die Leistung. Das Asteroidenfeld liegt direkt vor der Tür.' }];
 const NAME = ANKAUF.raffinerie.name;                                  // „Nyra's Hochofen“ (Name von Julian)
 const M = V(-1474, -60, 848), GIER = 2.785, S = Math.sin(GIER), C = Math.cos(GIER);          // 1.700 m vom Depot, zwischen Asteroidenfeld und Werft; die Landeplätze liegen in der Sonne
 // Rahmen des Modells (Daten) und Lage in der Welt ab der Mitte M
@@ -27,6 +27,7 @@ const ein = (x, z) => [x * C - z * S, x * S + z * C], aus = (x, z) => [x * C + z
 const WER = { n: 'Amboss', job: 'Eisenhart Industrie', id: 'amboss' };
 const NAH = 420, LAMPEN = 8, AMBOSS = [HALLE.amboss[0], 0.02, HALLE.amboss[1]], KOPF = [0, 1.62, 0.1], ARM = 1.42;
 const PLATZ = { verladung: { gier: -Math.PI / 2, lang: 66, name: 'VERLADUNG' }, erzannahme: { gier: 0, lang: 41, name: 'ERZANNAHME' }, eisenhart: { gier: 0, lang: 41, name: 'EISENHART' } };       // gier = Bug zeigt vom Deck weg
+const MUSTER = [HALLE.sockel[0], HALLE.sockel[1]], SOCKEL = 0.05, STAND = [42.2, 37.9, 44.2, 38.8];          // Ausstellungsstück in der Halle, Aufsteller am Landeplatz
 const imKasten = (r, x, z, p = 0) => x >= r[0] - p && x <= r[2] + p && z >= r[1] - p && z <= r[3] + p;
 const aufPlatz = ([mx, mz, w, t], x, z) => { const a = w / 2 - Math.abs(x - mx), b = t / 2 - Math.abs(z - mz); return a >= 0 && b >= 0 && a + b >= 5; };      // Ecken abgeschrägt
 const imVieleck = (L, x, z) => { let in_ = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const [a, b] = L[i], [c, d] = L[j]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) in_ = !in_; } return in_; };
@@ -50,7 +51,7 @@ export class Raffinerie extends Ort {
             probe: 'Drei Minuten. Dann will ich es wiederhaben oder dein Geld.', probeEnde: 'Der steckt was weg, was?' } });
         this.dreh = new THREE.Group(); this.dreh.rotation.y = GIER; this.group.add(this.dreh); this.innen = new THREE.Group(); this.innen.rotation.y = GIER; this.nahTeile.add(this.innen); this.group.updateMatrixWorld(true); this.rede = 0; this.gier = Math.PI / 2; this.schlag = 3; this.glut = [];
         for (const a of AUSSTELLUNG) this.schiffe[a.platz] = this.schiffStellen(a.platz, a.schiff);
-        this.lampenBauen(); this.fertig = this.laden(); this.vorhang(); this.tafelnBauen();
+        this.lampenBauen(); this.fertig = this.laden(); this.vorhang(); this.tafelnBauen(); this.standBauen();
     }
     welt(x, y, z) { const [a, b] = aus(x, z); return V(a, y, b).add(M); }
     // ---------- Modelle und Licht ----------
@@ -59,7 +60,7 @@ export class Raffinerie extends Ort {
         return Promise.all([ladeModell('raffinerie').then(m => { if (!m) return; eigen(m); eisenMaterialien(m, { fels: 24, nah: 4, fleck: 0.9, eigen: 0.12, licht: this.deckLicht }); glut(m);
             const lod = new THREE.LOD(); [0, 300].forEach((d, i) => { const o = m.getObjectByName('RAFFINERIE_LOD' + i); if (o) { o.removeFromParent(); lod.addLevel(o, d); } }); this.lod = lod; this.dreh.add(lod); }),
         ladeModell('raffinerie-halle').then(m => { if (!m) return; eigen(m); eisenMaterialien(m, { kachel: 1, fleck: 0.5, eigen: 0.58, licht: this.hallenLicht }); glut(m); const T = {}; for (const o of [...m.children]) T[o.name] = o;
-            this.raeume = [T.HALLE, T.MEISTEREI]; this.raeume.forEach(o => { o.traverse(q => { q.castShadow = false; }); this.innen.add(o); }); this.ambossBauen(T); })]).then(() => { this.group.updateMatrixWorld(true); this.bereit = !!(this.lod && this.amboss); });
+            this.raeume = [T.HALLE, T.MEISTEREI]; this.raeume.forEach(o => { o.traverse(q => { q.castShadow = false; }); this.innen.add(o); }); this.ambossBauen(T); }), this.musterBauen()]).then(() => { this.group.updateMatrixWorld(true); this.bereit = !!(this.lod && this.amboss); });
     }
     // Lampen beleuchten nur die Station selbst (js/kern/oberflaeche.js): Halle, Meisterei, Masten an Deck, Strahler an den Landeplätzen, Glut vor den Öfen
     lampenBauen() {
@@ -82,15 +83,33 @@ export class Raffinerie extends Ort {
         const g = this.amboss = new THREE.Group(); g.add(T.AMBOSS_KOERPER, T.AMBOSS_KOPF, T.AMBOSS_ARM_L, T.AMBOSS_ARM_R); this.teile = { kopf: T.AMBOSS_KOPF, l: T.AMBOSS_ARM_L, r: T.AMBOSS_ARM_R }; T.AMBOSS_KOERPER.position.set(0, 0, 0); this.teile.kopf.position.set(...KOPF); this.teile.l.position.set(0.72, ARM, 0); this.teile.r.position.set(-0.72, ARM, 0);
         g.position.set(...AMBOSS); g.rotation.y = this.gier; this.innen.add(g);
     }
-    spiegeln() { if (this.spiegel || !this.amboss || !this.lod) return; const [x, z] = aus(54, 6); this.spiegel = this.rundumbild(V(x, 5, z), [this.amboss]); for (const o of [...this.raeume, this.amboss]) o.traverse(q => { if (q.isMesh) for (const m of [].concat(q.material)) if (m.isMeshStandardMaterial && !m.name.startsWith('leucht')) { m.envMap = this.spiegel; m.needsUpdate = true; } }); }
+    // Ausstellungsstück auf dem Sockel in der Halle: ein Meißel im Licht der Hallenlampen, nicht begehbar. Der zum Einsteigen steht draußen auf Platz EISENHART
+    musterBauen() {
+        return modellFertig('m5').then(da => { if (!da) return; const m = buildShip('m5'); eisenBeleuchten(m, this.hallenLicht, 0.12); m.traverse(o => { o.castShadow = false; }); m.position.set(MUSTER[0], SOCKEL, MUSTER[1]); this.innen.add(this.muster = m); });
+    }
+    // Schiffe von Eisenhart stehen hier im Licht der Masten und Strahler, wie das Deck
+    schiffStellen(platz, id) {
+        const s = super.schiffStellen(platz, id); if (haendlerVon(id) === 'eisenhart') modellFertig(id).then(da => { if (da) eisenBeleuchten(s.huelle, this.deckLicht); }); return s;
+    }
+    // Aufsteller am Landeplatz EISENHART: Fuß, zwei Pfosten und Rahmen für die Tafel „stand“
+    standBauen() {
+        const [[x, y, z], d, [b, h]] = TAFELN.stand, g = new THREE.Group(), stahl = new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.5, metalness: 0.6 }), ocker = new THREE.MeshStandardMaterial({ color: 0xb87a1e, roughness: 0.5, metalness: 0.2 });
+        const teil = (m, w, h, t, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), m); o.position.set(x, y, z); g.add(o); }; teil(stahl, b * 0.8, 0.1, 0.9, 0, 0.05, -0.1); for (const s of [-1, 1]) teil(stahl, 0.12, y - h / 2, 0.12, s * b * 0.3, (y - h / 2) / 2, -0.12);
+        teil(stahl, b + 0.16, h + 0.16, 0.12, 0, y, -0.075); for (const s of [-1, 1]) teil(ocker, 0.06, h + 0.2, 0.16, s * (b / 2 + 0.07), y, -0.05); teil(ocker, b + 0.2, 0.06, 0.16, 0, y + h / 2 + 0.07, -0.05); g.position.set(x, 0, z); g.rotation.y = d; this.innen.add(g);
+    }
+    spiegeln() { if (this.spiegel || !this.amboss || !this.lod) return; const [x, z] = aus(54, 6); this.spiegel = this.rundumbild(V(x, 5, z), [this.amboss, this.muster]); for (const o of [...this.raeume, this.amboss, this.muster].filter(Boolean)) o.traverse(q => { if (q.isMesh) for (const m of [].concat(q.material)) if (m.isMeshStandardMaterial && !m.name.startsWith('leucht')) { m.envMap = this.spiegel; m.needsUpdate = true; } }); }
     // ---------- Tafeln ----------
     tafelnBauen() {
-        const st = this.G.state, M5 = { titel: 'MEISSEL M5', zeile: 'Bergbauschiff', laenge: '24 m', werte: [['ERZKISTEN', '20 Stück'], ['LADERAUM', '10.000 Teile'], ['BESATZUNG', '1 Person']], status: 'KOMMT BALD', preis: '' };
-        const V_ = { meissel: () => M5, sockel: () => ({ ...M5, zeile: 'Dieser Platz ist für ihn' }), rammbock: () => ({ titel: 'RAMMBOCK R40', zeile: 'Schweres Bergbauschiff', matt: true, werte: [['ERZKISTEN', 'folgt'], ['LASER', 'folgt'], ['BESATZUNG', 'folgt']], status: 'IM BAU', preis: '' }),
+        const G = this.G, st = G.state, m5 = G.shipDef('m5'), meins = () => !this.fremd('m5'), M5 = { titel: 'MEISSEL M5', zeile: 'Bergbauschiff', laenge: '24 m', werte: [['ERZKISTEN', `${m5.cargo / KISTE.teile} Stück`], ['BOHRLASER', 'regelbar'], ['TEMPO', `${m5.speed} m/s`]] };
+        // Knöpfe an Sockel und Landeplatz: Kauf und Probeflug
+        const knoepfe = () => [{ id: 'kauf', x: 28, y: 505, w: 474, h: 96, voll: true, text: meins() ? 'AUSBAU UND DATEN' : `KAUFEN · ${fmt(m5.price)} ★`, tipp: meins() ? 'Ausbau ansehen' : 'Kauf bei Amboss ansehen', act: () => G.showShips(SHIPS.indexOf(m5)) },
+            { id: 'probe', x: 522, y: 505, w: 474, h: 96, an: !meins(), text: meins() ? 'GEHÖRT DIR' : 'PROBEFLUG · 3 MINUTEN', tipp: 'Probeflug starten', act: () => this.probeStart('m5') }], MIT = ['sockel', 'stand'];
+        const V_ = { meissel: () => ({ ...M5, status: 'DRAUSSEN AUF PLATZ EISENHART', preis: meins() ? 'GEHÖRT DIR' : `${fmt(m5.price)} ★` }), sockel: () => ({ ...M5, zeile: 'Reingehen: Platz EISENHART', knoepfe: knoepfe() }), stand: () => ({ ...M5, zeile: 'Einsteigen über die Rampe', knoepfe: knoepfe() }),
+            rammbock: () => ({ titel: 'RAMMBOCK R40', zeile: 'Schweres Bergbauschiff', matt: true, werte: [['ERZKISTEN', 'folgt'], ['LASER', 'folgt'], ['BESATZUNG', 'folgt']], status: 'IM BAU', preis: '' }),
             schmelze: () => { const jetzt = Date.now(), L = st.schmelze.oefen.map(o => { if (!o) return null; const s = ofenStand(o, jetzt); return { name: ERZ[o.erz].name.toUpperCase(), farbe: hex(ERZ[o.erz].farbe), menge: kisten(o.n), anteil: s.anteil, rest: zeitText(s.rest) }; }); L.belegt = L.filter(Boolean).length; return { oefen: OEFEN, auftraege: L }; } };
         for (const [name, [p, d, [b, h]]] of Object.entries(TAFELN)) {
-            const T = new Tafel({ name, art: name, breite: b, hoehe: h, px: 1024, reichweite: name === 'schmelze' ? 3.6 : 0, stand: () => name === 'schmelze' ? JSON.stringify(V_.schmelze().auftraege) : '', tipp: () => 'Schmelzaufträge ansehen', malen: (x, T) => maleTafel(T.c, name, V_[name]()),
-                knoepfe: () => name === 'schmelze' ? [{ id: 'auf', x: 0, y: 0, w: 1024, h: 1024, tipp: 'Erz einschmelzen und Barren abholen', act: () => this.schmelzen() }] : [] });
+            const T = new Tafel({ name, art: name, breite: b, hoehe: h, px: 1024, reichweite: name === 'schmelze' ? 3.6 : MIT.includes(name) ? 4 : 0, stand: () => name === 'schmelze' ? JSON.stringify(V_.schmelze().auftraege) : name === 'rammbock' ? '' : String(meins()), tipp: () => name === 'schmelze' ? 'Schmelzaufträge ansehen' : '', malen: (x, T) => maleTafel(T.c, name, { ...V_[name](), ueber: T.ueber, druck: T.druck }),
+                knoepfe: () => name === 'schmelze' ? [{ id: 'auf', x: 0, y: 0, w: 1024, h: 1024, tipp: 'Erz einschmelzen und Barren abholen', act: () => this.schmelzen() }] : MIT.includes(name) ? knoepfe() : [] });
             const m = T.schirm(); m.material.color.setHex(0xc4c4c4); m.position.set(...p); m.rotation.y = d; this.innen.add(m); this.tafeln.push(T);
         }
     }
@@ -103,6 +122,7 @@ export class Raffinerie extends Ort {
     frei(x, z) {
         const p = RADIUS, [a, c] = ein(x, z), y = this.pos.y; if (this.an && this.G.bord.sperrt(x, z)) return false; if (this.an && y > 0.15 && this.G.bord.hoeheAussen(x, z) != null) return true;
         for (const f of FEST) if (y < f[4] && a > f[0] - p && a < f[2] + p && c > f[1] - p && c < f[3] + p) return false; if (Math.hypot(a - AMBOSS[0], c - AMBOSS[2]) < 1.1 + p) return false;
+        for (const r of BORD.m5.aussen) if (y < 5 && imKasten(r, a - MUSTER[0], c - MUSTER[1] - BORD.m5.versatz, p)) return false; if (imKasten(STAND, a, c, p)) return false;
         for (const s of Object.values(this.schiffe)) { if (!s.g.visible) continue; const D = BORD[s.id], dx = x - s.g.position.x, dz = z - s.g.position.z, k = Math.sin(s.gier), q = Math.cos(s.gier), u = dx * q - dz * k, w = dx * k + dz * q - (D && D.versatz || 0); for (const r of D ? D.aussen : [[-s.breite, -s.laenge / 2, s.breite, s.laenge / 2]]) if (imKasten(r, u, w, p)) return false; }
         return true;
     }
@@ -160,7 +180,7 @@ export class Raffinerie extends Ort {
     // ---------- Amboss ----------
     reden() {
         const G = this.G, st = G.state; this.rede = 2.8; G.sound.voice(0.62, 6); st.stat.amboss = (st.stat.amboss || 0) + 1; const eigene = (st.ships || []).filter(id => G.shipDef(id));
-        const spruch = st.stat.amboss === 1 ? 'Amboss. Eisenhart Industrie. Wir bauen Schiffe zum Arbeiten. Hübsch können andere.' : pick(['Der Sockel da drüben ist für den Meißel. Er ist fast fertig. Ich haue noch die letzten Nieten rein.', 'Der Rammbock hinten im Dock? Vierzig Erzkisten Stahl allein für den Bug. Das dauert.', 'Biber baut nach Tieren. Ich baue nach Gewicht.', 'Ein guter Rumpf hat Dellen. Dann weiß man, dass er was aushält.', 'Erz roh verkaufen? Das ist, als würdest du ein Schiff als Schrott verkaufen. Ab in den Ofen damit.', 'Fass den Barren in meiner Zange nicht an. Frag nicht, woher ich das weiß.', 'Die Klauen halten seit dem ersten Tag. Der Asteroid hat sich nie beschwert.']);
+        const spruch = st.stat.amboss === 1 ? 'Amboss. Eisenhart Industrie. Wir bauen Schiffe zum Arbeiten. Hübsch können andere.' : pick(['Der Meißel steht draußen auf seinem Platz. Geh rein, fass alles an. Kaputt machen kannst du da nichts, das habe ich versucht.', 'Drei Minuten Probeflug, eine Kiste Erz darfst du behalten. Danach kaufst du ihn. Machen alle.', 'Beim Bohrlaser gilt: Hitze ist gut, zu viel Hitze ist teuer. Dreh runter, bevor es rot wird.', 'Der Rammbock hinten im Dock? Vierzig Erzkisten Stahl allein für den Bug. Das dauert.', 'Biber baut nach Tieren. Ich baue nach Gewicht.', 'Ein guter Rumpf hat Dellen. Dann weiß man, dass er was aushält.', 'Erz roh verkaufen? Das ist, als würdest du ein Schiff als Schrott verkaufen. Ab in den Ofen damit.', 'Fass den Barren in meiner Zange nicht an. Frag nicht, woher ich das weiß.', 'Die Klauen halten seit dem ersten Tag. Der Asteroid hat sich nie beschwert.']);
         G.dialog(`<div class="ship-dlg"><small style="color:var(--mut)">Amboss · Eisenhart Industrie</small><h2 style="margin:0">Schiffe zum Arbeiten</h2><p style="margin:0">„${spruch}“</p><div class="ship-tabs">${SHIPS.map((s, i) => s.haendler === 'eisenhart' ? `<button type="button" class="btn pri" data-ship="${i}" style="font-size:15px;padding:9px 12px;text-align:center">${s.name}</button>` : '').join('')}${BALD.map(t => `<button type="button" class="btn" disabled style="opacity:.55;cursor:default;font-size:15px;padding:9px 12px;text-align:center">${t}</button>`).join('')}</div>
             ${eigene.length ? `<div class="ship-up"><b style="font-family:var(--head)">Deine Schiffe</b>${eigene.map(id => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px"><span>${G.shipDef(id).name}</span>${st.shipSel === id && st.shipAt === this.kennung ? `<small style="color:var(--ok)">steht auf ${PLATZ[this.eigenerPlatz()].name}</small>` : `<button type="button" class="btn" data-ortruf="${id}" style="font-size:14px;padding:6px 10px">Hierher holen</button>`}</div>`).join('')}</div>` : ''}<button type="button" class="btn pri" data-act="ok">Bis dann, Amboss</button></div>`);
     }
@@ -195,7 +215,10 @@ export class Raffinerie extends Ort {
     oefenMelden() {
         const G = this.G; if (!G.playing) return; for (const [i, o] of G.state.schmelze.oefen.entries()) if (o && !o.gemeldet && ofenStand(o).fertig) { o.gemeldet = 1; G.ui.ereignis(`${NAME}: Ofen ${i + 1} fertig // ${kisten(o.n)} ${ERZ[o.erz].name}`, 'ok'); G.ui.flash(`Schmelzauftrag fertig: ${kisten(o.n)} ${ERZ[o.erz].name}-Barren`, true); G.sound.tone(880, 0.25, 'sine', 0.07, 1.4, 0.3); }
     }
-    hinweisFunk(dt) { const G = this.G, Z = G.state.stat; if (Z.raffFunk || Z.raffinerie || !(Z.erz >= 100) || !G.playing || G.paused) return; this.funkT = (this.funkT || 0) + dt; if (this.funkT > 15) { Z.raffFunk = 1; G.ui.radio(`Kowalski hier: Bevor du dein Erz roh verschleuderst: Bei ${NAME} schmelzen sie es dir zu Barren, die bringen mehr als das Doppelte. Die Raffinerie liegt 1.700 Meter draußen, zwischen Asteroidenfeld und Werft.`); } }
+    hinweisFunk(dt) {
+        const G = this.G, Z = G.state.stat; if (Z.schmelz >= 2 && !Z.meisselFunk && G.playing && !G.paused && !this.an && !G.probe && this.fremd('m5') && (this.m5T = (this.m5T || 0) + dt) > 40) { Z.meisselFunk = 1; G.ui.radio('Amboss hier. Ich sehe, was du an Erz bringst. Kiste für Kiste, zu Fuß. Respekt, aber es geht auch schneller: Auf Platz EISENHART steht der Meißel, drei Minuten Probeflug gehen aufs Haus.', this.wer); }
+        if (Z.raffFunk || Z.raffinerie || !(Z.erz >= 100) || !G.playing || G.paused) return; this.funkT = (this.funkT || 0) + dt; if (this.funkT > 15) { Z.raffFunk = 1; G.ui.radio(`Kowalski hier: Bevor du dein Erz roh verschleuderst: Bei ${NAME} schmelzen sie es dir zu Barren, die bringen mehr als das Doppelte. Die Raffinerie liegt 1.700 Meter draußen, zwischen Asteroidenfeld und Werft.`); }
+    }
     // ---------- Kollision für Schiffe und Astro im Anzug ----------
     collide(p, vel, pad = 0) {
         if (p.distanceToSquared(M) > (170 + pad) ** 2) return false; let hit = false; const [lx, lz] = ein(p.x - M.x, p.z - M.z), L = _p.set(lx, p.y - M.y, lz);

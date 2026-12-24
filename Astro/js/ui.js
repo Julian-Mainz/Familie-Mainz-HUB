@@ -150,7 +150,9 @@ export class UI {
         const wb = $('wreckbar'), w = !G.inside && G.wrecks && G.wrecks.target;
         const repZ = G.tools.cur === 'rep' && G.wrecks && G.wrecks.repZiel;
         const berg = G.flying && G.flight.def && G.flight.def.bergung ? G.bergung.anzeige() : null;
-        if (berg) { wb.hidden = false; const html = `${esc(berg.titel)}<small>${esc(berg.text)}</small>${berg.wert == null ? '' : `<div class="bar"><i style="width:${(berg.wert * 100).toFixed(1)}%;background:var(--acc)"></i></div>`}`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
+        const bohr = G.flying && !G.flight.landung && G.flight.def && G.flight.def.bohrlaser ? G.bohrlaser.anzeige() : null;
+        wb.classList.toggle('bohr', !!bohr); if (bohr) { wb.hidden = false; if (wb._h !== bohr) { wb.innerHTML = bohr; wb._h = bohr; } }
+        else if (berg) { wb.hidden = false; const html = `${esc(berg.titel)}<small>${esc(berg.text)}</small>${berg.wert == null ? '' : `<div class="bar"><i style="width:${(berg.wert * 100).toFixed(1)}%;background:var(--acc)"></i></div>`}`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
         else if (repZ && repZ.art === 'schaden') { wb.hidden = false; const sc = repZ.sc, html = `${esc(SCHAEDEN[sc.teil].name)} · Reparatur ${Math.round(sc.rep * 100)} %<div class="bar"><i style="width:${(sc.rep * 100).toFixed(1)}%;background:var(--cyan)"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
         else if (repZ && repZ.art === 'station' && G.state.betrieb) { wb.hidden = false; const z = G.state.betrieb.z, html = `Station · Zustand ${Math.round(z * 100)} %${z >= 1 ? ' · <em>heil</em>' : ''}<div class="bar"><i style="width:${(z * 100).toFixed(1)}%;background:var(--cyan)"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
         else if (!G.inside && G.bohrer && G.bohrer.sicht && (!w || G.tools.cur === 'bohr')) { wb.hidden = false; const html = this.erzHtml(); if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
@@ -167,12 +169,12 @@ export class UI {
     // Asteroid im Blick: Name, Inhalt (nach dem Scannen) und die Bohrung
     erzHtml() {
         const G = this.G, st = G.state, A = G.asteroiden, B = G.bohrer, h = B.sicht, x = h.x, b = B.ziel || h.b, weit = `${fmt(h.d)} m`;
-        const erz = !A.gescannt(x) ? `Nicht gescannt · ${st.up.scan || (G.flying && G.flight.def.scan) ? 'Taste F' : 'einen Scanner gibt es bei Werner'}` : A.inhaltText(x, true);
+        const erz = !A.gescannt(x) ? `Nicht gescannt · ${st.up.scan || (G.flying && (G.flight.def.scan || G.flight.def.erzscan)) ? 'Taste F' : 'einen Scanner gibt es bei Werner'}` : A.inhaltText(x, true);
         if (B.ziel) return `${ERZ[b.erz].name} · ${Math.round(B.fort * 100)} %<small>Maustaste halten – ${esc(erz)}</small><div class="bar"><i style="width:${(Math.min(1, B.fort) * 100).toFixed(1)}%;background:var(--acc)"></i></div>`;
         const tip = G.tools.cur === 'bohr' && !G.flying && b && A.steht(b) ? (h.d <= UP.bohr.range[st.up.bohr | 0] ? ` · <em>${ERZ[b.erz].name}</em>, Maustaste halten` : ` · <em>${ERZ[b.erz].name}</em>`) : '';
         return `Asteroid ${esc(x.a.name)} · ${weit}${tip}<small>${esc(erz)}</small>`;
     }
-    shipbar() { const d = this.G.flight.def; if (!d) return; $('shipbar').innerHTML = `<b>${esc(d.name.toUpperCase())}</b><span><kbd>Linke Maus</kbd>Saugdüse</span>${d.laser ? '<span><kbd>Rechte Maus</kbd>' + (d.bergung ? 'Bergen' : 'Schneidlaser') + '</span>' : ''}<span><kbd>Umschalt</kbd>Boost</span><span><kbd>V</kbd>Ansicht</span>${d.drohnen ? '<span><kbd>G</kbd>Drohnen</span>' : ''}${d.recycler && !this.G.probe ? '<span><kbd>R</kbd>Recycler</span>' : ''}${this.G.probe ? `<span><kbd>E</kbd>am Dock: Probeflug beenden</span>` : ''}${this.G.probe ? '<span hidden>' : `${BORD[d.id] ? '<span><kbd>B</kbd>Aufstehen</span>' : ''}<span>`}<kbd>E</kbd>Aussteigen · auf Pad C2 landen</span><span id="fuel">Tank</span>`; { const s = $('shipbar'); s.style.animation = 'none'; void s.offsetWidth; s.style.animation = ''; } this.G.flight.drawDash(true); }
+    shipbar() { const d = this.G.flight.def; if (!d) return; $('shipbar').innerHTML = `<b>${esc(d.name.toUpperCase())}</b><span><kbd>Linke Maus</kbd>Saugdüse</span>${d.laser ? '<span><kbd>Rechte Maus</kbd>' + (d.bergung ? 'Bergen' : 'Schneidlaser') + '</span>' : ''}${d.bohrlaser ? '<span><kbd>Rechte Maus</kbd>Bohrlaser</span><span><kbd>Mausrad</kbd>Leistung</span>' : ''}<span><kbd>Umschalt</kbd>Boost</span><span><kbd>V</kbd>Ansicht</span>${d.drohnen ? '<span><kbd>G</kbd>Drohnen</span>' : ''}${d.recycler && !this.G.probe ? '<span><kbd>R</kbd>Recycler</span>' : ''}${this.G.probe ? `<span><kbd>E</kbd>am Dock: Probeflug beenden</span>` : ''}${this.G.probe ? '<span hidden>' : `${BORD[d.id] ? '<span><kbd>B</kbd>Aufstehen</span>' : ''}<span>`}<kbd>E</kbd>${d.bohrlaser ? 'Aussteigen' : 'Aussteigen · auf Pad C2 landen'}</span><span id="fuel">Tank</span>`; { const s = $('shipbar'); s.style.animation = 'none'; void s.offsetWidth; s.style.animation = ''; } this.G.flight.drawDash(true); }
     hotbar() {
         const st = this.G.state, cur = this.G.tools.cur;
 const L = TOOLS.filter(t => !t.teil2 || st.betrieb), an = L.find(t => t.id === cur);
@@ -208,6 +210,8 @@ const L = TOOLS.filter(t => !t.teil2 || st.betrieb), an = L.find(t => t.id === c
         // Asteroidenfeld: Boje am vorderen Rand; nach dem Scannen die Erzvorkommen, die nächsten mit Namen
         { const p = (this.boje || (this.boje = new THREE.Vector3(...BOJE))), d = cp.distanceTo(p), drin = G.asteroiden.zone(cp) >= 0; if (d > 14) this.mark('erz', p, drin ? 'Boje' : 'Asteroidenfeld', fmt(d) + ' m', 'st', '#ffa52e', !drin && cp.distanceTo(AIRLOCK) > 1200 || (!drin && st.up.bohr > 0 && G.tools.cur === 'bohr')); }
         (G.asteroiden.marken || []).filter(b => G.asteroiden.steht(b)).slice(0, 26).forEach((b, k) => { const d = cp.distanceTo(b.mitte); if (d > 4) this.mark('e' + b.x.a.id + '_' + b.k, b.mitte, k < 9 ? ERZ[b.erz].name : '', k < 9 ? fmt(d) + ' m' : '', 'gold', '#' + ERZ[b.erz].farbe.toString(16).padStart(6, '0'), false); });
+        // vom Bohrlaser gelöstes Erz, das noch draußen treibt
+        G.bohrlaser.lose.slice(0, 24).forEach((q, k) => this.mark('lo' + k, q.p, '', '', 'gold', '#' + ERZ[q.erz].farbe.toString(16).padStart(6, '0'), false));
         // Scanner
         (G.scanMarks || []).forEach((m, k) => this.mark('g' + k, m.p, m.star ? 'Signal' : '', m.star ? fmt(cp.distanceTo(m.p)) + ' m' : '', m.star ? 'star' : 'gold', m.star ? '#fde68a' : '#fbbf24', true));
         // Randpfeile liegen auf einem Oval um die Bildmitte, damit sie nie unter den Anzeigen in den Ecken stecken. Im Cockpit nur in der Scheibe, nicht über dem Pult.
