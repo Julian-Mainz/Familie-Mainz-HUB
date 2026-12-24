@@ -51,7 +51,7 @@ body:not(.inside) .sw.gut { display: none; }                          /* drauße
 /* ---------- unten links: Funk, Anzug oder Schiff ---------- */
 #radio { display: flex; gap: 11px; align-items: flex-start; width: 350px; padding: 10px 14px 11px 11px; background: rgba(7, 17, 19, .8); clip-path: var(--ecke); animation: rin .3s; } @keyframes rin { from { opacity: 0; transform: translateX(-12px); } }
 .r-av { flex: none; width: 36px; height: 36px; display: grid; place-items: center; font-size: 19px; font-weight: 700; color: #06100f; background: #9fb4ff; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
-.r-av.v-werner { background: #f2bd55; } .r-av.v-rumms { background: #f58a7c; } .r-av.v-luxx { background: #c9b6fb; } .r-av.v-hank { background: #86dfa4; } .r-av.v-biber { background: #d79a63; }
+.r-av.v-werner { background: #f2bd55; } .r-av.v-rumms { background: #f58a7c; } .r-av.v-luxx { background: #c9b6fb; } .r-av.v-hank { background: #86dfa4; } .r-av.v-biber { background: #d79a63; } .r-av.v-amboss { background: #ffb02e; }
 #radio small { font-size: 13px; color: var(--matt); } #radio p { margin: 1px 0 0; font-size: 15px; line-height: 1.38; text-wrap: pretty; }
 .anzug { padding: 11px 13px 12px; background: var(--feld); clip-path: var(--ecke); display: grid; gap: 7px; } .akku { display: grid; gap: 7px; }
 .wert { display: grid; grid-template-columns: 76px 1fr auto; gap: 9px; align-items: center; } .wert span { color: var(--matt); } .wert b { min-width: 46px; text-align: right; font-size: 15px; font-weight: 600; }
@@ -78,6 +78,10 @@ body.zielt #cross { width: 18px; height: 18px; margin: -9px; border: 1.5px solid
 #flash { position: absolute; top: 21%; display: grid; gap: 6px; justify-items: center; } #flash div { padding: 7px 18px 8px; font-size: 18px; white-space: nowrap; background: rgba(7, 17, 19, .82); clip-path: var(--ecke); animation: fl 2.6s forwards; } #flash div.good { color: var(--t); }
 @keyframes fl { 0% { opacity: 0; transform: translateY(8px); } 10%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
 .wreck-bar { position: absolute; top: calc(50% - 92px); min-width: 250px; padding: 6px 14px 9px; text-align: center; font-size: 15px; background: var(--feld); clip-path: var(--ecke); } .wreck-bar em { font-style: normal; color: var(--t); } .wreck-bar small { display: block; font-size: 13px; color: var(--matt); } .wreck-bar .bar { margin-top: 5px; }
+/* Bohrlaser: steht über dem Ziel, damit die Ader frei bleibt. Hitze mit grünem Bereich und Zeiger, darunter die Leistung */
+.wreck-bar.bohr { top: calc(50% - 250px); } .wreck-bar .hitze { position: relative; height: 12px; margin-top: 7px; background: linear-gradient(90deg, rgba(255, 176, 46, .14), rgba(255, 122, 31, .3) 60%, rgba(255, 74, 42, .5)); } .wreck-bar .hitze b { position: absolute; top: -2px; bottom: -2px; background: rgba(143, 209, 79, .32); border: solid #8fd14f; border-width: 0 2px; }
+.wreck-bar .hitze i { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; background: #ffe9c4; transition: left .1s linear; } .wreck-bar .hitze.gruen b { background: rgba(143, 209, 79, .6); } .wreck-bar .hitze.heiss i { background: #ff4a2a; } .wreck-bar em.gut { color: #8fd14f; } .wreck-bar em.heiss { color: #ff6a4a; }
+.wreck-bar .lz { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; } .wreck-bar .lz .bar { flex: 1; margin: 0 !important; } .wreck-bar .lz span:last-child { min-width: 42px; text-align: right; }
 #scanfx { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; border: 2px solid var(--t); opacity: 0; } #scanfx.go { animation: scan 1.2s ease-out; } @keyframes scan { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(160); } }
 
 /* ---------- unten Mitte: Werkzeuge, Tasten im Schiff ---------- */

@@ -1,6 +1,6 @@
 // Teil 6 (T6-5): begehbare Schiffe – am Pad über Rampe und Schleuse an Bord, alle Räume zu Fuß erreichbar, starten vom Pilotensitz,
 // im Flug aufstehen (B), durch die Schleuse ins All und zurück, landen und auf der Brücke stehen, Spielstand
-// node Astro/tests/tbord.cjs low [b1|mf40|l3|s8|w56]
+// node Astro/tests/tbord.cjs low [b1|mf40|l3|s8|w56|m5|r40]
 const {start}=require('./kopf.cjs');
 (async()=>{const {p,check,ende,rein,W}=await start(process.argv[2]||'low');await rein();
  const ids=await p.evaluate(async nur=>{const T=window.T=await import('./three.module.min.js'),m=await import('./js/daten/schiffsraeume.js');window.BORD=m.BORD;
@@ -14,7 +14,7 @@ const {start}=require('./kopf.cjs');
  for(const id of ids){
   const D=id.toUpperCase()+': ';
   // 1 Schiff aufs Pad, Rampe frei, Rumpf zu
-  const s1=await p.evaluate(async id=>{const G=ASTRO,I=G.interior,st=G.state;if(st.shipAt==='space')G.flight.setShip(null);st.ships=['k1','b1','mf40','l3','s8','w56'];st.shipSel=id;st.shipAt='hangar';st.shipPad='C1';I.setHangarShip(id,'C1');const da=await warte(()=>G.bord.geparkt());I.setHangarShip(id,'C1');const da2=!!await G.bord.laden(id);
+  const s1=await p.evaluate(async id=>{const G=ASTRO,I=G.interior,st=G.state;if(st.shipAt==='space')G.flight.setShip(null);st.ships=['k1','b1','mf40','l3','s8','w56','m5','r40'];st.shipSel=id;st.shipAt='hangar';st.shipPad='C1';I.setHangarShip(id,'C1');const da=await warte(()=>G.bord.geparkt());I.setHangarShip(id,'C1');const da2=!!await G.bord.laden(id);
    const [x,z]=G.stegEnde('C1');G.inside=true;I.betreten(x,z);G.step(.1);const d=BORD[id],f=d.rampe.fuss,K=d.kammer;const q=lok(...K.mitte),zu=I.free(q.x,q.z);steh(f[0]-1.2,f[1]);blick(...K.mitte);G.step(.05);
    const rumpf=d.aussen.every(([a,b,c,e])=>{const m=lok((a+c)/2,(b+e)/2);return !I.free(m.x,m.z);}),weg=[];for(let k=0;k<=10;k++){const m=lok(f[0]-1.2+(1.2)*k/10,f[1]);weg.push(I.free(m.x,m.z));}
    return {da,da2,zu,rumpf,weg:weg.every(Boolean),near:I.near&&I.near.label};},id);
@@ -30,7 +30,7 @@ const {start}=require('./kopf.cjs');
   check(s3.n>200&&!s3.fehlt.length&&!s3.raum.length&&s3.sitz,D+'alle Räume und Geräte zu Fuß erreichbar '+JSON.stringify(s3));
   // 4 Anzug laden, Würfel nach Füllstand, Schilder beim Halten von F, Spielstand steht am Steg
   const s4=await p.evaluate(()=>{const G=ASTRO,B=G.bord,st=G.state;st.o2=.4;st.akku=1;const l=tun('anzug'),voll=st.o2===1&&G.akkuAnteil()>.99;st.cargo={n:0,value:0};G.step(.1);const n=()=>B.R.wuerfel.reduce((a,w)=>a+w.im.count,0),leer=n();st.cargo.n=G.flight.cap;G.step(.1);const ganz=n();st.cargo={n:0,value:0};const sch=B.schilder().map(c=>c.text);G.save();const g=JSON.parse(localStorage.getItem('astro-aufraeumen-v1'));return {l,voll,leer,ganz,sch,inside:g.inside&&[g.inside.x,g.inside.z],steg:G.stegEnde('C1').slice(0,2),fl:g.flying};});
-  check(s4.voll&&s4.leer===0&&(id==='l3'||s4.ganz>=8)&&s4.sch.length&&s4.inside&&Math.hypot(s4.inside[0]-s4.steg[0],s4.inside[1]-s4.steg[1])<.1&&!s4.fl,D+'Anzug laden, Ladung sichtbar, Schilder, Spielstand am Steg '+JSON.stringify(s4));
+  check(s4.voll&&s4.leer===0&&(["l3","m5"].includes(id)||s4.ganz>=8)&&s4.sch.length&&s4.inside&&Math.hypot(s4.inside[0]-s4.steg[0],s4.inside[1]-s4.steg[1])<.1&&!s4.fl,D+'Anzug laden, Ladung sichtbar, Schilder, Spielstand am Steg '+JSON.stringify(s4));
   // 5 hinaus über die Schleuse und die Rampe hinunter aufs Pad
   const s5=await p.evaluate(()=>{const G=ASTRO,B=G.bord,I=G.interior;const l=tun('luke');G.step(2.5);const an=B.an,oben=I.pos.y;const f=B.D.rampe.fuss;blick(f[0]-2,f[1]);for(let i=0;i<40&&I.pos.y>.05;i++)lauf(.2);lauf(.4);const p=B.lokal(I.pos.x,I.pos.z);return {l,an,oben:+oben.toFixed(2),unten:+I.pos.y.toFixed(2),dr:I.draussen&&I.draussen.pad};});
   check(/Luke öffnen/.test(s5.l||'')&&!s5.an&&s5.oben>1&&s5.unten===0&&s5.dr==='C1',D+'Luke auf, Rampe hinunter aufs Pad '+JSON.stringify(s5));
