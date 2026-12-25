@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 25.12.2026 (7)
+
+### Astro räumt auf 1.87: Depot-01 in neuem Licht (Teil 17)
+- Das Licht auf Depot-01 ist vorausberechnet: Lampen, Leuchtstreifen, Sonne und das Licht, das Wände und Böden zurückwerfen, liegen als Gitter in Astro/licht/ (innen 42 Räume mit 0,5 m, außen 2 m). Neu berechnen nach Umbauten: Astro/werkstatt/licht/README.md.
+- Jeder Raum hat sein eigenes Spiegelbild, höchstens drei liegen gleichzeitig im Grafikspeicher. Auf „Hoch“ spiegeln glatte Böden zusätzlich, was im Bild zu sehen ist.
+- Wände, Böden und Außenplatten haben feine Struktur, die Schattenseite der Station wird von ihren eigenen Lichtern beleuchtet.
+- Zum Ausgleich: Von innen wird die verdeckte Außenhülle nicht mehr mitgerechnet, weniger gleichzeitige Lampen, vierfache statt achtfache Kantenglättung auf „Hoch“.
+- Rund 8 MB mehr Download. Fehlen die Lichtdaten, nimmt das Spiel das alte Licht.
+- Das Windows-Programm enthält jetzt auch den Ordner licht. Neuer Test tlicht.
+- Geänderte Dateien: Astro/js/ (lichtgitter neu; bord, deko, depot, gfx, interior, main, station, tafeln), Astro/js/kern/ (material, oberflaeche), Astro/licht/ (neu), Astro/werkstatt/licht/ (neu), Astro/tests/ (tlicht neu; tleistung, README), Astro/index.html, Astro/neu.md, Astro/exe/package.json, .github/workflows/astro.yml
+- Firestore-Regeln: keine Änderung
+
 ## 25.12.2026 (6)
 
 ### Astro räumt auf 1.86: Erz im Boden und die Helium-Ebene (Teil 15, Schritt T15-4)
