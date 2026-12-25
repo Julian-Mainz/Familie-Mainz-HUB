@@ -91,7 +91,7 @@ export class Rover {
     }
     einladen() { const G = this.G; if (!this.aus || this.phase || this.faehrt) return; this.phase = { art: 'ein', t: 0 }; this.vx = this.vz = this.vy = 0; G.sound.lift(DAUER); G.sound.tone(660, 0.3, 'sine', 0.08, 0.7, 0.3); }
     // Beim Abheben: Der Rover kommt mit, egal wo er steht
-    verladen() { if (!this.aus) return; const fern = this.weitVomSchiff > this.B.radius + 25; if (this.faehrt) this.aussteigen(); this.umladen(true); this.wegstellen(); this.G.ui.ereignis(fern ? 'Der Rover ist allein zurückgefahren und steht im Laderaum' : 'Der Rover steht wieder im Laderaum', 'ok'); }
+    verladen() { if (!this.aus) return; const fern = this.weitVomSchiff > this.B.radius + 25; if (this.faehrt) this.aussteigen(true); this.umladen(true); this.wegstellen(); this.G.ui.ereignis(fern ? 'Der Rover ist allein zurückgefahren und steht im Laderaum' : 'Der Rover steht wieder im Laderaum', 'ok'); }
     wegstellen() { this.aus = this.faehrt = false; this.phase = null; this.vx = this.vz = this.vy = 0; this.g.visible = false; if (this.strahl) this.strahl.visible = false; this.spuren.leeren(); SCHEIN.an = 0; this.klang(0); document.body.classList.remove('rover'); if (this.G.state.boden) delete this.G.state.boden.rover; }
     setzen(p) { this.x = p.x; this.z = p.z; this.gier = p.gier; this.vx = this.vz = this.vy = this.lenk = this.feder = this.federV = 0; const h = this.tasten(this.x, this.z, this.gier); this.y = h.y; this.nick = h.nick; this.roll = h.roll; this.luft = false; this.hub = h.hub; this.merken(); this.stellen(); }
     // Für den Spielstand
@@ -116,8 +116,8 @@ export class Rover {
     }
     // Freie Stelle neben dem Rover, zuerst links beim Fahrer
     neben() { const k = Math.sin(this.gier), c = Math.cos(this.gier); for (const [x, z] of [[2.35, 0.7], [-2.35, 0.7], [2.35, -2.2], [-2.35, -2.2], [0, -4.3], [0, 4.3], [3.6, 0], [-3.6, 0]]) { const wx = this.x + x * c + z * k, wz = this.z - x * k + z * c, y = this.B.pos.y; this.B.pos.y = this.B.gelaende(wx, wz); const frei = !this.B.imWeg(wx, wz) && !this.B.imSchiff(this.B.schiffe[0], wx, wz); this.B.pos.y = y; if (frei) return [wx, wz]; } return [this.x + 2.35 * c, this.z - 2.35 * k]; }
-    aussteigen() {
-        const G = this.G, B = this.B, P = G.player; if (!this.faehrt) return; if (this.tempo > 3) { G.ui.flash('Erst anhalten, dann aussteigen'); return; } const [x, z] = this.neben(); this.faehrt = false; this.vx = this.vz = 0; this.klang(0); document.body.classList.remove('rover'); B.pos.set(x, B.gelaende(x, z), z); B.vel.set(0, 0, 0); B.vy = 0; B.stufe = 0; B.letzt = null; P.yaw = this.gier + Math.PI; P.pitch = 0; B.kamera(0); G.tools.select(G.state.tool); G.sound.noise(0.12, 420, 0.12); this.merken();
+    aussteigen(sofort = false) {
+        const G = this.G, B = this.B, P = G.player; if (!this.faehrt) return; if (this.tempo > 3 && !sofort) { G.ui.flash('Erst anhalten, dann aussteigen'); return; } const [x, z] = this.neben(); this.faehrt = false; this.vx = this.vz = 0; this.klang(0); document.body.classList.remove('rover'); B.pos.set(x, B.gelaende(x, z), z); B.vel.set(0, 0, 0); B.vy = 0; B.stufe = 0; B.letzt = null; P.yaw = this.gier + Math.PI; P.pitch = 0; B.kamera(0); G.tools.select(G.state.tool); G.sound.noise(0.12, 420, 0.12); this.merken();
     }
     // Tasten beim Fahren (js/main.js). true = verbraucht
     taste(code) { if (!this.faehrt) return false; if (code === 'KeyE') this.aussteigen(); else if (code === 'KeyV') { this.ansicht = this.ansicht === 'sitz' ? 'aussen' : 'sitz'; this.G.player.yaw = this.gier + Math.PI; this.G.player.pitch = this.ansicht === 'sitz' ? -0.14 : -0.12; } else if (code === 'KeyF') this.G.scannen(); return true; }
