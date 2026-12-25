@@ -1,4 +1,5 @@
 // Astro räumt auf – Oberfläche: Anzeige im Spiel, Markierungen, Werkstatt, Funksprüche.
+import { POSTEN } from './daten/posten.js';
 import { BORD } from './daten/schiffsraeume.js';
 import * as THREE from '../three.module.min.js';
 import { UPGRADES, UP, TABS, TOOLS, SECTORS, MISSIONS, auftragJetzt, ACH, KINDS, CHARGE_PRICE } from './data.js';
@@ -97,7 +98,7 @@ export class UI {
         if (daheim) G.drones.list.forEach(d => punkt(d.m.position, d.typ === 'scout' ? '#67e8f9' : d.typ === 'greifer' ? '#fdba74' : '#e2e8f0', 1.8));
         if (st.shipAt === 'space' && !G.flying && G.flight && G.flight.holder) punkt(G.flight.holder.position, '#fde68a', 3, 'raute', 'Schiff');
         if (G.amBoden) punkt(G.boden.M, G.boden.farbe, 4, 'raute', 'Schiff'); if (G.amBoden && G.rover.aus && !G.rover.faehrt) punkt(G.rover.markenPunkt(), '#ffa52e', 3.5, 'kreis', 'Rover');
-        if (G.absturz.weit < 6000) punkt(G.absturz.ort, '#ff7a59', 3.5, 'kreis', 'Absturz');
+        if (G.absturz.weit < 6000) punkt(G.absturz.ort, '#ff7a59', 3.5, 'kreis', 'Absturz'); if (G.posten.weit < 6000) punkt(G.posten.ort, POSTEN.farbe, 3.5, 'raute', 'Posten');
         G.orte.forEach(o => punkt(o.M, o.farbe, 3.5, 'raute', o.kurz)); punkt(AIRLOCK, '#2ee6c5', 4.5, 'raute');
         c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx, cy + 2); c.lineTo(cx - 5, cy + 5); c.fill();
     }
@@ -139,7 +140,7 @@ export class UI {
         { const alle = SECTORS.reduce((a, d) => a + d.parts, 0), da = G.world.sectors.reduce((a, s) => a + s.left * s.def.per, 0), pct = da / alle * 100;
             $('h-pct').textContent = Math.floor(pct) + ' % voll'; $('h-progbar').style.width = pct + '%'; $('h-total').textContent = `${fmt(st.total)} Teile gesammelt`; }
         const sec = G.world.sectorAt(G.camera.position), tag = $('h-sector');
-        if (sec) { tag.hidden = false; tag.innerHTML = `Schrottfeld · ${esc(sec.def.name)} <em>${Math.floor(sec.voll * 100)} % voll</em>`; } else if (G.absturz.nah && (G.flying || G.amBoden)) { tag.hidden = false; tag.innerHTML = 'Absturzstelle · Frachter „Kormoran“'; } else if (G.asteroiden.amBoden && (G.flying || G.amBoden)) { tag.hidden = false; tag.innerHTML = esc(G.asteroiden.boden.text(G.camera.position)); } else { const z = G.inside ? -1 : G.asteroiden.zone(G.camera.position); tag.hidden = z < 0; if (z >= 0) { const s = G.asteroiden.strahlung(G.camera.position) > 0; tag.innerHTML = `Asteroiden · ${ERZ_FELDER[z].name}${s ? ' <em>Strahlung</em>' : ''}`; } }
+        if (sec) { tag.hidden = false; tag.innerHTML = `Schrottfeld · ${esc(sec.def.name)} <em>${Math.floor(sec.voll * 100)} % voll</em>`; } else if (G.absturz.nah && (G.flying || G.amBoden)) { tag.hidden = false; tag.innerHTML = 'Absturzstelle · Frachter „Kormoran“'; } else if (G.posten.nah && (G.flying || G.amBoden)) { tag.hidden = false; tag.innerHTML = `${POSTEN.name} · ${POSTEN.ruf}`; } else if (G.asteroiden.amBoden && (G.flying || G.amBoden)) { tag.hidden = false; tag.innerHTML = esc(G.asteroiden.boden.text(G.camera.position)); } else { const z = G.inside ? -1 : G.asteroiden.zone(G.camera.position); tag.hidden = z < 0; if (z >= 0) { const s = G.asteroiden.strahlung(G.camera.position) > 0; tag.innerHTML = `Asteroiden · ${ERZ_FELDER[z].name}${s ? ' <em>Strahlung</em>' : ''}`; } }
         const sp = $('h-speed'); const F = G.flight, hg = G.amBoden ? Math.max(0, G.boden.pos.y - G.boden.gelaende(G.boden.pos.x, G.boden.pos.z)) : G.inside ? 1e9 : G.gfx.planet.grund(G.player.pos), weg = !G.inside && (hg < 400 || (G.flying && (F.reise || ortsAbstand(G.player.pos) > PLANET.flach))); sp.innerHTML = `${weg ? `<i>${F.reise ? 'Reiseflug · ' : ''}Höhe ${fmt(hg < 100 ? Math.max(0, Math.round(hg)) : Math.round(hg / 10) * 10)} m</i>` : ''}<b>${Math.round((G.amBoden ? G.boden.vel : G.player.vel).length())}</b> m/s`; sp.classList.toggle('boost', G.player.boosting || (G.flying && F.reise));
         const dr = $('h-drones'); if (st.up.drones) { const t = G.drones.target(); dr.hidden = false; dr.innerHTML = `Sammler <b>${st.up.drones}</b>${st.up.dgreif ? ` · Greifer <b>${st.up.dgreif}</b>` : ''}${st.up.dscout ? ` · Scout <b>${st.up.dscout}</b>` : ''} · ${t ? drohnenEinsatz(st).map((n, i) => n ? `${SECTORS[i].name} ${n}` : '').filter(Boolean).join(', ') : 'warten'}`; } else dr.hidden = true;
         // Hinweis in der Mitte
@@ -221,6 +222,7 @@ const L = TOOLS.filter(t => !t.teil2 || st.betrieb), an = L.find(t => t.id === c
         // Zonen des Schrottfelds; am Anfang zeigt die Marke auf den dichten Klumpen am Eingang
         const neu = st.stat.caught < 200; if (daheim) G.world.sectors.forEach((s, i) => { const n = s.def.nest, p = neu && n ? (s.eingang || (s.eingang = s.punkt(-n.vor, 0, 0))) : s.center, d = weit(p); if (d > PLANET.rund) return; if (neu ? i > 0 || d < 12 : s.abstand(cp) < s.def.r * 0.9) return; this.mark('s' + i, p, neu ? 'Schrott' : s.def.name, dist(d), '', '#' + s.def.tint.toString(16).padStart(6, '0'), i === 0 || d < 700); });
         { const A = G.absturz, d = A.weit; if (d > 60 && d < 5000 && (G.flying || G.amBoden)) this.mark('absturz', A.ort, 'Absturzstelle', dist(d), 'st', '#ff7a59', d > 250); }
+        { const A = G.posten, d = A.weit, liefer = G.liefer.ziele.has('posten'); if (d > 45 && (G.flying || G.amBoden) && (d < 5000 || liefer)) this.mark('posten', A.ort, liefer ? `${POSTEN.name} · Lieferung` : POSTEN.name, dist(d), 'st', POSTEN.farbe, d > 250 || liefer); }
         // Asteroiden: die Boje des nächsten Felds; nach dem Scannen die Erzvorkommen, die nächsten mit Namen
         { const zone = G.asteroiden.zone(cp), drin = zone >= 0, q = G.asteroiden.felder.map(f => [f, weit(f.B)]).sort((a, b) => a[1] - b[1])[0], p = q[0].B, d = q[1]; if (d > 14 && (G.flying || d < 4500)) this.mark(q[0].F.id, p, drin ? 'Boje' : q[0].F.name, dist(d), 'st', '#ffa52e', !drin && d < 4500); }
         (G.asteroiden.marken || []).filter(b => G.asteroiden.steht(b)).slice(0, 26).forEach((b, k) => { const d = weit(b.mitte); if (d > 4) this.mark('e' + b.x.a.id + '_' + b.k, b.mitte, k < 9 ? ERZ[b.erz].name : '', k < 9 ? dist(d) : '', 'gold', '#' + ERZ[b.erz].farbe.toString(16).padStart(6, '0'), false); });

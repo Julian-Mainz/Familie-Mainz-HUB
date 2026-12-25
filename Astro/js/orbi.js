@@ -13,6 +13,7 @@ import { wegKarte as strecke, ortZu, punktAuf, flug, wegText, flugzeit } from '.
 import { SCHIFF_AUSBAU, ausbauStufe } from './ships.js';
 import { ERZ, ERZE, ERZFELD, ERZ_FELDER, FELD_NR } from './daten/erz.js';
 import { laufende, schritt } from './daten/lieferung.js';
+import { POSTEN } from './daten/posten.js';
 import { ofenStand } from './daten/schmelze.js';
 import { UP } from './data.js';
 import { AIRLOCK, INNEN_DREHUNG } from './station.js';
@@ -26,6 +27,7 @@ const TEXT = {
     schrott: 'Drei Zonen voller Schrott und Wracks. Es füllt sich von selbst wieder auf.', felddepot: 'Eisen und Kupfer. Das nächste Feld, gut für den Anfang.', erz: 'Eisen, Kupfer und Titan, dazu wenig Platin. Zum Hochofen ist es nicht weit.',
     feldhafen: 'Viel Titan, dazu Kupfer, Eisen und Platin.', fernfeld: 'Platin, Titan und als einziges Asteroidenfeld Helium-3. Überall harte Strahlung, das Sprungtor reicht nicht hierher. Am besten vorher am Hochofen volltanken.',
     absturz: 'Ein alter Frachter liegt zerbrochen in einem Krater. Neben dem Wrack ist es eben genug zum Landen. Nimm Kescher, Schneidlaser und Sprengladungen mit.',
+    posten: 'Hier wohnt Flora, die Gärtnerin. Vor der kleinen Station ist ein Landeplatz. An ihrer Tafel hängen Lieferaufträge, und mit den Lieferungen wächst ihr Gewächshaus.',
     ebene: 'Unter hellem Staub steckt hier Helium-3, dazu Titan und etwas Platin. Landen geht fast überall. Die Messboje in der Mitte lädt Akku und Sauerstoff.',
 };
 
@@ -43,7 +45,7 @@ export class Orbi {
     kurs() { const G = this.G, d = G.flying || (G.bord.an && G.bord.imAll) ? _v.set(0, 0, -1).applyQuaternion(G.flight.holder.quaternion) : G.camera.getWorldDirection(_v); return richtungInsEchte(G.inside && !G.ort && !G.bord.an ? d.applyQuaternion(INNEN_DREHUNG) : d, HIER.id, d); }
     orte() {
         const G = this.G, st = G.state, L = [{ id: 'depot', art: 'station', name: 'Depot-01', farbe: '#2ee6c5', wo: NULL }, ...G.orte.map(o => ({ id: o.kennung, art: 'station', name: o.name, farbe: o.farbe, wo: o.M })),
-            { id: 'schrott', art: 'feld', name: 'Schrottfeld', farbe: '#ffc42e', wo: G.world.sectors[1].center }, ...G.asteroiden.felder.map(({ F, B }) => ({ id: F.id, art: 'feld', name: F.name, farbe: '#ffa52e', wo: B })), { id: 'absturz', art: 'stelle', name: 'Absturzstelle', farbe: '#ff7a59', wo: G.absturz.ort }, { id: 'ebene', art: 'stelle', name: 'Helium-Ebene', farbe: '#7fdcff', wo: G.asteroiden.boden.ort }];
+            { id: 'schrott', art: 'feld', name: 'Schrottfeld', farbe: '#ffc42e', wo: G.world.sectors[1].center }, ...G.asteroiden.felder.map(({ F, B }) => ({ id: F.id, art: 'feld', name: F.name, farbe: '#ffa52e', wo: B })), { id: 'absturz', art: 'stelle', name: 'Absturzstelle', farbe: '#ff7a59', wo: G.absturz.ort }, { id: 'ebene', art: 'stelle', name: 'Helium-Ebene', farbe: '#7fdcff', wo: G.asteroiden.boden.ort }, { id: 'posten', art: 'stelle', name: POSTEN.name, farbe: POSTEN.farbe, wo: G.posten.ort }];
         if (st.shipAt === 'space' && !G.flying && !(G.bord.an && G.bord.imAll) && G.shipDef(st.shipSel) && G.flight.id) L.push({ id: 'schiff', art: 'schiff', name: G.shipDef(st.shipSel).name, farbe: '#67e8f9', wo: G.flight.holder.position });
         if (st.shipAt === 'boden' && G.boden.steht && G.shipDef(st.shipSel)) L.push({ id: 'schiff', art: 'schiff', name: G.shipDef(st.shipSel).name, farbe: '#fde68a', wo: G.boden.M });
         for (const o of L) { o.p = o.wo.echt ? o.wo.clone() : G.rahmen.ortEcht(o.wo); const { lat, lon } = ortZu(o.p); o.fuss = punktAuf({ x: Math.cos(lat) * Math.sin(lon), y: Math.cos(lat) * Math.cos(lon), z: -Math.sin(lat) }, 0); } return L;

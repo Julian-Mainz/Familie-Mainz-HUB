@@ -5,6 +5,7 @@ import * as THREE from '../three.module.min.js';
 import { PLANET, HIER } from './daten/planet.js';
 import { bodenHoehe, bodenNatur, platte, hoehenDa } from './daten/boden.js';
 import { lage, geraeumt } from './daten/absturz.js';
+import { geraeumt as amPosten } from './daten/posten.js';
 import { tex } from './gfx.js';
 import { SCHEIN, SCHEIN_GLSL, scheinUniforms, scheinSetzen, scheinAus } from './roverlicht.js';
 import { mergeVertices } from '../vendor/utils/BufferGeometryUtils.js';
@@ -52,7 +53,7 @@ void main(){
         const k = s + ',' + i + ',' + j, da = this.felder.get(k); if (da) return da; const r = zufall((Math.imul(s + 1, 73856093) ^ Math.imul(i, 19349663) ^ Math.imul(j, 83492791)) | 0), L = [], voll = r(), n = Math.floor(2 + 7 * voll * voll + (voll > 0.9 ? 9 : 0)), f = FELD / R, h = s & 1 ? -1 : 1, seite = s >> 1; r();
         for (let q = 0; q < n; q++) {
             const u = Math.tan((i + r()) * f), v = Math.tan((j + r()) * f), g = r(), p = new THREE.Vector3(...(seite === 0 ? [h, u, v] : seite === 1 ? [u, h, v] : [u, v, h])).normalize(), gr = 0.07 + 0.42 * g ** 3 + (r() > 0.955 ? 0.4 + 1.9 * r() ** 2 : 0), form = Math.floor(r() * FORMEN), dreh = r() * 6.283, tief = 0.1 + r() * 0.25;
-            const q0 = lage(p.x, p.y, p.z); if (q0 && geraeumt(q0[0], q0[1], gr)) continue;                          // an der Absturzstelle hat der Frachter den Boden freigefegt
+            const q0 = lage(p.x, p.y, p.z); if (q0 && geraeumt(q0[0], q0[1], gr) || amPosten(p.x, p.y, p.z, gr)) continue;                          // an der Absturzstelle hat der Frachter den Boden freigefegt
             const hoehe = bodenNatur(p.x, p.y, p.z) + gr * (0.45 - tief); L.push({ n: p.clone(), p: p.multiplyScalar(R + hoehe), r: gr, form, dreh });
         }
         this.felder.set(k, L); return L;

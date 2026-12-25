@@ -5,6 +5,7 @@
 import { PLANET } from './planet.js';
 import { ERZE, ERZ } from './erz.js';
 import { lage } from './absturz.js';
+import { geraeumt } from './posten.js';
 import { EBENE, weg, anteil, richtung } from './ebene.js';
 
 export const BODEN_AB = 100000, FELD_M = 80, DICHTE = 0.5, DICHTE_EBENE = 0.85;   // erste Kennung; Kantenlänge eines Felds (m); Anteil der Felder mit einem Fels
@@ -35,7 +36,7 @@ const FELSEN = new Map();
 export function fels(id) {
     if (FELSEN.has(id)) return FELSEN.get(id); if (FELSEN.size > 3000) FELSEN.clear(); let a = null; const k = id - BODEN_AB, j = k % S - H, i = Math.floor(k / S) % S - H, s = Math.floor(k / S / S), r = zufall(Math.imul(id, 2654435761) | 0), wuerfel = r();
     const u = Math.tan((i + 0.15 + r() * 0.7) * W), v = Math.tan((j + 0.15 + r() * 0.7) * W), h = s & 1 ? -1 : 1, l = Math.hypot(1, u, v), q = s >> 1, n = (q === 0 ? [h, u, v] : q === 1 ? [u, h, v] : [u, v, h]).map(t => t / l), eb = anteil(...n), S0 = lage(...n);
-    if (wuerfel < DICHTE + (DICHTE_EBENE - DICHTE) * eb && !(S0 && Math.hypot(...S0) < 235) && !(eb && (weg(...n) < EBENE.platz + 5 || Math.hypot(n[0] - BOJE.x, n[1] - BOJE.y, n[2] - BOJE.z) * R < 14))) {
+    if (wuerfel < DICHTE + (DICHTE_EBENE - DICHTE) * eb && !(S0 && Math.hypot(...S0) < 235) && !geraeumt(...n, 6) && !(eb && (weg(...n) < EBENE.platz + 5 || Math.hypot(n[0] - BOJE.x, n[1] - BOJE.y, n[2] - BOJE.z) * R < 14))) {
         const g = gegendBei(...n), rad = 1.7 + 2.1 * r() ** 1.6, haupt = ziehe(r, g.gewichte), neben = ziehe(r, g.gewichte), form = Math.floor(r() * 4), Q = dreh(r), auf = zurueck(Q, n), anzahl = 2 + Math.floor(r() * 3), vork = [], tief = -0.38 + r() * 0.3;
         // Erz sitzt nur dort, wo Astro hinkommt: auf der oberen Hälfte, rundherum verteilt
         const t1 = quer(auf), t2 = kreuz(auf, t1), w0 = r() * 6.283; for (let m = 0; m < anzahl; m++) { const w = w0 + (m + (r() - 0.5) * 0.5) / anzahl * 6.283, o = 0.34 + r() * 0.42, c = Math.sqrt(1 - o * o); vork.push({ d: auf.map((x, t) => x * o + (t1[t] * Math.cos(w) + t2[t] * Math.sin(w)) * c), erz: r() < 0.68 ? haupt : neben, n: 3 + Math.floor(r() * 3), w: r() * 6.283, s: (0.62 + r() * 0.26) * Math.max(1, 7 / rad) }); }

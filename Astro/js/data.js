@@ -164,6 +164,7 @@ export const ACH = [
     { id: 'barren200', e: '🏭', n: 'Schmelzmeister', d: 'Hol 200 Kisten Barren aus Nyra\'s Hochofen.', check: s => (s.stat.barren || 0) >= 20000 },
     { id: 'markt1', e: '⚖️', n: 'Gutes Geschäft', d: 'Verkauf Groschen auf der Handelsstation zum ersten Mal etwas.', check: s => (s.stat.handelVerkauft || 0) >= 1 },
     { id: 'liefer10', e: '🚚', n: 'Pünktlich', d: 'Schließ zehn Lieferaufträge ab.', check: s => (s.stat.lieferungen || 0) >= 10 },
+    { id: 'flora10', e: '🌻', n: 'Grüner Daumen', d: 'Bring zehn Lieferungen zum Außenposten auf dem Planeten, bis unter der Kuppel ein Baum blüht.', check: s => (s.stat.posten || 0) >= 10 },
     { id: 'liefer50', e: '🗺️', n: 'Spediteur', d: 'Schließ 50 Lieferaufträge ab.', check: s => (s.stat.lieferungen || 0) >= 50 },
     { id: 'boom', e: '💥', n: 'Großer Knall', d: 'Zerleg ein Wrack mit einer Sprengladung.', check: s => (s.stat.boomKill || 0) >= 1 },
 ];

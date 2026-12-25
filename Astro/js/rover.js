@@ -132,7 +132,7 @@ export class Rover {
     // Stößt der Umriss irgendwo an? { n: Zahl der Punkte, x, z: Mitte der Treffer }
     stoesst(x, z, gier) {
         const G = this.G, B = this.B, k = Math.sin(gier), c = Math.cos(gier), s0 = B.schiffe[0], schiffNah = s0 && Math.hypot(x, z) < s0.laenge + 8; let n = 0, sx = 0, sz = 0;
-        for (const [a, l] of UMRISS) { const wx = x + a * c + l * k, wz = z - a * k + l * c; let da = false; for (const s of B.brocken(x, z)) if (Math.hypot(s.x - wx, s.z - wz) < s.r * 0.78 + 0.1 && s.oben - this.y > 0.62) { da = true; break; } if (!da && schiffNah && B.imSchiff(s0, wx, wz)) da = true; if (!da) { _w.set(wx + B.M.x, this.y + 0.25 + B.M.y, wz + B.M.z); da = G.asteroiden.boden.zu(_w, 0.3) || G.absturz.zu(_w, 0.3); } if (da) { n++; sx += wx; sz += wz; } }
+        for (const [a, l] of UMRISS) { const wx = x + a * c + l * k, wz = z - a * k + l * c; let da = false; for (const s of B.brocken(x, z)) if (Math.hypot(s.x - wx, s.z - wz) < s.r * 0.78 + 0.1 && s.oben - this.y > 0.62) { da = true; break; } if (!da && schiffNah && B.imSchiff(s0, wx, wz)) da = true; if (!da) { _w.set(wx + B.M.x, this.y + 0.25 + B.M.y, wz + B.M.z); da = G.asteroiden.boden.zu(_w, 0.3) || G.absturz.zu(_w, 0.3) || G.posten.zu(_w, 0.3); } if (da) { n++; sx += wx; sz += wz; } }
         return n ? { n, x: sx / n, z: sz / n } : { n: 0 };
     }
     schritt(h, gas, lenken, hand, schnell) {

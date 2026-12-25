@@ -3,6 +3,7 @@
 // Die Welten liegen auf einem großen Kartenblatt nebeneinander (km und Grad vom Depot, 0° = Norden = −z, 90° = Osten = +x), deshalb kommt sich nichts in die Quere.
 // Unterwegs zählt immer die Welt des nächsten Orts (HIER). Beim Wechsel rechnet js/rahmen.js alles um, was mitfliegt; echt = Lage auf der Kugel, vom Depot aus gemessen.
 import { PLANET, strecke } from './planet.js';
+import { POSTEN } from './posten.js';
 
 const GRAD = Math.PI / 180, R = PLANET.r + PLANET.hoehe, O = PLANET.mitte;
 // km = Weg über die Kugel vom Depot, hoch = Meter über (oder unter) der üblichen Höhe
@@ -33,6 +34,7 @@ export const wechselDrehung = (von, nach) => mal(kehr(ORTE[nach].q), ORTE[von].q
 // Zu welchem Ort gehört eine Lage auf dem Kartenblatt? Weit weg von allen: Welt des Depots
 export function ortBei(p) { let best = 'depot', d = NAH_BEI; for (const id of ORT_IDS) { const q = ORTE[id].p, e = Math.hypot(p.x - q[0], p.y - q[1], p.z - q[2]); if (e < d) { d = e; best = id; } } return best; }
 const PUNKT = Object.fromEntries(ORT_IDS.map(id => { const [x, y, z] = ORTE[id].p; return [id, insEchte({ x, y, z }, id)]; }));
+{ const k = PLANET.r + POSTEN.h; PUNKT.posten = { x: POSTEN.n[0] * k + O.x, y: POSTEN.n[1] * k + O.y, z: POSTEN.n[2] * k + O.z }; }                          // der Außenposten liegt fest auf dem Boden, eine eigene Welt braucht er nicht (js/posten.js)
 export const ortEcht = id => PUNKT[id];
 // ---------- Landeplatz auf dem Boden (T15-2) ----------
 // Solange ein Schiff auf dem Planeten steht, gibt es einen Ort mehr: „boden“. Er hat wie jeder andere seine eigene flache Welt und liegt auf einer freien Ecke des Kartenblatts, egal wo auf der Kugel er wirklich ist.

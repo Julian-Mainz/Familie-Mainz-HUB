@@ -1,3 +1,11 @@
+**Der Außenposten „Windstille“ (1.89)**
+
+- **Auf dem Planeten wohnt jemand!** Rund 12 km vom Depot steht eine kleine Station mit Gewächshaus. Hier lebt **Flora**, eine Gärtnerin. Auf der Sternkarte (F1) heißt der Ort **Außenposten**
+- **Landen und hineingehen:** Vor der Tür ist ein Landeplatz. Drinnen gibt es Luft und Strom, ein Gang führt unter die Glaskuppel
+- **Neue Lieferaufträge:** Flora hat eine eigene Tafel. Bring ihr Erde, Rohre und Barren, oder flieg ihren Salat zum Silberhafen. Steht dein Schiff auf dem Landeplatz, wird von selbst geladen und abgeliefert
+- **Das Gewächshaus wächst mit:** Nach der ersten, dritten, sechsten und zehnten Lieferung kommt etwas Neues dazu. Dafür gibt es auch einen Erfolg
+- **Flüssiger:** Wracks, die weit weg am Depot liegen, werden bei anderen Stationen und auf dem Planeten nicht mehr mitgezeichnet
+
 **Der Geländerover „Steinbock G6“ (1.88)**
 
 - **Dein erstes Fahrzeug für den Planeten.** Den Steinbock kaufst du für **450.000 ★** bei Amboss in Nyra's Hochofen. Er steht dort in der Halle, du kannst ihn dir vorher ansehen
