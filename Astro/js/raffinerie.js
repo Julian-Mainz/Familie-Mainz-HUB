@@ -15,6 +15,8 @@ import { ORTE } from './daten/orte.js';
 import { Ort } from './ort.js';
 import { SHIPS, spielMaterialien, buildShip, modellFertig, haendlerVon, eisenBeleuchten } from './ships.js';
 import { Tafel } from './tafeln.js';
+import { ausstellungsRover } from './rover.js';
+import { ROVER, HAELFTE, passt } from './daten/rover.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _p = V(), fmt = n => Math.round(n).toLocaleString('de-DE'), pick = a => a[Math.floor(Math.random() * a.length)], hex = c => '#' + c.toString(16).padStart(6, '0');
 const BALD = [];                                          // Schiffe, die Amboss ankündigt. Fertige stehen mit haendler: 'eisenhart' in js/ships.js und erscheinen von selbst
@@ -29,7 +31,7 @@ const ein = (x, z) => [x * C - z * S, x * S + z * C], aus = (x, z) => [x * C + z
 const WER = { n: 'Amboss', job: 'Eisenhart Industrie', id: 'amboss' };
 const NAH = 420, LAMPEN = 8, AMBOSS = [HALLE.amboss[0], 0.02, HALLE.amboss[1]], KOPF = [0, 1.62, 0.1], ARM = 1.42;
 const PLATZ = { verladung: { gier: -Math.PI / 2, lang: 66, name: 'VERLADUNG' }, erzannahme: { gier: 0, lang: 41, name: 'ERZANNAHME' }, eisenhart: { gier: 0, lang: 41, name: 'EISENHART' } };       // gier = Bug zeigt vom Deck weg
-const MUSTER = [HALLE.sockel[0], HALLE.sockel[1]], SOCKEL = 0.05, AUFSTELLER = { stand: 'm5', stand_r40: 'r40' };          // Ausstellungsstück in der Halle, Aufsteller am Landeplatz
+const MUSTER = [HALLE.sockel[0], HALLE.sockel[1]], SOCKEL = 0.05, AUFSTELLER = { stand: 'm5', stand_r40: 'r40' }, STEINBOCK = [42.5, 10.6, 0.85];          // Ausstellungsstück in der Halle, Aufsteller am Landeplatz
 const imKasten = (r, x, z, p = 0) => x >= r[0] - p && x <= r[2] + p && z >= r[1] - p && z <= r[3] + p;
 const aufPlatz = ([mx, mz, w, t], x, z) => { const a = w / 2 - Math.abs(x - mx), b = t / 2 - Math.abs(z - mz); return a >= 0 && b >= 0 && a + b >= 5; };      // Ecken abgeschrägt
 const imVieleck = (L, x, z) => { let in_ = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const [a, b] = L[i], [c, d] = L[j]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) in_ = !in_; } return in_; };
@@ -52,7 +54,7 @@ export class Raffinerie extends Ort {
         return Promise.all([ladeModell('raffinerie').then(m => { if (!m) return; eigen(m); eisenMaterialien(m, { fels: 24, nah: 4, fleck: 0.9, eigen: 0.12, licht: this.deckLicht }); glut(m);
             const lod = new THREE.LOD(); [0, 300].forEach((d, i) => { const o = m.getObjectByName('RAFFINERIE_LOD' + i); if (o) { o.removeFromParent(); lod.addLevel(o, d); } }); this.lod = lod; this.dreh.add(lod); }),
         ladeModell('raffinerie-halle').then(m => { if (!m) return; eigen(m); eisenMaterialien(m, { kachel: 1, fleck: 0.5, eigen: 0.58, licht: this.hallenLicht }); glut(m); const T = {}; for (const o of [...m.children]) T[o.name] = o;
-            this.raeume = [T.HALLE, T.MEISTEREI]; this.raeume.forEach(o => { o.traverse(q => { q.castShadow = false; }); this.innen.add(o); }); this.ambossBauen(T); }), this.musterBauen()]).then(() => { this.group.updateMatrixWorld(true); this.bereit = !!(this.lod && this.amboss); });
+            this.raeume = [T.HALLE, T.MEISTEREI]; this.raeume.forEach(o => { o.traverse(q => { q.castShadow = false; }); this.innen.add(o); }); this.ambossBauen(T); }), this.musterBauen(), this.roverBauen()]).then(() => { this.group.updateMatrixWorld(true); this.bereit = !!(this.lod && this.amboss); });
     }
     // Lampen beleuchten nur die Station selbst (js/kern/oberflaeche.js): Halle, Meisterei, Masten an Deck, Strahler an den Landeplätzen, Glut vor den Öfen
     lampenBauen() {
@@ -79,6 +81,9 @@ export class Raffinerie extends Ort {
     musterBauen() {
         return modellFertig('m5').then(da => { if (!da) return; const m = buildShip('m5'); eisenBeleuchten(m, this.hallenLicht, 0.12); m.traverse(o => { o.castShadow = false; }); m.position.set(MUSTER[0], SOCKEL, MUSTER[1]); this.innen.add(this.muster = m); });
     }
+    // Der Geländerover (T15-5) steht vorn am Hallentor
+    roverBauen() { return ausstellungsRover(this.hallenLicht).then(g => { if (!g) return; g.position.set(STEINBOCK[0], SOCKEL, STEINBOCK[1]); g.rotation.y = STEINBOCK[2]; this.innen.add(g); }); }
+    imWeg(x, z) { const [a, c] = ein(x, z), dx = a - STEINBOCK[0], dz = c - STEINBOCK[1], s = Math.sin(STEINBOCK[2]), k = Math.cos(STEINBOCK[2]); return Math.abs(dx * k - dz * s) < HAELFTE[0] + 0.2 && Math.abs(dx * s + dz * k) < HAELFTE[1] + 0.2; }
     // Schiffe von Eisenhart stehen hier im Licht der Masten und Strahler, wie das Deck
     schiffStellen(platz, id, lack) {
         const s = super.schiffStellen(platz, id, lack); if (haendlerVon(id) === 'eisenhart') modellFertig(id).then(da => { if (da) eisenBeleuchten(s.huelle, this.deckLicht); }); return s;
@@ -165,15 +170,26 @@ export class Raffinerie extends Ort {
         const G = this.G, st = G.state; this.rede = 2.8; G.sound.voice(0.62, 6); st.stat.amboss = (st.stat.amboss || 0) + 1; const eigene = (st.ships || []).filter(id => G.shipDef(id));
         const spruch = st.stat.amboss === 1 ? 'Amboss. Eisenhart Industrie. Wir bauen Schiffe zum Arbeiten. Hübsch können andere.' : pick(['Der Meißel steht draußen auf seinem Platz. Geh rein, fass alles an. Kaputt machen kannst du da nichts, das habe ich versucht.', 'Drei Minuten Probeflug, eine Kiste Erz darfst du behalten. Danach kaufst du ihn. Machen alle.', 'Beim Bohrlaser gilt: Hitze ist gut, zu viel Hitze ist teuer. Dreh runter, bevor es rot wird.', 'Der Rammbock hinten im Dock? Vierzig Erzkisten Stahl allein für den Bug. Das dauert.', 'Biber baut nach Tieren. Ich baue nach Gewicht.', 'Ein guter Rumpf hat Dellen. Dann weiß man, dass er was aushält.', 'Erz roh verkaufen? Das ist, als würdest du ein Schiff als Schrott verkaufen. Ab in den Ofen damit.', 'Fass den Barren in meiner Zange nicht an. Frag nicht, woher ich das weiß.', 'Die Klauen halten seit dem ersten Tag. Der Asteroid hat sich nie beschwert.']);
         G.dialog(`<div class="ship-dlg"><small style="color:var(--mut)">Amboss · Eisenhart Industrie</small><h2 style="margin:0">Schiffe zum Arbeiten</h2><p style="margin:0">„${spruch}“</p><div class="ship-tabs">${SHIPS.map((s, i) => s.haendler === 'eisenhart' ? `<button type="button" class="btn pri" data-ship="${i}" style="font-size:15px;padding:9px 12px;text-align:center">${s.name}</button>` : '').join('')}${BALD.map(t => `<button type="button" class="btn" disabled style="opacity:.55;cursor:default;font-size:15px;padding:9px 12px;text-align:center">${t}</button>`).join('')}</div>
-            ${eigene.length ? `<div class="ship-up"><b style="font-family:var(--head)">Deine Schiffe</b>${eigene.map(id => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px"><span>${G.shipDef(id).name}</span>${st.shipSel === id && st.shipAt === this.kennung ? `<small style="color:var(--ok)">steht auf ${PLATZ[this.eigenerPlatz()].name}</small>` : `<button type="button" class="btn" data-ortruf="${id}" style="font-size:14px;padding:6px 10px">Hierher holen</button>`}</div>`).join('')}</div>` : ''}<button type="button" class="btn pri" data-act="ok">Bis dann, Amboss</button></div>`);
+            ${this.roverHtml(eigene)}${eigene.length ? `<div class="ship-up"><b style="font-family:var(--head)">Deine Schiffe</b>${eigene.map(id => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px"><span>${G.shipDef(id).name}</span>${st.shipSel === id && st.shipAt === this.kennung ? `<small style="color:var(--ok)">steht auf ${PLATZ[this.eigenerPlatz()].name}</small>` : `<button type="button" class="btn" data-ortruf="${id}" style="font-size:14px;padding:6px 10px">Hierher holen</button>`}</div>`).join('')}</div>` : ''}<button type="button" class="btn pri" data-act="ok">Bis dann, Amboss</button></div>`);
+    }
+    // Rover: Kauf und in welche Schiffe er passt
+    roverHtml(eigene) {
+        const st = this.G.state, hat = st.rover.hat, L = SHIPS.filter(passt).map(s => s.name), mit = eigene.map(id => this.G.shipDef(id)).filter(passt), reicht = st.credits >= ROVER.preis;
+        return `<div class="ship-up"><b style="font-family:var(--head)">Für den Boden: Geländerover ${ROVER.name}</b><p style="margin:6px 0">Sechs Räder, zwei Sitze, Platz für ${ROVER.kisten} Erzkisten. Damit kommst du auf dem Planeten bis zu ${ROVER.weit / 1000} km von deinem Schiff weg. Er fährt im Laderaum mit, ohne Platz für die Ladung zu kosten.</p><small style="color:var(--mut);display:block">Passt in: ${L.join(', ')}.${mit.length ? '' : ' Von deinen Schiffen ist noch keins groß genug.'}</small>${hat ? '<small style="color:var(--ok)">Gehört dir. Lande auf dem Planeten und geh auf die andere Seite vom Schiff, gegenüber der Rampe: Dort lädst du ihn aus.</small>' : `<button type="button" class="btn${reicht ? ' pri' : ''}" data-ort="rover" style="margin-top:8px;font-size:15px;padding:9px 12px"${reicht ? '' : ' disabled'}>${reicht ? 'Kaufen' : 'Kostet'} · ${fmt(ROVER.preis)} ★</button>`}</div>`;
+    }
+    roverZeigen() { const st = this.G.state; this.G.dialog(`<div class="ship-dlg"><small style="color:var(--mut)">Eisenhart Industrie</small><h2 style="margin:0">${ROVER.name}</h2>${this.roverHtml((st.ships || []).filter(id => this.G.shipDef(id)))}<button type="button" class="btn pri" data-act="ok">Weiter</button></div>`); }
+    roverKaufen() {
+        const G = this.G, st = G.state; if (st.rover.hat) return; if (st.credits < ROVER.preis) { G.sound.deny(); return; } st.credits -= ROVER.preis; st.rover.hat = true; G.sound.cash(); G.ui.flash(`Der ${ROVER.name} gehört dir!`, true); G.save(); this.roverZeigen();
+        if (!(st.ships || []).some(id => passt(G.shipDef(id)))) G.ui.radio('Amboss hier. Der Steinbock steht für dich bereit. Mitnehmen kannst du ihn erst mit einem größeren Schiff, in deins passt er nicht.', this.wer); else G.ui.radio('Amboss hier. Der Steinbock ist schon verladen. Lande irgendwo da unten und hol ihn raus. Und wenn er eine Delle hat, will ich sie sehen.', this.wer);
     }
     // Knöpfe in den Dialogen (data-ort)
     klick(was) {
-        const [a, id] = was.split(':'); if (a === 'ofen') { this.einschmelzen(id); this.schmelzen(); } else if (a === 'holen') { this.holen(); this.schmelzen(); } else if (a === 'kauf') { if (this.G.erzladung.verkaufen('raffinerie', id, this.wo).n) this.G.save(); this.wiegen(); }
+        const [a, id] = was.split(':'); if (a === 'ofen') { this.einschmelzen(id); this.schmelzen(); } else if (a === 'holen') { this.holen(); this.schmelzen(); } else if (a === 'kauf') { if (this.G.erzladung.verkaufen('raffinerie', id, this.wo).n) this.G.save(); this.wiegen(); } else if (a === 'rover') this.roverKaufen();
     }
     // Was kann man hier tun?
     orte() {
         const T = { haendler: ['Mit Amboss reden', () => this.reden(), 1.9], schmelze: ['Erz einschmelzen und Barren abholen', () => this.schmelzen(), 1.5], waage: ['Waage: roh verkaufen', () => this.wiegen(), 1.2] }, L = PUNKTE.map(q => { const [t, act, y] = T[q.tun], [x, z] = aus(...q.pos), v = { haendler: AMBOSS, schmelze: [MEISTEREI.pult[0], 0, MEISTEREI.pult[1]], waage: [MEISTEREI.waage[0], 0, MEISTEREI.waage[1]] }[q.tun], [sx, sz] = aus(v[0], v[2]); return { x, z, r: q.r, y, label: t, act, schild: [sx, y, sz] }; });
+        { const [x, z] = aus(STEINBOCK[0], STEINBOCK[1]); L.push({ x, z, r: 4.3, y: 2, label: `Geländerover ${ROVER.name} ansehen`, act: () => this.roverZeigen() }); }
         const s = this.schiffe[0]; if (s && !BORD[s.id]) L.push({ x: s.g.position.x, z: s.g.position.z, r: Math.max(s.breite, s.laenge / 2) + 3, y: 2.2, label: `In ${this.G.shipDef(s.id).name} einsteigen und starten`, act: () => this.starten() }); return L;
     }
     // ---------- Jedes Bild ----------

@@ -1,5 +1,6 @@
 // Astro räumt auf – Teil 14 (T14-2): die Seiten im Orbi außer der Sternkarte. Jede Seite baut ihr HTML aus dem Spielstand; O = der Orbi (js/orbi.js).
 // Neue Seite: { id, name, html(O) } an SEITEN anhängen, Reiter und Zifferntaste kommen von selbst. Knöpfe: data-o="ziel:<Ort>" setzt das Ziel, data-o="zeig:<Ort>" zeigt ihn auf der Karte.
+import { ROVER, passt } from './daten/rover.js';
 import { ERZE, ERZ, KISTE, stueckIn, kistenText, rohpreis } from './daten/erz.js';
 import { ofenStand, abholbereit, zeitText, SCHMELZ_ZEIT, OFEN_KISTEN } from './daten/schmelze.js';
 import { laufende, titel, schritt, weg, LIEFER } from './daten/lieferung.js';
@@ -59,6 +60,6 @@ function schiff(O) {
             <div class="o-wert"><span>Tank</span><b>${Math.round(fuel * 100)} %</b>${balken(fuel, fuel < 0.2 ? '#ff6b5e' : '')}<small>reicht im Reiseflug noch für rund ${wegText(Math.round(reichweite(fuel, W) / 1000) * 1000).replace(',0', '')}</small></div>
             <div class="o-wert"><span>Laderaum</span><b>${fmt(bel / KISTE.teile)} von ${fmt(cap / KISTE.teile)} Kisten</b>${balken(bel / cap, bel >= cap ? '#ffa22e' : '')}</div>
             <div class="o-wert"><span>Tempo</span><b>${fmt(d.speed)} m/s</b><small>im Reiseflug bis ${fmt(d.speed * 3)} m/s</small></div></section>
-        <section><h2>An Bord</h2>${inh.map(([a, b]) => `<div class="o-ware"><span><b>${esc(a)}</b></span><span>${esc(b)}</span></div>`).join('') || '<p class="o-leer">Der Laderaum ist leer.</p>'}${andere.length ? `<h2>Außerdem in deiner Flotte</h2><p class="o-leer">${esc(liste(andere.map(id => G.shipDef(id).name)))}. Holen kannst du sie im Hangar oder bei jeder Station.</p>` : ''}</section></div>`;
+        <section><h2>An Bord</h2>${st.rover.hat ? `<div class="o-ware"><span><b>Rover ${ROVER.name}</b></span><span>${G.rover.aus ? `steht draußen, ${G.rover.kisten ? kisten(G.rover.kisten) + ' geladen' : 'leer'}` : passt(d) ? 'im Laderaum' : 'passt hier nicht hinein'}</span></div>` : ''}${inh.map(([a, b]) => `<div class="o-ware"><span><b>${esc(a)}</b></span><span>${esc(b)}</span></div>`).join('') || '<p class="o-leer">Der Laderaum ist leer.</p>'}${andere.length ? `<h2>Außerdem in deiner Flotte</h2><p class="o-leer">${esc(liste(andere.map(id => G.shipDef(id).name)))}. Holen kannst du sie im Hangar oder bei jeder Station.</p>` : ''}</section></div>`;
 }
 export const SEITEN = [{ id: 'karte', name: 'Sternkarte' }, { id: 'auftraege', name: 'Aufträge', html: auftraege }, { id: 'preise', name: 'Preise', html: preise }, { id: 'oefen', name: 'Öfen', html: oefen }, { id: 'schiff', name: 'Schiff', html: schiff }];

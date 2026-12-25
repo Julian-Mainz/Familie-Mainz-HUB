@@ -8,6 +8,7 @@ import { strahlung } from './daten/gebiete.js';
 import { abholbereit, barrenWert, ofenStand } from './daten/schmelze.js';
 import { laufende, titel as lieferTitel, schritt as lieferSchritt } from './daten/lieferung.js';
 import { preisTabelle } from './handelstafeln.js';
+import { ROVER } from './daten/rover.js';
 import { ERZE, ERZ, ERZ_FELDER, KISTE, ANZUG_KISTEN, stueckIn, wertVon, kistenText } from './daten/erz.js';
 import { annehmen, fortschritt, auftragTitel, drohnenReicht, drohnenEinsatz, drohnenFrei, drohnenVerdienst, drohnenEinteilen, vonHand, sauberBuch, buchSumme, heute, DROHNEN } from './daten/schrott.js';
 import { STERNE } from './world.js';
@@ -95,7 +96,7 @@ export class UI {
         if (G.funde) G.funde.list.forEach(f => { if (f.p.distanceTo(o) < 600) punkt(f.p, f.art === 'seg' ? '#fb923c' : '#4ade80', 2.2); });
         if (daheim) G.drones.list.forEach(d => punkt(d.m.position, d.typ === 'scout' ? '#67e8f9' : d.typ === 'greifer' ? '#fdba74' : '#e2e8f0', 1.8));
         if (st.shipAt === 'space' && !G.flying && G.flight && G.flight.holder) punkt(G.flight.holder.position, '#fde68a', 3, 'raute', 'Schiff');
-        if (G.amBoden) punkt(G.boden.M, G.boden.farbe, 4, 'raute', 'Schiff');
+        if (G.amBoden) punkt(G.boden.M, G.boden.farbe, 4, 'raute', 'Schiff'); if (G.amBoden && G.rover.aus && !G.rover.faehrt) punkt(G.rover.markenPunkt(), '#ffa52e', 3.5, 'kreis', 'Rover');
         if (G.absturz.weit < 6000) punkt(G.absturz.ort, '#ff7a59', 3.5, 'kreis', 'Absturz');
         G.orte.forEach(o => punkt(o.M, o.farbe, 3.5, 'raute', o.kurz)); punkt(AIRLOCK, '#2ee6c5', 4.5, 'raute');
         c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx, cy + 2); c.lineTo(cx - 5, cy + 5); c.fill();
@@ -116,7 +117,7 @@ export class UI {
         const G = this.G, st = G.state, fly = G.flying, cap = fly ? G.flight.cap : G.cap(), bn = fly ? G.flight.belegt : st.bag.n;
         $('h-money').textContent = fmt(st.credits); $('h-baglbl').textContent = fly ? 'Laderaum' : 'Rucksack';
         $('h-bag').textContent = `${fmt(bn)} / ${fmt(cap)}`; $('h-bagbar').style.width = Math.min(100, bn / cap * 100) + '%';
-        document.querySelector('.bag').classList.toggle('full', bn >= cap); $('shipbar').hidden = !fly;
+        document.querySelector('.bag').classList.toggle('full', bn >= cap); $('shipbar').hidden = !fly && !G.rover.faehrt; if (G.rover.faehrt) { const n = `${kistenText(G.rover.kisten)} / ${ROVER.kisten} Kisten`, e = $('roverkisten'); if (!e) this.roverbar(); else if (e.textContent !== n) e.textContent = n; }
         // Ersatz-Cockpit ohne Schwebeanzeige: alles zeigen, Eigenbau hat kein Radar an Bord
         document.body.classList.toggle('cockpit', !!fly && G.flight.view === 'cockpit' && !!(G.flight.ck && G.flight.ck.schirme.holo)); document.body.classList.toggle('mitradar', !!fly && G.flight.id === 'eigen');
         document.querySelector('.bag').classList.toggle('leerlauf', !bn);
@@ -143,8 +144,8 @@ export class UI {
         const dr = $('h-drones'); if (st.up.drones) { const t = G.drones.target(); dr.hidden = false; dr.innerHTML = `Sammler <b>${st.up.drones}</b>${st.up.dgreif ? ` · Greifer <b>${st.up.dgreif}</b>` : ''}${st.up.dscout ? ` · Scout <b>${st.up.dscout}</b>` : ''} · ${t ? drohnenEinsatz(st).map((n, i) => n ? `${SECTORS[i].name} ${n}` : '').filter(Boolean).join(', ') : 'warten'}`; } else dr.hidden = true;
         // Hinweis in der Mitte
         const pr = $('prompt');
-        if (G.inside) { const n = G.bedienung.hinweis(); pr.hidden = !n || G.interior.airlock.state !== 'idle'; if (n) pr.innerHTML = `<kbd>F</kbd>${esc(n)}${(st.stat.zeiger || 0) < 3 ? '<small>F halten: Mauszeiger</small>' : ''}`;
-            if (G.interior.airlock.state !== 'idle') { pr.hidden = false; pr.innerHTML = 'Schleuse arbeitet …'; } }
+        if (G.inside) { const n = G.bedienung.hinweis(); pr.hidden = !n || (!G.ort && G.interior.airlock.state !== 'idle'); if (n) pr.innerHTML = `<kbd>F</kbd>${esc(n)}${(st.stat.zeiger || 0) < 3 ? '<small>F halten: Mauszeiger</small>' : ''}`;
+            if (!G.ort && G.interior.airlock.state !== 'idle') { pr.hidden = false; pr.innerHTML = 'Schleuse arbeitet …'; } }
         else if (G.entering) { pr.hidden = false; pr.innerHTML = 'Schleuse öffnet …'; }
         else if (fly) { const pad = G.flight.landung ? null : G.flight.canLand(); if (G.flight.landung) { pr.hidden = false; pr.innerHTML = 'Landehilfe – Anflug läuft'; } else if (pad) { pr.hidden = false; pr.innerHTML = `<kbd>E</kbd>${G.probe ? 'Probeflug beenden und landen' : G.orte.some(o => o.pad === pad) ? G.orte.find(o => o.pad === pad).texte.landen : `Auf Pad ${pad} landen`} (Landehilfe)`; } else if (G.landung.bereit) { pr.hidden = false; const t = G.landung.text; pr.innerHTML = t ? esc(t) : '<kbd>E</kbd>Hier landen (Landehilfe)'; } else if (bn >= cap) { pr.hidden = false; pr.innerHTML = 'Laderaum voll – ab zur Station'; } else pr.hidden = true; }
         else if (G.flight.canEnter()) { pr.hidden = false; pr.innerHTML = `<kbd>E</kbd>${G.bord.lukeNah() ? 'Durch die Schleuse an Bord' : `In ${esc(G.flight.def.name)} einsteigen`}`; }
@@ -156,7 +157,7 @@ export class UI {
         else if (st.bag.n >= cap) { pr.hidden = false; pr.innerHTML = 'Rucksack voll – zurück zu den Abgabeports'; }
         else pr.hidden = true;
         // Wrack im Visier: Zustand anzeigen
-        const wb = $('wreckbar'), w = (!G.inside || G.amBoden) && G.wrecks && G.wrecks.target;
+        const wb = $('wreckbar'), rover = G.rover.faehrt, w = (!G.inside || G.amBoden) && !rover && G.wrecks && G.wrecks.target;
         const repZ = G.tools.cur === 'rep' && G.wrecks && G.wrecks.repZiel;
         const berg = G.flying && G.flight.def && G.flight.def.bergung ? G.bergung.anzeige() : null;
         const bohr = G.flying && !G.flight.landung && G.flight.def && G.flight.def.bohrlaser ? G.bohrlaser.anzeige() : null;
@@ -164,12 +165,12 @@ export class UI {
         else if (berg) { wb.hidden = false; const html = `${esc(berg.titel)}<small>${esc(berg.text)}</small>${berg.wert == null ? '' : `<div class="bar"><i style="width:${(berg.wert * 100).toFixed(1)}%;background:var(--acc)"></i></div>`}`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
         else if (repZ && repZ.art === 'schaden') { wb.hidden = false; const sc = repZ.sc, html = `${esc(SCHAEDEN[sc.teil].name)} · Reparatur ${Math.round(sc.rep * 100)} %<div class="bar"><i style="width:${(sc.rep * 100).toFixed(1)}%;background:var(--cyan)"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
         else if (repZ && repZ.art === 'station' && G.state.betrieb) { wb.hidden = false; const z = G.state.betrieb.z, html = `Station · Zustand ${Math.round(z * 100)} %${z >= 1 ? ' · <em>heil</em>' : ''}<div class="bar"><i style="width:${(z * 100).toFixed(1)}%;background:var(--cyan)"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
-        else if ((!G.inside || G.amBoden) && G.bohrer && G.bohrer.sicht && (!w || G.tools.cur === 'bohr')) { wb.hidden = false; const html = this.erzHtml(); if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
+        else if ((!G.inside || G.amBoden) && !rover && G.bohrer && G.bohrer.sicht && (!w || G.tools.cur === 'bohr')) { wb.hidden = false; const html = this.erzHtml(); if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
         else if (G.tools.cur === 'harp' && G.harpune && (G.harpune.fest || (w && w.type.riesig))) { wb.hidden = false; const H = G.harpune, a = H.anker, ww = a ? a.w : w, rest = ww.stuecke ? ww.stuecke.length - ww.weg.size : 0;
             const html = a ? `${esc(a.stueck.userData.name || 'Stück')} · Seil ${Math.round(H.spannung * 100)} %<small>Maustaste halten – noch ${rest} ${rest === 1 ? 'Stück' : 'Stücke'} am ${esc(ww.type.name)}</small><div class="bar"><i style="width:${(H.spannung * 100).toFixed(1)}%;background:var(--acc)"></i></div>` : `${esc(ww.type.name)} · noch ${rest} von ${ww.stuecke.length} Stücken · ${fmt(ww.reward * 1.3 / ww.stuecke.length)} ★ je Stück<small>Linksklick: Harpune schießen</small>`;
             if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
         else if (w && (G.tools.cur === 'laser' || G.tools.cur === 'charge' || G.tools.cur === 'rep' || w.hp < w.max)) { wb.hidden = false; const html = G.tools.cur === 'rep' ? `${esc(w.type.name)} · ${w.repariert ? '<em>repariert – Prämie +50 %</em>' : `Reparatur ${Math.round((w.repProz || 0) * 100)} %`}<div class="bar"><i style="width:${((w.repProz || 0) * 100).toFixed(1)}%;background:var(--cyan)"></i></div>` : `${esc(w.type.name)}${w.panzer ? ' · <em>gepanzert</em>' : ''}${w.repariert ? ' · <em>repariert</em>' : ''} · ${fmt(w.reward)} ★<div class="bar"><i style="width:${Math.max(0, w.hp / w.max * 100)}%"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
-        else { const F = G.funde, f = (!G.inside || G.amBoden) && !G.flying && F ? F.aufStrahl(G.camera.position, G.player.dir, 90, 1.5, ['paket', 'seg']).sort((a, b) => a.p.distanceTo(G.camera.position) - b.p.distanceTo(G.camera.position))[0] : null;
+        else { const F = G.funde, f = (!G.inside || G.amBoden) && !rover && !G.flying && F ? F.aufStrahl(G.camera.position, G.player.dir, 90, 1.5, ['paket', 'seg']).sort((a, b) => a.p.distanceTo(G.camera.position) - b.p.distanceTo(G.camera.position))[0] : null;
             if (f) { wb.hidden = false; const dd = fmt(f.p.distanceTo(G.camera.position)), html = f.art === 'seg' ? `[+] ${f.typ === 'funksat' ? 'Satellitenteil' : 'Wracksegment'} · ${fmt(f.wert * UP.rec.vals[st.up.rec])} ★ · ${dd} m<small>Traktorstrahl (3) oder Kescher (1)${f.drohne ? ' · Greifer unterwegs' : ''}</small>` : `[+] Netzpaket · ${fmt(f.n)} Teile · ${dd} m<small>Saugi (2) oder Traktorstrahl (3)${f.drohne ? ' · Greifer unterwegs' : ''}</small>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
             else wb.hidden = true; }
         const cr = $('cross'); cr.className = G.tools.cur === 'vac' ? 'ring' : G.tools.cur === 'beam' ? 'beam' : '';
@@ -183,6 +184,7 @@ export class UI {
         const tip = G.tools.cur === 'bohr' && !G.flying && b && A.steht(b) ? (h.d <= UP.bohr.range[st.up.bohr | 0] ? ` · <em>${ERZ[b.erz].name}</em>, Maustaste halten` : ` · <em>${ERZ[b.erz].name}</em>`) : '';
         return `${A.amBoden ? '' : 'Asteroid '}${esc(x.a.name)} · ${weit}${tip}<small>${esc(erz)}</small>`;
     }
+    roverbar() { $('shipbar').innerHTML = `<b>${esc(ROVER.name.toUpperCase())}</b><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Fahren</span><span><kbd>Umschalt</kbd>Schnell</span><span><kbd>Leertaste</kbd>Handbremse</span><span><kbd>V</kbd>Ansicht</span><span><kbd>F</kbd>Scanner</span><span><kbd>E</kbd>Aussteigen</span><span id="roverkisten"></span>`; const s = $('shipbar'); s.style.animation = 'none'; void s.offsetWidth; s.style.animation = ''; }
     shipbar() { const d = this.G.flight.def; if (!d) return; $('shipbar').innerHTML = `<b>${esc(d.name.toUpperCase())}</b><span><kbd>Linke Maus</kbd>Saugdüse</span>${d.laser ? '<span><kbd>Rechte Maus</kbd>' + (d.bergung ? 'Bergen' : 'Schneidlaser') + '</span>' : ''}${d.bohrlaser ? '<span><kbd>Rechte Maus</kbd>Bohrlaser</span><span><kbd>Mausrad</kbd>Leistung</span>' : ''}<span><kbd>Umschalt</kbd>Boost</span><span><kbd>T</kbd>Reiseflug</span><span><kbd>V</kbd>Ansicht</span>${d.drohnen ? '<span><kbd>G</kbd>Drohnen</span>' : ''}${d.recycler && !this.G.probe ? '<span><kbd>R</kbd>Recycler</span>' : ''}${this.G.probe ? `<span><kbd>E</kbd>am Dock: Probeflug beenden</span>` : ''}${this.G.probe ? '<span hidden>' : `${BORD[d.id] ? '<span><kbd>B</kbd>Aufstehen</span>' : ''}<span>`}<kbd>E</kbd>${d.bohrlaser ? 'Aussteigen' : 'Aussteigen oder landen'}</span><span id="fuel">Tank</span>`; { const s = $('shipbar'); s.style.animation = 'none'; void s.offsetWidth; s.style.animation = ''; } this.G.flight.drawDash(true); }
     hotbar() {
         const st = this.G.state, cur = this.G.tools.cur;
@@ -210,7 +212,7 @@ const L = TOOLS.filter(t => !t.teil2 || st.betrieb), an = L.find(t => t.id === c
         // Station
         const port = G.station.nearestPort(cp); if (!G.flying && daheim) this.mark('st', port, 'Abgabeport', dist(weit(port)), 'st', st.bag.n >= G.cap() ? '#f87171' : '#4ade80', true);
         if (G.flying && G.station.padPunkt && !G.probe) { const id = G.interior.freiesPad(st.shipSel), q = G.station.padPunkt(id, 10); this.mark('dock', q, daheim ? 'Pad ' + id : 'Depot-01', dist(weit(q)), 'st', '#4ade80', !daheim || weit(q) < 600 || weit(q) > PLANET.flach); }
-        else if (G.amBoden) { if (G.boden.weit > 14) this.mark('ship', G.boden.markenPunkt(), G.shipDef(st.shipSel).name, dist(G.boden.weit), 'st', '#fde68a', true); }
+        else if (G.amBoden) { if (G.boden.weit > 14) this.mark('ship', G.boden.markenPunkt(), G.shipDef(st.shipSel).name, dist(G.boden.weit), 'st', '#fde68a', true); const R = G.rover; if (R.aus && !R.faehrt) { const w = R.abstand(G.boden.pos.x, G.boden.pos.z); if (w > 14) this.mark('rover', R.markenPunkt(new THREE.Vector3()), 'Rover', dist(w), 'st', '#ffa52e', true); } }
         else if (st.shipAt === 'space' && G.flight.id && G.flight.holder.visible) this.mark('ship', G.flight.holder.position, G.flight.def.name, dist(weit(G.flight.holder.position)), 'st', '#67e8f9', true);
         { const e = G.landung.marke; if (e) this.mark('eben', e, 'Ebene Stelle', dist(weit(e)), 'st', '#ffd166', true); }
         if (!G.flying && weit(AIRLOCK) < 250) this.mark('al', AIRLOCK, 'Luftschleuse', dist(weit(AIRLOCK)), 'st', '#facc15', false);

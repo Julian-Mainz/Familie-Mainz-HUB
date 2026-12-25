@@ -2,6 +2,7 @@
 // Dazu eine Durchrechnung (durchrechnen): ein typischer Spielverlauf im Schrottfeld, Minute für Minute, mit Nachschub, Einnahmen, Käufen
 // und laufenden Kosten. Der Test Astro/tests/twirtschaft.mjs prüft damit, dass Preise und Einnahmen zusammenpassen.
 // Keine Abhängigkeit von three.js, damit Node die Datei direkt laden kann.
+import { ROVER } from './daten/rover.js';
 import { KINDS, SECTORS, UP, MISSIONS, WRECK_TYPES, EXTRA_WRACKS, wreckHp } from './data.js';
 import { MODULE } from './daten/betrieb.js';
 import { NACHSCHUB, drohnenRate, drohnenEinsatz, teilwertIn } from './daten/schrott.js';
@@ -108,9 +109,10 @@ export function barrenTour(st, zone) {
 }
 // Bergbau zu Fuß auf dem Planeten (T15-4): Das Schiff steht zwischen den Erzfelsen, je drei Kisten geht es zurück zur Rampe. g = Gegend aus js/daten/bodenerz.js, weg = Meter bis zum Hochofen.
 // Danach dieselbe Runde wie bei barrenTour, damit sich beides vergleichen lässt. roh = Verkauf ohne Schmelzen am Recycler im Depot
-export function bodenTour(st, g, weg = 9000) {
+// Mit dem Rover (T15-5) steht die Pritsche für zwölf Kisten gleich neben dem Fels, dafür fährt er alle zwölf Kisten rund 250 m zum Schiff und zurück
+export function bodenTour(st, g, weg = 9000, rover = false) {
     const bohr = UP.bohr.vals[st.up.bohr || 0], id = ['mf40', 's8', 'b1', 'k1'].find(x => st.schiffe.includes(x)); if (!bohr || !id) return { rate: 0, zeit: 0 }; const L = Object.entries(g.gewichte).filter(x => x[1] > 0), summe = L.reduce((a, x) => a + x[1], 0), jeBrocken = L.reduce((a, [e, n]) => a + n * ERZ[e].stueck, 0) / summe;
-    const tempo = 6, brocken = KISTE.stueck / jeBrocken, kiste = brocken * (4 / bohr + 1.9) + brocken / SCHNITT.brocken * SCHNITT.weg(g) / tempo + (2 * 75 / tempo + 4) / ANZUG_KISTEN, S = SCHIFF[id], kisten = Math.min(TOUR, S.cargo / KISTE.teile), edel = L.some(([e]) => !grundPreis('biber', e));
+    const tempo = 6, brocken = KISTE.stueck / jeBrocken, kiste = brocken * (4 / bohr + 1.9) + brocken / SCHNITT.brocken * SCHNITT.weg(g) / tempo + (rover ? (2 * 15 / tempo + 4) / ANZUG_KISTEN + (2 * 250 / 13 + 20) / ROVER.kisten : (2 * 75 / tempo + 4) / ANZUG_KISTEN), S = SCHIFF[id], kisten = Math.min(TOUR, S.cargo / KISTE.teile), edel = L.some(([e]) => !grundPreis('biber', e));
     const arbeit = kiste * kisten, zeit = arbeit + 2 * flugZeit(weg, S.speed) + reiseUm(S.speed, ...(edel ? ['raffinerie', 'werft', 'handel', 'raffinerie'] : ['raffinerie', 'werft', 'raffinerie'])) + HALTE + (edel ? 45 : 0), anteil = ([e, n]) => n * ERZ[e].stueck / (summe * jeBrocken), wahl = st.up.scan ? ERZ_WAHL : 1;
     const wert = L.reduce((a, x) => a + anteil(x) * (grundPreis('biber', x[0]) || grundPreis('handel', x[0])) * dauerTeil(x[0], kisten * anteil(x), zeit), 0) * wahl, rohWert = L.reduce((a, x) => a + anteil(x) * rohpreis(x[0]), 0) * wahl;
     return { rate: kisten * wert / zeit, roh: kisten * rohWert / (arbeit + 2 * flugZeit(weg, S.speed) + 90), zeit, arbeit, kisten };

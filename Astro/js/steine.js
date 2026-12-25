@@ -6,6 +6,7 @@ import { PLANET, HIER } from './daten/planet.js';
 import { bodenHoehe, bodenNatur, platte, hoehenDa } from './daten/boden.js';
 import { lage, geraeumt } from './daten/absturz.js';
 import { tex } from './gfx.js';
+import { SCHEIN, SCHEIN_GLSL, scheinUniforms, scheinSetzen, scheinAus } from './roverlicht.js';
 import { mergeVertices } from '../vendor/utils/BufferGeometryUtils.js';
 
 const R = PLANET.r, FELD = 24, WEIT = 260, KLEIN = 0.4, FORMEN = 4, MENGE = [1500, 260], AB_HIER = 170;   // Feldgröße, Sichtweite (m), Grenze zwischen kleinen und großen Steinen, Formen, Plätze je Form, Höhe, ab der die Steine erscheinen
@@ -26,10 +27,10 @@ export class Steine {
     constructor(G) {
         this.G = G; this.gruppe = new THREE.Group(); this.gruppe.name = 'steine'; this.gruppe.visible = false; G.scene.add(this.gruppe); this.felder = new Map(); this.A = new THREE.Vector3(); this.letzt = null; this.k = 0; this.P = null; this.nah = [];
         const U = G.gfx.planet.boden.material.uniforms; this.uAnker = { value: new THREE.Vector3() };
-        const mat = this.mat = new THREE.ShaderMaterial({ uniforms: { tB: U.tB, uSonne: U.uSonne, tF: { value: tex('ast-fels.jpg', false) }, uAnker: this.uAnker, uAuge: { value: new THREE.Vector3() } },
+        const mat = this.mat = new THREE.ShaderMaterial({ uniforms: { tB: U.tB, uSonne: U.uSonne, tF: { value: tex('ast-fels.jpg', false) }, uAnker: this.uAnker, uAuge: { value: new THREE.Vector3() }, ...scheinUniforms() },
             vertexShader: `uniform vec3 uAnker; varying vec3 vN, vO, vM, vL; varying float vH;
 void main(){ mat3 m = mat3(instanceMatrix); vec3 q = vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2])); vN = normalize(m * (normal / max(q, 1e-6))); vO = position * sqrt(q.x); vH = position.y; vec4 p = instanceMatrix * vec4(position, 1.); vL = p.xyz; vM = p.xyz + uAnker; gl_Position = projectionMatrix * modelViewMatrix * p; }`,
-            fragmentShader: `uniform sampler2D tB, tF; uniform vec3 uSonne, uAuge; varying vec3 vN, vO, vM, vL; varying float vH;
+            fragmentShader: `${SCHEIN_GLSL}uniform sampler2D tB, tF; uniform vec3 uSonne, uAuge; varying vec3 vN, vO, vM, vL; varying float vH;
 float gross(vec3 p, vec3 w, float gr, float dreh){ float c = cos(dreh), s = sin(dreh); mat2 D = mat2(c, s, -s, c); vec3 q = p / gr; return dot(vec3(texture2D(tB, D * q.zy + dreh).z, texture2D(tB, D * q.xz + dreh * 1.7).z, texture2D(tB, D * q.xy + dreh * 2.3).z), w) - .5; }
 void main(){
   vec3 n = normalize(vM), a = pow(abs(n), vec3(6.)); a /= a.x + a.y + a.z; float A = gross(vM, a, 7300., .4), meer = smoothstep(-.10, .13, gross(vM, a, 31000., 1.2) + A * .35);
@@ -38,7 +39,7 @@ void main(){
   vec3 V = normalize(uAuge - vL); float s = dot(N, uSonne), l = (s + sqrt(s * s + .006)) * .5, v = max(dot(N, V), .0);
   vec3 farbe = mix(vec3(.118, .119, .128), vec3(.300, .287, .268), meer) * (1. + A * 1.1) * (.55 + f * 1.45);
   float mond = l * mix(1., 2. / max(l + v, .28) * .62, .35), ecke = smoothstep(-.35, .35, vH) * .6 + .4;
-  gl_FragColor = vec4(max(farbe * (mond * vec3(1., .955, .885) * 1.75 + vec3(.03, .034, .042) * ecke), 0.), 1.);
+  gl_FragColor = vec4(max(farbe * (mond * vec3(1., .955, .885) * 1.75 + vec3(.03, .034, .042) * ecke + vec3(1., .93, .80) * 2.1 * schein(vL, N) * (1. - .75 * min(1., l * 1.6))), 0.), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }` });
@@ -70,7 +71,7 @@ void main(){
         const G = this.G, pl = G.gfx.planet, g = this.gruppe; if (!hoehenDa() || !pl.gelaende.da || (HIER.id !== 'boden' && pl.grund(cam) > AB_HIER)) { if (g.visible) { g.visible = false; this.letzt = null; if (this.felder.size > 600) this.felder.clear(); } return; }
         const c = _v.copy(cam).sub(HIER.mitte).applyQuaternion(pl.welt), P = platte(), k = P ? Math.round(P.k * 8) : 0;
         if (!this.letzt || this.letzt.distanceToSquared(c) > 64 || k !== this.k || P !== this.P) { this.k = k; this.P = P; this.letzt = (this.letzt || new THREE.Vector3()).copy(c); this.bauen(c); }
-        this.mat.uniforms.uAuge.value.copy(c).sub(this.A); legen(g, this.A, pl); for (const L of this.netze) for (const m of L) m.matrixWorld.copy(g.matrixWorld); g.visible = true;
+        this.mat.uniforms.uAuge.value.copy(c).sub(this.A); legen(g, this.A, pl); scheinSetzen(this.mat.uniforms, SCHEIN.an ? scheinAus(g.matrixWorld) : g.matrixWorld); for (const L of this.netze) for (const m of L) m.matrixWorld.copy(g.matrixWorld); g.visible = true;
     }
     bauen(c) {
         if (this.felder.size > 2600) this.felder.clear(); this.A.copy(c).round(); this.uAnker.value.copy(this.A); const n = _n.copy(c).normalize().clone(), zahl = [0, 1].map(() => new Array(FORMEN).fill(0)); this.nah.length = 0;
@@ -108,15 +109,19 @@ void main(){ vec2 c = vU * 2. - 1.; float d = length(c), n = r(vU * 4. + vD * 40
     }
 }
 
+// Reifen: schräge Stollen links und rechts, dazwischen ein glatt gedrückter Streifen. Oben und unten schließt das Muster an
+function profil(x) { x.fillStyle = 'rgba(0,0,0,.30)'; x.fillRect(4, 0, 56, 128); x.fillStyle = 'rgba(0,0,0,.55)'; for (const s of [0, 1]) for (let i = -1; i < 7; i++) { const y = i * 21.33 + s * 10.7, a = s ? 60 : 4, b = s ? 35 : 29; x.beginPath(); x.moveTo(a, y); x.lineTo(b, y + 9); x.lineTo(b, y + 20); x.lineTo(a, y + 11); x.fill(); } }
+
 // ---------- Fußspuren ----------
-// Die letzten 260 Abdrücke, in den Metern des Landeplatzes. gruppe = Gruppe, in die sie gehören
+// Die letzten Abdrücke, in den Metern des Landeplatzes. gruppe = Gruppe, in die sie gehören. reifen = Profil der Roverreifen statt Stiefelsohlen
 const SPUREN = 260;
 export class Spuren {
-    constructor(gruppe) {
-        const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'); x.fillStyle = 'rgba(0,0,0,.62)'; const oval = (y, w, h) => { x.beginPath(); x.ellipse(32, y, w, h, 0, 0, 7); x.fill(); }; oval(42, 21, 36); oval(102, 16, 20); x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,.55)'; for (let i = 0; i < 9; i++) x.fillRect(8, 12 + i * 13, 48, 5);
-        const t = new THREE.CanvasTexture(c), g = new THREE.PlaneGeometry(0.17, 0.36).rotateX(-Math.PI / 2); this.netz = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), SPUREN); this.netz.count = 0; this.netz.frustumCulled = false; this.netz.renderOrder = -4; this.i = 0; gruppe.add(this.netz);
+    constructor(gruppe, reifen = false) {
+        this.zahl = reifen ? 900 : SPUREN;
+        const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'); x.fillStyle = 'rgba(0,0,0,.62)'; if (reifen) profil(x); else { const oval = (y, w, h) => { x.beginPath(); x.ellipse(32, y, w, h, 0, 0, 7); x.fill(); }; oval(42, 21, 36); oval(102, 16, 20); x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,.55)'; for (let i = 0; i < 9; i++) x.fillRect(8, 12 + i * 13, 48, 5); }
+        const t = new THREE.CanvasTexture(c), g = new THREE.PlaneGeometry(...(reifen ? [0.5, 0.62] : [0.17, 0.36])).rotateX(-Math.PI / 2); this.netz = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), this.zahl); this.netz.count = 0; this.netz.frustumCulled = false; this.netz.renderOrder = -4; this.i = 0; gruppe.add(this.netz);
     }
     // Abdruck an der Stelle (x, y, z), Blick gier, Boden zeigt nach n
-    setzen(x, y, z, gier, n) { _q.setFromUnitVectors(HOCH, n).multiply(_p.setFromAxisAngle(HOCH, gier)); this.netz.setMatrixAt(this.i % SPUREN, _m.compose(_v.set(x, y, z).addScaledVector(n, 0.03), _q, _s.setScalar(1))); this.i++; this.netz.count = Math.min(SPUREN, this.i); this.netz.instanceMatrix.needsUpdate = true; }
+    setzen(x, y, z, gier, n) { _q.setFromUnitVectors(HOCH, n).multiply(_p.setFromAxisAngle(HOCH, gier)); this.netz.setMatrixAt(this.i % this.zahl, _m.compose(_v.set(x, y, z).addScaledVector(n, 0.03), _q, _s.setScalar(1))); this.i++; this.netz.count = Math.min(this.zahl, this.i); this.netz.instanceMatrix.needsUpdate = true; }
     leeren() { this.i = 0; this.netz.count = 0; }
 }

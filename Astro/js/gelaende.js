@@ -7,6 +7,7 @@ import { PLANET, HIER } from './daten/planet.js';
 import { LAGEN, VERSATZ, HOEHEN_N, hoehenSetzen, bodenHoehe, platte } from './daten/boden.js';
 import { STELLE, GLSL as STELLE_GLSL } from './daten/absturz.js';
 import { EBENE, GLSL as EBENE_GLSL } from './daten/ebene.js';
+import { SCHEIN, SCHEIN_GLSL, scheinUniforms, scheinSetzen, scheinAus } from './roverlicht.js';
 import { LICHT, LICHT_GLSL } from './absturzlicht.js';
 
 const R = PLANET.r, FEIN = [[4.3, 3.3], [0.9, 0.7]], ALLE = [...LAGEN.map(([g, d]) => [g, d]), ...FEIN], WEIT = 32000, ANKER_WEG = 4000, BERG = 100, TAL = 85, _v = new THREE.Vector3();   // FEIN: Steinchen und Staub, nur im Bild; BERG, TAL: höchster und tiefster Punkt (m, gemessen +96 und −79)
@@ -29,7 +30,7 @@ export class Gelaende {
         this.hoehen = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RedFormat, THREE.FloatType);
         this.gemeinsam = { tB: U.tB, uSonne: U.uSonne, uAchsen: { value: this.achsen }, tH: { value: this.hoehen }, uKam: { value: new THREE.Vector2() }, uAuge: { value: new THREE.Vector3() }, uV: { value: ALLE.flatMap(() => [0, 1, 2].map(() => new THREE.Vector2())) }, uPlatteO: { value: new THREE.Vector3() }, uPlatte: { value: new THREE.Vector4(0, 1, 2, 0) },
             uStelleO: { value: new THREE.Vector4(0, 0, 0, 0) }, uStelleA: { value: new THREE.Vector3(1, 0, 0) }, uStelleC: { value: new THREE.Vector3(0, 0, 1) },
-            uEbene: { value: new THREE.Vector4(0, 0, 0, 0) } };   // Absturzstelle (js/daten/absturz.js): Mitte ab dem Anker, w = in der Nähe; ihre Achsen x und z. uEbene ist dasselbe für die Helium-Ebene (js/daten/ebene.js)
+            uEbene: { value: new THREE.Vector4(0, 0, 0, 0) }, ...scheinUniforms() };   // Absturzstelle (js/daten/absturz.js): Mitte ab dem Anker, w = in der Nähe; ihre Achsen x und z. uEbene ist dasselbe für die Helium-Ebene (js/daten/ebene.js)
         // Ecke des Gitters → Punkt auf dem Boden, Achsen des Ankers. Braucht auch das zweite Netz für die Schatten
         const kopf = `uniform sampler2D tH; uniform mat3 uAchsen; uniform vec2 uKam, uV[${ALLE.length * 3}]; uniform vec3 uStufe, uPlatteO, uStelleA, uStelleC; uniform vec4 uPlatte, uStelleO, uEbene;   // uStufe = Mitte des Gitters (m) und Maschenweite; Landeplatz: Lage, dann Höhe, Radien und wie weit er fertig ist
 const float R = ${f1(R)};
@@ -52,7 +53,7 @@ ${kopf}void main(){ vec3 n; vH = punkt(position.xz, n, vR, vEben); vN = uAchsen 
         const L = (i, st) => `lage(vR, w, ${f1(ALLE[i][0])}, ${mat(ALLE[i][1])}, uV[${i * 3}], uV[${i * 3 + 1}], uV[${i * 3 + 2}])`;
         // Farbe und Licht wie die glatte Kugel in js/planet.js, dazu aus der Nähe Fels und Staub
         const fragmentShader = `precision highp float; uniform sampler2D tB, tF; uniform vec3 uSonne, uAuge, uStelleA, uStelleC; uniform vec4 uStelleO, uEbene; uniform mat3 uAchsen; uniform vec2 uV[${ALLE.length * 3}]; varying vec3 vR, vN, vH; varying float vEben;
-${STELLE_GLSL}${EBENE_GLSL}vec4 lage(vec3 r, vec3 w, float gr, mat2 D, vec2 va, vec2 vb, vec2 vd){
+${STELLE_GLSL}${EBENE_GLSL}${SCHEIN_GLSL}vec4 lage(vec3 r, vec3 w, float gr, mat2 D, vec2 va, vec2 vb, vec2 vd){
   vec3 q = r / gr, a = texture2D(tB, va + D * q.zy).xyz, b = texture2D(tB, vb + D * q.xz).xyz, d = texture2D(tB, vd + D * q.xy).xyz;
   vec2 f = vec2(2., -2.), ga = ((a.xy - .5) * f) * D, gb = ((b.xy - .5) * f) * D, gd = ((d.xy - .5) * f) * D;
   return vec4(vec3(0., ga.y, ga.x) * w.x + vec3(gb.x, 0., gb.y) * w.y + vec3(gd.x, gd.y, 0.) * w.z, dot(vec3(a.z, b.z, d.z), w) - .5);
@@ -80,7 +81,7 @@ void main(){
   if (uEbene.w > 0.) { float k = ebeneAnteil(vH - uEbene.xyz); if (k > 0.) { float sl = smoothstep(-.25, .3, B.w * .8 + C.w * 1.1 + h * .25); farbe = mix(farbe, mix(vec3(.150, .172, .196), vec3(.262, .312, .352), sl) * (1. + h * .8) * mix(1., .6 + fl * 1.3, .3 * k2), k * .92);
     if (k3 > 0.) { vec3 z = floor(vR * 38.); float gl = fract(sin(dot(z, vec3(12.9898, 78.233, 37.719))) * 43758.5453); farbe += vec3(.5, .85, 1.) * step(.9965, gl) * k * k3 * k3 * (.25 + .75 * step(.5, fract(gl * 917. + dot(V, vec3(3.1, 5.3, 4.7))))) * 1.6; } } }
   float mond = l * mix(1., 2. / max(l + v, .28) * .62, .55);
-  vec3 col = farbe * (mond * vec3(1., .955, .885) * 1.75 + vec3(.022, .026, .036));
+  vec3 col = farbe * (mond * vec3(1., .955, .885) * 1.75 + vec3(.022, .026, .036) + vec3(1., .93, .80) * 2.1 * schein(vH, n) * (1. - .75 * min(1., l * 1.6)) * max(.35, 1. + dot(N - n, normalize(uScheinP.xyz - vH)) * 1.6));
   gl_FragColor = vec4(max(col, 0.), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -99,8 +100,8 @@ void main(){`);
     // Zweites Netz genau auf dem Boden, das nur Schatten zeigt: Der Planet liegt in einer eigenen Szene, Schiff, Steine und Astro werfen ihren Schatten in der Welt der Stationen
     schattenNetz() {
         const m = new THREE.ShadowMaterial({ color: 0x030409, opacity: 0.84, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }), kopf = this.kopf, U = this.gemeinsam, st = this.stufen[0].mat.uniforms.uStufe;
-        m.onBeforeCompile = s => { for (const k of ['tH', 'uAchsen', 'uKam', 'uV', 'uPlatteO', 'uPlatte', 'uStelleO', 'uStelleA', 'uStelleC', 'uEbene']) s.uniforms[k] = U[k]; s.uniforms.uStufe = st; Object.assign(s.uniforms, LICHT); s.fragmentShader = 'varying vec3 vLp, vLn;\n' + s.fragmentShader.replace('void main() {', LICHT_GLSL + 'void main() {').replace('vec4( color,', 'vec4( color + wrackLicht(vLp, normalize(vLn)) * vec3(.2, .192, .18),');   // im Schatten leuchten Helmlampe und Notlichter
-            s.vertexShader = 'precision highp sampler2D; varying vec3 vLp, vLn;\n' + s.vertexShader.replace('void main() {', kopf + 'void main() {\nvec3 bn, br; float be; vec3 bp = punkt(position.xz, bn, br, be);').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = bn;').replace('#include <begin_vertex>', 'vec3 transformed = bp; vLp = (modelViewMatrix * vec4(bp, 1.)).xyz; vLn = normalMatrix * bn;'); };
+        m.onBeforeCompile = s => { for (const k of ['tH', 'uAchsen', 'uKam', 'uV', 'uPlatteO', 'uPlatte', 'uStelleO', 'uStelleA', 'uStelleC', 'uEbene', 'uScheinP', 'uScheinR']) s.uniforms[k] = U[k]; s.uniforms.uStufe = st; Object.assign(s.uniforms, LICHT); s.fragmentShader = 'varying vec3 vLp, vLn, vSp, vSn;\n' + s.fragmentShader.replace('void main() {', SCHEIN_GLSL + LICHT_GLSL + 'void main() {').replace('vec4( color,', 'vec4( color + wrackLicht(vLp, normalize(vLn)) * vec3(.2, .192, .18) + schein(vSp, normalize(vSn)) * vec3(.42, .39, .335),');   // im Schatten leuchten Helmlampe und Notlichter
+            s.vertexShader = 'precision highp sampler2D; varying vec3 vLp, vLn, vSp, vSn;\n' + s.vertexShader.replace('void main() {', kopf + 'void main() {\nvec3 bn, br; float be; vec3 bp = punkt(position.xz, bn, br, be);').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = bn;').replace('#include <begin_vertex>', 'vec3 transformed = bp; vSp = bp; vSn = bn; vLp = (modelViewMatrix * vec4(bp, 1.)).xyz; vLn = normalMatrix * bn;'); };
         const o = this.schatten = new THREE.Mesh(this.formen.voll[4], m); o.name = 'bodenschatten'; o.receiveShadow = true; o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = -5; o.visible = false; return o;
     }
     // Höhenkarte holen. Bis sie da ist (oder wenn sie fehlt), bleibt der Planet die glatte Kugel
@@ -130,7 +131,7 @@ void main(){`);
             const nah = hoch < 300, an = i >= erste && (i === erste || w * (n / 4 - 2) < sicht), x = Math.round(u / (2 * w)) * 2 * w, z = Math.round(v / (2 * w)) * 2 * w, k = n * w / 2; mat.uniforms.uStufe.value.set(x, z, w);
             teile.forEach((m, j) => { m.visible = an && nah === j < 4; if (!m.visible) return; m.geometry = (i === erste ? this.formen.voll : this.formen.ring)[j]; if (j > 3) { e(x, z, m.boundingSphere.center); m.boundingSphere.radius = BERG + 10 + e(x + k, z + k, _v).distanceTo(m.boundingSphere.center); return; } const a = j & 1 ? 1 : -1, b = j & 2 ? 1 : -1, S = m.boundingSphere; e(x + a * k / 2, z + b * k / 2, S.center); S.radius = BERG + 10 + Math.max(e(x, z, _v).distanceTo(S.center), e(x + a * k, z + b * k, _v).distanceTo(S.center), e(x + a * k, z, _v).distanceTo(S.center), e(x, z + b * k, _v).distanceTo(S.center)); });
         });
-        const M = this.gruppe.matrix.makeRotationFromQuaternion(pl.boden.quaternion).multiply(this.basis), a = c.copy(this.anker).multiplyScalar(R).applyQuaternion(pl.boden.quaternion).add(HIER.mitte); M.setPosition(a); this.gruppe.updateMatrixWorld(true); this.hoch = hoch;
+        const M = this.gruppe.matrix.makeRotationFromQuaternion(pl.boden.quaternion).multiply(this.basis), a = c.copy(this.anker).multiplyScalar(R).applyQuaternion(pl.boden.quaternion).add(HIER.mitte); M.setPosition(a); this.gruppe.updateMatrixWorld(true); this.hoch = hoch; scheinSetzen(G, SCHEIN.an ? scheinAus(M) : M);
         if (this.schatten) { const o = this.schatten; o.visible = hoch < 60; if (o.visible) { o.matrix.copy(M); o.matrixWorld.copy(M); } }
     }
 }
