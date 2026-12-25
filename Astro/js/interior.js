@@ -4,6 +4,7 @@
 // Teil 3 (T3-3): neuer Grundriss mit Hub, vier Streben und zwei Etagen. Die Räume werden aus ihren Vorlagen gebaut und dann an ihren Platz
 // in der Station geschoben (daten/raeume.js: LAGE); Wände, Böden und Laufraster entstehen gleich in Stationskoordinaten, je Etage.
 import * as THREE from '../three.module.min.js';
+import { Lichtgitter, Raumspiegel } from './lichtgitter.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { MOEBEL_GLB, moebelTauschen } from './kern/moebel-glb.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
@@ -531,7 +532,7 @@ export class Interior {
         // die man gerade sieht (Lichtkugel im Blickfeld, Raum sichtbar, die nächsten zuerst). Die Anzahl bleibt gleich, damit kein Shader neu gebaut wird.
         this.lichtDaten = [];
         for (const rid of WELT_IDS) for (const [x, y, z, c, i, d] of RAEUME[rid].lichter || []) { const [wx, wz, y0] = this.inWelt(rid, x, z); this.lichtDaten.push({ raum: rid, p: new THREE.Vector3(wx, y + y0, wz), c: new THREE.Color(c), i: i * 2.8, d: d * 1.4 }); }
-        const q = this.G.settings && this.G.settings.quality, K = q === 'low' ? 12 : q === 'high' ? 32 : 20;
+        const q = this.G.settings && this.G.settings.quality, K = q === 'high' ? 16 : 12;   // T17: Streulicht steckt im Lichtgitter, die Lampen geben nur noch Glanz und etwas Nahlicht (vorher 32 / 20 / 12)
         this.lichtPool = Array.from({ length: K }, () => { const l = new THREE.PointLight(0xffffff, 0, 1, 1.4); l.userData.welt = true; l.userData.pool = true; s.add(l); return l; });
     }
     // T3-8: Lampen auf die sichtbaren Lichter setzen (cam in Innenkoordinaten: drinnen die Kamera, von draußen die zweite Kamera)
@@ -547,11 +548,23 @@ export class Interior {
         for (const L of D) { L.w = L.w || 0; L.w = L.soll ? Math.min(1, L.w + schritt) : Math.max(0, L.w - schritt); if (L.w > 0) an.push(L); }
         an.sort((a, b) => (b.soll - a.soll) || (b.w - a.w));
         for (let i = 0; i < P.length; i++) { const l = P[i], L = an[i]; if (!L) { l.intensity = 0; continue; } l.position.copy(L.p); l.color.copy(L.c); l.intensity = L.i * L.w * L.w * (3 - 2 * L.w); l.distance = L.d; }
-        this.lichterAn = Math.min(an.length, P.length); this.lichterGesehen = wahl.length;
+        this.lichterAn = Math.min(an.length, P.length); this.lichterGesehen = wahl.length; this.lichtBild(Math.min(dt, 0.1), this.G.inside);
+    }
+    // T17: vorausberechnetes Licht und Spiegelbild je Raum (js/lichtgitter.js)
+    async lichtLaden(renderer) {
+        const q = this.G.settings && this.G.settings.quality, g = this.lichtgitter = new Lichtgitter('depot-innen'); this.spiegel = new Raumspiegel(this.scene, g, q); this.lichtRenderer = renderer;
+        const a = this.lichtAussen = new Lichtgitter('depot-aussen', { lampen: 1, welt: this.G.gfx.innenInv, vor: 1 });
+        try { await Promise.all([g.laden(), a.laden()]); g.szene(this.scene); a.szene(this.G.station.group); } catch (e) { console.warn('Lichtgitter fehlt, es bleibt beim einfachen Licht:', e.message); }
+    }
+    lichtBild(dt, drin) {   // jedes Bild
+        const g = this.lichtgitter; if (!g || !g.fertig) return; this.gitterT = (this.gitterT || 0) - dt; if (this.gitterT <= 0) { this.gitterT = 2; g.szene(this.scene); this.lichtAussen.szene(this.G.station.group); }
+        this.spiegel.grund = this.grundEnv; if (!drin) return; const id = raumBei(this.pos.x, this.pos.z, this.pos.y + 0.5);
+        if (id) this.spiegel.update(this.lichtRenderer, id, dt, m => { const L = [...this.lichtPool], alt = L.map(l => [l.position.clone(), l.intensity, l.distance, l.color.clone()]), D = this.lichtDaten.filter(l => l.raum === id); L.forEach((l, i) => { const d = D[i]; if (!d) { l.intensity = 0; return; } l.position.copy(d.p); l.color.copy(d.c); l.intensity = d.i; l.distance = d.d; });
+            return () => L.forEach((l, i) => { const a = alt[i]; l.position.copy(a[0]); l.intensity = a[1]; l.distance = a[2]; l.color.copy(a[3]); }); });
     }
     // Umgebungsbild für Spiegelungen (einmal, nach dem Aufbau) – mit allen Lichtern der Räume, wie früher
     bakeEnv(renderer) { const alle = this.lichtDaten.map(L => { const l = new THREE.PointLight(L.c, L.i, L.d, 1.4); l.position.copy(L.p); this.scene.add(l); return l; }), pool = this.lichtPool.map(l => l.visible); this.lichtPool.forEach(l => { l.visible = false; });
-        const pm = new THREE.PMREMGenerator(renderer); this.scene.environment = pm.fromScene(this.scene, 0.04, 0.1, 200).texture; pm.dispose(); alle.forEach(l => this.scene.remove(l)); this.lichtPool.forEach((l, i) => { l.visible = pool[i]; }); }
+        const pm = new THREE.PMREMGenerator(renderer); this.grundEnv = this.scene.environment = pm.fromScene(this.scene, 0.04, 0.1, 200).texture; pm.dispose(); alle.forEach(l => this.scene.remove(l)); this.lichtPool.forEach((l, i) => { l.visible = pool[i]; }); }
     // ---------- Laufraster ----------
     // Laufraster je Etage (Formen der Etage, Räume der Etage); this.grid = Erdgeschoss (für Prüfungen)
     buildGrid() {

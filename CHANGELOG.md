@@ -2,7 +2,7 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
-## 25.12.2026 (7)
+## 25.12.2026 (8)
 
 ### Astro räumt auf 1.88: Der Geländerover „Steinbock G6“ (Teil 15, Schritt T15-5)
 - Rover von Eisenhart Industrie für 450.000 ★, Verkauf bei Amboss in der Raffinerie, Ausstellungsstück in der Halle. Er passt in Schiffe ab 8.000 Teilen Laderaum und 20 m Länge (B1, MF-40, S8, W56, M5, R40), nicht in K1 und L3. Das Orbi zeigt es auf der Schiffsseite.
@@ -14,6 +14,18 @@ Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 - Behoben: Nach dem Laden eines Spielstands auf dem Planeten kannte das Spiel den Laderaum des Schiffs nicht, volle Kisten blieben am Anzug.
 - Spielstand bleibt Version 10 (neue Felder rover und boden.rover). Neuer Test trover, neue Prüfungen in twirtschaft.
 - Geänderte Dateien: Astro/js/ (rover, roverlicht neu; bodenort, bohrer, erzkiste, gelaende, main, orbi-seiten, raffinerie, steine, ui, wirtschaft), Astro/js/daten/rover.js (neu), Astro/js/kern/asset.js, Astro/modelle/rover.glb (neu), Astro/werkstatt/ (rover.py neu; README), Astro/tests/ (trover neu; twirtschaft, README), Astro/hud.css, Astro/index.html, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
+## 25.12.2026 (7)
+
+### Astro räumt auf 1.87: Depot-01 in neuem Licht (Teil 17)
+- Das Licht auf Depot-01 ist vorausberechnet: Lampen, Leuchtstreifen, Sonne und das Licht, das Wände und Böden zurückwerfen, liegen als Gitter in Astro/licht/ (innen 42 Räume mit 0,5 m, außen 2 m). Neu berechnen nach Umbauten: Astro/werkstatt/licht/README.md.
+- Jeder Raum hat sein eigenes Spiegelbild, höchstens drei liegen gleichzeitig im Grafikspeicher. Auf „Hoch“ spiegeln glatte Böden zusätzlich, was im Bild zu sehen ist.
+- Wände, Böden und Außenplatten haben feine Struktur, die Schattenseite der Station wird von ihren eigenen Lichtern beleuchtet.
+- Zum Ausgleich: Von innen wird die verdeckte Außenhülle nicht mehr mitgerechnet, weniger gleichzeitige Lampen, vierfache statt achtfache Kantenglättung auf „Hoch“.
+- Rund 8 MB mehr Download. Fehlen die Lichtdaten, nimmt das Spiel das alte Licht.
+- Das Windows-Programm enthält jetzt auch den Ordner licht. Neuer Test tlicht.
+- Geänderte Dateien: Astro/js/ (lichtgitter neu; bord, deko, depot, gfx, interior, main, station, tafeln), Astro/js/kern/ (material, oberflaeche), Astro/licht/ (neu), Astro/werkstatt/licht/ (neu), Astro/tests/ (tlicht neu; tleistung, README), Astro/index.html, Astro/neu.md, Astro/exe/package.json, .github/workflows/astro.yml
 - Firestore-Regeln: keine Änderung
 
 ## 25.12.2026 (6)

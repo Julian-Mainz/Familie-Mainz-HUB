@@ -210,13 +210,15 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
     envSetzen(sc) { this.envNutzer.add(sc); sc.environment = this.envTex; }
     buildComposer() {
         const r = this.renderer, size = r.getDrawingBufferSize(new THREE.Vector2());
-        const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: this.q === 'high' ? 8 : 4 });
+        const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
         const c = this.composer = new EffectComposer(r, rt);
         c.addPass(new RenderPass(this.far, this.farCam));
         const pl = this.planetPass = new RenderPass(this.planet.scene, this.camera); pl.clear = false; pl.clearDepth = true; c.addPass(pl);   // T14-1: gleiche Kamera und gleiche Tiefe wie die Stationen, damit der Planet verdeckt, was hinter ihm liegt
+        this.vorhang = new VorhangPass(this); c.addPass(this.vorhang);   // T17: große Wände zuerst, dahinter wird draußen nichts ausgerechnet
         const zw = this.zweitPass = new RenderPass(this.scene, this.camera); zw.clear = false; zw.clearDepth = false; zw.enabled = false; c.addPass(zw);   // T3-3: die andere Welt (innen ↔ außen) mit derselben Tiefe
         const near = this.nearPass = new RenderPass(this.scene, this.camera); near.clear = false; near.clearDepth = false; c.addPass(near);
         if (this.q === 'high') { this.aoPass = new AOPass(this, size.x, size.y); c.addPass(this.aoPass); }   // T4-4: Umgebungsverdeckung nur auf „Hoch“
+        if (this.q === 'high') { this.spiegelPass = new SpiegelPass(this, size.x, size.y); c.addPass(this.spiegelPass); }   // T17: Spiegelungen auf glatten Böden, nur auf „Hoch“
         this.vmPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()); this.vmPass.clear = false; this.vmPass.clearDepth = true; c.addPass(this.vmPass);
         const fp = this.flarePass = new RenderPass(this.flareScene, this.flareCam); fp.clear = false; fp.clearDepth = true; c.addPass(fp);
         this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.3, 0.5, 1.15); c.addPass(this.bloom);   // Schwelle wechselt drinnen/draußen (update)
@@ -240,7 +242,7 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
         const w = innerWidth, h = innerHeight; this.renderer.setSize(w, h, false);
         [this.camera, this.farCam].forEach(c => { c.aspect = w / h; c.updateProjectionMatrix(); });
         if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
-        if (this.aoPass) { const z = this.renderer.getDrawingBufferSize(new THREE.Vector2()); this.aoPass.groesse(z.x, z.y); }
+        if (this.aoPass) { const z = this.renderer.getDrawingBufferSize(new THREE.Vector2()); this.aoPass.groesse(z.x, z.y); if (this.spiegelPass) this.spiegelPass.groesse(z.x, z.y); }
     }
     // T3-8: Auflösung passt sich an. Braucht ein Bild im Mittel länger als 1/40 s, sinkt sie in Stufen bis 60 %; läuft es eine Weile mit über 55 Bildern, steigt sie wieder –
     // aber für 30 s nicht über die Stufe, die zuletzt zu langsam war (sonst pendelt es).
@@ -364,5 +366,55 @@ void main(){
         renderer.setRenderTarget(this.ao); this.quadAO.render(renderer);
         this.mischMat.uniforms.tBild.value = readBuffer.texture; renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.quadMisch.render(renderer);
         renderer.autoClear = altClear;
+    }
+}
+
+// T17: Drinnen legen Wände, Böden und Decken zuerst nur ihre Tiefe ab. Die Außenhülle dahinter wird dann verworfen, statt sie fertig zu berechnen und danach zu übermalen.
+const VORHANG = 3;
+// Große, undurchsichtige Teile, die sich nicht bewegen (nur von hinten sichtbare nicht: ihre Vorderseite würde verdecken, was man sehen soll, z. B. den Laufschrift-Ring)
+export function vorhangWahl(scene) {
+    scene.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh) return; const M = [].concat(o.material), g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (o.layers.mask & 1 && g.boundingSphere.radius > 3 && M.every(m => m && !m.transparent && !m.alphaTest && m.depthWrite && m.colorWrite && m.side !== THREE.BackSide)) o.layers.enable(VORHANG); else o.layers.disable(VORHANG); });
+}
+class VorhangPass extends Pass {
+    constructor(gfx) { super(); this.gfx = gfx; this.needsSwap = false; this.mat = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 }); this.t = -1e9; }
+    render(renderer, writeBuffer, readBuffer) {
+        const g = this.gfx, s = g.innenScene, cam = g.camera; if (!g.inside || g.inside !== s || !g.zweitAn) return; const now = performance.now(); if (now - this.t > 3000) { this.t = now; vorhangWahl(s); }
+        const sh = renderer.shadowMap.autoUpdate, ac = renderer.autoClear, mask = cam.layers.mask, bg = s.background, ov = s.overrideMaterial; renderer.shadowMap.autoUpdate = false; renderer.autoClear = false; cam.layers.set(VORHANG); s.overrideMaterial = this.mat; s.background = null;
+        renderer.setRenderTarget(readBuffer); renderer.render(s, cam); s.overrideMaterial = ov; s.background = bg; cam.layers.mask = mask; renderer.shadowMap.autoUpdate = sh; renderer.autoClear = ac;
+    }
+}
+
+// T17: Spiegelungen auf glatten Böden. Nimmt das fertige Bild und die Tiefe aus der Umgebungsverdeckung und verfolgt je Bildpunkt den gespiegelten Blick im Bild (halbe Auflösung).
+// Wie stark ein Boden spiegelt, steht im Deckkraft-Kanal des Bildes (js/lichtgitter.js). Was nicht im Bild ist, zeigt weiter das Umgebungsbild des Raums.
+class SpiegelPass extends Pass {
+    constructor(gfx, w, h) {
+        super(); this.gfx = gfx; this.needsSwap = true; const tiefe = gfx.aoPass.tiefe.depthTexture, vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+        this.ziel = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); this.u = { tBild: { value: null }, tTiefe: { value: tiefe }, uInv: { value: new THREE.Matrix4() }, uP: { value: new THREE.Matrix4() }, uOben: { value: new THREE.Vector3() }, uGr: { value: new THREE.Vector2() } };
+        const KOPF = `uniform sampler2D tBild, tTiefe; uniform mat4 uInv, uP; uniform vec3 uOben; uniform vec2 uGr; varying vec2 vUv;
+vec3 pos(vec2 uv){ float d = texture2D(tTiefe, uv).x; vec4 p = uInv * vec4(uv*2.-1., d*2.-1., 1.); return p.xyz / p.w; }
+`;
+        this.sucht = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: vs, fragmentShader: KOPF + `
+void main(){
+  gl_FragColor = vec4(0.); float glanz = 1. - texture2D(tBild, vUv).a; if (glanz < .05 || texture2D(tTiefe, vUv).x >= .99999) return;
+  vec2 px = 1. / uGr; vec3 P = pos(vUv), r = pos(vUv + vec2(px.x,0.)) - P, l = P - pos(vUv - vec2(px.x,0.)), u = pos(vUv + vec2(0.,px.y)) - P, dn = P - pos(vUv - vec2(0.,px.y));
+  vec3 N = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(dn.z) ? u : dn)); if (dot(N, uOben) < .96) return;   // nur ebene Böden
+  N = uOben; vec3 V = normalize(P), R = reflect(V, N); float wuerfel = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+  float weit = .12 + .012 * -P.z, t = weit * (.4 + wuerfel), vor = 0.; bool da = false; vec2 uv = vUv;
+  for (int i = 0; i < 26; i++) { vec3 Q = P + R * t; if (Q.z > -.06) break; vec4 q = uP * vec4(Q, 1.); uv = q.xy / q.w * .5 + .5; if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) break;
+    float z = pos(uv).z, d = z - Q.z; if (d > .02 && d < (t - vor) * 1.6 + .25) { da = true; break; } vor = t; t *= 1.19; t += weit * .5; }
+  if (!da) return; float a = vor, b = t; for (int i = 0; i < 7; i++) { float m = (a + b) * .5; vec3 Q = P + R * m; vec4 q = uP * vec4(Q, 1.); vec2 w = q.xy / q.w * .5 + .5; if (pos(w).z - Q.z > .02) { b = m; uv = w; } else a = m; }
+  vec2 rand = smoothstep(vec2(0.), vec2(.12), uv) * smoothstep(vec2(0.), vec2(.12), 1. - uv); float f = .07 + .93 * pow(1. - max(dot(-V, N), 0.), 4.);
+  vec3 c = min(texture2D(tBild, uv).rgb, vec3(4.)); gl_FragColor = vec4(c, glanz * f * rand.x * rand.y * (1. - smoothstep(18., 45., b)) * .85); }` });
+        this.mischt = new THREE.ShaderMaterial({ uniforms: { ...this.u, tSpiegel: { value: this.ziel.texture } }, vertexShader: vs, fragmentShader: KOPF + `uniform sampler2D tSpiegel;
+void main(){ vec4 c = texture2D(tBild, vUv); if (c.a > .95) { gl_FragColor = vec4(c.rgb, 1.); return; } vec2 px = 1. / uGr; vec4 s = vec4(0.); float w = 0.;
+  for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) { vec4 q = texture2D(tSpiegel, vUv + vec2(float(x), float(y)) * px * 1.3); float k = exp(-float(x*x + y*y) * .28); s += vec4(q.rgb * q.a, q.a) * k; w += k; }
+  s /= w; gl_FragColor = vec4(c.rgb * (1. - s.a) + s.rgb, 1.); }` });
+        this.quadS = new FullScreenQuad(this.sucht); this.quadM = new FullScreenQuad(this.mischt); this.groesse(w, h);
+    }
+    groesse(w, h) { const a = Math.max(1, Math.round(w / 2)), b = Math.max(1, Math.round(h / 2)); this.ziel.setSize(a, b); this.u.uGr.value.set(a, b); }
+    setSize(w, h) { this.groesse(w, h); }
+    render(renderer, writeBuffer, readBuffer) {
+        const cam = this.gfx.camera, u = this.u; u.tBild.value = readBuffer.texture; u.uInv.value.copy(cam.projectionMatrixInverse); u.uP.value.copy(cam.projectionMatrix); u.uOben.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse);
+        renderer.setRenderTarget(this.ziel); this.quadS.render(renderer); renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.quadM.render(renderer);
     }
 }

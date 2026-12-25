@@ -5,6 +5,7 @@
 import * as THREE from '../three.module.min.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { pbr } from './gfx.js';
+import { flaeche } from './kern/oberflaeche.js';
 import { RAEUME, TUEREN, weltBox } from './daten/raeume.js';
 
 export const DEPOT = id => !!RAEUME[id] && RAEUME[id].stil.look === 'depot';
@@ -20,8 +21,8 @@ const F = { hell: ['platte', farbe(0xa3abb4)], hell2: ['platte', farbe(0x8b949e)
     weiss: ['licht', farbe(0xdfeaff, 4.2)], warm: ['licht', farbe(0xffc890, 3.0)], lampe: ['licht', farbe(0xff8a2a, 3)] };
 let MAT = null;
 const materialien = () => MAT || (MAT = {
-    platte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15, envMapIntensity: 0.6 }),
-    metall: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.7, envMapIntensity: 0.9 }),
+    platte: flaeche('depot_platte', { roughness: 0.4, metalness: 0.12, env: 0.8, innen: true }),
+    metall: flaeche('depot_metall', { roughness: 0.38, metalness: 0.7, env: 1, innen: true }),
     gummi: Object.assign(pbr('gummi', { env: 0.5 }), { vertexColors: true }), gitter: Object.assign(pbr('gitter', { env: 0.8 }), { vertexColors: true }),
     stoff: Object.assign(pbr('stoff', { repeat: 3, env: 0.4 }), { vertexColors: true }), licht: new THREE.MeshBasicMaterial({ vertexColors: true }) });
 

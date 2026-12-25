@@ -8,6 +8,14 @@
 - **Beim Abheben kommt er von selbst mit.** In die kleinen Schiffe K1 und L3 passt er nicht
 - **Fehler behoben:** Hast du auf dem Planeten gespeichert und neu geladen, kamen volle Kisten nicht mehr in den Laderaum
 
+**Depot-01 in neuem Licht (1.87)**
+
+- **Das Licht auf Depot-01 wirkt viel echter.** Lampen und Leuchtstreifen strahlen jetzt weich auf Wände, Böden und Decken, in jedem Raum
+- **Die Böden spiegeln:** Mit der Grafik auf **„Hoch“** siehst du Lampen, Schilder und Möbel im glatten Boden
+- **Außen** ist die Schattenseite der Station nicht mehr schwarz, die Lichter der Station leuchten sie an
+- **Feinere Oberflächen:** Wände und Außenplatten haben jetzt Struktur
+- **Ruckelt es bei dir?** Dann stell die Grafik eine Stufe niedriger
+
 **Erz im Boden und die Helium-Ebene (1.86)**
 
 - **Überall auf dem Planeten stehen Felsen mit Erz.** Lande daneben, steig aus, nimm den **Bohrer (Taste 9)** und halte die Maustaste auf einen Erzbrocken

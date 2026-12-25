@@ -3,6 +3,7 @@
 // Leuchtteile (Streifen, Lampen, Bildschirme) haben eigene Materialien mit Leuchtstärke (Regel aus dem Konzept).
 import * as THREE from '../../three.module.min.js';
 import { pbr } from '../gfx.js';
+import { flaeche } from './oberflaeche.js';
 
 // Markenfarben laut Styleguide (Brand Book 1.2)
 export const MARKE = {
@@ -55,10 +56,10 @@ const BAUPLAN = {
     container: () => pbr('container', { repeat: 0.5, ao: true, color: MARKE.cargoBlue, env: 0.7 }),
     containerO: () => pbr('container', { repeat: 0.5, ao: true, color: MARKE.rustOrange, env: 0.7 }),
     // Teil 5: glatte Oberflächen für den Look von Depot-01 (js/depot.js)
-    depotRahmen: () => new THREE.MeshStandardMaterial({ color: 0x3b444f, roughness: 0.36, metalness: 0.7, envMapIntensity: 0.9 }),
-    depotStufe: () => new THREE.MeshStandardMaterial({ color: 0x2b323b, roughness: 0.5, metalness: 0.5, envMapIntensity: 0.8 }),
-    depotWand: () => new THREE.MeshStandardMaterial({ color: 0x9aa2ab, roughness: 0.42, metalness: 0.15, envMapIntensity: 0.6 }),   // Wand hinter der Verkleidung, Brüstungen, Podeste
-    depotBoden: () => new THREE.MeshStandardMaterial({ color: 0x59636f, roughness: 0.55, metalness: 0.2, envMapIntensity: 0.7 }),
+    depotRahmen: () => flaeche('depot_metall', { color: 0x3b444f, roughness: 0.38, metalness: 0.7, env: 1, innen: true, vertexColors: false }),
+    depotStufe: () => flaeche('depot_metall', { color: 0x2b323b, roughness: 0.5, metalness: 0.5, env: 0.9, innen: true, vertexColors: false }),
+    depotWand: () => flaeche('depot_platte', { color: 0x9aa2ab, roughness: 0.4, metalness: 0.12, env: 0.8, innen: true, vertexColors: false }),   // Wand hinter der Verkleidung, Brüstungen, Podeste
+    depotBoden: () => flaeche('depot_platte', { color: 0x59636f, roughness: 0.5, metalness: 0.2, env: 0.8, innen: true, vertexColors: false }),
     depotKante: leucht(0x2ee6c5, 1.4),
     // Leuchtteile (eigene Materialien, keine Lichtquelle)
     strip: leucht(0x9fd8ff, 2.2), stripW: leucht(0xfff1da, 2.6), rot: leucht(0xef4444, 3), gruen: leucht(0x4ade80, 3),
