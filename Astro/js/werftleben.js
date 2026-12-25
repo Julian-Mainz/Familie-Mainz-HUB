@@ -25,8 +25,9 @@ export class Werftleben {
         this.werft = werft; this.G = werft.G; this.t = 0; const g = this.group = new THREE.Group(); g.name = 'werft-leben'; werft.nahTeile.add(g); this.teile = {}; this.bereit = false;
         this.leute = LEHRLINGE.map((d, i) => { const o = { d, i, nr: 0, warte: 0, geht: 0, klatsch: 0, kopf: 0, laeuft: false, ton: 1 + i * 0.3, hieb: 0 }; if (d.weg) { o.weg = d.weg.map(([x, z, w, b]) => { const [a, c] = drehen(d.arm, x, z); return { x: a, z: c, w, b: b == null ? null : b + (d.arm == null ? 0 : armWinkel(d.arm)) }; }); o.x = o.weg[0].x; o.z = o.weg[0].z; o.yaw = o.soll = o.weg[0].b; o.warte = o.weg[0].w; o.richtung = 1; } else { const [a, c] = drehen(d.arm, d.x, d.z); o.x = a; o.z = c; o.yaw = o.soll = d.blick + (d.arm == null ? 0 : armWinkel(d.arm)); } return o; });
         this.kraene = KRAENE.map(k => ({ k, x: k.seite, y: KRAN.unten, t: k.t })); this.frachter = [0, 0.5].map(v => ({ v, p: V(), yaw: 0 })); this.faehre = { phase: 'weg', t: 25 };
-        this.funkenBauen(); ladeModell('werft-leben').then(m => { if (m) this.bauen(m); });
+        this.funkenBauen();
     }
+    laden() { return ladeModell('werft-leben').then(m => { if (m) this.bauen(m); }); }
     // ---------- Modelle ----------
     bauen(m) {
         spielMaterialien(m, 'l3', true); const matt = this.matt = flaeche('haut_leben', { color: 0xffffff, roughness: 0.5, metalness: 0.15, innen: true }); eigenLicht(matt, 0.26); matt.lampen = this.werft.deckLicht; const licht = this.licht = new THREE.MeshBasicMaterial({ vertexColors: true });

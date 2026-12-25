@@ -1,12 +1,12 @@
 // gemeinsamer Kopf für alle Tests
 const {chromium}=require('/opt/node-tools/node_modules/playwright');
 const GL=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'];
-async function start(Q,{alt}={}){const b=await chromium.launch({args:GL});const c=await b.newContext({viewport:{width:960,height:540}});await c.route(/^https?:\/\/(?!localhost)/,r=>r.abort());
+async function start(Q,{alt,laden=true}={}){const b=await chromium.launch({args:GL});const c=await b.newContext({viewport:{width:960,height:540}});await c.route(/^https?:\/\/(?!localhost)/,r=>r.abort());
  const p=await c.newPage();p.setDefaultTimeout(300000);const ok=[],bad=[];let n404=0;p.on('pageerror',e=>bad.push('pageerror '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/net::|ERR_/.test(m.text())){if(/404/.test(m.text()))n404++;else bad.push(m.text());}});
  await p.addInitScript(q=>{localStorage.setItem('astro-aufraeumen-einstellungen',JSON.stringify({quality:q}));},Q);
  if(alt)await p.addInitScript(a=>{if(!sessionStorage.getItem('altGesetzt')){sessionStorage.setItem('altGesetzt','1');localStorage.setItem('astro-aufraeumen-v1',JSON.stringify(a));}},alt);
  await p.goto('http://localhost:8210/Astro/');if(!alt){await p.evaluate(()=>localStorage.removeItem('astro-aufraeumen-v1'));await p.reload();}
- await p.waitForFunction(()=>window.__astroReady,null,{timeout:300000});await p.evaluate(()=>{window.requestAnimationFrame=()=>0;});
+ await p.waitForFunction(()=>window.__astroReady,null,{timeout:300000});await p.evaluate(()=>{window.requestAnimationFrame=()=>0;});if(laden)await p.evaluate(()=>ASTRO.lader.alles());
  const check=(cnd,m)=>(cnd?ok:bad).push(m);
  const W=ms=>new Promise(r=>setTimeout(r,ms));
  const rein=async()=>{await p.click('#b-play');await p.evaluate(async()=>{const G=ASTRO;G.player.locked=true;G.paused=false;G.state.intro=true;document.querySelectorAll('#pause,#clicktip,#radio').forEach(e=>e.hidden=true);const m=await import('./js/station.js');G.player.pos.copy(m.AIRLOCK);});await p.keyboard.press('KeyE');await W(1500);await p.evaluate(()=>ASTRO.step(3.5));};

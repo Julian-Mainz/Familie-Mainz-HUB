@@ -21,7 +21,7 @@ const NAME = ANKAUF.handel.name, WER = { n: 'Groschen', job: NAME, id: 'groschen
 const M = V(...ZIELE.handel.p), GIER = 2.95, S = Math.sin(GIER), C = Math.cos(GIER);                      // 20 km vom Depot; die Landeplätze liegen in der Sonne
 // Rahmen des Modells (Daten) und Lage in der Welt ab der Mitte M
 const ein = (x, z) => [x * C - z * S, x * S + z * C], aus = (x, z) => [x * C + z * S, -x * S + z * C];
-const NAH = 420, HALLE_AB = 1200, LICHTER = 8, GROSS = 1.3;                                                 // HALLE_AB: Erst so nah lädt das Modell der Halle
+const NAH = 420, LICHTER = 8, GROSS = 1.3;
 const GLUT = { leucht_laterne: 1.55, leucht_bernstein: 1.5, leucht_helium: 1.9, leucht_licht: 2.6, leucht_fenster: 0.62, leucht_schirm: 1 };
 const imKasten = (r, x, z, p = 0) => x >= r[0] - p && x <= r[2] + p && z >= r[1] - p && z <= r[3] + p;
 const aufPlatz = ([mx, mz, w, t], x, z) => { const a = w / 2 - Math.abs(x - mx), b = t / 2 - Math.abs(z - mz); return a >= 0 && b >= 0 && a + b >= 6; };      // Ecken abgeschrägt
@@ -35,11 +35,11 @@ export class Handelsstation extends Ort {
             aufgesetzt: `Im ${NAME} aufgesetzt – Schwerkraft an`, anflug: `Landehilfe: Anflug auf den ${NAME}`, gelandet: `Gelandet im ${NAME}` } });
         this.dreh = new THREE.Group(); this.dreh.rotation.y = GIER; this.group.add(this.dreh); this.innen = new THREE.Group(); this.innen.rotation.y = GIER; this.nahTeile.add(this.innen); this.group.updateMatrixWorld(true); this.rede = 0; this.gier = 0; this.wurf = 3;
         const L = k => LAMPEN[k].map(([x, y, z, f, s, w]) => ({ p: this.welt(x, y, z), f, s, w })); this.hallenLicht = raumlicht(L('innen')); this.lampen = new LampenWahl(L('deck'), G.settings && G.settings.quality === 'low' ? 4 : LICHTER);
-        this.fertig = this.laden(); this.vorhang(); this.tafelnBauen();
+        this.vorhang(); this.tafelnBauen();
     }
     welt(x, y, z) { const [a, b] = aus(x, z); return V(a, y, b).add(M); }
     // ---------- Modelle und Licht ----------
-    laden() { return ladeModell('handel').then(m => { if (!m) return; spielMaterialien(m, 'handel'); const lod = this.lod = new THREE.LOD(); [0, 240, 640].forEach((d, i) => { const o = m.getObjectByName('AUSSEN_LOD' + i); if (o) { o.removeFromParent(); lod.addLevel(o, d); } }); this.einrichten(lod, 0.17, this.lampen.licht); this.dreh.add(lod); this.group.updateMatrixWorld(true); }); }
+    laden() { return Promise.all([this.halleLaden(), ladeModell('handel').then(m => { if (!m) return; spielMaterialien(m, 'handel'); const lod = this.lod = new THREE.LOD(); [0, 240, 640].forEach((d, i) => { const o = m.getObjectByName('AUSSEN_LOD' + i); if (o) { o.removeFromParent(); lod.addLevel(o, d); } }); this.einrichten(lod, 0.17, this.lampen.licht); this.dreh.add(lod); this.group.updateMatrixWorld(true); })]); }
     halleLaden() {
         return this.halleLaedt || (this.halleLaedt = ladeModell('handel-halle').then(m => { if (!m) return; spielMaterialien(m, 'l3', true); this.einrichten(m, 0.5, this.hallenLicht); const T = {}; for (const o of [...m.children]) T[o.name] = o; this.halle = T.HALLE; this.halle.traverse(o => { o.castShadow = false; }); this.innen.add(this.halle); this.groschenBauen(T); this.group.updateMatrixWorld(true); this.bereit = true; }));
     }
@@ -53,7 +53,7 @@ export class Handelsstation extends Ort {
     groschenBauen(T) {
         const g = this.groschen = new THREE.Group(), q = this.teile = { kopf: T.GROSCHEN_KOPF, l: T.GROSCHEN_ARM_L, r: T.GROSCHEN_ARM_R, muenze: T.GROSCHEN_MUENZE }; T.GROSCHEN_KOERPER.position.set(0, 0, 0); q.kopf.position.set(0, 1.04, 0); q.l.position.set(0.4, 0.9, 0); q.r.position.set(-0.4, 0.9, 0); g.add(T.GROSCHEN_KOERPER, ...Object.values(q)); g.position.set(...GROSCHEN); g.scale.setScalar(GROSS); this.innen.add(g);
     }
-    spiegeln() { if (this.spiegel || !this.halle || !this.lod) return; const [x, z] = aus(0, -2); this.spiegel = this.rundumbild(V(x, 4, z), [this.groschen]); for (const o of [this.halle, this.groschen]) o.traverse(q => { if (q.isMesh && q.material.isFlaeche) { q.material.envMap = this.spiegel; q.material.envMapIntensity = 0.8; q.material.needsUpdate = true; } }); }
+    spiegeln() { if (this.spiegel || !this.da || !this.halle || !this.lod) return; const [x, z] = aus(0, -2); this.spiegel = this.rundumbild(V(x, 4, z), [this.groschen]); for (const o of [this.halle, this.groschen]) o.traverse(q => { if (q.isMesh && q.material.isFlaeche) { q.material.envMap = this.spiegel; q.material.envMapIntensity = 0.8; q.material.needsUpdate = true; } }); }
     // ---------- Tafeln ----------
     tafelnBauen() {
         const G = this.G, st = G.state, minute = () => Math.floor(Date.now() / 60000), kurse = () => minute() + '/' + Object.values(st.markt).map(d => d[0]).join(), offen = () => [...laufende(st).map(a => ({ titel: titel(a), weg: schritt(a).text, lohn: a.lohn, zeit: `läuft, noch ${dauer(a.rest)}`, laeuft: true })), ...st.liefer.liste.filter(a => a.status === 'offen').map(a => ({ titel: titel(a), weg: a.art === 'fracht' ? weg(a) : `bestellt: ${weg(a)}`, lohn: a.lohn, zeit: `Zeit: ${dauer(a.zeit)}` }))];
@@ -76,7 +76,7 @@ export class Handelsstation extends Ort {
     landen() { this.G.state.ortPad = this.naechster().platz || 'lieferungen'; super.landen(); }
     markenPunkt() { const p = this.platzLage(this.G.flying && this.naechster().platz || 'lieferungen'); return V(p.x, 9, p.z).add(M); }
     // Sprungtor: schräg vor den Landeplätzen, die ganze Station im Blick
-    ankunft() { this.halleLaden(); return { p: this.welt(-34, 18, 150), blick: this.welt(4, 9, 10) }; }
+    ankunft() { return { p: this.welt(-34, 18, 150), blick: this.welt(4, 9, 10) }; }
     // ---------- Ankauf ----------
     get schiffHier() { return this.eigenesLaden(); }
     get wo() { return this.schiffHier ? ['schiff', 'an'] : ['an']; }
@@ -122,7 +122,7 @@ export class Handelsstation extends Ort {
     update(dt) { super.update(dt); if (this.an && this.drin && !this.G.bord.an) this.G.laden(12 * dt); }                    // in der Halle lädt der Anzug
     // auch aus der Ferne
     leben(dt) {
-        const G = this.G; this.t += dt; this.ferne(this.lod, 1100); const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); this.hinweisFunk(dt); if (d < HALLE_AB) this.halleLaden();
+        const G = this.G; this.t += dt; this.ferne(this.lod, 1100); const d = G.camera.position.distanceTo(M), sicht = this.da && (!G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar()); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); this.hinweisFunk(dt);
         if (!sicht) return; if (d < 900) this.lampen.waehle(G.camera.position); if (!nah) return; if (d < 130) { this.spiegeln(); for (const T of this.tafeln) T.zeichnen(); } else this.tafeln[0].zeichnen(); this.vorhangT.offset.y = this.t * 0.06; if (!this.groschen) return;
         // Groschen dreht sich zu Astro, spricht mit Händen und Kopf und wirft ab und zu seine Münze
         const [x, z] = ein(G.camera.position.x - M.x, G.camera.position.z - M.z), dx = x - GROSCHEN[0], dz = z - GROSCHEN[2], weit = Math.hypot(dx, dz), wrap = q => Math.atan2(Math.sin(q), Math.cos(q)), hin = Math.atan2(dx, dz), soll = this.an && weit < 22 ? Math.max(-1.1, Math.min(1.1, hin)) : Math.sin(this.t * 0.17) * 0.6, dreh = wrap(soll - this.gier); this.gier += Math.sign(dreh) * Math.min(Math.abs(dreh), dt * 1.6); this.groschen.rotation.y = this.gier; this.groschen.position.y = GROSCHEN[1] + Math.sin(this.t * 1.6) * 0.012;

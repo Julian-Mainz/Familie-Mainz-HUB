@@ -8,6 +8,7 @@ import * as THREE from '../three.module.min.js';
 import { BORD } from './daten/schiffsraeume.js';
 import { buildShip } from './ships.js';
 import { laufkarte, amSchiffZu, freierPlatz } from './kern/laufkarte.js';
+import { texturenGeladen } from './gfx.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 
 const AUGE = 1.65, SCHIFF_Y = 0.05, PROBE_ZEIT = 180;
@@ -29,9 +30,12 @@ export class Ort {
     //       haendler: { id wie in SHIPS, titel, stimme (Tonhöhe), kauf(S): Funkspruch nach dem Kauf }, this.rede = so lange bewegt er den Mund,
     //       texte: { landen, steht, holen, hallo, aufgesetzt, anflug, gelandet, probe, probeEnde } }
     constructor(G, o) {
-        Object.assign(this, o); this.G = G; this.an = false; this.t = 0; this.pos = V(); this.vel = V(); this.vy = 0; this.stufe = 0; this.bob = 0; this.schritt = 0; this.near = null; this.tafeln = []; this.schiffe = {}; this.probe = null;
+        Object.assign(this, o); this.G = G; this.an = false; this.t = 0; this.pos = V(); this.vel = V(); this.vy = 0; this.stufe = 0; this.bob = 0; this.schritt = 0; this.near = null; this.tafeln = []; this.schiffe = {}; this.probe = null; this.da = false;
         const g = this.group = new THREE.Group(); g.name = this.kennung; g.position.copy(this.M); G.scene.add(g); this.nahTeile = new THREE.Group(); this.nahTeile.visible = false; g.add(this.nahTeile);
     }
+    // Modelle und Texturen holen, einmal (js/ortlader.js ruft das beim Anflug). da = steht fertig auf der Grafikkarte, vorher ist die Station nicht zu sehen
+    modelleHolen() { return this.geholt || (this.geholt = Promise.resolve(this.laden()).then(() => texturenGeladen(this.group))); }
+    get fertig() { return this.modelleHolen(); }
     // Rundumbild von einem Punkt der Station aus, als Spiegelung für die Materialien im Raum. ohne = Teile, die nicht mit aufs Bild sollen
     rundumbild(p, ohne = []) {
         const G = this.G, r = G.gfx.renderer, S = G.scene, rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(0.3, 400, rt), bg = S.background, tm = r.toneMapping; cc.position.copy(p).add(this.M);

@@ -1,3 +1,11 @@
+**Weniger Arbeit für deine Grafikkarte (1.82)**
+
+- **Stationen werden erst beim Anflug geladen.** Nordstern-Werft, Nyra's Hochofen und Silberhafen kommen unterwegs dazu, sobald du näher als 9,5 km bist
+- **Danach wird aufgeräumt:** Bist du weit genug weg, gibt das Spiel den Speicher auf der Grafikkarte wieder frei. Früher sammelte sich dort alles an, was du einmal besucht hast. Nach einem Flug zu allen Stationen liegt jetzt nur noch **ein Drittel** davon im Speicher
+- **Kürzere Ladezeit im Browser:** Beim Start werden 84 statt 135 MB heruntergeladen
+- **Weniger Ruckeln beim Ankommen:** Eine Station erscheint erst, wenn sie ganz bereit ist
+- Nach einem Sprung kann kurz „wird geladen“ stehen, bis die Station da ist
+
 **Vier Asteroidenfelder (1.81)**
 
 - **Aus einem Feld werden vier.** Sie liegen rund um den Planeten verteilt, und in jedem steckt etwas anderes. Je weiter du fliegst, desto mehr ist eine volle Kiste wert
