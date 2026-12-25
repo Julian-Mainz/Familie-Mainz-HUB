@@ -114,6 +114,8 @@ export const RAEUME = {
             // besondere Funde aus dem Schrottfeld an der Ostwand (Infotafel zur Raummitte)
             { teil: 'ausstellung', pos: [95.5, 22], blick: -PI / 2, fund: 'wettersat' }, { teil: 'ausstellung', pos: [95.5, 30.5], blick: -PI / 2, fund: 'funkantenne' },
             { teil: 'ausstellung', pos: [95.5, 39], blick: -PI / 2, fund: 'schallplatte' }, { teil: 'ausstellung', pos: [95.5, 47.5], blick: -PI / 2, fund: 'mondlander' },
+            // kleinere Sockel für die Funde von der Absturzstelle auf dem Planeten
+            { teil: 'ausstellung', pos: [95.9, 54.6], blick: -PI / 2, radius: 1, fund: 'schiffsglocke' }, { teil: 'ausstellung', pos: [95.9, 60], blick: -PI / 2, radius: 1, fund: 'flugschreiber' }, { teil: 'ausstellung', pos: [95.9, 65.4], blick: -PI / 2, radius: 1, fund: 'winkekatze' },
             { teil: 'bodentext', pos: [90.5, 34.8], blick: -PI / 2, text: 'FUNDSTÜCKE AUS DEM ALL', breite: 6, hoehe: 0.5, farbe: 'rgba(196,181,253,.6)' },
         ],
         schilder: [

@@ -12,6 +12,7 @@ import { repariere, SCHAEDEN } from './daten/betrieb.js';
 import { sprengladung, mats as wmats } from './werkzeug-modelle.js';
 import { wrackTauschen, wennDa, truemmerTeil, notlicht, vorlage, truemmerMats } from './truemmer.js';
 import { bauWerkzeug } from './werkzeug-glb.js';
+import { fundModell } from './absturz.js';
 export const SEGMENT_BONUS = 1.3, SPRENG_ANTEIL = 0.6, PANZER_LASER = 0.1;
 
 let MATS = null;
@@ -25,7 +26,7 @@ function mats() {
 }
 // Ausstellungsstücke (Schauraum und besondere Funde draußen, T2): Modelle aus dem Wrackbaukasten, etwas aufgehübscht
 export function ausstellungsModell(art) {
-    const M = mats(), g = new THREE.Group();
+    if (art.startsWith('kr_f_')) return fundModell(art); const M = mats(), g = new THREE.Group();                                                // Funde der Absturzstelle
     if (art === 'antenne') { const f = tauschen(build('funksat', 5), 'funksat', 1), sch = f.children.find(c => c.userData.name === 'Parabolantenne'), turm = f.children.find(c => c.userData.name === 'Antennenturm'); [sch, turm].forEach(x => g.add(x)); g.children.forEach(x => x.position.y -= 1.4); }
     else { const m = build(art, art === 'sat' ? 77 : art === 'sonde' ? 9 : 3); g.add(m); if (art !== 'sonde') tauschen(m, art, 1); }
     if (art === 'sonde') { const lang = []; g.traverse(o => { if (o.isMesh && o.geometry.parameters && o.geometry.parameters.height > 8) lang.push(o); }); lang.forEach(o => o.parent.remove(o));   // ohne den langen Magnetometermast
@@ -191,12 +192,12 @@ export class Wrecks {
     }
     destroy(w, viaCharge) {
         const G = this.G, st = G.state; w.dead = true; this.boom(w.c, w.r * 1.2, true);
-        G.scene.remove(w.mesh); this.list.splice(this.list.indexOf(w), 1); this.charges = this.charges.filter(c => { if (c.w === w) { c.mesh.parent && c.mesh.parent.remove(c.mesh); return false; } return true; });
-        if (!w.ereignis) this.merken(w.id); st.stat.wrecks = (st.stat.wrecks || 0) + 1; if (st.wreckStuecke) delete st.wreckStuecke[w.id]; if (viaCharge) st.stat.boomKill = (st.stat.boomKill || 0) + 1;
+        w.mesh.removeFromParent(); this.list.splice(this.list.indexOf(w), 1); this.charges = this.charges.filter(c => { if (c.w === w) { c.mesh.parent && c.mesh.parent.remove(c.mesh); return false; } return true; });
+        if (w.grund) G.absturz.zerlegt(w); else if (!w.ereignis) this.merken(w.id); st.stat.wrecks = (st.stat.wrecks || 0) + 1; if (st.wreckStuecke) delete st.wreckStuecke[w.id]; if (viaCharge) st.stat.boomKill = (st.stat.boomKill || 0) + 1;
         if (viaCharge) { const v = Math.floor(w.reward * SPRENG_ANTEIL * UP.rec.vals[st.up.rec]); st.credits += v; st.stat.earned += v;
             G.ui.flash(`${w.type.name} zersprengt: + ${v.toLocaleString('de-DE')} ★ – mit dem Schneidlaser wäre mehr drin gewesen`, true); }
         else { const k = 4 + Math.min(3, Math.floor(w.lv / 2)) + (Math.random() < 0.5 ? 1 : 0), wert = w.reward * SEGMENT_BONUS / k, gr = Math.max(0.9, Math.min(3.2, w.r * 0.22));
-            for (let j = 0; j < k; j++) { const d = new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); G.funde.segment(w.c.clone().addScaledVector(d, w.r * 0.4), wert, w.type.id, gr, d.multiplyScalar(1.2 + Math.random())); }
+            for (let j = 0; j < k; j++) { const d = new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); const f = G.funde.segment(w.c.clone().addScaledVector(d, w.r * 0.4), wert, w.type.id, gr, d.multiplyScalar(1.2 + Math.random())); f.grund = !!w.grund; }
             G.ui.flash(`${w.type.name} zerlegt: ${k} Segmente – mit Traktorstrahl oder Kescher bergen`, true); }
         G.radio('wreck', 0.7); G.save();
         if (this.target === w) this.target = null;
@@ -283,6 +284,7 @@ export class Wrecks {
         this.ensure(); if ((this.wachsT = (this.wachsT || 0) - dt) <= 0) { this.wachsT = 10; this.nachwachsen(); } notlicht(performance.now() / 1000);
         // Wracks trudeln, Treffer blitzen, Spieler wird weggeschoben
         for (const w of this.list) {
+            if (w.grund) { if (w.flash > 0) w.flash = Math.max(0, w.flash - dt * 4); continue; }       // liegt fest auf dem Planeten (js/absturz.js)
             w.mesh.rotation.x += w.spin.x * dt; w.mesh.rotation.y += w.spin.y * dt; w.mesh.rotation.z += w.spin.z * dt;
             if (w.vel) { w.c.addScaledVector(w.vel, dt); w.mesh.position.addScaledVector(w.vel, dt); }
             if (w.flash > 0) { w.flash = Math.max(0, w.flash - dt * 4); }

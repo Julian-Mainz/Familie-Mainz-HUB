@@ -96,6 +96,7 @@ export class UI {
         if (daheim) G.drones.list.forEach(d => punkt(d.m.position, d.typ === 'scout' ? '#67e8f9' : d.typ === 'greifer' ? '#fdba74' : '#e2e8f0', 1.8));
         if (st.shipAt === 'space' && !G.flying && G.flight && G.flight.holder) punkt(G.flight.holder.position, '#fde68a', 3, 'raute', 'Schiff');
         if (G.amBoden) punkt(G.boden.M, G.boden.farbe, 4, 'raute', 'Schiff');
+        if (G.absturz.weit < 6000) punkt(G.absturz.ort, '#ff7a59', 3.5, 'kreis', 'Absturz');
         G.orte.forEach(o => punkt(o.M, o.farbe, 3.5, 'raute', o.kurz)); punkt(AIRLOCK, '#2ee6c5', 4.5, 'raute');
         c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 5, cy + 5); c.lineTo(cx, cy + 2); c.lineTo(cx - 5, cy + 5); c.fill();
     }
@@ -137,7 +138,7 @@ export class UI {
         { const alle = SECTORS.reduce((a, d) => a + d.parts, 0), da = G.world.sectors.reduce((a, s) => a + s.left * s.def.per, 0), pct = da / alle * 100;
             $('h-pct').textContent = Math.floor(pct) + ' % voll'; $('h-progbar').style.width = pct + '%'; $('h-total').textContent = `${fmt(st.total)} Teile gesammelt`; }
         const sec = G.world.sectorAt(G.camera.position), tag = $('h-sector');
-        if (sec) { tag.hidden = false; tag.innerHTML = `Schrottfeld · ${esc(sec.def.name)} <em>${Math.floor(sec.voll * 100)} % voll</em>`; } else { const z = G.inside ? -1 : G.asteroiden.zone(G.camera.position); tag.hidden = z < 0; if (z >= 0) { const s = G.asteroiden.strahlung(G.camera.position) > 0; tag.innerHTML = `Asteroiden · ${ERZ_FELDER[z].name}${s ? ' <em>Strahlung</em>' : ''}`; } }
+        if (sec) { tag.hidden = false; tag.innerHTML = `Schrottfeld · ${esc(sec.def.name)} <em>${Math.floor(sec.voll * 100)} % voll</em>`; } else if (G.absturz.nah && (G.flying || G.amBoden)) { tag.hidden = false; tag.innerHTML = 'Absturzstelle · Frachter „Kormoran“'; } else { const z = G.inside ? -1 : G.asteroiden.zone(G.camera.position); tag.hidden = z < 0; if (z >= 0) { const s = G.asteroiden.strahlung(G.camera.position) > 0; tag.innerHTML = `Asteroiden · ${ERZ_FELDER[z].name}${s ? ' <em>Strahlung</em>' : ''}`; } }
         const sp = $('h-speed'); const F = G.flight, hg = G.amBoden ? Math.max(0, G.boden.pos.y - G.boden.gelaende(G.boden.pos.x, G.boden.pos.z)) : G.inside ? 1e9 : G.gfx.planet.grund(G.player.pos), weg = !G.inside && (hg < 400 || (G.flying && (F.reise || ortsAbstand(G.player.pos) > PLANET.flach))); sp.innerHTML = `${weg ? `<i>${F.reise ? 'Reiseflug · ' : ''}Höhe ${fmt(hg < 100 ? Math.max(0, Math.round(hg)) : Math.round(hg / 10) * 10)} m</i>` : ''}<b>${Math.round((G.amBoden ? G.boden.vel : G.player.vel).length())}</b> m/s`; sp.classList.toggle('boost', G.player.boosting || (G.flying && F.reise));
         const dr = $('h-drones'); if (st.up.drones) { const t = G.drones.target(); dr.hidden = false; dr.innerHTML = `Sammler <b>${st.up.drones}</b>${st.up.dgreif ? ` · Greifer <b>${st.up.dgreif}</b>` : ''}${st.up.dscout ? ` · Scout <b>${st.up.dscout}</b>` : ''} · ${t ? drohnenEinsatz(st).map((n, i) => n ? `${SECTORS[i].name} ${n}` : '').filter(Boolean).join(', ') : 'warten'}`; } else dr.hidden = true;
         // Hinweis in der Mitte
@@ -155,7 +156,7 @@ export class UI {
         else if (st.bag.n >= cap) { pr.hidden = false; pr.innerHTML = 'Rucksack voll – zurück zu den Abgabeports'; }
         else pr.hidden = true;
         // Wrack im Visier: Zustand anzeigen
-        const wb = $('wreckbar'), w = !G.inside && G.wrecks && G.wrecks.target;
+        const wb = $('wreckbar'), w = (!G.inside || G.amBoden) && G.wrecks && G.wrecks.target;
         const repZ = G.tools.cur === 'rep' && G.wrecks && G.wrecks.repZiel;
         const berg = G.flying && G.flight.def && G.flight.def.bergung ? G.bergung.anzeige() : null;
         const bohr = G.flying && !G.flight.landung && G.flight.def && G.flight.def.bohrlaser ? G.bohrlaser.anzeige() : null;
@@ -168,7 +169,7 @@ export class UI {
             const html = a ? `${esc(a.stueck.userData.name || 'Stück')} · Seil ${Math.round(H.spannung * 100)} %<small>Maustaste halten – noch ${rest} ${rest === 1 ? 'Stück' : 'Stücke'} am ${esc(ww.type.name)}</small><div class="bar"><i style="width:${(H.spannung * 100).toFixed(1)}%;background:var(--acc)"></i></div>` : `${esc(ww.type.name)} · noch ${rest} von ${ww.stuecke.length} Stücken · ${fmt(ww.reward * 1.3 / ww.stuecke.length)} ★ je Stück<small>Linksklick: Harpune schießen</small>`;
             if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
         else if (w && (G.tools.cur === 'laser' || G.tools.cur === 'charge' || G.tools.cur === 'rep' || w.hp < w.max)) { wb.hidden = false; const html = G.tools.cur === 'rep' ? `${esc(w.type.name)} · ${w.repariert ? '<em>repariert – Prämie +50 %</em>' : `Reparatur ${Math.round((w.repProz || 0) * 100)} %`}<div class="bar"><i style="width:${((w.repProz || 0) * 100).toFixed(1)}%;background:var(--cyan)"></i></div>` : `${esc(w.type.name)}${w.panzer ? ' · <em>gepanzert</em>' : ''}${w.repariert ? ' · <em>repariert</em>' : ''} · ${fmt(w.reward)} ★<div class="bar"><i style="width:${Math.max(0, w.hp / w.max * 100)}%"></i></div>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
-        else { const F = G.funde, f = !G.inside && !G.flying && F ? F.aufStrahl(G.camera.position, G.player.dir, 90, 1.5, ['paket', 'seg']).sort((a, b) => a.p.distanceTo(G.camera.position) - b.p.distanceTo(G.camera.position))[0] : null;
+        else { const F = G.funde, f = (!G.inside || G.amBoden) && !G.flying && F ? F.aufStrahl(G.camera.position, G.player.dir, 90, 1.5, ['paket', 'seg']).sort((a, b) => a.p.distanceTo(G.camera.position) - b.p.distanceTo(G.camera.position))[0] : null;
             if (f) { wb.hidden = false; const dd = fmt(f.p.distanceTo(G.camera.position)), html = f.art === 'seg' ? `[+] ${f.typ === 'funksat' ? 'Satellitenteil' : 'Wracksegment'} · ${fmt(f.wert * UP.rec.vals[st.up.rec])} ★ · ${dd} m<small>Traktorstrahl (3) oder Kescher (1)${f.drohne ? ' · Greifer unterwegs' : ''}</small>` : `[+] Netzpaket · ${fmt(f.n)} Teile · ${dd} m<small>Saugi (2) oder Traktorstrahl (3)${f.drohne ? ' · Greifer unterwegs' : ''}</small>`; if (wb._h !== html) { wb.innerHTML = html; wb._h = html; } }
             else wb.hidden = true; }
         const cr = $('cross'); cr.className = G.tools.cur === 'vac' ? 'ring' : G.tools.cur === 'beam' ? 'beam' : '';
@@ -217,6 +218,7 @@ const L = TOOLS.filter(t => !t.teil2 || st.betrieb), an = L.find(t => t.id === c
         if (st.up.gate && daheim) this.mark('gate', GATE_POS, 'Sprungtor', dist(weit(GATE_POS)), 'st', '#a78bfa', weit(GATE_POS) < 400);
         // Zonen des Schrottfelds; am Anfang zeigt die Marke auf den dichten Klumpen am Eingang
         const neu = st.stat.caught < 200; if (daheim) G.world.sectors.forEach((s, i) => { const n = s.def.nest, p = neu && n ? (s.eingang || (s.eingang = s.punkt(-n.vor, 0, 0))) : s.center, d = weit(p); if (d > PLANET.rund) return; if (neu ? i > 0 || d < 12 : s.abstand(cp) < s.def.r * 0.9) return; this.mark('s' + i, p, neu ? 'Schrott' : s.def.name, dist(d), '', '#' + s.def.tint.toString(16).padStart(6, '0'), i === 0 || d < 700); });
+        { const A = G.absturz, d = A.weit; if (d > 60 && d < 5000 && (G.flying || G.amBoden)) this.mark('absturz', A.ort, 'Absturzstelle', dist(d), 'st', '#ff7a59', d > 250); }
         // Asteroiden: die Boje des nächsten Felds; nach dem Scannen die Erzvorkommen, die nächsten mit Namen
         { const zone = G.asteroiden.zone(cp), drin = zone >= 0, q = G.asteroiden.felder.map(f => [f, weit(f.B)]).sort((a, b) => a[1] - b[1])[0], p = q[0].B, d = q[1]; if (d > 14 && (G.flying || d < 4500)) this.mark(q[0].F.id, p, drin ? 'Boje' : q[0].F.name, dist(d), 'st', '#ffa52e', !drin && d < 4500); }
         (G.asteroiden.marken || []).filter(b => G.asteroiden.steht(b)).slice(0, 26).forEach((b, k) => { const d = weit(b.mitte); if (d > 4) this.mark('e' + b.x.a.id + '_' + b.k, b.mitte, k < 9 ? ERZ[b.erz].name : '', k < 9 ? dist(d) : '', 'gold', '#' + ERZ[b.erz].farbe.toString(16).padStart(6, '0'), false); });

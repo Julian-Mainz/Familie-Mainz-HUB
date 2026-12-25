@@ -50,7 +50,7 @@ const U=await p.evaluate(()=>{const r={},st=G.state;b.pos.set(200,0,0);b.pos.y=b
 check(U.weg<.5&&U.schiff>U.weg&&U.akku>5&&U.zurueck<40&&U.o2>.2&&U.geld<=0&&U.weit<=1500.5,'Sauerstoff sinkt, am Schiff lädt der Anzug, nach 1,5 km ist Schluss '+JSON.stringify(U));
 // Orbi, Radar, Marke zum Schiff
 const Q=await p.evaluate(()=>{const r={};b.pos.set(120,0,0);b.pos.y=b.gelaende(120,0);lauf(.1);G.ui.hud(.5);G.ui.drawMarkers();const m=document.querySelector('[data-id="ship"]');r.marke=m&&m.textContent;const o=G.orbi.orte().find(x=>x.id==='schiff');r.orbi=o&&G.orbi.wegZu('schiff');r.ziel=document.querySelector('#h-kziel').textContent;r.radar=getComputedStyle(document.querySelector('.hud-br')).display;r.hot=getComputedStyle(document.querySelector('#hotbar')).display;return r;});
-check(/Libelle/.test(Q.marke)&&Q.orbi>100&&Q.orbi<140&&/bis Depot-01/.test(Q.ziel)&&Q.radar!=='none'&&Q.hot==='none','Marke, Sternkarte und Radar zeigen das Schiff '+JSON.stringify(Q));
+check(/Libelle/.test(Q.marke)&&Q.orbi>100&&Q.orbi<140&&/bis Depot-01/.test(Q.ziel)&&Q.radar!=='none'&&Q.hot!=='none','Marke, Sternkarte und Radar zeigen das Schiff '+JSON.stringify(Q));
 // Spielstand: unten gespeichert, unten aufgewacht, an derselben Stelle der Kugel
 const s1=await p.evaluate(()=>{b.pos.set(24,0,-31);b.pos.y=b.gelaende(24,-31);b.vel.set(0,0,0);lauf(.2);G.save();window.onbeforeunload=null;const e=G.rahmen.echt(b.M.clone()),a=G.rahmen.echt(P.pos.clone());return {e:e.toArray(),a:a.toArray(),h:F.def.id,st:localStorage.getItem('astro-aufraeumen-v1')};});
 await p.reload();await p.waitForFunction(()=>window.__astroReady,null,{timeout:300000});await p.evaluate(()=>{window.requestAnimationFrame=()=>0;});await p.click('#b-play');

@@ -35,6 +35,10 @@ export const SCHAUFUNDE = [
     { id: 'funkantenne', zone: 1, ab: 150000, herkunft: 'Friedhofsorbit', modell: 'antenne', name: 'Alte Funkantenne mit Inschrift', text: 'Am Rand eingraviert: „Wir haben euch gehört.“', trinkgeld: 40000 },
     { id: 'schallplatte', zone: 1, ab: 400000, herkunft: 'Sonnenbahn', modell: 'sonde', name: 'Raumsonde mit Schallplatte', text: 'Goldene Platte mit Grüßen und Geräuschen von der Erde.', trinkgeld: 70000 },
     { id: 'mondlander', zone: 2, ab: 800000, herkunft: 'Mondoberfläche', modell: 'lander', name: 'Teile eines alten Mondlanders', text: 'Landebein und Abstiegsstufe einer frühen Mondlandung.', trinkgeld: 120000 },
+    // Absturzstelle auf dem Planeten (Teil 15): liegen im Wrack der Kormoran (js/absturz.js), treiben also nie im Schrottfeld. funk = Kowalskis Antwort
+    { id: 'schiffsglocke', wo: 'absturz', herkunft: 'Absturzstelle', modell: 'kr_f_glocke', name: 'Glocke der Kormoran', text: 'Wurde bei jedem Schichtwechsel geläutet. Der Klöppel fehlt nicht.', trinkgeld: 30000, funk: 'Die Glocke der Kormoran! Die kommt in den Schauraum. Und wehe, einer von den Besuchern läutet nachts.' },
+    { id: 'flugschreiber', wo: 'absturz', herkunft: 'Absturzstelle', modell: 'kr_f_schreiber', name: 'Flugschreiber der Kormoran', text: 'Letzter Eintrag: „Ladung verrutscht. Wer hat die Katze nicht festgeschnallt?“', trinkgeld: 50000, funk: 'Der Flugschreiber! Ich habe reingehört: Die Mannschaft ist damals heil ausgestiegen. Schuld war eine Katze. Den Rest verstehe ich auch nicht.' },
+    { id: 'winkekatze', wo: 'absturz', herkunft: 'Absturzstelle', modell: 'kr_f_katze', name: 'Goldene Winkekatze', text: 'Lag gut verpackt im Tresor. Winkt seit über hundert Jahren ohne Pause.', trinkgeld: 90000, funk: 'Moment. Der ganze Tresor, nur für eine Winkekatze? Aus Gold? Die bekommt den besten Platz im Schauraum!' },
 ];
 export const TRINKGELD_TAKT = 600;
 export const trinkgeld = st => SCHAUFUNDE.filter(f => (st.schauFunde || []).includes(f.id)).reduce((a, f) => a + f.trinkgeld, 0);

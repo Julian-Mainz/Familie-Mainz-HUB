@@ -1,3 +1,11 @@
+**Die Absturzstelle (1.85)**
+
+- **Auf dem Planeten liegt ein alter Frachter.** Die „Kormoran“ ist in drei Teile zerbrochen und hat eine lange Schleifspur in den Krater gezogen. Auf der Sternkarte (**F1**) steht sie als **Absturzstelle**
+- **Du kannst hineingehen:** durch den Laderaum, in den Maschinenraum und bis auf die Brücke. Drinnen flackert noch das Notlicht, und dein Helm hat jetzt eine Lampe
+- **Deine Werkzeuge gehen auch am Boden.** Zwölf Teile lassen sich mit dem **Schneidlaser** zerlegen, der Tresorcontainer braucht vorher eine **Sprengladung**. Die Stücke fallen auf den Boden, du holst sie mit dem **Kescher**
+- **Drei seltene Funde** sind im Wrack versteckt. Mit **F** nimmst du sie mit, danach stehen sie in deinem Schauraum und bringen mehr Trinkgeld
+- **Es kommt Nachschub:** Nach einer Stunde liegt wieder neuer Schrott da
+
 **Landen auf dem Planeten (1.84)**
 
 - **Du kannst jetzt fast überall landen.** Flieg tiefer als 60 m und langsam: Ist der Ring unter deinem Schiff **grün**, drück **E**. Ist er **rot**, zeigt dir ein Pfeil die nächste ebene Stelle

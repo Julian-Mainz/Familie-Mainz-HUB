@@ -11,7 +11,7 @@ export function truemmerMats() {
     const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), leucht = (c, s) => new THREE.MeshStandardMaterial({ color: 0x050505, emissive: c, emissiveIntensity: s, roughness: 0.4 });
     M = { w_lack: std({ roughness: 0.62, metalness: 0.08, map: tex('kabel.jpg', true, 1), envMapIntensity: 0.9 }), w_metall: std({ roughness: 0.42, metalness: 0.55, envMapIntensity: 1.1 }), w_solar: std({ roughness: 0.24, metalness: 0.35, envMapIntensity: 1.3 }),
         w_folie: Object.assign(pbr('folie', { repeat: 1, env: 1.3, ns: 0.9, metal: 0.7, rough: 1 }), { vertexColors: true }), w_fels: std({ roughness: 0.96, metalness: 0 }),
-        leucht_bernstein: leucht(0xffa63a, 4), leucht_kern: new THREE.MeshStandardMaterial({ color: 0x8fdcff, emissive: 0x1590d8, emissiveIntensity: 0.75, roughness: 0.12, metalness: 0.2, envMapIntensity: 1.6 }), leucht_tuerkis: leucht(0x2ee6c5, 4) };
+        leucht_bernstein: leucht(0xffa63a, 4), leucht_rot: leucht(0xff2a18, 5), leucht_kern: new THREE.MeshStandardMaterial({ color: 0x8fdcff, emissive: 0x1590d8, emissiveIntensity: 0.75, roughness: 0.12, metalness: 0.2, envMapIntensity: 1.6 }), leucht_tuerkis: leucht(0x2ee6c5, 4) };
     M.w_lack.map.repeat.set(0.5, 0.5);
     for (const [n, m] of Object.entries(M)) m.name = n; return M;
 }
@@ -19,7 +19,7 @@ export function truemmerMats() {
 export function notlicht(t) { if (!M) return; const a = Math.sin(t * 2.1), b = Math.sin(t * 23) * Math.sin(t * 7.3); M.leucht_bernstein.emissiveIntensity = a > 0.35 ? 5 * (b > -0.3 ? 1 : 0.15) : 0.12; }
 
 // ---------- Laden: Vorlagen je Name mit drei Stufen ----------
-const VORLAGE = {}, STAND = { wracks: 0, schrott: 0 }, WARTET = { wracks: [], schrott: [] };
+const VORLAGE = {}, STAND = { wracks: 0, schrott: 0, absturz: 0, 'absturz-funde': 0 }, WARTET = { wracks: [], schrott: [], absturz: [], 'absturz-funde': [] };   // die Absturzstelle (Teil 15) lädt erst, wenn sie jemand braucht
 function lade(datei) {
     if (STAND[datei]) return; STAND[datei] = 1;
     ladeModell(datei).then(g => {
@@ -34,8 +34,9 @@ lade('wracks'); lade('schrott');
 
 export const vorlage = name => VORLAGE[name] || null;
 // Ein Teil als THREE.LOD (bzw. Gruppe, wenn es nur eine Stufe hat); alle Exemplare teilen sich Geometrie und Material
-export function truemmerTeil(name, weit = [0, 32, 110]) {
-    const v = VORLAGE[name]; if (!v) return null; const T = truemmerMats();
+// T = Materialien
+export function truemmerTeil(name, weit = [0, 32, 110], T = truemmerMats()) {
+    const v = VORLAGE[name]; if (!v) return null;
     const stufe = (teile, nah) => { const g = new THREE.Group(); for (const [geo, mat] of teile) { const m = new THREE.Mesh(geo, T[mat] || T.w_metall); m.castShadow = nah && !mat.startsWith('leucht'); m.receiveShadow = nah; g.add(m); } return g; };
     if (!v[1]) return stufe(v[0], true);
     const lod = new THREE.LOD(); [0, 1, 2].forEach(i => lod.addLevel(stufe(v[i] || [], i < 2), weit[i])); return lod;

@@ -10,7 +10,7 @@ const fmt = n => Math.round(n).toLocaleString('de-DE');
 
 export class Schaufunde {
     constructor(G) { this.G = G; this.obj = null; this.fund = null; this.t = 0; }
-    fundHier() { const st = this.G.state; return SCHAUFUNDE.find(f => st.total >= f.ab && !(st.schauFunde || []).includes(f.id)) || null; }
+    fundHier() { const st = this.G.state; return SCHAUFUNDE.find(f => !f.wo && st.total >= f.ab && !(st.schauFunde || []).includes(f.id)) || null; }
     bauen(f, s) {
         const G = this.G, g = new THREE.Group(), m = ausstellungsModell(f.modell); m.scale.setScalar(1.5); g.add(m);
         const a = (f.id.length * 1.7) % (Math.PI * 2), d = s.def; g.position.copy(s.punkt(Math.cos(a) * d.r * 0.8, d.r * 0.25, Math.sin(a) * d.r * 0.8));

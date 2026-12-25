@@ -69,7 +69,7 @@ export class Funde {
         const G = this.G, st = G.state;
         if (f.art === 'seg') {
             const v0 = Math.floor(f.wert * UP.rec.vals[st.up.rec]), v = this.G.raffinerie ? this.G.raffinerie(v0) : v0; st.credits += v; st.stat.earned += v; st.stat.segmente = (st.stat.segmente || 0) + 1;
-            G.ui.flash(`${f.typ === 'funksat' ? 'Satellitenteil' : 'Wracksegment'} geborgen: + ${fmt(v)} ★`, true); G.sound.cash(); this.weg(f); return true;
+            G.ui.flash(`${f.typ === 'funksat' ? 'Satellitenteil' : 'Wracksegment'} geborgen: + ${fmt(v)} ★`, true); G.sound.cash(); if (f.grund) G.absturz.geholt(f); this.weg(f); return true;
         }
         const raum = this.raum(); if (raum <= 0) { f.p.copy(f.zug.von); f.zug = null; this.hinweis(G.flying ? 'Laderaum voll – das Paket wartet hier' : 'Rucksack voll – das Paket wartet hier'); return false; }
         const n = Math.min(raum, f.n), anteil = n / f.n, teile = Math.round(f.teile * anteil), wert = f.wert * anteil, gold = Math.round(f.gold * anteil);
@@ -91,15 +91,16 @@ export class Funde {
     update(dt) {
         const G = this.G, ziel = G.flying && G.flight.nozzle ? G.flight.nozzle.clone().applyMatrix4(G.flight.holder.matrixWorld) : G.tools.tipWorld(V()), t = performance.now() / 1000;
         for (const f of [...this.list]) {
-            f.mesh.rotation.x += f.spin.x * dt; f.mesh.rotation.y += f.spin.y * dt; f.mesh.rotation.z += f.spin.z * dt;
+            if (!f.grund) { f.mesh.rotation.x += f.spin.x * dt; f.mesh.rotation.y += f.spin.y * dt; f.mesh.rotation.z += f.spin.z * dt; }
             if (f.bake) f.bake.visible = (t * 2 + f.r) % 1 < 0.2;
             if (f.zug) { f.zug.t += dt / f.zug.dur; const e = Math.min(1, f.zug.t), k = e * e; f.p.copy(f.zug.von).lerp(ziel, k); f.mesh.scale.setScalar((f.art === 'paket' ? f.r : 1) * (1 - k * 0.8)); if (e >= 1) { if (!this.einsammeln(f)) f.mesh.scale.setScalar(f.art === 'paket' ? f.r : 1); } continue; }
-            if (f.getragen) continue;
+            if (f.getragen) continue; if (f.grund) { G.absturz.fallen(f, dt); continue; }              // auf dem Planeten fällt es zu Boden (js/absturz.js)
             if (f.v.lengthSq() > 1e-4) { f.p.addScaledVector(f.v, dt); f.v.multiplyScalar(Math.exp(-dt * 0.6)); }
         }
     }
     // ---------- Spielstand ----------
-    speichern() { return this.list.map(f => f.art === 'paket' ? { a: 'paket', p: f.p.toArray().map(x => Math.round(x * 10) / 10), n: f.n, t: f.teile, w: Math.round(f.wert), g: f.gold, k: f.sorten } : { a: 'seg', p: f.p.toArray().map(x => Math.round(x * 10) / 10), w: Math.round(f.wert), typ: f.typ, r: Math.round(f.r * 100) / 100 }); }
+    // Was an der Absturzstelle liegt, merkt sich js/absturz.js selbst
+    speichern() { return this.list.filter(f => !f.grund).map(f => f.art === 'paket' ? { a: 'paket', p: f.p.toArray().map(x => Math.round(x * 10) / 10), n: f.n, t: f.teile, w: Math.round(f.wert), g: f.gold, k: f.sorten } : { a: 'seg', p: f.p.toArray().map(x => Math.round(x * 10) / 10), w: Math.round(f.wert), typ: f.typ, r: Math.round(f.r * 100) / 100 }); }
     laden(arr) {
         this.list.slice().forEach(f => this.weg(f));
         (Array.isArray(arr) ? arr : []).forEach(o => { const p = V().fromArray(o.p || [0, 0, 0]); if (o.a === 'paket') this.paket(p, o.n | 0, o.t | 0, +o.w || 0, o.g | 0, o.k); else if (o.a === 'seg') this.segment(p, +o.w || 0, o.typ, +o.r || 1.5); });

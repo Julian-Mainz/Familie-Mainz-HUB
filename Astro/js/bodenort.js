@@ -12,7 +12,7 @@ import { LANDE } from './landung.js';
 import { Spuren } from './steine.js';
 
 export const SCHWERE = 2.5, STEIL = 0.9, JET = { schub: 5.4, steigt: 3.4, hoch: 28, strom: 1.6 };   // m/s²; steiler als so (Höhe durch Weg) rutscht Astro; Jetpack: Schub, höchstes Steigtempo, Höhe über dem Boden, Akku je Sekunde
-const R = PLANET.r, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HOCH = V(0, 1, 0), GERADE = new THREE.Quaternion(), _n = V(), _q = new THREE.Quaternion(), weich = k => k * k * (3 - 2 * k);
+const R = PLANET.r, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HOCH = V(0, 1, 0), GERADE = new THREE.Quaternion(), _n = V(), _w = V(), _q = new THREE.Quaternion(), weich = k => k * k * (3 - 2 * k);
 const NAMEN = { depot: 'Depot-01', werft: 'Nordstern-Werft', raffinerie: "Nyra's Hochofen", handel: 'Silberhafen' };
 
 export class Bodenort extends Ort {
@@ -63,7 +63,7 @@ export class Bodenort extends Ort {
     markenPunkt() { return this.M.clone().setY(this.M.y + 4); }
     collide() { return false; }
     // Ziele zum Laufen: ohne begehbaren Innenraum steigt man direkt ein
-    orte() { const s = this.schiffe[0]; return s && !BORD[s.id] ? [{ x: 0, z: 0, r: Math.max(s.breite, s.laenge / 2) + 3, y: 2.2, label: `In ${this.G.shipDef(s.id).name} einsteigen und abheben`, act: () => this.starten() }] : []; }
+    orte() { const s = this.schiffe[0], F = this.G.absturz.ziele(this.M).filter(f => Math.abs(f.hoch - this.pos.y) < 2); return s && !BORD[s.id] ? [...F, { x: 0, z: 0, r: Math.max(s.breite, s.laenge / 2) + 3, y: 2.2, label: `In ${this.G.shipDef(s.id).name} einsteigen und abheben`, act: () => this.starten() }] : F; }
     // ---------- Boden ----------
     // Höhe des Geländes in den Metern dieses Orts (0 = Landeplatz)
     genau(x, z) {
@@ -73,13 +73,17 @@ export class Bodenort extends Ort {
     gelaende(x, z) { const P = platte(); if (P && P.k === 1 && x * x + z * z < (P.r1 - 0.5) ** 2) return 0; return (this.genau(x + 0.35, z) + this.genau(x - 0.35, z) + this.genau(x, z + 0.35) + this.genau(x, z - 0.35)) / 4; }
     boden(x, z) {
         if (this.an) { const b = this.G.bord.hoeheAussen(x, z); if (b != null && b <= this.pos.y + STUFE) return b; } let g = this.gelaende(x, z);
-        for (const s of this.brocken(x, z)) if (Math.hypot(s.x - x, s.z - z) < s.r * 0.75 && this.pos.y > s.oben - 0.35) g = Math.max(g, s.oben); return g;
+        for (const s of this.brocken(x, z)) if (Math.hypot(s.x - x, s.z - z) < s.r * 0.75 && this.pos.y > s.oben - 0.35) g = Math.max(g, s.oben);
+        const t = this.an ? this.G.absturz.tritt(this.welt(x, z)) : null; return t != null && this.pos.y + t > g + 0.2 ? this.pos.y + t : g;                    // auf Trümmern und Containern der Absturzstelle
+    }
+    // Stelle in der Welt, Höhe = Astros Füße
+    welt(x, z) { return _w.set(x + this.M.x, this.pos.y + this.M.y, z + this.M.z);
     }
     // Große Steine in der Nähe, in den Metern dieses Orts
     brocken(x, z) {
         const h = this.harte; if (h && h.n === this.G.steine.nah.length && Math.hypot(h.x - x, h.z - z) < 6) return h.L; const [a, b, c] = this.achse, T = this.G.steine, L = []; for (const s of T.nah) { const k = s.p.dot(b) + PLANET.mitte.y - this.M.y; L.push({ x: s.p.dot(a), z: s.p.dot(c), r: s.r * 0.95, oben: k + s.r * T.hoch[s.form] * 0.9 }); } this.harte = { x, z, n: T.nah.length, L }; return L;
     }
-    imWeg(x, z) { for (const s of this.brocken(x, z)) if (Math.hypot(s.x - x, s.z - z) < s.r * 0.8 + RADIUS * 0.7 && this.pos.y < s.oben - 0.35) return true; return false; }
+    imWeg(x, z) { for (const s of this.brocken(x, z)) if (Math.hypot(s.x - x, s.z - z) < s.r * 0.8 + RADIUS * 0.7 && this.pos.y < s.oben - 0.35) return true; return this.G.absturz.zu(this.welt(x, z), RADIUS); }
     frei(x, z) {
         const w = Math.hypot(x, z); if (w > LANDE.zuFuss && w > Math.hypot(this.pos.x, this.pos.z)) return false;
         if (this.an && w > this.radius - 1) { const dx = x - this.pos.x, dz = z - this.pos.z, d = Math.hypot(dx, dz); if (d > 0.01) { const l = Math.max(d, 0.6), g = this.gelaende(this.pos.x + dx / d * l, this.pos.z + dz / d * l) - this.gelaende(this.pos.x, this.pos.z); if (g > l * STEIL && this.pos.y < this.gelaende(x, z) + 0.05) return false; } }   // zu steil zum Hinauflaufen
@@ -100,6 +104,12 @@ export class Bodenort extends Ort {
         if (amBoden) { const x = this.pos.x, z = this.pos.z, l = this.letzt; if (!l) this.letzt = [x, z]; else if (Math.hypot(x - l[0], z - l[1]) > 0.72) { const gier = Math.atan2(-(x - l[0]), -(z - l[1])), s = this.fuss = -(this.fuss || 1), h = this.hang(); this.letzt = [x, z]; if (!this.G.bord.hoeheAussen(x, z)) this.spuren.setzen(x + Math.cos(gier) * 0.12 * s, this.gelaende(x, z), z - Math.sin(gier) * 0.12 * s, gier, _n.set(h.x, 1, h.z).normalize()); } }
         // am Schiff lädt der Anzug, zu weit weg meldet sich Kowalski
         const weit = Math.hypot(this.pos.x, this.pos.z); this.weit = weit; if (weit < this.radius + 2) { G.laden(5 * dt, true); st.o2 = Math.min(1, (st.o2 ?? 1) + 0.03 * dt); } this.warnT -= dt; if (weit > LANDE.zuFuss - 40 && this.warnT <= 0) { this.warnT = 12; G.ui.flash('Weiter weg vom Schiff geht es nicht zu Fuß'); }
+        this.arbeiten(dt);
+    }
+    // Werkzeuge gehen hier unten wie draußen im All (T15-3). Steht er vor einem Mauszeiger, ruhen sie
+    arbeiten(dt) {
+        const G = this.G, frei = !G.bedienung.aktiv && !G.orbi.offen, P = G.player; if (!this.an || G.bord.an) return; P.vel.copy(this.vel).setY(this.vy); P.moving = Math.hypot(this.vel.x, this.vel.z) > 0.5; P.right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
+        G.wrecks.update(dt, frei && G.mouse.l, G.tools.cur); G.funde.update(dt); G.tools.update(dt, frei && G.mouse.l, frei && G.mouse.r); if (G.shake > 0) { G.camera.position.add(_n.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(G.shake * 0.2)); G.shake = Math.max(0, G.shake - dt * 1.5); }
     }
     // Auch solange Astro fliegt oder woanders ist
     leben(dt) {

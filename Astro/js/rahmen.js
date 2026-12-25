@@ -14,7 +14,7 @@ export class Rahmen {
     // Ein Ding, das zu einem Ort gehört und auch aus der Nachbarwelt zu sehen sein soll. fern = false: aus einer anderen Welt gar nicht zeichnen
     dazu(id, holen, fern = true) { this.dinge[id].push({ holen: typeof holen === 'function' ? holen : () => holen, fern }); }
     // Welt wählen, ohne etwas umzurechnen
-    setze(id) { if (HIER.id === id && this.bereit) return false; this.bereit = true; this.G.gfx.planet.wechsel(id); return true; }
+    setze(id) { if (HIER.id === id && this.bereit) return false; this.bereit = true; this.G.gfx.planet.wechsel(id); if (this.G.absturz) this.G.absturz.stellen(); return true; }
     // Lage auf dem Kartenblatt (Station, Zielmarke, Boje …) → so liegt sie in der Welt, in der gerade gerechnet wird
     // p.echt: Die Lage ist schon die auf der echten Kugel (Stellen im freien Gelände, js/landung.js)
     hier(p, o = new THREE.Vector3()) { if (p.echt) return ausEchtem(p, HIER.id, o); const id = ortBei(p); return id === HIER.id ? o.copy(p) : ausEchtem(insEchte(p, id, _e), HIER.id, o); }
@@ -37,7 +37,7 @@ export class Rahmen {
         for (const v of [P.vel, P.dir, F.fwd, F.up, F.right]) v.applyQuaternion(q);
         G.camera.quaternion.premultiply(q); F.holder.quaternion.premultiply(q); pl.oben.premultiply(q); F.holder.updateMatrixWorld(true); G.camera.updateMatrixWorld();
         for (const d of G.walbord.drohnen) if (d) { lage(d.m.position); d.m.quaternion.premultiply(q); d.vel.applyQuaternion(q); }
-        F.flyers.length = 0; G.scanMarks = []; pl.wechsel(nach); return true;
+        F.flyers.length = 0; G.scanMarks = []; pl.wechsel(nach); if (G.absturz) G.absturz.stellen(); return true;
     }
     // ---------- Zeichnen ----------
     // Kurz vor dem Bild: Dinge der anderen Orte an die Stelle rücken, an der man sie von hier aus sieht, oder weglassen
