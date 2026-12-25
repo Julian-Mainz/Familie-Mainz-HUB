@@ -43,7 +43,7 @@ import { Schaufunde } from './schaufunde.js';
 import { MOND, ALTE_GEBIETE, strahlung } from './daten/gebiete.js';
 import { Asteroiden } from './asteroiden.js';
 import { Erzladung } from './erzkiste.js';
-import { stueckIn } from './daten/erz.js';
+import { stueckIn, ERZ_FELDER, FELD_NR } from './daten/erz.js';
 import { Orbi } from './orbi.js';
 import { Rahmen } from './rahmen.js';
 import { HIER } from './daten/planet.js';
@@ -107,7 +107,7 @@ function umzugText(st, drohnen) {
 // Einmalige Meldung beim ersten Start mit 1.80: Die Orte liegen jetzt rund um den Planeten
 function weiteText(st, drohnen) {
     const km = (a, b = 'depot') => Math.round(wegZwischen(a, b) / 1000), z = (n, id) => `<li><b>${n}</b>: ${km(id)} km vom Depot</li>`;
-    return `<h2>Der Planet ist groß</h2><p>Die Stationen liegen jetzt weit verteilt um den Planeten. Die meisten siehst du erst, wenn du hinfliegst.</p><ul style="margin:0 0 12px">${z(G.werft.name, 'werft')}${z(G.raff.name, 'raffinerie')}${z(G.markt.name, 'handel')}${z('Asteroidenfeld', 'erz')}</ul>
+    return `<h2>Der Planet ist groß</h2><p>Die Stationen liegen jetzt weit verteilt um den Planeten. Die meisten siehst du erst, wenn du hinfliegst. Dazwischen liegen vier Asteroidenfelder.</p><ul style="margin:0 0 12px">${z(G.werft.name, 'werft')}${z(G.raff.name, 'raffinerie')}${z(G.markt.name, 'handel')}</ul>
         <p>Mit <kbd>F1</kbd> öffnest du den Orbi: Auf der Sternkarte wählst du dein Ziel, im Schiff bringt dich <kbd>T</kbd> im Reiseflug hin. Das Sprungtor bringt nur noch dich selbst ans Ziel, dein Schiff nicht mehr.</p>
         <p>Dir fehlt nichts. ${st.shipAt === 'space' ? 'Dein Schiff wartet beim nächsten Ort.' : ''} Lieferfahrten bringen jetzt mehr Geld.${drohnen ? ` Deine Drohnen haben inzwischen <b>+&nbsp;${fmt(drohnen)}&nbsp;★</b> verdient.` : ''}</p><button type="button" class="btn pri" data-act="ok">Weiter</button>`;
 }
@@ -133,7 +133,7 @@ function newGame(state) {
         G.pendingDialog = `<h2>Willkommen zurück</h2><p>Während du weg warst (${off.sec >= 3600 ? (off.sec / 3600).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Std.' : Math.round(off.sec / 60) + ' Min.'}), haben deine Drohnen <b>${fmt(off.parts)} Teile</b> eingesammelt.</p><p style="margin:0;font-family:var(--head);font-size:26px;color:var(--acc)">+ ${fmt(v)} ★</p>${zonen.length > 1 ? `<ul style="margin:0 0 12px">${zonen.map(z => `<li>${SECTORS[z.i].name}: ${fmt(z.parts)} Teile, <b>+&nbsp;${fmt(z.v)}&nbsp;★</b></li>`).join('')}</ul>` : ''}<button type="button" class="btn pri" data-act="ok">Weiter</button>`; }
     if (state.umzug) G.pendingDialog = umzugText(state, off ? Math.floor(off.value * UP.rec.vals[state.up.rec]) : 0);
     if (state.weite) G.pendingDialog = weiteText(state, off ? Math.floor(off.value * UP.rec.vals[state.up.rec]) : 0);
-    { const R = G.rahmen, S = G.world.sectors; R.dazu('depot', G.station.group); R.dazu('depot', () => S.flatMap(s => [s.far, s.near ? s.group : null]), false); for (const o of G.orte) R.dazu(o.kennung, o.group); R.dazu('erz', G.asteroiden.gruppe); }
+    { const R = G.rahmen, S = G.world.sectors; R.dazu('depot', G.station.group); R.dazu('depot', () => S.flatMap(s => [s.far, s.near ? s.group : null]), false); for (const o of G.orte) R.dazu(o.kennung, o.group); for (const q of G.asteroiden.felder) R.dazu(q.F.id, q.gruppe); }
     G.orbi = new Orbi(G);
     G.ui.hotbar(); G.ui.mission(); G.tools.select(state.tool);
     syncSectors();
@@ -193,7 +193,7 @@ G.afterBuy = id => {
     G.ui.hotbar(); check(); save();
 };
 G.jump = i => {
-    if (i === 'erz') { closeShop(true); G.sound.warp(); const A = G.asteroiden, a = A.ankunft(); G.player.pos.copy(a.p); G.player.vel.set(0, 0, 0); G.player.yaw = Math.atan2(-a.d.x, -a.d.z); G.player.pitch = 0; G.ui.flash('Sprung zur Boje am Asteroidenfeld. Mit H geht es zurück', true); lock(); return; }
+    const fk = FELD_NR[i]; if (fk !== undefined) { if (!ERZ_FELDER[fk].tor) return; closeShop(true); G.sound.warp(); const A = G.asteroiden, a = A.ankunft(fk); G.player.pos.copy(a.p); G.player.vel.set(0, 0, 0); G.player.yaw = Math.atan2(-a.d.x, -a.d.z); G.player.pitch = 0; G.ui.flash(`Sprung zum ${ERZ_FELDER[fk].name}. Mit H geht es zurück`, true); lock(); return; }
     const o = { raff: G.raff, handel: G.markt }[i]; if (o) { closeShop(true); G.sound.warp(); const { p, blick } = o.ankunft(), d = blick.sub(p).normalize(); G.player.pos.copy(p); G.player.vel.set(0, 0, 0); G.player.yaw = Math.atan2(-d.x, -d.z); G.player.pitch = Math.asin(d.y); G.ui.flash(`Sprung zu ${o.name}. Mit H geht es zurück`, true); lock(); return; }
     const s = G.world.sectors[i]; if (!s) return; closeShop(true); G.sound.warp();
     const dir = s.center.clone().normalize(); G.player.pos.copy(s.center).addScaledVector(dir, -s.def.r * 0.95); G.player.vel.set(0, 0, 0);
@@ -508,7 +508,7 @@ function tick(dt) {
         { const vorher = st.o2 ?? 1; st.o2 = lader === 'boje' || (lader && !(st.betrieb && st.betrieb.w <= 0)) ? Math.min(1, vorher + 0.05 * dt) : Math.max(0, vorher - dt / 1200);
           if (vorher >= 0.2 && st.o2 < 0.2) { G.ui.flash('Sauerstoff unter 20 % – zurück zur Station'); G.radio('akku', 1, 'Kowalski hier: Dein Sauerstoff wird knapp. Komm rein, Astro.'); }
           if (vorher > 0 && st.o2 <= 0) G.notruf('o2'); }
-        // Strahlung (T13-3: nur im äußeren Teil des Asteroidenfelds): Dosis steigt dort, Strahlenschutz bremst sie; außerhalb baut sie sich in einer Minute ab
+        // Strahlung (T13-3: nur im Fernfeld): Dosis steigt dort, Strahlenschutz bremst sie; außerhalb baut sie sich in einer Minute ab
         // Sonnensturm (T2-7): kommt dazu, Strahlenschutz hilft nicht, nur der Schild-Generator (zieht Strom) oder Deckung; an Schleuse und Ports schützt der Rumpf
         { const s = Math.max(strahlung(st), G.asteroiden.strahlung(G.player.pos)), sturm = sturmAktiv(st), vorher = st.dosis || 0, lade = G.station.imLadefeld(G.player.pos);
           if (s > 0 || sturm) { const schutz = UP.strahl.vals[st.up.strahl | 0] / 100; let d = lade ? (sturm ? 0 : -dt / 60) : dt * s / DOSIS_ZEIT * (1 - schutz);

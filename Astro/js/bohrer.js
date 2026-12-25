@@ -7,7 +7,7 @@ import { UP } from './data.js';
 import { STROM } from './tools.js';
 import { DOCK } from './station.js';
 import { drohnenModell } from './wartung.js';
-import { ERZ, KISTE, BOJE, leer, stueckIn, wertVon } from './daten/erz.js';
+import { ERZ, KISTE, leer, stueckIn, wertVon } from './daten/erz.js';
 
 export const BOHR = { zeit: 4, dick: 0.12, drohneZeit: 6, drohneTempo: 60, drohneWeg: 34 };   // drohneWeg: so lange ist eine Schürfdrohne zwischen Depot und Feld unterwegs (s)
 const V = () => new THREE.Vector3(), fmt = n => Math.round(n).toLocaleString('de-DE');
@@ -33,7 +33,7 @@ export class Bohrer {
                     if (this.fort >= 1) { this.ziel = null; this.fort = 0; this.loesen(h.b); }
                 } else if (h && h.d > range) G.tools.hinweis('bohrNah', 'Näher ran – der Bohrer reicht nur ein paar Meter', 5000);
                 else if (h) G.tools.hinweis('bohrFels', 'Hier ist nur Fels – ziel auf einen Erzbrocken. Der Scanner (Taste F) zeigt, wo sie stecken', 6000);
-                else G.tools.hinweis('bohrFeld', A.zone() < 0 ? 'Bohren kannst du im Asteroidenfeld bei Nyra\'s Hochofen, das Sprungtor bringt dich hin' : 'Nah an einen Asteroiden heran und auf einen Erzbrocken zielen', 6000);
+                else G.tools.hinweis('bohrFeld', A.zone() < 0 ? 'Bohren kannst du in den Asteroidenfeldern, zum Depot-Feld bringt dich das Sprungtor' : 'Nah an einen Asteroiden heran und auf einen Erzbrocken zielen', 6000);
             }
         }
         if (!this.aktiv && this.fort > 0) { this.fort = Math.max(0, this.fort - dt * 0.05); if (!this.fort) this.ziel = null; }   // die Bohrung bleibt, solange man nicht zu lange absetzt
@@ -49,15 +49,15 @@ export class Bohrer {
 
 export class Schuerfdrohnen {
     constructor(G) { this.G = G; this.drohnen = []; this.t = 0; }
-    // nächster freier Erzbrocken: erst am selben Asteroiden weiter, sonst der nächste im vorderen und mittleren Teil. Vor Astros Nase wird nichts weggeschnappt
+    // nächster freier Erzbrocken: erst am selben Asteroiden weiter, sonst der nächste im Feld. Die Drohnen wechseln nach jeder Kiste zwischen Depot-Feld und Hochofen-Feld. Vor Astros Nase wird nichts weggeschnappt
     suchen(d) {
-        const A = this.G.asteroiden, belegt = new Set(this.drohnen.filter(x => x !== d).map(x => x.b).filter(Boolean)), steine = new Set(this.drohnen.filter(x => x !== d && x.stein).map(x => x.stein)), wo = A.gruppe && d.m.position.distanceTo(this.boje || (this.boje = new THREE.Vector3(...BOJE))) < 4000 ? d.m.position : this.boje, blick = A.blick(), nah = x => x.c.distanceTo(blick) < x.R + 60;
+        const A = this.G.asteroiden, belegt = new Set(this.drohnen.filter(x => x !== d).map(x => x.b).filter(Boolean)), steine = new Set(this.drohnen.filter(x => x !== d && x.stein).map(x => x.stein)), f = A.felder[d.feld], wo = d.m.position.distanceTo(f.B) < 4000 ? d.m.position : f.B, blick = A.blick(), nah = x => x.c.distanceTo(blick) < x.R + 60;
         const nimm = x => A.naechster(x, wo, b => !belegt.has(b)); if (d.stein && !nah(d.stein)) { const b = nimm(d.stein); if (b) return b; }
-        const L = A.liste.filter(x => x.a.zone < 2 && !steine.has(x) && !nah(x)).sort((a, b) => a.c.distanceToSquared(wo) - b.c.distanceToSquared(wo)); for (const x of L) { const b = nimm(x); if (b) { d.stein = x; return b; } } d.stein = null; return null;
+        const L = f.liste.filter(x => !steine.has(x) && !nah(x)).sort((a, b) => a.c.distanceToSquared(wo) - b.c.distanceToSquared(wo)); for (const x of L) { const b = nimm(x); if (b) { d.stein = x; return b; } } d.stein = null; return null;
     }
     update(dt) {
         const G = this.G, st = G.state, A = G.asteroiden, n = st ? UP.schuerf.vals[st.up.schuerf | 0] || 0 : 0;
-        while (this.drohnen.length < n) { const m = drohnenModell(); m.children[0].material.color.setHex(0xd9a441); /* gelb: Schürfdrohne */ G.scene.add(m); m.position.copy(DOCK); this.drohnen.push({ m, b: null, stein: null, fort: 0, erz: leer(), heim: false }); }
+        while (this.drohnen.length < n) { const m = drohnenModell(); m.children[0].material.color.setHex(0xd9a441); /* gelb: Schürfdrohne */ G.scene.add(m); m.position.copy(DOCK); this.drohnen.push({ m, b: null, stein: null, fort: 0, erz: leer(), heim: false, feld: this.drohnen.length % 2 }); }
         while (this.drohnen.length > n) G.scene.remove(this.drohnen.pop().m);
         if (!dt || !A || !A.da) return; this.t += dt;
         this.drohnen.forEach((d, k) => {
@@ -73,7 +73,7 @@ export class Schuerfdrohnen {
         });
     }
     abliefern(d) {
-        const G = this.G, st = G.state, n = stueckIn(d.erz), v = wertVon(d.erz); d.erz = leer(); d.stein = null; if (!n) return;
+        const G = this.G, st = G.state, n = stueckIn(d.erz), v = wertVon(d.erz); d.erz = leer(); d.stein = null; d.feld = 1 - d.feld; if (!n) return;
         st.credits += v; st.stat.earned += v; st.stat.schuerf = (st.stat.schuerf || 0) + 1; st.stat.erz = (st.stat.erz || 0) + n; if (G.drohnenBuch) G.drohnenBuch('schuerf', v, n); G.ui.ereignis && G.ui.ereignis(`Schürfdrohne: eine Kiste Erz + ${fmt(v)} ★`, 'ok');
     }
 }

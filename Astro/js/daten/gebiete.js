@@ -20,12 +20,12 @@ const FELD = [
         text: 'Große Klumpen, Funksatelliten, alte Raumsonden und abgestürzte Lander. Für große Schiffe.' },
 ];
 
-// Der Ort: Mondorbit. Strahlung gibt es an der Station keine, nur im äußeren Teil des Asteroidenfelds (js/daten/erz.js).
+// Der Ort: Mondorbit. Strahlung gibt es an der Station keine, nur im Fernfeld (js/daten/erz.js).
 export const MOND = { id: 'mond', name: 'Mondorbit', zonen: FELD,
     strahlung: 0, stuerme: { erstNach: 2400, abstand: [3600, 7200], warnung: 60, dauer: 45 },
     erde: { r: 0.11, pos: [-9000, 9500, -24000] }, spiegelBoden: { pos: [0, -5200, 0], r: 3600 } };   // spiegelBoden: Kugel, die im Umgebungsbild unter der Station liegt (Grundlicht der Stationen, bewusst kleiner als der echte Planet)
 
-export const strahlung = () => MOND.strahlung;                            // an der Station; im äußeren Asteroidenfeld gilt strahlungBei() aus js/daten/erz.js
+export const strahlung = () => MOND.strahlung;                            // an der Station; im Fernfeld gilt strahlungBei() aus js/daten/erz.js
 
 // ---------- Besondere Funde für den Schauraum ----------
 // Treiben einer nach dem anderen im Feld, mit gelbem Leuchtfeuer (ab so vielen gesammelten Teilen); nah heranfliegen birgt ihn, Kowalski bringt ihn in den Schauraum.

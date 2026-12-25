@@ -101,7 +101,7 @@ export class Erzladung {
 const ERZ_FUNK = {
     eisen: 'Kowalski hier: Eisenerz! Bring die Kisten her, der Recycler zahlt dir den Rohpreis.',
     kupfer: 'Kowalski hier: Kupfer. Das bringt schon mehr als Eisen. Roh zahlen wir allerdings nicht mal die Hälfte vom Barrenpreis.',
-    titan: 'Kowalski hier: Titan, sieh an. Das steckt erst im mittleren Teil des Felds.',
+    titan: 'Kowalski hier: Titan, sieh an. Das gibt es nicht in jedem Feld. Als Barren bringt es richtig Geld.',
     platin: 'Kowalski hier: Platin! Davon gibt es da draußen nicht viel, also gut aufpassen.',
     helium: 'Kowalski hier: Helium-3! Das Zeug ist ein Vermögen wert. Aber behalt dein Dosimeter im Blick, Astro.',
 };

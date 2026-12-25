@@ -8,7 +8,8 @@ const GRAD = Math.PI / 180, R = PLANET.r + PLANET.hoehe, O = PLANET.mitte;
 // km = Weg über die Kugel vom Depot, hoch = Meter über (oder unter) der üblichen Höhe
 export const ORTE = {
     depot: { km: 0, grad: 0, hoch: 0 }, werft: { km: 13, grad: 100, hoch: 300 }, raffinerie: { km: 16, grad: 335, hoch: -60 }, handel: { km: 20, grad: 215, hoch: 140 },
-    erz: { km: 17.5, grad: 353, hoch: 0 },                                // Asteroidenfeld beim Hochofen, Mitte des Felds
+    // Asteroidenfelder, jeweils die Mitte (js/daten/erz.js). „erz“ ist das Feld beim Hochofen
+    felddepot: { km: 6, grad: 50, hoch: 0 }, erz: { km: 17.5, grad: 353, hoch: 0 }, feldhafen: { km: 18, grad: 232, hoch: 0 }, fernfeld: { km: 30, grad: 315, hoch: 0 },
 };
 export const ORT_IDS = Object.keys(ORTE), NAH_BEI = 4500;                 // so weit um einen Ort herum gilt eine Lage auf dem Kartenblatt als seine (m)
 for (const o of Object.values(ORTE)) {

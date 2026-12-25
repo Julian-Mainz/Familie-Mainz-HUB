@@ -11,7 +11,7 @@ import { MARKT } from './daten/markt.js';
 import { LIEFER, strecke } from './daten/lieferung.js';
 import { REISE } from './daten/planet.js';
 import { wegZwischen } from './daten/orte.js';
-import { ERZ, ERZ_ZONEN, ERZFELD, KISTE, ANZUG_KISTEN, rohpreis, asteroidenPlan, inhalt, wertVon } from './daten/erz.js';
+import { ERZ, ERZ_FELDER, ERZFELD, KISTE, ANZUG_KISTEN, rohpreis, feldPlan, inhalt, wertVon } from './daten/erz.js';
 
 // ---------- Schiffe: Kaufpreis und volle Tankfüllung ----------
 export const SCHIFF_PREIS = { k1: 200000, b1: 700000, mf40: 1200000, l3: 1200000, s8: 4000000, w56: 7000000, m5: 600000, r40: 5500000 };
@@ -83,26 +83,26 @@ function leistung(st, s) {
     return { rate: spieler.rate, kosten: spieler.kosten, schiff: !!schiff && spieler === schiff };
 }
 
-// Bergbau mit dem Anzug (T13-3): eine Runde sind drei volle Erzkisten. Ertrag in ★ je Sekunde für einen Teil des Asteroidenfelds (0 vorn, 1 mitte, 2 außen)
+// Bergbau mit dem Anzug (T13-3): eine Runde sind drei volle Erzkisten. Ertrag in ★ je Sekunde für eins der vier Felder (Nummer in ERZ_FELDER). Zu Fuß hin geht es nur mit dem Sprungtor, ins Fernfeld gar nicht
 const ERZ_WAHL = 1.2;                                                      // mit dem Scanner sucht man sich die besseren Asteroiden aus
 export function bergbau(st, zone) {
-    const v = k => UP[k].vals[st.up[k] || 0], bohr = v('bohr'); if (!bohr) return { rate: 0, zeit: 0 }; const Z = ERZ_ZONEN[zone], g = Object.entries(Z.gewichte), summe = g.reduce((a, x) => a + x[1], 0), menge = ANZUG_KISTEN * KISTE.stueck;
-    const jeBrocken = g.reduce((a, [id, n]) => a + n * ERZ[id].stueck, 0) / summe, wert = g.reduce((a, [id, n]) => a + n * ERZ[id].stueck * rohpreis(id) / KISTE.stueck, 0) / summe * (zone && st.up.scan ? ERZ_WAHL : 1), brocken = menge / jeBrocken;
-    const jet = v('jet') * 1.7, tor = st.up.gate > 0, rein = (Z.von + Z.bis) / 2 - (tor ? ERZFELD.boje : 60), hin = rein / jet + (tor ? 14 : 0), heim = tor ? 14 : hin, arbeit = brocken * (4 / bohr + 2.2) + brocken / 4 * 6;
-    const energie = brocken * 12 / bohr + (rein / jet * (tor ? 1 : 2) + arbeit * .2) * 2.4, laden = Math.max(0, energie / (v('akku') * .9) - 1) * (rein / jet * 2 + 12), zeit = hin + arbeit + heim + laden + 6; return { rate: brocken * wert / zeit, zeit, arbeit, wert: brocken * wert, stueck: menge, energie };
+    const v = k => UP[k].vals[st.up[k] || 0], bohr = v('bohr'); if (!bohr) return { rate: 0, zeit: 0 }; const Z = ERZ_FELDER[zone], g = Object.entries(Z.gewichte), summe = g.reduce((a, x) => a + x[1], 0), menge = ANZUG_KISTEN * KISTE.stueck;
+    const jeBrocken = g.reduce((a, [id, n]) => a + n * ERZ[id].stueck, 0) / summe, wert = g.reduce((a, [id, n]) => a + n * ERZ[id].stueck * rohpreis(id) / KISTE.stueck, 0) / summe * (st.up.scan ? ERZ_WAHL : 1), brocken = menge / jeBrocken;
+    const jet = v('jet') * 1.7, tor = st.up.gate > 0 && Z.tor, rein = (ERZFELD.nah + ERZFELD.fern) / 2 - ERZFELD.boje - 150, hin = rein / jet + 14, heim = 14, arbeit = brocken * (4 / bohr + 2.2) + brocken / 4 * 6;
+    const energie = brocken * 12 / bohr + (rein / jet + arbeit * .2) * 2.4, laden = Math.max(0, energie / (v('akku') * .9) - 1) * (rein / jet * 2 + 12), zeit = hin + arbeit + heim + laden + 6; return { rate: tor ? brocken * wert / zeit : 0, zeit, arbeit, wert: brocken * wert, stueck: menge, energie };
 }
 // Bergbau mit Raffinerie (T13-4): Das Schiff wartet am Feld, der Laderaum wird Kiste für Kiste zu Fuß gefüllt (höchstens TOUR Kisten), dann zu Nyra's Hochofen und mit den Barren vom letzten Mal zu Biber.
 // Ertrag in ★ je Sekunde, dazu der Anteil in Stück, den Biber nimmt. Gewartet wird nicht: Die Öfen schmelzen, während der Spieler wieder gräbt
 // Seit T13-6 geben die Preise nach: Wer Runde um Runde das Gleiche bringt, bekommt den mittleren Preis aus dauerTeil. Platin und Helium-3 gehen zur Handelsstation, das kostet einen Umweg
 // Flugzeit zwischen zwei Orten: fast alles im Reiseflug, je 400 m am Anfang und am Ende im normalen Tempo (Sekunden)
 export const flugZeit = (m, tempo) => Math.min(m, 800) / tempo + Math.max(0, m - 800) / (tempo * REISE.faktor);
-const reiseUm = (tempo, ...orte) => orte.slice(1).reduce((a, o, i) => a + flugZeit(wegZwischen(orte[i], o), tempo), 0), tourZeit = (tempo, edel) => edel ? reiseUm(tempo, 'erz', 'raffinerie', 'werft', 'handel', 'erz') : reiseUm(tempo, 'erz', 'raffinerie', 'werft', 'erz');
+const reiseUm = (tempo, ...orte) => orte.slice(1).reduce((a, o, i) => a + flugZeit(wegZwischen(orte[i], o), tempo), 0), tourZeit = (tempo, edel, feld) => edel ? reiseUm(tempo, feld, 'raffinerie', 'werft', 'handel', feld) : reiseUm(tempo, feld, 'raffinerie', 'werft', feld);
 const TOUR = 24, HALTE = 3 * 45;                                              // Feld, Raffinerie, Werft, (Handelsstation,) Feld: dreimal Landen und Umladen
 export const dauerTeil = (ware, kisten, zeit) => { if (!(kisten > 0)) return 1; const q = 0.5 ** (zeit / MARKT.halb), p = kisten * q / (1 - q), S = MARKT.menge[ware]; return MARKT.boden + (1 - MARKT.boden) * S / kisten * (Math.exp(-p / S) - Math.exp(-(p + kisten) / S)); };
 export function barrenTour(st, zone) {
-    const B = bergbau(st, zone), id = ['mf40', 's8', 'b1', 'k1'].find(x => st.schiffe.includes(x)); if (!B.rate || !id) return { rate: 0, zeit: 0, stueck: 0, biber: 0 }; const g = Object.entries(ERZ_ZONEN[zone].gewichte), summe = g.reduce((a, [e, n]) => a + n * ERZ[e].stueck, 0);
-    const kisten = Math.min(TOUR, SCHIFF[id].cargo / KISTE.teile), edel = g.some(([e]) => !grundPreis('biber', e)), zeit = B.arbeit * kisten / ANZUG_KISTEN + kisten / ANZUG_KISTEN * 25 + tourZeit(SCHIFF[id].speed, edel) + HALTE + (edel ? 45 : 0);
-    const jeKiste = g.reduce((a, [e, n]) => { const teil = n * ERZ[e].stueck / summe; return a + teil * (grundPreis('biber', e) || grundPreis('handel', e)) * dauerTeil(e, kisten * teil, zeit); }, 0) * (zone && st.up.scan ? ERZ_WAHL : 1);
+    const B = bergbau(st, zone), id = ['mf40', 's8', 'b1', 'k1'].find(x => st.schiffe.includes(x)); if (!B.arbeit || !id) return { rate: 0, zeit: 0, stueck: 0, biber: 0 }; const g = Object.entries(ERZ_FELDER[zone].gewichte).filter(x => x[1] > 0), summe = g.reduce((a, [e, n]) => a + n * ERZ[e].stueck, 0);
+    const kisten = Math.min(TOUR, SCHIFF[id].cargo / KISTE.teile), edel = g.some(([e]) => !grundPreis('biber', e)), zeit = B.arbeit * kisten / ANZUG_KISTEN + kisten / ANZUG_KISTEN * 25 + tourZeit(SCHIFF[id].speed, edel, ERZ_FELDER[zone].id) + HALTE + (edel ? 45 : 0);
+    const jeKiste = g.reduce((a, [e, n]) => { const teil = n * ERZ[e].stueck / summe; return a + teil * (grundPreis('biber', e) || grundPreis('handel', e)) * dauerTeil(e, kisten * teil, zeit); }, 0) * (st.up.scan ? ERZ_WAHL : 1);
     return { rate: kisten * jeKiste / zeit, zeit, stueck: kisten * KISTE.stueck, biber: g.reduce((a, [e, n]) => a + (grundPreis('biber', e) ? n * ERZ[e].stueck : 0), 0) / summe };
 }
 // Lieferaufträge mit Fracht (T13-6): Lohn und Zeit einer mittleren Fahrt. Neue Angebote kommen nur alle LIEFER.neuAlle Sekunden, das begrenzt den Verdienst je Stunde
@@ -112,14 +112,14 @@ export function lieferTour(id) { const S = SCHIFF[id], n = Math.max(1, S.cargo /
 // Seit T14-3 liegen Biber und der Silberhafen weit weg: Wer einen Frachter hat (MF-40), schmilzt Ladung um Ladung und holt die gesammelten Barren damit auf einmal ab. Gezählt wird, was mehr bringt
 const FRACHTER = SCHIFF.mf40, FRACHTFLUG = reiseUm(FRACHTER.speed, 'depot', 'raffinerie', 'werft', 'handel', 'depot') + 4 * 45;
 export function schiffBergbau(S, zone, treffer = 0.85) {
-    const L = asteroidenPlan().filter(a => a.zone === zone).flatMap(a => a.vorkommen), je = f => L.reduce((a, v) => a + v.n * f(v), 0) / L.length, stueck = je(v => ERZ[v.erz].stueck), rohWert = je(v => ERZ[v.erz].stueck * rohpreis(v.erz)) / stueck, B = S.bohrlaser, n = je(() => 1);
+    const feld = ERZ_FELDER[zone].id, L = feldPlan(zone).flatMap(a => a.vorkommen), je = f => L.reduce((a, v) => a + v.n * f(v), 0) / L.length, stueck = je(v => ERZ[v.erz].stueck), rohWert = je(v => ERZ[v.erz].stueck * rohpreis(v.erz)) / stueck, B = S.bohrlaser, n = je(() => 1);
     // je Ader: aufheizen, aufreißen, einsaugen, zur nächsten. Der Bohrer am Arm löst jeden Brocken einzeln und muss dafür dicht heran
-    const ader = B ? treffer * ausbeute(stueck, 'bruch', B) + (1 - treffer) * ausbeute(stueck, 'geplatzt', B) : stueck, zeit = B ? LASER.traege * 1.4 + aderZeit(n, B) + 4 + 7 : n * 2.1 + 14, voll = S.cargo / KISTE.teile * KISTE.stueck, arbeit = voll / ader * zeit, weg = reiseUm(S.speed, 'erz', 'raffinerie'), edel = L.some(v => !grundPreis('biber', v.erz)), direkt = arbeit + tourZeit(S.speed, edel) + HALTE + (edel ? 45 : 0), runde = Math.min(direkt, arbeit + 2 * weg + 75 + FRACHTFLUG * voll / (FRACHTER.cargo / KISTE.teile * KISTE.stueck));
+    const ader = B ? treffer * ausbeute(stueck, 'bruch', B) + (1 - treffer) * ausbeute(stueck, 'geplatzt', B) : stueck, zeit = B ? LASER.traege * 1.4 + aderZeit(n, B) + 4 + 7 : n * 2.1 + 14, voll = S.cargo / KISTE.teile * KISTE.stueck, arbeit = voll / ader * zeit, weg = reiseUm(S.speed, feld, 'raffinerie'), edel = L.some(v => !grundPreis('biber', v.erz)), direkt = arbeit + tourZeit(S.speed, edel, feld) + HALTE + (edel ? 45 : 0), runde = Math.min(direkt, arbeit + 2 * weg + 75 + FRACHTFLUG * voll / (FRACHTER.cargo / KISTE.teile * KISTE.stueck));
     const anteil = {}; for (const v of L) anteil[v.erz] = (anteil[v.erz] || 0) + v.n * ERZ[v.erz].stueck / (stueck * L.length); const wert = Object.entries(anteil).reduce((a, [e, t]) => a + t * (grundPreis('biber', e) || grundPreis('handel', e)) * dauerTeil(e, voll / KISTE.stueck * t, runde), 0);   // mittlerer Preis, wenn man Runde um Runde verkauft (T13-6)
     return { stueck: voll, arbeit, barren: voll * wert / KISTE.stueck / runde, roh: voll * rohWert / KISTE.stueck / (arbeit + 2 * weg + 75) };
 }
-// eine Schürfdrohne: eine Kiste je Flug aus dem vorderen und mittleren Teil
-export const schuerfRate = () => { const w = [0, 1].reduce((a, z) => { const g = Object.entries(ERZ_ZONEN[z].gewichte); return a + g.reduce((s, [id, n]) => s + n * rohpreis(id), 0) / g.reduce((s, x) => s + x[1], 0) / 2; }, 0); return w / (2 * 34 + 9 * 8 + 5); };
+// eine Schürfdrohne: eine Kiste je Flug abwechselnd aus dem Depot-Feld und dem Hochofen-Feld
+export const schuerfRate = () => { const w = [0, 1].reduce((a, z) => { const g = Object.entries(ERZ_FELDER[z].gewichte); return a + g.reduce((s, [id, n]) => s + n * rohpreis(id), 0) / g.reduce((s, x) => s + x[1], 0) / 2; }, 0); return w / (2 * 34 + 9 * 8 + 5); };
 
 // Unterhalt der Station je Stunde Spielzeit (Lieferungen von Ersatzteilen, Filtern, Nahrung) – Schätzung
 export const UNTERHALT = 20000;
@@ -130,7 +130,7 @@ export function durchrechnen(stunden = 24) {
     const st = { credits: 0, up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), schiffe: [], ausbau: {}, mod: {}, total: 0, droneTarget: -1, droneZonen: null }, stat = { caught: 0, sold: 0, wrecks: 0, shipFlights: 0, riesen: 0, zone: SECTORS.map(() => 0) };
     const voll = SECTORS.map(s => s.count), hp = SECTORS.map(s => { const lv = (s.wracks.stufen[0] + s.wracks.stufen[1]) / 2, fest = (s.wracks.fest || []).filter(Boolean), schnitt = WRECK_TYPES.reduce((a, t) => a + t.hp, 0) / WRECK_TYPES.length;
         return fest.filter(id => !EXTRA_WRACKS[id].riesig).reduce((a, id) => a + wreckHp(lv, EXTRA_WRACKS[id]), 0) + (s.wracks.anzahl - fest.length) * wreckHp(lv, { hp: schnitt }); }), wrackDa = hp.slice();
-    const kaeufe = [], stundenZeilen = [], missionen = [], offen = SPIELPLAN.slice(), erzVoll = ERZ_ZONEN.map((_, k) => asteroidenPlan().filter(a => a.zone === k).reduce((a, x) => a + wertVon(inhalt(x)), 0)), erzDa = erzVoll.slice(), arten = new Set(), sum = { teile: 0, wracks: 0, erz: 0, drohnen: 0, auftraege: 0, laufend: 0 }; let z = null, fertig = null, fahrt = 0;
+    const kaeufe = [], stundenZeilen = [], missionen = [], offen = SPIELPLAN.slice(), erzVoll = ERZ_FELDER.map((_, k) => feldPlan(k).reduce((a, x) => a + wertVon(inhalt(x)), 0)), erzDa = erzVoll.slice(), arten = new Set(), sum = { teile: 0, wracks: 0, erz: 0, drohnen: 0, auftraege: 0, laufend: 0 }; let z = null, fertig = null, fahrt = 0;
     for (let min = 1; min <= stunden * 60; min++) {
         const rec = UP.rec.vals[st.up.rec];
         SECTORS.forEach((s, i) => { voll[i] = Math.min(s.count, voll[i] + s.count * 60 / NACHSCHUB.dauer); wrackDa[i] = Math.min(hp[i], wrackDa[i] + hp[i] * 60 / NACHSCHUB.wrack); });
@@ -140,7 +140,7 @@ export function durchrechnen(stunden = 24) {
         const wahl = SECTORS.map((s, i) => { const L = leistung(st, s), n = Math.min(voll[i], L.rate * 60 * (las ? 1 - WRACK_ZEIT : 1) * Math.min(1, 0.25 + voll[i] / s.count)), h = Math.min(wrackDa[i], las), teile = n * s.per * teilwertIn(s) * rec, wracks = h * 1.2 * 1.3 * rec; return { i, n, h, teile, wracks, kosten: n * L.kosten, netto: teile + wracks - n * L.kosten, schiff: L.schiff }; }).sort((a, b) => (b.i === ziel) - (a.i === ziel) || b.netto - a.netto)[0];
         erzVoll.forEach((v, k) => { erzDa[k] = Math.min(v, erzDa[k] + v * 60 / ERZFELD.nachwachsen); });
         const gang = erzDa.map((v, k) => { const B = bergbau(st, k), T = barrenTour(st, k), q = T.rate > B.rate ? T : B, mal = q === T ? T.rate * T.zeit / T.stueck / (B.wert / B.stueck) : 1;   // mal = so viel mehr bringt ein Stück als Barren
-            return { k, mal, v: k === 2 && !st.up.strahl ? 0 : Math.min(v * mal, q.rate * 60 * Math.min(1, .4 + v / erzVoll[k])), stueck: q.zeit ? q.stueck / q.zeit * 60 : 0, biber: q === T ? T.biber : 0, tour: q === T }; }).sort((a, b) => b.v - a.v)[0], mussErz = st.up.bohr && ((st.schiffe.length && ['barren1', 'metall1', 'markt1'].includes((MISSIONS[missionen.length] || {}).id)) || (stat.erzVerkauft || 0) < 100 || (st.up.bohr > 1 && !arten.has('titan'))), graebt = gang.v > wahl.netto || (mussErz && gang.v > 0);
+            return { k, mal, v: k === 3 && !st.up.strahl ? 0 : Math.min(v * mal, q.rate * 60 * Math.min(1, .4 + v / erzVoll[k])), stueck: q.zeit ? q.stueck / q.zeit * 60 : 0, biber: q === T ? T.biber : 0, tour: q === T }; }).sort((a, b) => b.v - a.v)[0], mussErz = st.up.bohr && ((st.schiffe.length && ['barren1', 'metall1', 'markt1'].includes((MISSIONS[missionen.length] || {}).id)) || (stat.erzVerkauft || 0) < 100 || (st.up.bohr > 1 && !arten.has('titan'))), graebt = gang.v > wahl.netto || (mussErz && gang.v > 0);
         if (graebt) { erzDa[gang.k] -= gang.v / gang.mal; if (gang.tour) { stat.barren = (stat.barren || 0) + gang.stueck; stat.metallBiber = (stat.metallBiber || 0) + gang.stueck * gang.biber; if (gang.biber < 1) stat.handelVerkauft = (stat.handelVerkauft || 0) + 1; } else stat.erzVerkauft = (stat.erzVerkauft || 0) + gang.stueck; arten.add('eisen'); if (gang.k) arten.add('titan'); Object.assign(wahl, { n: 0, h: 0, teile: 0, wracks: 0, kosten: 0, netto: gang.v, schiff: false }); }
         if ((MISSIONS[missionen.length] || {}).id === 'liefer1' && st.schiffe.length) { const F = lieferTour(st.schiffe[st.schiffe.length - 1] in SCHIFF ? st.schiffe[st.schiffe.length - 1] : 'k1'); fahrt++; Object.assign(wahl, { n: 0, h: 0, teile: 0, wracks: 0, kosten: 0, netto: 0, schiff: true }); if (fahrt * 60 >= F.zeit) { fahrt = 0; stat.lieferungen = (stat.lieferungen || 0) + 1; wahl.netto = F.lohn; } }
         const i = wahl.i, s = SECTORS[i]; voll[i] -= wahl.n; wrackDa[i] -= wahl.h;

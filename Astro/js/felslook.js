@@ -79,7 +79,7 @@ const STEIN_FARBE = /* glsl */`
     float welch = smoothstep(-.08, .08, sin(ri.x * 5.1 + ri.y * 3.7) + sin(ri.z * 4.3 - ri.y * 2.9) - .35 + (gr.w - .5) * .4); vec3 me = mix(uErzA, uErzB, welch), be = mix(uBelA, uBelB, welch), we = mix(uWertA, uWertB, welch);
     float bel = ek.g * .8; far = mix(far, mix(me * (.35 + ek.r * 1.1), be * (.5 + ek.r * .7), bel), m); fMet = we.x * (1. - bel) * m; fRau = mix(fRau, mix(we.y + .22 * (1. - ek.b), .8, bel), m); g = mix(g, en.xyz * .8, m);
     // Scanner: Welle läuft über den Stein, dahinter leuchten die Adern nach
-    float dp = distance(vWelt, uPuls.xyz), an = step(0., uPuls.w), ring = an * exp(-pow((dp - uPuls.w) / 1.6, 2.)) * smoothstep(300., 200., uPuls.w), nach = an * step(dp, uPuls.w) * exp(-(uPuls.w - dp) / 260.);
+    float dp = distance(vWelt, uPuls.xyz), an = step(0., uPuls.w), dr = clamp((dp - uPuls.w) / 1.6, -9., 9.), ring = an * exp(-dr * dr) * smoothstep(300., 200., uPuls.w), nach = an * step(dp, uPuls.w) * exp(-max(0., uPuls.w - dp) / 260.);   // begrenzt: weit weg liefe exp() sonst über und das Bild würde schwarz
     vec3 li = mix(uLichtA, uLichtB, welch); fGlut += li * (smoothstep(.25, .7, ader) * nach * 1.1) + vec3(.18, .9, .8) * ring * (.25 + .6 * kl.w); }
 #endif
   fNorm = normalize(nO + g * STEIL);

@@ -20,10 +20,10 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _p = V(), fmt = n
 const BALD = [];                                          // Schiffe, die Amboss ankündigt. Fertige stehen mit haendler: 'eisenhart' in js/ships.js und erscheinen von selbst
 // Ausstellung von Eisenhart Industrie: [{ platz: Landeplatz aus PADS (ist dann belegt), schiff: id in SHIPS, dock: Name für die Zielmarke, probe: Satz von Amboss vor dem Probeflug }]. Begehen, Kauf und Probeflug laufen damit von selbst.
 // Zwei Schiffe auf einem Landeplatz: platz ist dann ein eigener Name, auf = der Landeplatz, seite = Meter nach links von dessen Mitte
-const AUSSTELLUNG = [{ platz: 'eisenhart', seite: 10.5, schiff: 'm5', dock: 'Platz EISENHART', probe: 'Rechts bohrt, links saugt, am Mausrad die Leistung. Zum Asteroidenfeld sind es nur fünf Kilometer, nimm den Reiseflug.' },
+const AUSSTELLUNG = [{ platz: 'eisenhart', seite: 10.5, schiff: 'm5', dock: 'Platz EISENHART', probe: 'Rechts bohrt, links saugt, am Mausrad die Leistung. Zum Hochofen-Feld sind es nur fünf Kilometer, nimm den Reiseflug.' },
     { platz: 'eisenhart-r40', auf: 'eisenhart', seite: -7.5, schiff: 'r40', dock: 'Platz EISENHART', probe: 'Rechts bohrt, links saugt. Der Rammkopf geht von selbst auf, wenn eine Ader in Reichweite ist. Und denk an den Bremsweg.' }];
 const NAME = ANKAUF.raffinerie.name;                                  // „Nyra's Hochofen“ (Name von Julian)
-const M = V(...ORTE.raffinerie.p), GIER = 2.785, S = Math.sin(GIER), C = Math.cos(GIER);          // 16 km vom Depot, 5 km vom Asteroidenfeld; die Landeplätze liegen in der Sonne
+const M = V(...ORTE.raffinerie.p), GIER = 2.785, S = Math.sin(GIER), C = Math.cos(GIER);          // 16 km vom Depot, 5 km vom Hochofen-Feld; die Landeplätze liegen in der Sonne
 // Rahmen des Modells (Daten) und Lage in der Welt ab der Mitte M
 const ein = (x, z) => [x * C - z * S, x * S + z * C], aus = (x, z) => [x * C + z * S, -x * S + z * C];
 const WER = { n: 'Amboss', job: 'Eisenhart Industrie', id: 'amboss' };
@@ -138,7 +138,7 @@ export class Raffinerie extends Ort {
         const zeile = (l, r) => `<div class="schmelz-zeile"><span>${l}</span>${r}</div>`;
         G.dialog(`<div class="ship-dlg schmelz-dlg"><small style="color:var(--mut)">${NAME} · Schmelzmeisterei</small><h2 style="margin:0">Aus Erz werden Barren</h2><p style="margin:0">Roh bringt Erz nicht mal die Hälfte. Je Ofen eine Sorte, bis ${OFEN_KISTEN} Kisten. Das Schmelzen kostet nichts und läuft weiter, wenn du wegfliegst oder das Spiel zu ist.</p>
             <div id="schmelz-oefen">${this.oefenHtml()}</div>
-            <div class="ship-up"><b style="font-family:var(--head)">Dein Erz</b>${hat.length ? hat.map(([e, n]) => { const m = Math.min(n, OFEN_KISTEN * KISTE.stueck); return zeile(`<b>${e.name}</b> ${kisten(n)} <small>roh ${fmt(n / KISTE.stueck * ankaufPreis('raffinerie', e.id, 'erz'))} ★, als Barren ${fmt(n / KISTE.stueck * e.barren)} ★</small>`, `<button type="button" class="btn${frei ? ' pri' : ''}" data-ort="ofen:${e.id}"${frei ? '' : ' disabled'}>${frei ? `Einschmelzen · ${zeitText(schmelzDauer(m))}` : 'Alle Öfen belegt'}</button>`); }).join('') : zeile('<small>Kein Erz dabei. Asteroiden mit Erz gibt es im Asteroidenfeld, ein Schiff mit vollem Laderaum landet am besten gleich hier.</small>', '')}</div>
+            <div class="ship-up"><b style="font-family:var(--head)">Dein Erz</b>${hat.length ? hat.map(([e, n]) => { const m = Math.min(n, OFEN_KISTEN * KISTE.stueck); return zeile(`<b>${e.name}</b> ${kisten(n)} <small>roh ${fmt(n / KISTE.stueck * ankaufPreis('raffinerie', e.id, 'erz'))} ★, als Barren ${fmt(n / KISTE.stueck * e.barren)} ★</small>`, `<button type="button" class="btn${frei ? ' pri' : ''}" data-ort="ofen:${e.id}"${frei ? '' : ' disabled'}>${frei ? `Einschmelzen · ${zeitText(schmelzDauer(m))}` : 'Alle Öfen belegt'}</button>`); }).join('') : zeile('<small>Kein Erz dabei. Das Hochofen-Feld liegt nur 5 km von hier, ein Schiff mit vollem Laderaum landet am besten gleich hier.</small>', '')}</div>
             <div class="ship-up"><b style="font-family:var(--head)">Fertige Barren</b>${nd ? zeile(`${ERZE.filter(e => da[e.id]).map(e => `<b>${e.name}</b> ${kisten(da[e.id])}`).join(', ')} <small>Wert ${fmt(barrenWert(da))} ★</small>`, `<button type="button" class="btn pri" data-ort="holen"${platz > 0 ? '' : ' disabled'}>${platz > 0 ? this.schiffHier ? 'In den Laderaum' : 'An den Anzug hängen' : 'Kein Platz'}</button>`) : zeile('<small>Noch nichts fertig.</small>', '')}</div>
             <button type="button" class="btn pri" data-act="ok">Fertig</button></div>`); this.offen = this.schmelzStand();
     }
@@ -198,7 +198,7 @@ export class Raffinerie extends Ort {
     }
     hinweisFunk(dt) {
         const G = this.G, Z = G.state.stat; if (Z.schmelz >= 2 && !Z.meisselFunk && G.playing && !G.paused && !this.an && !G.probe && this.fremd('m5') && (this.m5T = (this.m5T || 0) + dt) > 40) { Z.meisselFunk = 1; G.ui.radio('Amboss hier. Ich sehe, was du an Erz bringst. Kiste für Kiste, zu Fuß. Respekt, aber es geht auch schneller: Auf Platz EISENHART steht der Meißel, drei Minuten Probeflug gehen aufs Haus.', this.wer); }
-        if (Z.raffFunk || Z.raffinerie || !(Z.erz >= 100) || !G.playing || G.paused) return; this.funkT = (this.funkT || 0) + dt; if (this.funkT > 15) { Z.raffFunk = 1; G.ui.radio(`Kowalski hier: Bevor du dein Erz roh verschleuderst: Bei ${NAME} schmelzen sie es dir zu Barren, die bringen mehr als das Doppelte. Die Raffinerie liegt 16 Kilometer vom Depot, gleich neben dem Asteroidenfeld. Auf der Sternkarte im Orbi (F1) findest du sie.`); }
+        if (Z.raffFunk || Z.raffinerie || !(Z.erz >= 100) || !G.playing || G.paused) return; this.funkT = (this.funkT || 0) + dt; if (this.funkT > 15) { Z.raffFunk = 1; G.ui.radio(`Kowalski hier: Bevor du dein Erz roh verschleuderst: Bei ${NAME} schmelzen sie es dir zu Barren, die bringen mehr als das Doppelte. Die Raffinerie liegt 16 Kilometer vom Depot, gleich neben dem Hochofen-Feld. Auf der Sternkarte im Orbi (F1) findest du sie.`); }
     }
     // ---------- Kollision für Schiffe und Astro im Anzug ----------
     collide(p, vel, pad = 0) {

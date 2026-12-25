@@ -68,7 +68,7 @@ export class Bohrlaser {
     // ---------- Loses Erz ----------
     ablegen(erz, n, b, raus, wild) {
         const A = this.G.asteroiden, V0 = A.vorlagen && A.vorlagen[erz], r = () => Math.random() - 0.5, m = V0 ? new THREE.Mesh(V0[Math.floor(Math.random() * 3)][1] || V0[0][0], A.erzMat[erz]) : null, s = b.s * (0.5 + Math.min(0.6, n / 25)); const p = b.mitte.clone().add(V(r(), r(), r()).multiplyScalar(b.r)).addScaledVector(b.auf, 0.5);
-        if (m) { m.position.copy(p); m.rotation.set(r() * 6, r() * 6, r() * 6); m.scale.setScalar(s); m.castShadow = true; A.gruppe.add(m); } this.lose.push({ erz, n, m, p, s, v: raus.clone().multiplyScalar(0.6 + Math.random() * 0.8).add(V(r(), r(), r()).multiplyScalar(wild)), dreh: V(r(), r(), r()).multiplyScalar(2.4), t: 0, zug: 0 });
+        if (m) { m.position.copy(p); m.rotation.set(r() * 6, r() * 6, r() * 6); m.scale.setScalar(s); m.castShadow = true; A.lose.add(m); } this.lose.push({ erz, n, m, p, s, v: raus.clone().multiplyScalar(0.6 + Math.random() * 0.8).add(V(r(), r(), r()).multiplyScalar(wild)), dreh: V(r(), r(), r()).multiplyScalar(2.4), t: 0, zug: 0 });
     }
     weg(i) { const q = this.lose[i]; if (q.m) q.m.removeFromParent(); this.lose.splice(i, 1); }
     // Was vor dem Saugmaul treibt, kommt herein. Kleiner Bogen zum Maul, am Ende schrumpft der Brocken
