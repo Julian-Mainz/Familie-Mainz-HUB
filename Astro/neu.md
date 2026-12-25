@@ -1,7 +1,7 @@
 **Erz im Boden und die Helium-Ebene (1.86)**
 
 - **Überall auf dem Planeten stehen Felsen mit Erz.** Lande daneben, steig aus, nimm den **Bohrer (Taste 9)** und halte die Maustaste auf einen Erzbrocken
-- **Jede Gegend hat ihr eigenes Erz.** Es gibt zwanzig, vom Rosthügel am Depot bis zur Rückseite. Je weiter weg vom Depot, desto wertvoller. Die Sternkarte (**F1**) zeigt dir, was wo liegt
+- **Jede Gegend hat ihr eigenes Erz.** Es gibt zwanzig, vom Rosthügel am Depot bis zur Rückseite. Je weiter weg vom Depot, desto wertvoller. Zoomst du auf der Sternkarte (**F1**) heran, siehst du, was wo liegt
 - **Die Helium-Ebene:** Unter hellem Staub steckt hier **Helium-3**, das wertvollste Erz. Eine Messboje in der Mitte lädt Akku und Sauerstoff
 - **Scanner:** Drück zu Fuß **F**, dann siehst du, was in den Felsen ringsum steckt
 - **Volle Kisten** wandern von selbst in den Laderaum, sobald du am Schiff bist
