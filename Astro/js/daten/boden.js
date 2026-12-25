@@ -2,7 +2,7 @@
 // Das Bild tex/planet-boden.jpg (Neigung und Helligkeit) und modelle/planet-hoehe.bin (Höhen) kommen aus derselben Rechnung (tex/erzeugen_planet.py). Deshalb liegt jeder Krater, den man von oben sieht, unten genau dort.
 // Wie das Bild liegt auch die Höhe in mehreren Größen übereinander, jede aus drei Richtungen auf die Kugel gelegt. js/gelaende.js rechnet im Shader genau dasselbe: Wer hier etwas ändert, ändert es dort mit (LAGEN).
 // Alle Richtungen hier gelten im Rahmen des Depots (echt), Ursprung im Mittelpunkt des Planeten.
-import { PLANET } from './planet.js';
+import { PLANET, weich } from './planet.js';
 
 export const HOEHEN_N = 1024, HOCH = 0.025;                               // Kantenlänge der Höhenkarte; größter Ausschlag in Kachelbreiten
 // [Kachelgröße in m, Drehung, Stärke]: die ersten vier wie im Bild des Planeten, die fünfte nur aus der Nähe
@@ -18,8 +18,24 @@ function probe(u, v) {
     u = (u - Math.floor(u)) * N - 0.5; v = (1 - (v - Math.floor(v))) * N - 0.5; const a = Math.floor(u), b = Math.floor(v), x = u - a, y = v - b, i = a & 1023, j = (a + 1) & 1023, k = (b & 1023) * N, l = ((b + 1) & 1023) * N;
     return (H[k + i] * (1 - x) + H[k + j] * x) * (1 - y) + (H[l + i] * (1 - x) + H[l + j] * x) * y;
 }
-// Höhe des Bodens über (oder unter) der glatten Kugel in Metern. x, y, z = Richtung vom Mittelpunkt, Länge egal. Ohne Höhenkarte ist der Planet glatt
+// Landeplatz (T15-2): Wo ein Schiff aufsetzt, drücken die Landedüsen den Staub flach. { x, y, z = Richtung (Länge 1), h = Höhe, r1 = so weit ist es eben (m), r2 = ab hier wieder das gewachsene Gelände, k = 0 bis 1, so weit ist er fertig }. Es gibt immer nur einen
+let P = null;
+export const platteSetzen = p => { P = p; }, platte = () => P;
+// Ebene Fläche an der Stelle n (Länge 1): Mittel der Höhen, dazu ein sanfter Rand
+export function platteFuer(n, r1) { const m = messen(n, r1); return { x: n.x, y: n.y, z: n.z, h: m.mittel, r1, r2: r1 + Math.max(7, m.weit * 3.5), k: 1 }; }
+// Gelände im Umkreis r um die Richtung n: mittlere Höhe und Unterschied zwischen höchstem und tiefstem Punkt (m), immer vom gewachsenen Boden
+export function messen(n, r) {
+    let ax = Math.abs(n.x) > 0.8 ? 0 : 1, az = 1 - ax, d = ax * n.x + az * n.z; const u = [ax - n.x * d, -n.y * d, az - n.z * d], l = Math.hypot(...u); u.forEach((v, i) => { u[i] = v / l / PLANET.r; });
+    const v = [n.y * u[2] - n.z * u[1], n.z * u[0] - n.x * u[2], n.x * u[1] - n.y * u[0]]; let a = Infinity, b = -Infinity, s = 0, k = 0;
+    for (const [t, m] of [[0, 1], [0.5, 8], [1, 12]]) for (let i = 0; i < m; i++) { const w = i / m * Math.PI * 2 + t, c = Math.cos(w) * t * r, e = Math.sin(w) * t * r, h = bodenNatur(n.x + u[0] * c + v[0] * e, n.y + u[1] * c + v[1] * e, n.z + u[2] * c + v[2] * e); a = Math.min(a, h); b = Math.max(b, h); s += h; k++; }
+    return { mittel: s / k, weit: b - a };
+}
+// Höhe des Bodens über (oder unter) der glatten Kugel in Metern. x, y, z = Richtung vom Mittelpunkt, Länge egal
 export function bodenHoehe(x, y, z) {
+    const h = bodenNatur(x, y, z); if (!P || P.k <= 0) return h; const l = Math.hypot(x, y, z) || 1, d = Math.hypot(x / l - P.x, y / l - P.y, z / l - P.z) * PLANET.r; return d >= P.r2 ? h : h + (P.h - h) * P.k * (1 - weich(P.r1, P.r2, d));
+}
+// Der gewachsene Boden, ohne Landeplatz. Ohne Höhenkarte ist der Planet glatt
+export function bodenNatur(x, y, z) {
     if (!H) return 0; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; let a = Math.abs(x) ** 6, b = Math.abs(y) ** 6, c = Math.abs(z) ** 6; const s = a + b + c, R = PLANET.r; a /= s; b /= s; c /= s; let h = 0;
     for (const q of L) {
         const f = R / q.g, X = x * f, Y = y * f, Z = z * f; let v = 0;

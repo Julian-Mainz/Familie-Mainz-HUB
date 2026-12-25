@@ -8,7 +8,7 @@ import { OutputPass } from '../vendor/postprocessing/OutputPass.js';
 import { Pass, FullScreenQuad } from '../vendor/postprocessing/Pass.js';
 import { rng } from './world.js';
 import { Planet } from './planet.js';
-import { verdeckt } from './daten/planet.js';
+import { PLANET, verdeckt } from './daten/planet.js';
 
 export const SUN_DIR = new THREE.Vector3(0.62, 0.32, -0.71).normalize();
 export const EARTH_R = 6000, EARTH_C = new THREE.Vector3(0, -8700, 0);
@@ -288,7 +288,7 @@ void main(){ vec3 N = normalize(vN); float sd = dot(N, uSun), day = smoothstep(-
         this.earthU.uTime.value = t; this.earth.rotation.y += dt * 0.0006; this.clouds.rotation.y += dt * 0.00068;
         this.sun.position.copy(cam.position).addScaledVector(pl.sonne, 300); this.sun.target.position.copy(cam.position); this.earthshine.position.copy(pl.erdlicht).multiplyScalar(300);
         // Sonne hinter dem Planeten? → Blendung aus
-        const hidden = verdeckt(cam.position, _s.copy(cam.position).addScaledVector(pl.sonne, 60000));
+        const hidden = verdeckt(cam.position, _s.copy(cam.position).addScaledVector(pl.sonne, 60000), PLANET.r - 90);
         const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.farCam.quaternion), sp = SUN_DIR.clone().multiplyScalar(40000).project(this.farCam), on = !this.inside && !this.bord && !hidden && fwd.dot(SUN_DIR) > 0.2 && Math.abs(sp.x) < 1.3 && Math.abs(sp.y) < 1.3;
         const fade = on ? Math.max(0, 1 - Math.hypot(sp.x, sp.y) / 1.6) : 0; this.sunVisible = !hidden;
         this.sunCore.visible = this.sunHalo.visible = this.sunRays.visible = !hidden; this.sunRays.material.rotation += dt * 0.01;

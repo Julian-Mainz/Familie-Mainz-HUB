@@ -24,7 +24,7 @@
 .sw i { height: 4px; background: var(--rille); } .sw i b { display: block; height: 100%; background: var(--t); } .sw em { font-style: normal; text-align: right; color: var(--hell); }
 .sw.low i b { background: var(--o); } .sw.low em { color: var(--o); } .sw.krit i b, .sw.leer i b { background: var(--r); } .sw.krit em, .sw.leer em, .sw.leer span { color: var(--r); }
 .sw-fracht { font-size: 13px; line-height: 1.35; color: var(--hell); } .sw-reise, .sw-strahl { color: var(--o); } .sw-schatten { color: #b9c6ff; } .sw-schaden { color: var(--r); } .sw-sturm { color: var(--o); font-weight: 700; }
-body:not(.inside) .sw.gut { display: none; }                          /* draußen nur, was knapp wird */
+body:not(.inside) .sw.gut, body.amboden .sw.gut { display: none; }                          /* draußen nur, was knapp wird */
 
 /* ---------- oben Mitte: Kompass, Fortschritt, Sektor ---------- */
 .hud-tc { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); width: 440px; text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
@@ -100,8 +100,8 @@ body.zielt #cross { width: 18px; height: 18px; margin: -9px; border: 1.5px solid
 .mk.edge i { width: 0; height: 0; background: none; box-shadow: none; border: 7px solid transparent; border-top: 0; border-bottom: 12px solid currentColor; transform: rotate(var(--r)); } .mk.gold i { width: 8px; height: 8px; } .mk.eng span, .mk.eng small { display: none; }
 
 /* ---------- je nach Lage ---------- */
-body.inside #hotbar, body.inside .hud-br, body.inside #markers, body.inside .hud-tc, body.inside #scanfx, body.inside #shipbar { display: none !important; }
-body.inside .bag.leerlauf, body.inside .akku.leerlauf, body.inside .anzug:not(:has(> :not([hidden]):not(.leerlauf))) { display: none; }          /* in der Station: nur was nicht voll ist oder etwas enthält */
+body.inside #hotbar, body.inside:not(.amboden) .hud-br, body.inside:not(.amboden) #markers, body.inside:not(.amboden) .hud-tc, body.inside #scanfx, body.inside #shipbar { display: none !important; }      /* amboden: zu Fuß auf dem Planeten braucht Astro Kompass, Radar und Marken */
+body.inside .bag.leerlauf, body.inside:not(.amboden) .akku.leerlauf, body.inside .anzug:not(:has(> :not([hidden]):not(.leerlauf))) { display: none; }          /* in der Station: nur was nicht voll ist oder etwas enthält */
 body.inside #hud { --feld: rgba(7, 17, 19, .8); }
 body.flying #hotbar { display: none !important; }
 body.cockpit .anzug, body.cockpit:not(.mitradar) .radar-box, body.cockpit .tempo, body.cockpit .hud-tc { display: none; }                                      /* zeigen die Bildschirme im Cockpit schon selbst */

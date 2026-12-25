@@ -30,7 +30,7 @@ export class Ort {
     //       haendler: { id wie in SHIPS, titel, stimme (Tonhöhe), kauf(S): Funkspruch nach dem Kauf }, this.rede = so lange bewegt er den Mund,
     //       texte: { landen, steht, holen, hallo, aufgesetzt, anflug, gelandet, probe, probeEnde } }
     constructor(G, o) {
-        Object.assign(this, o); this.G = G; this.an = false; this.t = 0; this.pos = V(); this.vel = V(); this.vy = 0; this.stufe = 0; this.bob = 0; this.schritt = 0; this.near = null; this.tafeln = []; this.schiffe = {}; this.probe = null; this.da = false;
+        Object.assign(this, o); this.G = G; this.an = false; this.t = 0; this.schwere = 9.4; this.unten = -0.5; this.pos = V(); this.vel = V(); this.vy = 0; this.stufe = 0; this.bob = 0; this.schritt = 0; this.near = null; this.tafeln = []; this.schiffe = {}; this.probe = null; this.da = false;
         const g = this.group = new THREE.Group(); g.name = this.kennung; g.position.copy(this.M); G.scene.add(g); this.nahTeile = new THREE.Group(); this.nahTeile.visible = false; g.add(this.nahTeile);
     }
     // Modelle und Texturen holen, einmal (js/ortlader.js ruft das beim Anflug). da = steht fertig auf der Grafikkarte, vorher ist die Station nicht zu sehen
@@ -48,7 +48,7 @@ export class Ort {
     // schiffe[0] ist immer das eigene Schiff, alle anderen Einträge sind Ausstellungsschiffe
     // lack = Farbe eines Tierschiffs (js/lack.js), sonst die aus dem Spielstand
     schiffStellen(platz, id, lack) {
-        const D = this.G.shipDef(id), L = D.kollision, laenge = L ? L.laenge : 12, r = L ? L.radius : 4, P = this.platzLage(platz, laenge), g = new THREE.Group(), huelle = buildShip(id, lack || undefined); g.position.set(P.x, SCHIFF_Y, P.z); g.rotation.y = P.gier; g.add(huelle); this.nahTeile.add(g); g.updateMatrixWorld(true);
+        const D = this.G.shipDef(id), L = D.kollision, laenge = L ? L.laenge : 12, r = L ? L.radius : 4, P = this.platzLage(platz, laenge), g = new THREE.Group(), huelle = buildShip(id, lack || undefined); g.position.set(P.x, SCHIFF_Y, P.z); g.rotation.y = P.gier; g.add(huelle); this.nahTeile.add(g); g.updateWorldMatrix(true, true);
         if (id === 'eigen') { const bb = new THREE.Box3().setFromObject(huelle); huelle.position.y -= bb.min.y - this.M.y - SCHIFF_Y; }
         return { platz, id, g, huelle, laenge, gier: P.gier, breite: r * 0.85, hoch: D.hoehe || r * 1.3 };
     }
@@ -146,9 +146,9 @@ export class Ort {
         for (let i = 0; i < n; i++) {
             const ax = this.pos.x, az = this.pos.z, nx = ax + this.vel.x * h, nz = az + this.vel.z * h; if (this.frei(nx, nz)) { this.pos.x = nx; this.pos.z = nz; } else if (this.frei(nx, az)) this.pos.x = nx; else if (this.frei(ax, nz)) this.pos.z = nz;
             else if (wl > 0.5) for (const o of [0.6, -0.6, 1.1, -1.1]) { const qx = wx * Math.cos(o) - wz * Math.sin(o), qz = wx * Math.sin(o) + wz * Math.cos(o); if (this.frei(ax + qx * sp * h, az + qz * sp * h)) { this.pos.x = ax + qx * sp * h * 0.6; this.pos.z = az + qz * sp * h * 0.6; break; } }   // schräg an Kanten vorbei
-            this.vy -= 9.4 * h; let y = this.pos.y + this.vy * h; const g = this.boden(this.pos.x, this.pos.z);
+            this.vy -= this.schwere * h; let y = this.pos.y + this.vy * h; const g = this.boden(this.pos.x, this.pos.z);
             if (g != null && y <= g + 1e-3) { if (this.vy < -3.4) G.sound.noise(0.09, 260, 0.12); this.stufe = Math.max(-0.5, Math.min(0.5, this.stufe + this.pos.y - g)); if (Math.abs(this.pos.y - g) > 0.6) this.stufe = 0; y = g; this.vy = 0; } else if (g != null && this.vy <= 0 && y - g < 0.35 && !k.has('Space')) { this.stufe += y - g; y = g; this.vy = 0; } this.pos.y = y; }
-        if (this.pos.y < -0.5) { this.schweben(); return; }
+        if (this.pos.y < this.unten) { this.schweben(); return; }
         this.stufe *= Math.exp(-dt * 11); const geht = Math.hypot(this.vel.x, this.vel.z) > 0.5 && this.vy === 0; this.bob += dt * (geht ? (schnell ? 11 : 8) : 0); if (geht && Math.floor(this.bob / Math.PI) !== this.schritt) { this.schritt = Math.floor(this.bob / Math.PI); G.sound.noise(0.05, (this.drin ? 700 : 420) + Math.random() * 220, 0.045); }
         this.kamera(dt); I.draussen = this.drin ? null : { pad: this.pad }; const B = G.bord; this.naehe(); const hb = B.hinweisAussen(); if (hb !== undefined) this.near = hb; I.near = this.near; G.bedienung.update(dt); if (this.an) B.aussen(dt);
     }

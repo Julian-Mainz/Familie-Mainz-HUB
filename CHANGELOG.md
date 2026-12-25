@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 25.12.2026 (4)
+
+### Astro räumt auf 1.84: Landen auf dem Planeten (Teil 15, Schritt T15-2)
+- Landen geht auf jeder Stelle mit höchstens 2,5 m Höhenunterschied auf 14 m. Unter 80 m Höhe zeigt ein Ring am Boden grün oder rot, bei rot führen Pfeil und Marke zur nächsten ebenen Stelle. Taste E startet die Landehilfe.
+- Der Landeplatz ist ein Ort wie eine Station (js/bodenort.js) mit eigener flacher Welt. Er entsteht beim Aufsetzen und verschwindet beim Abheben. Die Landedüsen drücken den Boden unter dem Schiff flach, auf der Grafikkarte und im Spiel gleich.
+- Zu Fuß: Rampe, Laufen über das echte Gelände bis 1.500 m vom Schiff, Anziehung 2,5 m/s², Sprung 3,4 m, Jetpack bis 28 m Höhe, Abrutschen an steilen Wänden, Fußspuren. Sauerstoff 20 Minuten, am Schiff laden Akku und Sauerstoff.
+- Neu auf dem Boden: Steine in vielen Größen, Schatten von Schiff und Steinen auf dem Gelände, Staub beim Landen, Abheben und harten Aufkommen.
+- Orbi, Radar und Marken zeigen das Schiff auf dem Planeten.
+- Fehler behoben: Stand vorher ein anderes Schiff da, ging die Luke beim Aussteigen sofort wieder zu, und Astro steckte in der Schleuse.
+- Spielstand bleibt Version 10 (neues Feld boden). Wer unten gespeichert hat, wacht dort wieder auf. Neuer Test tlandung.
+- Geänderte Dateien: Astro/js/ (bodenort, landung, steine neu; bord, gelaende, gfx, main, orbi, orbi-seiten, ort, rahmen, shipfly, tafeln, ui), Astro/js/daten/ (boden, orte), Astro/tests/ (tlandung neu; README), Astro/index.html, Astro/hud.css, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 25.12.2026 (3)
 
 ### Astro räumt auf 1.83: Echte Berge und Tiefflug (Teil 15, Schritt T15-1)

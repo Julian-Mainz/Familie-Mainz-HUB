@@ -134,7 +134,7 @@ export class Bord {
     stegEnde() { return this.G.stegEnde(this.G.state.shipPad); }
     TUN = {
         sitz: { text: () => this.imAll ? 'Platz nehmen und weiterfliegen' : this.fremd ? this.ort.fremd(this.id) ? 'Probeflug starten (3 Minuten)' : null : 'Platz nehmen und starten', f: () => this.hinsetzen() },
-        direkt: { text: () => this.imAll ? null : this.ort ? 'Direkt aufs Deck aussteigen' : 'Direkt aufs Pad aussteigen', f: () => this.aufsPad() },
+        direkt: { text: () => this.imAll ? null : this.G.amBoden ? 'Direkt auf den Boden aussteigen' : this.ort ? 'Direkt aufs Deck aussteigen' : 'Direkt aufs Pad aussteigen', f: () => this.aufsPad() },
         koje: { text: () => this.fremd ? null : 'Kurz ausruhen und speichern', f: () => { this.blende = 1; this.G.sound.tone(180, 0.9, 'sine', 0.06, 0.7, 0.4); const st = this.G.state; st.dosis = Math.max(0, (st.dosis || 0) - 0.25); setTimeout(() => { this.G.save(); this.G.ui.flash('Ausgeruht – Spielstand gesichert', true); }, 700); } },
         kaffee: { text: () => 'Kaffee machen', f: () => { const S = this.G.sound; S.noise(1.6, 900, 0.05, 'bandpass'); setTimeout(() => S.tone(1320, 0.12, 'sine', 0.06, 1, 0.2), 1600); setTimeout(() => this.G.ui.flash('Frischer Kaffee. Schmeckt nach Weltraum.', true), 1700); } },
         anzug: { text: () => { const st = this.G.state; return (st.o2 ?? 1) > 0.995 && this.G.akkuAnteil() > 0.995 ? 'Anzug ist voll geladen' : 'Anzug laden: Sauerstoff und Akku'; }, f: () => { const G = this.G; G.state.o2 = 1; G.laden(G.akkuMax(), true); G.sound.hiss && G.sound.hiss(0.8); G.ui.flash('Anzug voll: Sauerstoff und Akku', true); } },
@@ -150,6 +150,7 @@ export class Bord {
     // Schleuse am Pad: Klappe auf, Astro steht wieder in der Station-Welt in der Kammer
     hinaus() {
         const G = this.G, W = this.ort, I = W || G.interior, p = this.welt([this.pos.x, 0, this.pos.z]); if (W) p.sub(W.group.position); _v.set(0, 0, 0); this.matrix().decompose(_s, _q, _v); _e.setFromQuaternion(_q, 'YXZ'); this.verlassen(); G.player.yaw += _e.y;
+        const alt = this._gestelltM; if (alt && alt !== this.geparkt()) { this.einstiegStellen(alt, BORD[this._gestelltId], 0); this._gestelltM = null; this.aufWill = 0; this._von = null; }   // zuletzt stand hier ein anderes Schiff: Dessen Klappe gilt nicht mehr, sonst ginge die neue sofort wieder zu
         this.auf = 0; this.rein = false; this.klappe(true); this.auf = 0.62; I.etage = 0; I.pos.set(p.x, this.D.kammer.y + this.hoch, p.z); I.vel.set(0, 0, 0); I.vy = 0; I.onGround = true; I.bob = this.bob; I.stufe = AUGE + (this.stufe || 0) - AUGE_DRAUSSEN; this.warten = true;
     }
     aufsPad() { if (this.ort) { const W = this.ort, s = W.schiffNah(); this.verlassen(); const [a, b] = W.amSchiff(s); W.pos.set(a, 0, b); W.vel.set(0, 0, 0); W.blickAuf(s); this.G.sound.door(); W.eigenesZurueck(); this.G.save(); return; } const G = this.G, I = G.interior, [x, z] = this.stegEnde(); this.verlassen(); I.betreten(x, z); const m = I.schiffMitte; if (m) G.player.yaw = Math.atan2(-(m.x - x), -(m.z - z)); G.player.pitch = 0; G.sound.door(); G.save(); }

@@ -1,3 +1,13 @@
+**Landen auf dem Planeten (1.84)**
+
+- **Du kannst jetzt fast überall landen.** Flieg tiefer als 60 m und langsam: Ist der Ring unter deinem Schiff **grün**, drück **E**. Ist er **rot**, zeigt dir ein Pfeil die nächste ebene Stelle
+- **Aussteigen und loslaufen:** Über die Rampe geht es hinaus, bis zu 1,5 km rund um dein Schiff. Du hinterlässt Fußspuren
+- **Schwache Anziehung:** Sprünge gehen über drei Meter hoch. Hältst du die **Leertaste**, trägt dich der Jetpack, das kostet Akku
+- **Große Steine und steile Hänge** stehen im Weg. Auf Steine kannst du springen, an steilen Wänden rutschst du ab
+- **Dein Anzug** hat unten 20 Minuten Sauerstoff und lädt sich am Schiff wieder auf. Radar und Marke zeigen dir den Weg zurück
+- **Speichern geht auch unten.** Beim nächsten Start wachst du genau dort wieder auf
+- **Fehler behoben:** Nach einem Schiffswechsel konnte die Luke beim Aussteigen sofort wieder zugehen
+
 **Echte Berge und Tiefflug (1.83)**
 
 - **Der Planet hat jetzt echtes Gelände.** Die Krater und Berge, die du von oben siehst, sind wirklich da, bis zu 170 m Unterschied zwischen Tal und Gipfel

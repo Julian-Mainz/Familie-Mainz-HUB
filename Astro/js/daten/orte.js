@@ -11,7 +11,7 @@ export const ORTE = {
     // Asteroidenfelder, jeweils die Mitte (js/daten/erz.js). „erz“ ist das Feld beim Hochofen
     felddepot: { km: 6, grad: 50, hoch: 0 }, erz: { km: 17.5, grad: 353, hoch: 0 }, feldhafen: { km: 18, grad: 232, hoch: 0 }, fernfeld: { km: 30, grad: 315, hoch: 0 },
 };
-export const ORT_IDS = Object.keys(ORTE), NAH_BEI = 4500;                 // so weit um einen Ort herum gilt eine Lage auf dem Kartenblatt als seine (m)
+export const ORT_IDS = Object.keys(ORTE), FESTE = [...ORT_IDS], NAH_BEI = 4500;                 // so weit um einen Ort herum gilt eine Lage auf dem Kartenblatt als seine (m)
 for (const o of Object.values(ORTE)) {
     const s = Math.sin(o.grad * GRAD), c = Math.cos(o.grad * GRAD), w = o.km * 1000 / R; o.p = [Math.round(o.km * 1000 * s), o.hoch, Math.round(-o.km * 1000 * c)];
     o.mitte = { x: o.p[0], y: O.y, z: o.p[2] };                           // Mittelpunkt des Planeten in der Welt dieses Orts
@@ -34,6 +34,14 @@ export const wechselDrehung = (von, nach) => mal(kehr(ORTE[nach].q), ORTE[von].q
 export function ortBei(p) { let best = 'depot', d = NAH_BEI; for (const id of ORT_IDS) { const q = ORTE[id].p, e = Math.hypot(p.x - q[0], p.y - q[1], p.z - q[2]); if (e < d) { d = e; best = id; } } return best; }
 const PUNKT = Object.fromEntries(ORT_IDS.map(id => { const [x, y, z] = ORTE[id].p; return [id, insEchte({ x, y, z }, id)]; }));
 export const ortEcht = id => PUNKT[id];
+// ---------- Landeplatz auf dem Boden (T15-2) ----------
+// Solange ein Schiff auf dem Planeten steht, gibt es einen Ort mehr: „boden“. Er hat wie jeder andere seine eigene flache Welt und liegt auf einer freien Ecke des Kartenblatts, egal wo auf der Kugel er wirklich ist.
+// q = Drehung aus seiner Welt in die des Depots (sein +y zeigt vom Mittelpunkt weg), h = Höhe des Bodens über der glatten Kugel. Ohne q verschwindet er wieder
+const ECKE = [14000, 16000];
+export function bodenOrt(q, h = 0) {
+    const i = ORT_IDS.indexOf('boden'); if (!q) { if (i >= 0) ORT_IDS.splice(i, 1); delete ORTE.boden; delete PUNKT.boden; return null; }
+    const p = [ECKE[0], O.y + PLANET.r + h, ECKE[1]], L = ORTE.boden = { km: 0, grad: 0, hoch: p[1], p, mitte: { x: p[0], y: O.y, z: p[2] }, q }; PUNKT.boden = insEchte({ x: p[0], y: p[1], z: p[2] }, 'boden'); if (i < 0) ORT_IDS.push('boden'); return L;
+}
 // Weg um die Kugel zwischen zwei Orten in Metern
 export const wegZwischen = (a, b) => strecke(PUNKT[a], PUNKT[b], O);
 // Nächster Ort zu einer echten Lage. Wer nicht knapp dazwischen liegt, bleibt bei dem, der schon gilt (jetzt)

@@ -3,20 +3,21 @@
 // Orte einer anderen Welt stehen für alles außer dem Zeichnen an ihrem eigenen Platz. Nur für das Bild (zeigen, danach zurueck) rücken sie dorthin, wo man sie von hier aus sieht.
 import * as THREE from '../three.module.min.js';
 import { PLANET, HIER, verdeckt, strecke } from './daten/planet.js';
-import { ORTE, ORT_IDS, insEchte, ausEchtem, wechselDrehung, ortBei, naechsterOrt } from './daten/orte.js';
+import { ORTE, ORT_IDS, FESTE, insEchte, ausEchtem, wechselDrehung, ortBei, naechsterOrt } from './daten/orte.js';
 
 const SICHT = 14500;                                                      // weiter weg steht immer der Planet dazwischen oder der Ort ist nur ein Punkt (m)
 const _e = {}, _q = new THREE.Quaternion(), _d = new THREE.Vector3();
 
 export class Rahmen {
-    constructor(G) { this.G = G; this.dinge = Object.fromEntries(ORT_IDS.map(id => [id, []])); this.versetzt = []; this.sichtbar = {}; this.setze('depot'); }
+    constructor(G) { this.G = G; this.dinge = Object.fromEntries([...FESTE, 'boden'].map(id => [id, []])); this.versetzt = []; this.sichtbar = {}; this.setze('depot'); }
     get id() { return HIER.id; }
     // Ein Ding, das zu einem Ort gehört und auch aus der Nachbarwelt zu sehen sein soll. fern = false: aus einer anderen Welt gar nicht zeichnen
     dazu(id, holen, fern = true) { this.dinge[id].push({ holen: typeof holen === 'function' ? holen : () => holen, fern }); }
     // Welt wählen, ohne etwas umzurechnen
     setze(id) { if (HIER.id === id && this.bereit) return false; this.bereit = true; this.G.gfx.planet.wechsel(id); return true; }
     // Lage auf dem Kartenblatt (Station, Zielmarke, Boje …) → so liegt sie in der Welt, in der gerade gerechnet wird
-    hier(p, o = new THREE.Vector3()) { const id = ortBei(p); return id === HIER.id ? o.copy(p) : ausEchtem(insEchte(p, id, _e), HIER.id, o); }
+    // p.echt: Die Lage ist schon die auf der echten Kugel (Stellen im freien Gelände, js/landung.js)
+    hier(p, o = new THREE.Vector3()) { if (p.echt) return ausEchtem(p, HIER.id, o); const id = ortBei(p); return id === HIER.id ? o.copy(p) : ausEchtem(insEchte(p, id, _e), HIER.id, o); }
     // eigene Lage (Schiff, Astro, Kamera) auf der echten Kugel
     echt(p, o = new THREE.Vector3()) { return insEchte(p, HIER.id, o); }
     // Lage auf dem Kartenblatt auf der echten Kugel
@@ -26,8 +27,11 @@ export class Rahmen {
     zuFuss(p) { if (this.setze(ortBei(p))) this.G.gfx.planet.setze(p); }
     // Im Flug: ist ein anderer Ort näher, wechselt die Welt, und alles, was mitfliegt, kommt mit
     flug(p) {
-        const von = HIER.id, nach = naechsterOrt(insEchte(p, von, _e), von); if (nach === von) return false;
-        const G = this.G, F = G.flight, P = G.player, pl = G.gfx.planet, q = _q.fromArray(wechselDrehung(von, nach)).clone(), um = v => ausEchtem(insEchte(v, von, _e), nach, v), fertig = new Set();
+        const nach = naechsterOrt(insEchte(p, HIER.id, _e), HIER.id); return nach === HIER.id ? false : this.wechsle(nach, p);
+    }
+    // Mit allem, was mitfliegt, in die Welt eines bestimmten Orts. p = Lage des Schiffs
+    wechsle(nach, p) {
+        const von = HIER.id, G = this.G, F = G.flight, P = G.player, pl = G.gfx.planet, q = _q.fromArray(wechselDrehung(von, nach)).clone(), um = v => ausEchtem(insEchte(v, von, _e), nach, v), fertig = new Set();
         const lage = v => { if (v && !fertig.has(v)) { fertig.add(v); um(v); } };
         for (const v of [p, P.pos, F.holder.position, G.camera.position, pl.ort]) lage(v);
         for (const v of [P.vel, P.dir, F.fwd, F.up, F.right]) v.applyQuaternion(q);
