@@ -1,5 +1,6 @@
 // Astro räumt auf – Asteroidenfeld (Teil 13, T13-3): Riesen, mittlere und kleine Asteroiden mit fünf Erzen, dazu loses Geröll und die Bergbau-Boje.
 // Seit T14-4 gibt es vier Felder. Gebaut wird ein Feld erst, wenn man in seine Nähe kommt, gezeichnet und gerechnet wird immer nur eins (waehle).
+// Tief über dem Planeten und zu Fuß dort gilt statt der Felder das Bodenerz (js/bodenerz.js): dieselben Steine, halb im Staub versunken.
 // Wo was steht, sagt der Bauplan in js/daten/erz.js. Die Formen liegen als Höhengitter in modelle/asteroiden.bin (werkstatt/asteroiden.py), das Aussehen macht js/felslook.js.
 // Ein Vorkommen sind drei bis fünf Erzbrocken, die aus dem Fels wachsen. Bohrer, Skorpion und Schürfdrohnen lösen sie einzeln heraus (abbauen).
 // Im Spielstand (st.erzfeld) steht nur, was gescannt ist (s) und was fehlt (w: je Asteroid [Bitmasken je Vorkommen, Zeitpunkt]). Nach einer Stunde ist ein Asteroid wieder voll, aber nie vor Astros Augen.
@@ -8,9 +9,11 @@ import { ladeModell } from './kern/asset.js';
 import { asteroidMaterial, geroellMaterial, fernMaterial, fernFarbe, erzMaterial, texturenDa, U } from './felslook.js';
 import { feldPlan, ERZ_FELDER, ERZE, ERZ, ERZFELD, KISTE, kistenText, inhalt, erzZone, strahlungBei } from './daten/erz.js';
 import { ORTE } from './daten/orte.js';
-import { HIER } from './daten/planet.js';
+import { HIER, PLANET } from './daten/planet.js';
 import { rng } from './world.js';
 import { flaeche } from './kern/oberflaeche.js';
+import { Bodenerz, BODENFELD } from './bodenerz.js';
+import { istBoden } from './daten/bodenerz.js';
 
 const G_ = 129, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _v = V(), _w = V(), _q = new THREE.Quaternion(), OBEN = V(0, 1, 0), _m = new THREE.Matrix4();
 // Welches Feld ist von welchem Ort aus zu sehen? An der Werft keins, dort bleibt das letzte eingestellt
@@ -47,11 +50,14 @@ export class Asteroiden {
     constructor(G) {
         this.G = G; this.q = G.settings.quality; this.nah = []; this.k = -1;
         // je Feld eine Gruppe an seinem Ort, alles darin steht relativ dazu. lose = Bruchstücke im Flug, in Weltkoordinaten
-        this.felder = ERZ_FELDER.map(F => { const g = new THREE.Group(); g.name = F.name; g.position.fromArray(ORTE[F.id].p); g.visible = false; G.scene.add(g); return { F, gruppe: g, O: g.position.clone(), B: V(...F.boje), liste: [], fern: [], gerolle: [], gebaut: false }; }); this.lose = new THREE.Group(); G.scene.add(this.lose); this.da = false; this.t = 0; this.pulsT = -1; this.nachT = 0; this.flieger = []; this.gluht = null;
+        this.felder = ERZ_FELDER.map(F => { const g = new THREE.Group(); g.name = F.name; g.position.fromArray(ORTE[F.id].p); g.visible = false; G.scene.add(g); return { F, gruppe: g, O: g.position.clone(), B: V(...F.boje), liste: [], fern: [], gerolle: [], gebaut: false }; }); this.lose = new THREE.Group(); G.scene.add(this.lose); this.boden = new Bodenerz(this, G); this.da = false; this.t = 0; this.pulsT = -1; this.nachT = 0; this.flieger = []; this.gluht = null;
         if (!G.state.erzfeld || typeof G.state.erzfeld !== 'object') G.state.erzfeld = {}; const F = G.state.erzfeld; if (!Array.isArray(F.s)) F.s = []; if (!F.w || typeof F.w !== 'object') F.w = {};
         this.fertig = Promise.all([fetch(new URL('../modelle/asteroiden.bin', import.meta.url)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), ladeModell('erze'), ladeModell('boje')]).then(([b, erze, boje]) => { if (!b) { console.warn('Asteroiden: Formen fehlen'); return false; } HOEHEN = new Uint16Array(b); this.bojenModell = boje; this.aufbauen(erze); return texturenDa().then(() => { this.fertigDa = true; this.zeigen(); return true; }); });
     }
-    get feld() { return this.felder[Math.max(0, this.k)]; }
+    get feld() { return this.k === BODENFELD ? this.boden.feld : this.felder[Math.max(0, this.k)]; }
+    get amBoden() { return this.k === BODENFELD; }
+    netz(form, stufe) { return netz(form, stufe); }
+    hoehenbild(form) { return hoehenbild(form); }
     get F() { return this.feld.F; }
     get gruppe() { return this.feld.gruppe; }
     get liste() { return this.feld.liste; }
@@ -65,13 +71,13 @@ export class Asteroiden {
         this.saetze = {}; const bau = (id, mat, zahl) => (this.vorlagen[id] || []).forEach((l, k) => l.forEach((geo, s) => { const g = geo.clone(); g.setAttribute('aGlut', new THREE.InstancedBufferAttribute(new Float32Array(zahl * 2), 2)); const m = new THREE.InstancedMesh(g, mat, zahl); m.count = 0; m.frustumCulled = false; m.castShadow = s === 0; m.receiveShadow = true; this.saetze[`${id}_${k}_${s}`] = m; }));
         this.erzMat = {}; for (const e of ERZE) bau(e.id, this.erzMat[e.id] = erzMaterial(e.id), 150); bau('geroell', geroellMaterial(true), 260);
         this.da = true; this.nahT = 0; this.waehle(FELD_BEI[HIER.id] ?? 0);
-        const jetzt = Date.now(); for (const id of Object.keys(st.erzfeld.w)) if (!this.nachId.has(+id)) delete st.erzfeld.w[id]; this.nachwachsen(jetzt, true);
+        const jetzt = Date.now(); for (const id of Object.keys(st.erzfeld.w)) if (!this.nachId.has(+id) && !this.boden.nachId(+id)) delete st.erzfeld.w[id]; this.nachwachsen(jetzt, true);
     }
     // Das Feld einstellen, das von hier aus zählt
     waehle(k) {
-        if (k === this.k) return; this.k = k; const f = this.feld; this.bauen(f); for (const m of Object.values(this.saetze)) f.gruppe.add(m); this.fernSatz = null; this.satz = null; this.nahT = 0; this.nah = []; this.marken = null; this.pulsT = -1; U.uPuls.value.w = -1; this.gluht = null; this.gezeigt = []; this.zeigen();
+        if (k === this.k) return; if (this.amBoden) this.boden.leeren(); this.k = k; const f = this.feld; this.bauen(f); for (const m of Object.values(this.saetze)) f.gruppe.add(m); this.fernSatz = null; this.satz = null; this.nahT = 0; this.nah = []; this.marken = null; this.pulsT = -1; U.uPuls.value.w = -1; this.gluht = null; this.gezeigt = []; this.zeigen();
     }
-    zeigen() { for (const f of this.felder) f.gruppe.visible = !!this.fertigDa && f === this.feld; }
+    zeigen() { for (const f of [...this.felder, this.boden.feld]) f.gruppe.visible = !!this.fertigDa && f === this.feld; }
     // Steine, Geröll und Boje eines Felds, einmal je Feld
     bauen(f) {
         if (f.gebaut) return; f.gebaut = true;
@@ -85,8 +91,9 @@ export class Asteroiden {
         const W = { container_boje: [0xc7711c, 0.5, 0.2], haut_hell: [0xa9adb0, 0.48, 0.2], metall_boje: [0x8c9298, 0.34, 0.9], haut_dunkel: [0x25282c, 0.55, 0.5], haut_solar: [0x1b2b52, 0.24, 0.5] }, M = this.bojeMat || (this.bojeMat = {}), lod = new THREE.LOD(), m = this.bojenModell.clone();
         if (!this.blink) this.blink = new THREE.MeshStandardMaterial({ name: 'leucht_amber', color: 0x120b03, emissive: 0xffa52e, emissiveIntensity: 1.6, roughness: 0.4 }); M.leucht_amber = this.blink; M.leucht_tuerkis = M.leucht_tuerkis || new THREE.MeshStandardMaterial({ name: 'leucht_tuerkis', color: 0x03100e, emissive: 0x2ee6c5, emissiveIntensity: 1.5, roughness: 0.4 });
         const L = [0, 1].map(k => m.getObjectByName('boje_LOD' + k)); if (!L[0]) return; L.forEach((o, k) => { if (!o) return; o.removeFromParent(); o.position.set(0, 0, 0); o.traverse(t => { if (!t.isMesh) return; const n = t.material.name; t.material = M[n] || (M[n] = flaeche(n, { color: W[n][0], roughness: W[n][1], metalness: W[n][2], klarlack: n === 'container_boje' ? 0.25 : 0 })); t.castShadow = k === 0; t.receiveShadow = true; }); lod.addLevel(o, k * 55); });
-        lod.position.copy(feld.B).sub(feld.O); lod.rotation.y = -ERZFELD.richtung + .5; lod.name = 'erzboje'; feld.gruppe.add(lod); feld.boje = lod;
+        if (feld.boden) { lod.name = 'messboje'; return lod; } lod.position.copy(feld.B).sub(feld.O); lod.rotation.y = -ERZFELD.richtung + .5; lod.name = 'erzboje'; feld.gruppe.add(lod); feld.boje = lod;
     }
+    bojeFuerBoden() { return this.bojenModell ? this.bojeBauen(this.boden.feld) : null; }
     // loses Geröll rund um die Riesen
     geroell(f) {
         const mat = this.geroellMat || (this.geroellMat = geroellMaterial()), o = new THREE.Object3D(), viel = this.q === 'low' ? 90 : this.q === 'mid' ? 190 : 300;
@@ -139,13 +146,13 @@ export class Asteroiden {
     }
     nachwachsen(jetzt = Date.now(), sofort = false) {
         const G = this.G, W = G.state.erzfeld.w, wo = this.blick(), voll = [];
-        for (const id of Object.keys(W)) { const x = this.nachId.get(+id); if ((jetzt - W[id][1]) / 1000 < ERZFELD.nachwachsen || (!sofort && x.c.distanceTo(wo) - x.r < ERZFELD.ruhe)) continue; delete W[id]; voll.push(x); this.nahT = 0; } return voll;
+        for (const id of Object.keys(W)) { const x = this.nachId.get(+id) || this.boden.nachId(+id); const c = x && istBoden(+id) ? this.boden.lage(x.n, PLANET.r, V()) : x && x.c; if ((jetzt - W[id][1]) / 1000 < ERZFELD.nachwachsen || (!sofort && c.distanceTo(wo) - x.r < ERZFELD.ruhe)) continue; delete W[id]; voll.push(x); this.nahT = 0; } return voll;
     }
     // ---------- Scanner ----------
     // Welle vom Ort p: alle Asteroiden in Reichweite sind danach bekannt. Gibt die neu gescannten zurück, der nächste zuerst
     scan(p, weit) {
         if (!this.da) return null; const F = this.G.state.erzfeld, da = this.liste.map(x => [x, p.distanceTo(x.c) - x.r]).filter(q => q[1] < weit).sort((a, b) => a[1] - b[1]).map(q => q[0]); if (!da.length) return null;
-        const neu = da.filter(x => !F.s.includes(x.a.id)); neu.forEach(x => F.s.push(x.a.id)); this.pulsT = 0; U.uPuls.value.set(p.x, p.y, p.z, 0); this.pulsWeit = weit; this.marken = da.flatMap(x => this.rest(x).filter((b, i, L) => L.findIndex(q => q.k === b.k) === i)).filter(b => b.mitte.distanceTo(p) < weit + 20); return { da, neu };
+        const neu = da.filter(x => !F.s.includes(x.a.id)); neu.forEach(x => F.s.push(x.a.id)); this.boden.merken(); this.pulsT = 0; U.uPuls.value.set(p.x, p.y, p.z, 0); this.pulsWeit = weit; this.marken = da.flatMap(x => this.rest(x).filter((b, i, L) => L.findIndex(q => q.k === b.k) === i)).filter(b => b.mitte.distanceTo(p) < weit + 20); return { da, neu };
     }
     // ---------- Kollision ----------
     anstossen(pos, vel, rad) {
@@ -161,17 +168,17 @@ export class Asteroiden {
     strahlung(p) { return strahlungBei(p.x, p.y, p.z); }
     // Einmalige Nachricht für alle, die schon Erz verkauft haben: Es gibt neue Felder
     funk(dt) { const G = this.G, Z = G.state.stat; if (Z.felderFunk || !(Z.erz >= 100) || !G.playing || G.paused) return; this.funkT = (this.funkT || 0) + dt; if (this.funkT > 40) { Z.felderFunk = 1; G.ui.radio('Kowalski hier: Unsere Scouts haben neue Asteroidenfelder gefunden, jetzt sind es vier. Das nächste liegt nur 6 Kilometer vom Depot. Das wertvollste ist das Fernfeld, 30 Kilometer weit weg: Platin und Helium-3, aber harte Strahlung. Schau auf die Sternkarte im Orbi, Taste F1.'); } }
-    anBoje(p) { return p.distanceTo(this.bojeOrt) < 32; }
+    anBoje(p) { return p.distanceTo(this.bojeOrt) < (this.amBoden ? 12 : 32); }
     // Ankunft mit dem Sprungtor: neben der Boje, Blick ins Feld
     ankunft(k = this.k) { const b = this.felder[k].B.clone(), d = V(Math.cos(ERZFELD.richtung), 0, Math.sin(ERZFELD.richtung)); return { p: b.clone().addScaledVector(d, -16).add(V(d.z * 7, 2, -d.x * 7)), d }; }
     inhaltText(x, kurz) { const o = this.inhalt(x), L = ERZE.filter(e => o[e.id]).map(e => `${e.name} ${kistenText(o[e.id])}`); return L.length ? L.join(' · ') + (kurz ? '' : ' Kisten') : 'leer geräumt'; }
     zone(p = this.blick()) { return erzZone(p.x, p.y, p.z); }
     // ---------- Jedes Bild ----------
     update(dt) {
-        const G = this.G; U.uZeit.value += dt; if (!this.da) return; { const k = FELD_BEI[HIER.id]; if (k !== undefined) this.waehle(k); } this.funk(dt); const cam = G.gfx.weltKamera ? G.gfx.weltKamera().position : G.camera.position; this.t += dt;
+        const G = this.G; U.uZeit.value += dt; if (!this.da) return; const cam = G.gfx.weltKamera ? G.gfx.weltKamera().position : G.camera.position; { const k = this.boden.hier(cam) ? BODENFELD : FELD_BEI[HIER.id] ?? (this.amBoden ? 0 : undefined); if (k !== undefined) this.waehle(k); if (this.amBoden) this.boden.update(cam); } this.funk(dt); this.t += dt;
         // Netze nach Entfernung: ein Feld des Netzes soll höchstens rund 10 Bildpunkte breit sein
         const grob = this.q === 'high' ? .011 : this.q === 'mid' ? .017 : .05, L = [];
-        for (const x of this.liste) { x.d = Math.max(1.5, x.c.distanceTo(cam) - x.r * 1.05); let s = Math.floor(Math.log2(Math.max(1, x.d * grob / (x.r * Math.PI / 256)))); s = Math.max(this.q === 'low' ? 1 : 0, Math.min(4, s)); if (s !== x.stufe && !(s === x.stufe - 1 && x.d > 40 && x.d * grob / (x.r * Math.PI / 256) > (1 << x.stufe) * .9)) { x.stufe = s; x.m.geometry = netz(x.a.form, s); } x.m.castShadow = x.d < 90; { const ab = Math.max(FERN[0], x.r * FERN[1]); x.fern = x.d > (x.fern ? ab * .92 : ab); x.m.visible = !x.fern; } if (x.d < ERZ_NAH || x.c.distanceTo(this.blick()) < x.R + 130) L.push(x); }
+        for (const x of this.liste) { x.d = Math.max(1.5, x.c.distanceTo(cam) - x.r * 1.05); let s = Math.floor(Math.log2(Math.max(1, x.d * grob / (x.r * Math.PI / 256)))); s = Math.max(this.q === 'low' ? 1 : 0, Math.min(4, s)); if (s !== x.stufe && !(s === x.stufe - 1 && x.d > 40 && x.d * grob / (x.r * Math.PI / 256) > (1 << x.stufe) * .9)) { x.stufe = s; x.m.geometry = netz(x.a.form, s); } x.m.castShadow = x.d < 90; { const ab = Math.max(FERN[0], x.r * FERN[1]); x.fern = !this.amBoden && x.d > (x.fern ? ab * .92 : ab); x.m.visible = !x.fern; } if (x.d < ERZ_NAH || x.c.distanceTo(this.blick()) < x.R + 130) L.push(x); }
         this.nah = L; { const satz = this.liste.map(x => +x.fern).join(''); if (satz !== this.fernSatz) { this.fernSatz = satz; for (const m of this.feld.fern) m.count = 0; for (const x of this.liste) if (x.fern) { const m = this.feld.fern[x.a.form]; m.setMatrixAt(m.count, x.m.matrix); m.setColorAt(m.count++, fernFarbe(x.a, _farbe)); } for (const m of this.feld.fern) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; } } }
         { const f = this.feld, grobe = HIER.id === f.F.id ? 3 : 4; f.fern.forEach((m, k) => { m.geometry = netz(k, grobe); }); _w.copy(cam).sub(f.O); for (const m of f.gerolle) m.visible = m.boundingSphere.center.distanceTo(_w) < 1300; if (f.boje) f.boje.visible = f.boje.position.distanceTo(_w) < 2500; }
         if (this.blink) this.blink.emissiveIntensity = (this.t % 1.6) < .22 ? 5 : .5;

@@ -17,13 +17,13 @@ export class Bohrer {
     update(dt) {
         const G = this.G, st = G.state, lv = (st && st.up.bohr) | 0, m = G.tools && G.tools.models.bohr, A = G.asteroiden; this.aktiv = false;
         // Was liegt vor Astro oder vor dem Bug? (für die Anzeige, fünfmal je Sekunde)
-        this.sichtT -= dt || 0; if (this.sichtT <= 0) { this.sichtT = 0.2; this.sicht = G.playing && !G.inside && A && A.da && A.nah.length ? A.strahl(G.camera.position, G.player.dir, 380, 0.1) : null; }
-        const darf = lv > 0 && G.tools && G.tools.cur === 'bohr' && G.playing && !G.inside && !G.flying && A && A.da;
+        this.sichtT -= dt || 0; if (this.sichtT <= 0) { this.sichtT = 0.2; this.sicht = G.playing && (!G.inside || G.amBoden) && A && A.da && A.nah.length ? A.strahl(G.camera.position, G.player.dir, 380, 0.1) : null; }
+        const darf = lv > 0 && G.tools && G.tools.cur === 'bohr' && G.playing && (!G.inside || (G.amBoden && !G.bedienung.aktiv && !G.orbi.offen)) && !G.flying && A && A.da;
         if (!darf) { this.ziel = null; this.fort = 0; return; }
         if (!dt) return;
         if (G.mouse.l) {
             if (G.akkuLeer()) G.tools.hinweis('leer', 'Anzug-Akku leer – nur der Kescher geht noch. Taste N: Notruf', 4000);
-            else if (G.erzladung.anzugPlatz <= 0) G.tools.hinweis('kisten', 'Alle drei Erzkisten sind voll – ab zum Recycler an den Abgabeports oder ins Schiff', 5000);
+            else if (G.erzladung.anzugPlatz <= 0) G.tools.hinweis('kisten', G.amBoden ? 'Alle drei Erzkisten sind voll. Am Schiff wandern sie von selbst in den Laderaum' : 'Alle drei Erzkisten sind voll – ab zum Recycler an den Abgabeports oder ins Schiff', 5000);
             else {
                 const range = UP.bohr.range[lv], h = A.strahl(G.camera.position, G.player.dir, range + 25, BOHR.dick);
                 if (h && h.b && h.d <= range) {
@@ -33,7 +33,7 @@ export class Bohrer {
                     if (this.fort >= 1) { this.ziel = null; this.fort = 0; this.loesen(h.b); }
                 } else if (h && h.d > range) G.tools.hinweis('bohrNah', 'Näher ran – der Bohrer reicht nur ein paar Meter', 5000);
                 else if (h) G.tools.hinweis('bohrFels', 'Hier ist nur Fels – ziel auf einen Erzbrocken. Der Scanner (Taste F) zeigt, wo sie stecken', 6000);
-                else G.tools.hinweis('bohrFeld', A.zone() < 0 ? 'Bohren kannst du in den Asteroidenfeldern, zum Depot-Feld bringt dich das Sprungtor' : 'Nah an einen Asteroiden heran und auf einen Erzbrocken zielen', 6000);
+                else G.tools.hinweis('bohrFeld', G.amBoden ? 'Nah an einen Erzfels heran und auf einen Erzbrocken zielen. Der Scanner (Taste F) zeigt, wo welche stehen' : A.zone() < 0 ? 'Bohren kannst du in den Asteroidenfeldern, zum Depot-Feld bringt dich das Sprungtor' : 'Nah an einen Asteroiden heran und auf einen Erzbrocken zielen', 6000);
             }
         }
         if (!this.aktiv && this.fort > 0) { this.fort = Math.max(0, this.fort - dt * 0.05); if (!this.fort) this.ziel = null; }   // die Bohrung bleibt, solange man nicht zu lange absetzt

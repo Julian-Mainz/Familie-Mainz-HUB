@@ -1,3 +1,13 @@
+**Erz im Boden und die Helium-Ebene (1.86)**
+
+- **Überall auf dem Planeten stehen Felsen mit Erz.** Lande daneben, steig aus, nimm den **Bohrer (Taste 9)** und halte die Maustaste auf einen Erzbrocken
+- **Jede Gegend hat ihr eigenes Erz.** Es gibt zwanzig, vom Rosthügel am Depot bis zur Rückseite. Je weiter weg vom Depot, desto wertvoller. Die Sternkarte (**F1**) zeigt dir, was wo liegt
+- **Die Helium-Ebene:** Unter hellem Staub steckt hier **Helium-3**, das wertvollste Erz. Eine Messboje in der Mitte lädt Akku und Sauerstoff
+- **Scanner:** Drück zu Fuß **F**, dann siehst du, was in den Felsen ringsum steckt
+- **Volle Kisten** wandern von selbst in den Laderaum, sobald du am Schiff bist
+- **Verdienst:** Zu Fuß bringt der Boden etwas mehr als Bohren im Asteroidenfeld. Ein volles Bergbauschiff verdient weiter mehr. Seine Bohrlaser helfen am Boden nicht
+- **Das Erz wächst nach,** nach einer Stunde ist ein leerer Fels wieder voll
+
 **Die Absturzstelle (1.85)**
 
 - **Auf dem Planeten liegt ein alter Frachter.** Die „Kormoran“ ist in drei Teile zerbrochen und hat eine lange Schleifspur in den Krater gezogen. Auf der Sternkarte (**F1**) steht sie als **Absturzstelle**
