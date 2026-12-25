@@ -74,7 +74,7 @@ export class Bodenort extends Ort {
     boden(x, z) {
         if (this.an) { const b = this.G.bord.hoeheAussen(x, z); if (b != null && b <= this.pos.y + STUFE) return b; } let g = this.gelaende(x, z);
         for (const s of this.brocken(x, z)) if (Math.hypot(s.x - x, s.z - z) < s.r * 0.75 && this.pos.y > s.oben - 0.35) g = Math.max(g, s.oben);
-        const t = this.an ? this.G.absturz.tritt(this.welt(x, z)) : null; return t != null && this.pos.y + t > g + 0.2 ? this.pos.y + t : g;                    // auf Trümmern und Containern der Absturzstelle
+        const t = this.an ? this.G.absturz.tritt(this.welt(x, z)) : null; const e = this.an ? this.G.asteroiden.boden.tritt(this.welt(x, z)) : null; return Math.max(g, t != null && this.pos.y + t > g + 0.2 ? this.pos.y + t : g, e != null && this.pos.y + e > g + 0.05 ? this.pos.y + e : g);                    // auf Trümmern und Containern der Absturzstelle, auf Erzfelsen
     }
     // Stelle in der Welt, Höhe = Astros Füße
     welt(x, z) { return _w.set(x + this.M.x, this.pos.y + this.M.y, z + this.M.z);
@@ -83,7 +83,9 @@ export class Bodenort extends Ort {
     brocken(x, z) {
         const h = this.harte; if (h && h.n === this.G.steine.nah.length && Math.hypot(h.x - x, h.z - z) < 6) return h.L; const [a, b, c] = this.achse, T = this.G.steine, L = []; for (const s of T.nah) { const k = s.p.dot(b) + PLANET.mitte.y - this.M.y; L.push({ x: s.p.dot(a), z: s.p.dot(c), r: s.r * 0.95, oben: k + s.r * T.hoch[s.form] * 0.9 }); } this.harte = { x, z, n: T.nah.length, L }; return L;
     }
-    imWeg(x, z) { for (const s of this.brocken(x, z)) if (Math.hypot(s.x - x, s.z - z) < s.r * 0.8 + RADIUS * 0.7 && this.pos.y < s.oben - 0.35) return true; return this.G.absturz.zu(this.welt(x, z), RADIUS); }
+    imWeg(x, z) { for (const s of this.brocken(x, z)) if (Math.hypot(s.x - x, s.z - z) < s.r * 0.8 + RADIUS * 0.7 && this.pos.y < s.oben - 0.35) return true; return this.G.absturz.zu(this.welt(x, z), RADIUS) || this.G.asteroiden.boden.zu(this.welt(x, z), RADIUS); }
+    // Am Schiff wandern volle Kisten von selbst in den Laderaum
+    get beladen() { return this.steht && this.G.state.shipAt === 'boden' && (this.G.bord.an || (this.an && this.weit < this.radius)); }
     frei(x, z) {
         const w = Math.hypot(x, z); if (w > LANDE.zuFuss && w > Math.hypot(this.pos.x, this.pos.z)) return false;
         if (this.an && w > this.radius - 1) { const dx = x - this.pos.x, dz = z - this.pos.z, d = Math.hypot(dx, dz); if (d > 0.01) { const l = Math.max(d, 0.6), g = this.gelaende(this.pos.x + dx / d * l, this.pos.z + dz / d * l) - this.gelaende(this.pos.x, this.pos.z); if (g > l * STEIL && this.pos.y < this.gelaende(x, z) + 0.05) return false; } }   // zu steil zum Hinauflaufen
@@ -103,7 +105,8 @@ export class Bodenort extends Ort {
         const amBoden = this.vy === 0 && Math.abs(this.pos.y - this.gelaende(this.pos.x, this.pos.z)) < 0.1; if (amBoden && Math.hypot(this.pos.x, this.pos.z) > this.radius) { const h = this.hang(); if (h.s > STEIL) { const v = Math.min(5, 2 + (h.s - STEIL) * 6) * dt / h.s, nx = this.pos.x + h.x * v, nz = this.pos.z + h.z * v; if (super.frei(nx, nz)) { this.pos.x = nx; this.pos.z = nz; this.pos.y = this.boden(nx, nz); this.kamera(dt); } } }
         if (amBoden) { const x = this.pos.x, z = this.pos.z, l = this.letzt; if (!l) this.letzt = [x, z]; else if (Math.hypot(x - l[0], z - l[1]) > 0.72) { const gier = Math.atan2(-(x - l[0]), -(z - l[1])), s = this.fuss = -(this.fuss || 1), h = this.hang(); this.letzt = [x, z]; if (!this.G.bord.hoeheAussen(x, z)) this.spuren.setzen(x + Math.cos(gier) * 0.12 * s, this.gelaende(x, z), z - Math.sin(gier) * 0.12 * s, gier, _n.set(h.x, 1, h.z).normalize()); } }
         // am Schiff lädt der Anzug, zu weit weg meldet sich Kowalski
-        const weit = Math.hypot(this.pos.x, this.pos.z); this.weit = weit; if (weit < this.radius + 2) { G.laden(5 * dt, true); st.o2 = Math.min(1, (st.o2 ?? 1) + 0.03 * dt); } this.warnT -= dt; if (weit > LANDE.zuFuss - 40 && this.warnT <= 0) { this.warnT = 12; G.ui.flash('Weiter weg vom Schiff geht es nicht zu Fuß'); }
+        const weit = Math.hypot(this.pos.x, this.pos.z); this.weit = weit; if (weit < this.radius + 2) { G.laden(5 * dt, true); st.o2 = Math.min(1, (st.o2 ?? 1) + 0.03 * dt); } else if (G.asteroiden.anBoje(G.player.pos)) { G.laden(15 * dt); st.o2 = Math.min(1, (st.o2 ?? 1) + 0.05 * dt); }                                    // Messboje in der Helium-Ebene
+        this.warnT -= dt; if (weit > LANDE.zuFuss - 40 && this.warnT <= 0) { this.warnT = 12; G.ui.flash('Weiter weg vom Schiff geht es nicht zu Fuß'); }
         this.arbeiten(dt);
     }
     // Werkzeuge gehen hier unten wie draußen im All (T15-3). Steht er vor einem Mauszeiger, ruhen sie

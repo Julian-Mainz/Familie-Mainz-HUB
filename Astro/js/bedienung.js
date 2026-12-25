@@ -33,7 +33,7 @@ export class Bedienung {
     // Linksklick
     klick() { if (this.aktiv && this.chipUeber) { const c = this.chipUeber; this.klang(); c.act(); return; } if (this.ueber) this.druecken(); }
     // F tippen oder E: angeschauter Knopf, sonst das nächste Gerät oder der nächste Händler
-    benutzen() { if (this.ueber && (this.ueber.knopf || this.ueber.T.ansicht)) this.druecken(); else if (this.I.near) { this.I.near.act(); } }
+    benutzen() { if (this.ueber && (this.ueber.knopf || this.ueber.T.ansicht)) this.druecken(); else if (this.I.near) { this.I.near.act(); } else if (this.G.amBoden) this.G.scannen(); }
     druecken() {
         const { T, knopf } = this.ueber; if (!this.aktiv && T.ansicht && (!knopf || T.erstAnsicht)) { this.betreten(T, this.ueber.netz); return; }   // großer Bildschirm: erst davor treten
         if (!knopf) { if (T.ansicht && !this.ansicht) this.betreten(T, this.ueber.netz); return; }

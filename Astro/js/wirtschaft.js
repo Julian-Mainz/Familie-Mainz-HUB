@@ -5,6 +5,7 @@
 import { KINDS, SECTORS, UP, MISSIONS, WRECK_TYPES, EXTRA_WRACKS, wreckHp } from './data.js';
 import { MODULE } from './daten/betrieb.js';
 import { NACHSCHUB, drohnenRate, drohnenEinsatz, teilwertIn } from './daten/schrott.js';
+import { SCHNITT } from './daten/bodenerz.js';
 import { LASER, ausbeute, aderZeit } from './daten/bohrlaser.js';
 import { grundPreis } from './daten/ankauf.js';
 import { MARKT } from './daten/markt.js';
@@ -104,6 +105,15 @@ export function barrenTour(st, zone) {
     const kisten = Math.min(TOUR, SCHIFF[id].cargo / KISTE.teile), edel = g.some(([e]) => !grundPreis('biber', e)), zeit = B.arbeit * kisten / ANZUG_KISTEN + kisten / ANZUG_KISTEN * 25 + tourZeit(SCHIFF[id].speed, edel, ERZ_FELDER[zone].id) + HALTE + (edel ? 45 : 0);
     const jeKiste = g.reduce((a, [e, n]) => { const teil = n * ERZ[e].stueck / summe; return a + teil * (grundPreis('biber', e) || grundPreis('handel', e)) * dauerTeil(e, kisten * teil, zeit); }, 0) * (st.up.scan ? ERZ_WAHL : 1);
     return { rate: kisten * jeKiste / zeit, zeit, stueck: kisten * KISTE.stueck, biber: g.reduce((a, [e, n]) => a + (grundPreis('biber', e) ? n * ERZ[e].stueck : 0), 0) / summe };
+}
+// Bergbau zu Fuß auf dem Planeten (T15-4): Das Schiff steht zwischen den Erzfelsen, je drei Kisten geht es zurück zur Rampe. g = Gegend aus js/daten/bodenerz.js, weg = Meter bis zum Hochofen.
+// Danach dieselbe Runde wie bei barrenTour, damit sich beides vergleichen lässt. roh = Verkauf ohne Schmelzen am Recycler im Depot
+export function bodenTour(st, g, weg = 9000) {
+    const bohr = UP.bohr.vals[st.up.bohr || 0], id = ['mf40', 's8', 'b1', 'k1'].find(x => st.schiffe.includes(x)); if (!bohr || !id) return { rate: 0, zeit: 0 }; const L = Object.entries(g.gewichte).filter(x => x[1] > 0), summe = L.reduce((a, x) => a + x[1], 0), jeBrocken = L.reduce((a, [e, n]) => a + n * ERZ[e].stueck, 0) / summe;
+    const tempo = 6, brocken = KISTE.stueck / jeBrocken, kiste = brocken * (4 / bohr + 1.9) + brocken / SCHNITT.brocken * SCHNITT.weg(g) / tempo + (2 * 75 / tempo + 4) / ANZUG_KISTEN, S = SCHIFF[id], kisten = Math.min(TOUR, S.cargo / KISTE.teile), edel = L.some(([e]) => !grundPreis('biber', e));
+    const arbeit = kiste * kisten, zeit = arbeit + 2 * flugZeit(weg, S.speed) + reiseUm(S.speed, ...(edel ? ['raffinerie', 'werft', 'handel', 'raffinerie'] : ['raffinerie', 'werft', 'raffinerie'])) + HALTE + (edel ? 45 : 0), anteil = ([e, n]) => n * ERZ[e].stueck / (summe * jeBrocken), wahl = st.up.scan ? ERZ_WAHL : 1;
+    const wert = L.reduce((a, x) => a + anteil(x) * (grundPreis('biber', x[0]) || grundPreis('handel', x[0])) * dauerTeil(x[0], kisten * anteil(x), zeit), 0) * wahl, rohWert = L.reduce((a, x) => a + anteil(x) * rohpreis(x[0]), 0) * wahl;
+    return { rate: kisten * wert / zeit, roh: kisten * rohWert / (arbeit + 2 * flugZeit(weg, S.speed) + 90), zeit, arbeit, kisten };
 }
 // Lieferaufträge mit Fracht (T13-6): Lohn und Zeit einer mittleren Fahrt. Neue Angebote kommen nur alle LIEFER.neuAlle Sekunden, das begrenzt den Verdienst je Stunde
 export function lieferTour(id) { const S = SCHIFF[id], n = Math.max(1, S.cargo / KISTE.teile * 0.65), km = strecke('handel', 'depot'), lohn = LIEFER.je_km * km * n ** 0.42, zeit = flugZeit(km * 1000, S.speed) + 2 * 45; return { lohn, zeit, jeStunde: lohn * Math.min(3600 / LIEFER.neuAlle, 3600 / zeit) }; }

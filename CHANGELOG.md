@@ -2,6 +2,19 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 25.12.2026 (6)
+
+### Astro räumt auf 1.86: Erz im Boden und die Helium-Ebene (Teil 15, Schritt T15-4)
+- Auf dem ganzen Planeten ragen Felsen mit Erzbrocken aus dem Boden. Ort und Inhalt folgen aus der Nummer des Bodenfelds (80 m), jeder Fels steht also immer am selben Platz. Zwanzig Gegenden haben eigene Mischungen aus den fünf Erzen, je weiter weg vom Depot, desto wertvoller.
+- Helium-Ebene rund 18 km vom Depot: flach, heller Staub, dichte Felsen mit Helium-3, Titan und etwas Platin, in der Mitte eine Messboje zum Aufladen. Rechner und Grafikkarte nehmen dieselben Zahlen (js/daten/ebene.js).
+- Der Boden ist für Bohrer, Scanner, Radar und Marken ein fünftes Asteroidenfeld, das mit der Kamera mitwandert. Zu Fuß gebohrt wird mit Taste 9, gescannt mit F. Kisten am Anzug wandern am Schiff von selbst in den Laderaum.
+- Felsen halten Astro und Schiffe auf, man kann auf ihnen stehen, und die Landehilfe weicht ihnen aus. Bohrlaser der Bergbauschiffe wirken am Boden nicht, das Spiel sagt es dann.
+- Preise nachgerechnet, voll ausgerüstet zu Fuß: rund 280.000 bis 860.000 ★ je Stunde, Helium-Ebene rund 1,27 Mio ★. Im Asteroidenfeld sind es zu Fuß 280.000 bis 1,07 Mio ★, mit vollem Meißel im Fernfeld 2 Mio ★.
+- Sternkarte: Namen der Gegenden mit ihren Erzen, Helium-Ebene als Ziel.
+- Spielstand bleibt Version 10 (Bodenfelsen stehen mit in erzfeld). Neuer Test tbodenerz, neue Prüfungen in twirtschaft.
+- Geänderte Dateien: Astro/js/ (bodenerz neu; asteroiden, bedienung, bergung, bodenort, bohrer, bohrlaser, data, erzkiste, gelaende, landung, main, orbi, sternkarte, ui, wirtschaft), Astro/js/daten/ (bodenerz, ebene neu; boden, erz), Astro/tests/ (tbodenerz neu; torbi, twirtschaft, README), Astro/index.html, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 25.12.2026 (5)
 
 ### Astro räumt auf 1.85: Die Absturzstelle (Teil 15, Schritt T15-3)
