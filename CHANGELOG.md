@@ -2,6 +2,20 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 25.12.2026 (1)
+
+### Astro räumt auf 1.81: Vier Asteroidenfelder (Teil 14, Schritt T14-4)
+- Vier Felder statt einem: Depot-Feld 6 km (Eisen, Kupfer), Hochofen-Feld 17,5 km (das bisherige Feld, Steine und Kennungen unverändert), Hafen-Feld 18 km (viel Titan, Platin), Fernfeld 30 km (Platin, Titan, Helium-3). Wert je Kiste als Barren rund 5.200, 9.400, 12.200 und 33.400 ★.
+- Die Erzmischung gilt jetzt für ein ganzes Feld, die Zonen vorn, Mitte und außen gibt es nicht mehr. Strahlung herrscht nur noch im Fernfeld.
+- Das Fernfeld erreicht man nur mit dem Schiff, das Sprungtor führt in die drei anderen Felder. Neue Karten bei Kowalski, ein einmaliger Funkspruch weist auf die Felder hin.
+- Ein Feld wird erst gebaut, wenn man in seine Nähe kommt (unter 25 ms), gezeichnet wird immer nur das nächste.
+- Orbi und Sternkarte zeigen alle Felder. Bei einem Feld steht zusätzlich, ob der Tank danach bis zur nächsten Tankstelle reicht.
+- Schürfdrohnen fliegen abwechselnd ins Depot-Feld und ins Hochofen-Feld. Durchrechnung und Preise auf vier Felder umgestellt.
+- Fehler behoben: Die Scannerwelle rechnete im Shader mit der Entfernung zum Depot. Ab rund 23 km lief der Wert über, bei Grafik „Hoch“ wäre das ganze Bild schwarz geworden.
+- Spielstand bleibt Version 10. Neuer Test tfelder.
+- Geänderte Dateien: Astro/js/ (asteroiden, bohrer, bohrlaser, data, erzkiste, felslook, main, orbi, orbi-seiten, raffinerie, shipfly, ui, wirtschaft), Astro/js/daten/ (erz, gebiete, orte), Astro/tests/ (tfelder neu; tasteroiden, torbi, torte, twirtschaft, README), Astro/index.html, Astro/hud.css, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 24.12.2026 (11)
 
 ### Astro räumt auf 1.80: Weite Wege rund um den Planeten (Teil 14, Schritt T14-3)

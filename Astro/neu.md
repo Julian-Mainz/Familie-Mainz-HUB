@@ -1,3 +1,15 @@
+**Vier Asteroidenfelder (1.81)**
+
+- **Aus einem Feld werden vier.** Sie liegen rund um den Planeten verteilt, und in jedem steckt etwas anderes. Je weiter du fliegst, desto mehr ist eine volle Kiste wert
+- **Depot-Feld, 6 km:** Eisen und Kupfer. Nah dran und gut für den Anfang
+- **Hochofen-Feld, 17,5 km:** das Feld, das du schon kennst. Neben Eisen und Kupfer auch Titan und etwas Platin
+- **Hafen-Feld, 18 km, gleich beim Silberhafen:** viel Titan und Platin
+- **Fernfeld, 30 km:** Platin, Titan und als einziges Feld **Helium-3**. Eine Kiste ist hier mehr als **sechsmal so viel wert** wie im Depot-Feld. Dafür herrscht überall harte Strahlung, und du kommst nur mit dem Schiff hin. Tipp: vorher am Hochofen volltanken
+- **Alle Felder stehen auf der Sternkarte** (F1). Sie sagt dir jetzt auch, ob dein Tank vom Feld noch bis zur nächsten Tankstelle reicht
+- **Das Sprungtor** führt zum Depot-Feld, Hochofen-Feld und Hafen-Feld
+- **Erz wächst in jedem Feld nach.** Was du im alten Feld abgebaut hast, weiß das Spiel noch
+- **Schürfdrohnen** holen ihr Erz abwechselnd aus dem Depot-Feld und dem Hochofen-Feld
+
 **Weite Wege rund um den Planeten (1.80)**
 
 - **Die Stationen liegen jetzt weit auseinander.** Die Nordstern-Werft ist 13 km vom Depot entfernt, Nyra's Hochofen 16 km und der Silberhafen 20 km. Du siehst sie erst, wenn du hinfliegst

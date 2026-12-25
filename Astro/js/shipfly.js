@@ -17,12 +17,12 @@ import { pbr } from './gfx.js';
 import { PLANET, REISE, HIER, weich, hoeheUeber, ortsAbstand } from './daten/planet.js';
 import { ORTE, ortBei } from './daten/orte.js';
 import { wegText } from './daten/karte.js';
-import { teileVon, stueckIn, BOJE } from './daten/erz.js';
+import { teileVon, stueckIn, ERZ_FELDER } from './daten/erz.js';
 
 export const shipDef = id => schiffDef(id);
 const V = () => new THREE.Vector3(), _s = V();
 // Hier hört der Reiseflug von selbst auf: Lage und Halbmesser (m)
-const STOPP = [[ORTE.depot.p, 150], [ORTE.werft.p, 110], [ORTE.raffinerie.p, 110], [ORTE.handel.p, 110], [BOJE, 60]].map(([p, r]) => [new THREE.Vector3(...p), r]);
+const STOPP = [[ORTE.depot.p, 150], [ORTE.werft.p, 110], [ORTE.raffinerie.p, 110], [ORTE.handel.p, 110], ...ERZ_FELDER.map(F => [F.boje, 60])].map(([p, r]) => [new THREE.Vector3(...p), r]);
 const FONT = (w, s) => `${w} ${s}px "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif`;
 
 export class Flight {
@@ -224,7 +224,7 @@ export class Flight {
     // Abstand zum nächsten Hindernis: Stationen, Schrottzonen, Asteroiden (m)
     freiraum(p) {
         const G = this.G; let d = this.stationWeit(p); if (HIER.id === 'depot') for (const s of G.world.sectors) d = Math.min(d, p.distanceTo(s.center) - s.def.r * 1.5);
-        if (G.asteroiden && HIER.id === 'erz') for (const x of G.asteroiden.liste) d = Math.min(d, p.distanceTo(x.c) - x.R); return d;
+        if (G.asteroiden && HIER.id === G.asteroiden.F.id) for (const x of G.asteroiden.liste) d = Math.min(d, p.distanceTo(x.c) - x.R); return d;
     }
     // Reiseflug-Richtung: dorthin, wohin der Bug zeigt. Wer waagerecht von einem Ort wegfliegt, folgt der Rundung und hält die Höhe
     reiseRichtung(p) {
