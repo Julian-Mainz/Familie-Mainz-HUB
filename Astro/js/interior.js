@@ -20,6 +20,7 @@ import { tiefenRang, uvEntzerren } from './kern/flaechen.js';
 import { setze, teil, TEIL_INFO } from './kern/baukasten.js';
 import { moebel } from './kern/moebel.js';
 import { ausstellungsModell } from './wrecks.js';
+import { beleben } from './absturz.js';
 import { SCHAUFUNDE, FELD_BREITE } from './daten/gebiete.js';
 import { platzhalter } from './kern/asset.js';
 import { Aufzug } from './aufzug.js';
@@ -440,6 +441,7 @@ export class Interior {
     ausstellungZeigen(liste = []) {
         const key = liste.join(); if (key === this.fundKey || !this.ausstellungen) return; this.fundKey = key;
         for (const a of this.ausstellungen) { const da = liste.includes(a.fund.id);
+            if (da && !a.modell && a.fund.wo) { const m = ausstellungsModell(a.fund.modell), halter = new THREE.Group(); m.scale.setScalar(2); m.position.y = 0.87; halter.add(m); halter.userData.dreht = true; a.obj.add(halter); a.modell = halter; a.lebt = m; }   // kleine Stücke, doppelt so groß
             if (da && !a.modell) { const m = ausstellungsModell(a.fund.modell), box = new THREE.Box3().setFromObject(m), gr = box.getSize(new THREE.Vector3()), s = ({ sat: 3.4, antenne: 2.8, sonde: 2.8, lander: 2.8 }[a.fund.modell] || 2.6) / Math.max(gr.x, gr.y, gr.z), c = box.getCenter(new THREE.Vector3());
                 m.scale.setScalar(s); m.position.set(-c.x * s, 0.86 + gr.y * s / 2 - c.y * s + 0.15, -c.z * s); const halter = new THREE.Group(); halter.add(m); halter.userData.dreht = true; a.obj.add(halter); a.modell = halter; }
             if (a.modell) a.modell.visible = da;
@@ -448,7 +450,7 @@ export class Interior {
             x.fillStyle = '#a78bfa'; x.font = F(600, 26); x.fillText(('Herkunft: ' + a.fund.herkunft).toUpperCase(), 30, 52);
             if (da) { x.fillStyle = '#f5f3ff'; x.font = F(700, 40); x.fillText(a.fund.name, 30, 112); x.fillStyle = '#c4b5fd'; x.font = F(500, 27);
                 const woerter = a.fund.text.split(' '); let z = '', y = 170; for (const w of woerter) { if (x.measureText(z + w).width > W - 70) { x.fillText(z, 30, y); y += 36; z = ''; } z += w + ' '; } x.fillText(z, 30, y); }
-            else { x.fillStyle = '#6b6488'; x.font = F(700, 40); x.fillText('Noch leer', 30, 112); x.font = F(500, 27); x.fillText(`Treibt nach ${a.fund.ab.toLocaleString('de-DE')} Teilen im Schrottfeld.`, 30, 170); }
+            else { x.fillStyle = '#6b6488'; x.font = F(700, 40); x.fillText('Noch leer', 30, 112); x.font = F(500, 27); x.fillText(a.fund.wo ? 'Liegt noch an der Absturzstelle auf dem Planeten.' : `Treibt nach ${a.fund.ab.toLocaleString('de-DE')} Teilen im Schrottfeld.`, 30, 170); }
             t.needsUpdate = true; }
     }
     // Teil 2 (T2-3): Einrichtung der Module zeigen, sobald die Ausbaustufe erreicht ist (Kollision und Laufraster mit)
@@ -605,7 +607,7 @@ export class Interior {
         const G = this.G, P = G.player, k = P.keys, cam = G.camera; if (G.ort) { G.ort.update(dt); return; } if (G.bord.an) { G.bord.update(dt); return; }   // T6-5: an Bord des eigenen Schiffs
         this.modulZeigen((G.state.betrieb && G.state.betrieb.mod) || {}); this.ausstellungZeigen(G.state.schauFunde || []);
         this.kulisseT = (this.kulisseT || 0) - dt; if (this.kulisseT <= 0) { this.kulisseT = 0.25; this.kulisse(); }
-        (this.ausstellungen || []).forEach(a => { if (a.modell && a.modell.visible) a.modell.rotation.y += dt * 0.2; });
+        (this.ausstellungen || []).forEach(a => { if (!a.modell || !a.modell.visible) return; if (a.lebt) { a.modell.rotation.y = Math.sin(performance.now() / 4000) * 0.5; beleben(a.lebt, performance.now() / 1000); } else a.modell.rotation.y += dt * 0.2; });
         if (this.montage) this.montage.g.rotation.y += dt * 0.25;
         // Schleuse
         const al = this.airlock; al.inner += (al.innerWant - al.inner) * Math.min(1, dt * 3);

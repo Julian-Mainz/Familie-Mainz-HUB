@@ -16,7 +16,7 @@ const {start}=require('./kopf.cjs');const Q=process.argv[2]||'low',SHOTS=process
  // Schauraum
  await p.evaluate(async()=>{const G=ASTRO,m=await import('./js/station.js');G.player.pos.copy(m.AIRLOCK);});await p.keyboard.press('KeyE');await W(1500);await p.evaluate(()=>ASTRO.step(3.5));
  const innen=await p.evaluate(()=>{const G=ASTRO,I=G.interior;I.update(0.1);const a=I.ausstellungen||[];return {n:a.length,an:a.filter(x=>x.modell&&x.modell.visible).map(x=>x.fund.id),inside:G.inside};});
- check(innen.inside&&innen.n===4&&innen.an.join()==='wettersat','Schauraum: vier Sockel, der Wettersatellit steht auf seinem '+JSON.stringify(innen));
+ check(innen.inside&&innen.n===7&&innen.an.join()==='wettersat','Schauraum: sieben Sockel, der Wettersatellit steht auf seinem '+JSON.stringify(innen));
  if(SHOTS){await p.evaluate(()=>{const G=ASTRO,I=G.interior;for(let i=0;i<30;i++)G.step(0.15);document.getElementById('prompt').hidden=true;I.pos.set(88,I.ground(88,30),30);I.vy=0;G.player.yaw=-Math.PI/2-0.35;G.player.pitch=-0.1;for(let i=0;i<4;i++)G.step(0.15);document.getElementById('prompt').hidden=true;G.gfx.update(0.01,1);G.gfx.render();});await p.screenshot({path:'/home/claude/t/zst/t30-schauraum.png'});}
  // Preise Teil 2
  const preise=await p.evaluate(async()=>{const D=await import('./js/data.js'),B=await import('./js/daten/betrieb.js');const m=id=>B.MODULE.find(x=>x.id===id).preise;return {schild:m('schild'),bohr:D.UP.bohr.costs,schuerf:D.UP.schuerf.costs};});

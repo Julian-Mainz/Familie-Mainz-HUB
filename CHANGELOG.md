@@ -2,6 +2,20 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 25.12.2026 (5)
+
+### Astro räumt auf 1.85: Die Absturzstelle (Teil 15, Schritt T15-3)
+- Rund 9 km vom Depot liegt der Frachter „Kormoran“ in einem Krater, zerbrochen in Heck, Mitte und Bug. Alle drei Teile sind begehbar. Daneben ist ein ebener, steinfreier Landeplatz auch für das größte Schiff.
+- Gelände: Landeplatz, Betten der Rumpfteile, Schleifspur und Brandflecken stehen in js/daten/absturz.js. Rechner und Grafikkarte nehmen dieselben Zahlen.
+- Kollision: Das Spiel misst die Rumpfteile beim Laden selbst aus dem Modell (Raster 25 cm). Schiffe prallen am Rumpf ab, auf dem Wrack kann man nicht landen.
+- Kescher, Schneidlaser und Sprengladungen gehen jetzt auch zu Fuß auf dem Planeten. Zwölf Teile zum Zerlegen, 16 lose Stücke, abgetrennte Segmente fallen zu Boden. Nachschub nach einer Stunde, nie vor den Augen des Spielers.
+- Drei Funde für den Schauraum: Schiffsglocke, Flugschreiber, Goldene Winkekatze (im Tresorcontainer).
+- Notlicht im Wrack und Helmlampe. Kowalski meldet das Notsignal per Funk, die Stelle steht im Orbi auf der Sternkarte und taugt als Ziel.
+- Die Modelle (10 MB) laden erst unter 5 km Entfernung.
+- Spielstand bleibt Version 10 (neues Feld absturz). Neuer Test tabsturz.
+- Geänderte Dateien: Astro/js/ (absturz, absturzlicht neu; bodenort, funde, gelaende, interior, landung, main, orbi, rahmen, schaufunde, shipfly, steine, truemmer, ui, wrecks), Astro/js/daten/ (absturz neu; boden, gebiete, raeume), Astro/js/kern/asset.js, Astro/modelle/ (absturz.glb, absturz-funde.glb neu), Astro/werkstatt/ (absturz.py neu; README), Astro/tests/ (tabsturz neu; README), Astro/index.html, Astro/hud.css, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 25.12.2026 (4)
 
 ### Astro räumt auf 1.84: Landen auf dem Planeten (Teil 15, Schritt T15-2)

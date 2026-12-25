@@ -24,6 +24,7 @@ const TEXT = {
     raffinerie: 'Hier wird aus Erz ein Barren. Amboss von Eisenhart Industrie verkauft Schiffe zum Arbeiten.', handel: 'Groschen kauft Platin, Helium-3, rohes Erz und Schrott. An seiner Tafel hängen Lieferaufträge.',
     schrott: 'Drei Zonen voller Schrott und Wracks. Es füllt sich von selbst wieder auf.', felddepot: 'Eisen und Kupfer. Das nächste Feld, gut für den Anfang.', erz: 'Eisen, Kupfer und Titan, dazu wenig Platin. Zum Hochofen ist es nicht weit.',
     feldhafen: 'Viel Titan, dazu Kupfer, Eisen und Platin.', fernfeld: 'Platin, Titan und als einziges Feld Helium-3. Überall harte Strahlung, das Sprungtor reicht nicht hierher. Am besten vorher am Hochofen volltanken.',
+    absturz: 'Ein alter Frachter liegt zerbrochen in einem Krater. Neben dem Wrack ist es eben genug zum Landen. Nimm Kescher, Schneidlaser und Sprengladungen mit.',
 };
 
 export class Orbi {
@@ -40,10 +41,10 @@ export class Orbi {
     kurs() { const G = this.G, d = G.flying || (G.bord.an && G.bord.imAll) ? _v.set(0, 0, -1).applyQuaternion(G.flight.holder.quaternion) : G.camera.getWorldDirection(_v); return richtungInsEchte(G.inside && !G.ort && !G.bord.an ? d.applyQuaternion(INNEN_DREHUNG) : d, HIER.id, d); }
     orte() {
         const G = this.G, st = G.state, L = [{ id: 'depot', art: 'station', name: 'Depot-01', farbe: '#2ee6c5', wo: NULL }, ...G.orte.map(o => ({ id: o.kennung, art: 'station', name: o.name, farbe: o.farbe, wo: o.M })),
-            { id: 'schrott', art: 'feld', name: 'Schrottfeld', farbe: '#ffc42e', wo: G.world.sectors[1].center }, ...G.asteroiden.felder.map(({ F, B }) => ({ id: F.id, art: 'feld', name: F.name, farbe: '#ffa52e', wo: B }))];
+            { id: 'schrott', art: 'feld', name: 'Schrottfeld', farbe: '#ffc42e', wo: G.world.sectors[1].center }, ...G.asteroiden.felder.map(({ F, B }) => ({ id: F.id, art: 'feld', name: F.name, farbe: '#ffa52e', wo: B })), { id: 'absturz', art: 'stelle', name: 'Absturzstelle', farbe: '#ff7a59', wo: G.absturz.ort }];
         if (st.shipAt === 'space' && !G.flying && !(G.bord.an && G.bord.imAll) && G.shipDef(st.shipSel) && G.flight.id) L.push({ id: 'schiff', art: 'schiff', name: G.shipDef(st.shipSel).name, farbe: '#67e8f9', wo: G.flight.holder.position });
         if (st.shipAt === 'boden' && G.boden.steht && G.shipDef(st.shipSel)) L.push({ id: 'schiff', art: 'schiff', name: G.shipDef(st.shipSel).name, farbe: '#fde68a', wo: G.boden.M });
-        for (const o of L) { o.p = G.rahmen.ortEcht(o.wo); const { lat, lon } = ortZu(o.p); o.fuss = punktAuf({ x: Math.cos(lat) * Math.sin(lon), y: Math.cos(lat) * Math.cos(lon), z: -Math.sin(lat) }, 0); } return L;
+        for (const o of L) { o.p = o.wo.echt ? o.wo.clone() : G.rahmen.ortEcht(o.wo); const { lat, lon } = ortZu(o.p); o.fuss = punktAuf({ x: Math.cos(lat) * Math.sin(lon), y: Math.cos(lat) * Math.cos(lon), z: -Math.sin(lat) }, 0); } return L;
     }
     ort(id) { return this.orte().find(o => o.id === id) || null; }
     wegZu(id) { const o = this.ort(id); return o ? strecke(this.ich(), o.p) : 0; }
@@ -51,7 +52,7 @@ export class Orbi {
     zielSetzen(id) {
         const G = this.G, o = id && this.ort(id); G.state.ziel = o ? o.id : null; this.nah = o ? this.wegZu(id) < this.kreis(o) : false; G.sound.tone(o ? 660 : 420, 0.12, 'sine', 0.08, o ? 1.5 : 0.7, 0.2); if (o) G.ui.flash(`Ziel gesetzt: ${o.name}`, true); this.neu(true); return !!o;
     }
-    kreis(o) { return o.art === 'feld' ? 420 : o.art === 'schiff' ? 25 : 560; }        // so nah gilt das Ziel als erreicht (m); der Reiseflug endet rund 450 bis 500 m vor einer Station
+    kreis(o) { return o.art === 'feld' ? 420 : o.art === 'schiff' ? 25 : o.art === 'stelle' ? 120 : 560; }        // so nah gilt das Ziel als erreicht (m); der Reiseflug endet rund 450 bis 500 m vor einer Station
     // Marke in der Welt (js/ui.js): { id, name, p, statt = Marke, die sie ersetzt }
     zielMarke() {
         const G = this.G, id = this.zielId, o = id && this.ort(id); if (!o) return null; const st = G.orte.find(x => x.kennung === id), pad = id === 'depot' && G.flying && G.station.padPunkt && !G.probe;

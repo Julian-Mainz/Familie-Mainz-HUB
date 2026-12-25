@@ -5,6 +5,8 @@
 import * as THREE from '../three.module.min.js';
 import { PLANET, HIER } from './daten/planet.js';
 import { LAGEN, VERSATZ, HOEHEN_N, hoehenSetzen, bodenHoehe, platte } from './daten/boden.js';
+import { STELLE, GLSL as STELLE_GLSL } from './daten/absturz.js';
+import { LICHT, LICHT_GLSL } from './absturzlicht.js';
 
 const R = PLANET.r, FEIN = [[4.3, 3.3], [0.9, 0.7]], ALLE = [...LAGEN.map(([g, d]) => [g, d]), ...FEIN], WEIT = 32000, ANKER_WEG = 4000, BERG = 100, TAL = 85, _v = new THREE.Vector3();   // FEIN: Steinchen und Staub, nur im Bild; BERG, TAL: höchster und tiefster Punkt (m, gemessen +96 und −79)
 const f1 = v => { const s = String(v); return /[.e]/.test(s) ? s : s + '.'; }, mat = d => `mat2(${f1(Math.cos(d))}, ${f1(Math.sin(d))}, ${f1(-Math.sin(d))}, ${f1(Math.cos(d))})`;
@@ -24,11 +26,12 @@ export class Gelaende {
         this.planet = planet; this.da = false; this.n = guete === 'low' ? 64 : 128; this.gruppe = new THREE.Group(); this.gruppe.visible = false; this.gruppe.matrixAutoUpdate = false; this.gruppe.name = 'gelaende'; this.stufen = [];
         this.anker = null; this.achsen = new THREE.Matrix3(); this.basis = new THREE.Matrix4(); this.c = new THREE.Vector3(); const U = planet.boden.material.uniforms, lagen = LAGEN.length, n = this.n;
         this.hoehen = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RedFormat, THREE.FloatType);
-        this.gemeinsam = { tB: U.tB, uSonne: U.uSonne, uAchsen: { value: this.achsen }, tH: { value: this.hoehen }, uKam: { value: new THREE.Vector2() }, uAuge: { value: new THREE.Vector3() }, uV: { value: ALLE.flatMap(() => [0, 1, 2].map(() => new THREE.Vector2())) }, uPlatteO: { value: new THREE.Vector3() }, uPlatte: { value: new THREE.Vector4(0, 1, 2, 0) } };
+        this.gemeinsam = { tB: U.tB, uSonne: U.uSonne, uAchsen: { value: this.achsen }, tH: { value: this.hoehen }, uKam: { value: new THREE.Vector2() }, uAuge: { value: new THREE.Vector3() }, uV: { value: ALLE.flatMap(() => [0, 1, 2].map(() => new THREE.Vector2())) }, uPlatteO: { value: new THREE.Vector3() }, uPlatte: { value: new THREE.Vector4(0, 1, 2, 0) },
+            uStelleO: { value: new THREE.Vector4(0, 0, 0, 0) }, uStelleA: { value: new THREE.Vector3(1, 0, 0) }, uStelleC: { value: new THREE.Vector3(0, 0, 1) } };   // Absturzstelle (js/daten/absturz.js): Mitte ab dem Anker, w = in der Nähe; ihre Achsen x und z
         // Ecke des Gitters → Punkt auf dem Boden, Achsen des Ankers. Braucht auch das zweite Netz für die Schatten
-        const kopf = `uniform sampler2D tH; uniform mat3 uAchsen; uniform vec2 uKam, uV[${ALLE.length * 3}]; uniform vec3 uStufe, uPlatteO; uniform vec4 uPlatte;   // uStufe = Mitte des Gitters (m) und Maschenweite; Landeplatz: Lage, dann Höhe, Radien und wie weit er fertig ist
+        const kopf = `uniform sampler2D tH; uniform mat3 uAchsen; uniform vec2 uKam, uV[${ALLE.length * 3}]; uniform vec3 uStufe, uPlatteO, uStelleA, uStelleC; uniform vec4 uPlatte, uStelleO;   // uStufe = Mitte des Gitters (m) und Maschenweite; Landeplatz: Lage, dann Höhe, Radien und wie weit er fertig ist
 const float R = ${f1(R)};
-float hol(vec2 q){ q = vec2(q.x, 1. - q.y) * ${f1(HOEHEN_N)} - .5; vec2 i = floor(q), f = q - i; ivec2 a = ivec2(i) & ${HOEHEN_N - 1}, b = (ivec2(i) + 1) & ${HOEHEN_N - 1};
+${STELLE_GLSL}float hol(vec2 q){ q = vec2(q.x, 1. - q.y) * ${f1(HOEHEN_N)} - .5; vec2 i = floor(q), f = q - i; ivec2 a = ivec2(i) & ${HOEHEN_N - 1}, b = (ivec2(i) + 1) & ${HOEHEN_N - 1};
   return mix(mix(texelFetch(tH, a, 0).r, texelFetch(tH, ivec2(b.x, a.y), 0).r, f.x), mix(texelFetch(tH, ivec2(a.x, b.y), 0).r, texelFetch(tH, b, 0).r, f.x), f.y); }
 float hoehe(vec3 r, vec3 w, float gr, mat2 D, vec2 a, vec2 b, vec2 c){ vec3 q = r / gr; return dot(w, vec3(w.x > 1e-5 ? hol(a + D * q.zy) : 0., w.y > 1e-5 ? hol(b + D * q.xz) : 0., w.z > 1e-5 ? hol(c + D * q.xy) : 0.)); }
 vec3 punkt(vec2 g, out vec3 n, out vec3 r, out float eben){
@@ -37,15 +40,16 @@ vec3 punkt(vec2 g, out vec3 n, out vec3 r, out float eben){
   float q = dot(p, p), len = sqrt(R * R + q), weit = length(p - uKam), h = 0.; n = vec3(p.x, R, p.y) / len; vec3 e = vec3(p.x * R / len, -q * R / (len * (len + R)), p.y * R / len);
   r = uAchsen * e; vec3 w = pow(abs(uAchsen * n), vec3(6.)); w /= w.x + w.y + w.z; float s;
 ${LAGEN.map(([gr, dr, st], i) => `  s = ${i ? `1. - smoothstep(${f1(gr * n * .039)}, ${f1(gr * n * .078)}, weit)` : '1.'}; if (s > 0.) h += s * ${f1(gr * st)} * hoehe(r, w, ${f1(gr)}, ${mat(dr)}, uV[${i * 3}], uV[${i * 3 + 1}], uV[${i * 3 + 2}]);`).join('\n')}
-  eben = uPlatte.w * (1. - smoothstep(uPlatte.y, uPlatte.z, length(e - uPlatteO))); return e + n * mix(h, uPlatte.x, eben);
+  float st = 0.; if (uStelleO.w > 0.) { vec3 o = e - uStelleO.xyz; if (dot(o, o) < ${f1(STELLE.weit ** 2)}) h = stelleBoden(h, vec2(dot(o, uStelleA), dot(o, uStelleC)), st); }
+  eben = uPlatte.w * (1. - smoothstep(uPlatte.y, uPlatte.z, length(e - uPlatteO))); h = mix(h, uPlatte.x, eben); eben = max(eben, st); return e + n * h;
 }
 `, vertexShader = `precision highp float; precision highp sampler2D; varying vec3 vR, vN, vH; varying float vEben;
 ${kopf}void main(){ vec3 n; vH = punkt(position.xz, n, vR, vEben); vN = uAchsen * n; gl_Position = projectionMatrix * modelViewMatrix * vec4(vH, 1.); }`;
         this.kopf = kopf;
         const L = (i, st) => `lage(vR, w, ${f1(ALLE[i][0])}, ${mat(ALLE[i][1])}, uV[${i * 3}], uV[${i * 3 + 1}], uV[${i * 3 + 2}])`;
         // Farbe und Licht wie die glatte Kugel in js/planet.js, dazu aus der Nähe Fels und Staub
-        const fragmentShader = `precision highp float; uniform sampler2D tB, tF; uniform vec3 uSonne, uAuge; uniform mat3 uAchsen; uniform vec2 uV[${ALLE.length * 3}]; varying vec3 vR, vN, vH; varying float vEben;
-vec4 lage(vec3 r, vec3 w, float gr, mat2 D, vec2 va, vec2 vb, vec2 vd){
+        const fragmentShader = `precision highp float; uniform sampler2D tB, tF; uniform vec3 uSonne, uAuge, uStelleA, uStelleC; uniform vec4 uStelleO; uniform mat3 uAchsen; uniform vec2 uV[${ALLE.length * 3}]; varying vec3 vR, vN, vH; varying float vEben;
+${STELLE_GLSL}vec4 lage(vec3 r, vec3 w, float gr, mat2 D, vec2 va, vec2 vb, vec2 vd){
   vec3 q = r / gr, a = texture2D(tB, va + D * q.zy).xyz, b = texture2D(tB, vb + D * q.xz).xyz, d = texture2D(tB, vd + D * q.xy).xyz;
   vec2 f = vec2(2., -2.), ga = ((a.xy - .5) * f) * D, gb = ((b.xy - .5) * f) * D, gd = ((d.xy - .5) * f) * D;
   return vec4(vec3(0., ga.y, ga.x) * w.x + vec3(gb.x, 0., gb.y) * w.y + vec3(gd.x, gd.y, 0.) * w.z, dot(vec3(a.z, b.z, d.z), w) - .5);
@@ -63,9 +67,12 @@ void main(){
   g *= 1. - vEben * .85; h *= 1. - vEben * .5;                                                              // auf dem Landeplatz ist der Boden glatt gedrückt
   if (k2 > 0.) { vec4 D = ${L(5)}; g += D.xyz * .30 * k2; h += D.w * .4 * k2; vec3 q = vR / 2.6; fl = dot(texture2D(tF, q.zy).rgb * w.x + texture2D(tF, q.xz).rgb * w.y + texture2D(tF, q.xy).rgb * w.z, vec3(.33)); }
   if (k3 > 0.) { vec4 Q = ${L(6)}; g += Q.xyz * .30 * k3; h += Q.w * .45 * k3; }
+  // Schleifspur an der Absturzstelle: ihre Wände fangen eigenes Licht, in der Rinne liegt Ruß und frischer, dunkler Boden
+  float russ = 0.; if (uStelleO.w > 0.) { vec3 o = vH - uStelleO.xyz; if (dot(o, o) < ${f1(STELLE.weit ** 2)}) { vec2 p = vec2(dot(o, uStelleA), dot(o, uStelleC)); float t = stelleSpur(p), sr = h * 3.;
+    vec2 dt = vec2(stelleSpur(p + vec2(.4, 0.)) - t, stelleSpur(p + vec2(0., .4)) - t) / .4; g += uAchsen * (uStelleA * dt.x + uStelleC * dt.y); russ = clamp(-t / ${f1(STELLE.spur.tief)}, 0., 1.) * (.62 + .3 * clamp(sr, -1., 1.)); } }
   vec3 N = normalize(n - (g - n * dot(g, n)));
   float tag = dot(n, uSonne), s = dot(N, uSonne), l = (s + sqrt(s * s + .012)) * .5 * smoothstep(-.06, .10, tag), v = max(dot(N, V), .0);
-  vec3 farbe = mix(vec3(.118, .119, .128), vec3(.300, .287, .268), meer) * (1. + h * 1.5) * mix(1., .55 + fl * 1.5, .35 * k2);
+  vec3 farbe = mix(vec3(.118, .119, .128), vec3(.300, .287, .268), meer) * (1. + h * 1.5) * mix(1., .55 + fl * 1.5, .35 * k2) * (1. - russ * .72);
   float mond = l * mix(1., 2. / max(l + v, .28) * .62, .55);
   vec3 col = farbe * (mond * vec3(1., .955, .885) * 1.75 + vec3(.022, .026, .036));
   gl_FragColor = vec4(max(col, 0.), 1.);
@@ -86,7 +93,8 @@ void main(){`);
     // Zweites Netz genau auf dem Boden, das nur Schatten zeigt: Der Planet liegt in einer eigenen Szene, Schiff, Steine und Astro werfen ihren Schatten in der Welt der Stationen
     schattenNetz() {
         const m = new THREE.ShadowMaterial({ color: 0x030409, opacity: 0.84, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }), kopf = this.kopf, U = this.gemeinsam, st = this.stufen[0].mat.uniforms.uStufe;
-        m.onBeforeCompile = s => { for (const k of ['tH', 'uAchsen', 'uKam', 'uV', 'uPlatteO', 'uPlatte']) s.uniforms[k] = U[k]; s.uniforms.uStufe = st; s.vertexShader = 'precision highp sampler2D;\n' + s.vertexShader.replace('void main() {', kopf + 'void main() {\nvec3 bn, br; float be; vec3 bp = punkt(position.xz, bn, br, be);').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = bn;').replace('#include <begin_vertex>', 'vec3 transformed = bp;'); };
+        m.onBeforeCompile = s => { for (const k of ['tH', 'uAchsen', 'uKam', 'uV', 'uPlatteO', 'uPlatte', 'uStelleO', 'uStelleA', 'uStelleC']) s.uniforms[k] = U[k]; s.uniforms.uStufe = st; Object.assign(s.uniforms, LICHT); s.fragmentShader = 'varying vec3 vLp, vLn;\n' + s.fragmentShader.replace('void main() {', LICHT_GLSL + 'void main() {').replace('vec4( color,', 'vec4( color + wrackLicht(vLp, normalize(vLn)) * vec3(.2, .192, .18),');   // im Schatten leuchten Helmlampe und Notlichter
+            s.vertexShader = 'precision highp sampler2D; varying vec3 vLp, vLn;\n' + s.vertexShader.replace('void main() {', kopf + 'void main() {\nvec3 bn, br; float be; vec3 bp = punkt(position.xz, bn, br, be);').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = bn;').replace('#include <begin_vertex>', 'vec3 transformed = bp; vLp = (modelViewMatrix * vec4(bp, 1.)).xyz; vLn = normalMatrix * bn;'); };
         const o = this.schatten = new THREE.Mesh(this.formen.voll[4], m); o.name = 'bodenschatten'; o.receiveShadow = true; o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = -5; o.visible = false; return o;
     }
     // Höhenkarte holen. Bis sie da ist (oder wenn sie fehlt), bleibt der Planet die glatte Kugel
@@ -107,6 +115,7 @@ void main(){`);
         if (t > 0) { u = R * c.dot(this.x) / t; v = R * c.dot(this.z) / t; } if (t <= 0 || Math.hypot(u, v) > ANKER_WEG) { this.ankern(c); t = weit; u = v = 0; }
         const G = this.gemeinsam; G.uKam.value.set(u, v); G.uAuge.value.set(c.dot(this.x), t - R, c.dot(this.z));
         const P = platte(), O = G.uPlatteO.value; if (P && P.k > 0) { _v.set(P.x, P.y, P.z).multiplyScalar(R); O.set(_v.dot(this.x), _v.dot(this.anker) - R, _v.dot(this.z)); G.uPlatte.value.set(P.h, P.r1, P.r2, P.k); } else G.uPlatte.value.w = 0;
+        const S = STELLE, um = (v, o) => { _v.fromArray(v); return o.set(_v.dot(this.x), _v.dot(this.anker), _v.dot(this.z)); }; if (_v.fromArray(S.n).dot(c) / weit > 0.985) { um(S.a, G.uStelleA.value); um(S.c, G.uStelleC.value); _v.fromArray(S.n).multiplyScalar(R); G.uStelleO.value.set(_v.dot(this.x), _v.dot(this.anker) - R, _v.dot(this.z), 1); } else G.uStelleO.value.w = 0;   // näher als rund 4 km
         const hoch = Math.max(1, weit - R - bodenHoehe(c.x, c.y, c.z)), erste = Math.min(this.stufen.length - 3, Math.max(0, Math.floor(Math.log2(hoch / 60)))); this.erste = erste;
         // Weiter als bis hierher sieht man nicht einmal einen Berg über den Horizont ragen
         const sicht = Math.sqrt(2 * R * Math.max(0, weit - R + TAL)) + Math.sqrt(2 * R * (BERG + TAL)), n = this.n, e = (x, z, o) => { const q = x * x + z * z, l = Math.sqrt(R * R + q); return o.set(x * R / l, -q * R / (l * (l + R)), z * R / l); };
