@@ -25,11 +25,11 @@ export class Landung {
     grenze(r) { return LANDE.hang * r * 2 / LANDE.auf; }
     // Richtung vom Mittelpunkt (Rahmen des Depots) zu einem Punkt der Welt
     richtung(p, o = new THREE.Vector3()) { return o.copy(p).sub(HIER.mitte).applyQuaternion(this.G.gfx.planet.welt).normalize(); }
-    pruefen(n, r) { const m = messen(n, r), steil = m.weit > this.grenze(r), wrack = !steil && this.G.absturz.imWeg(n, r), fels = !steil && !wrack && (this.G.steine.imWeg(n, r) || this.G.asteroiden.boden.imWeg(n, r)); return { n, r, h: m.mittel, weit: m.weit, steil, fels, wrack, ok: !steil && !fels && !wrack }; }
+    pruefen(n, r) { const m = messen(n, r), steil = m.weit > this.grenze(r), wrack = !steil && this.G.absturz.imWeg(n, r), posten = !steil && this.G.posten.imWeg(n, r), fels = !steil && !wrack && !posten && (this.G.steine.imWeg(n, r) || this.G.asteroiden.boden.imWeg(n, r)); return { n, r, h: m.mittel, weit: m.weit, steil, fels, wrack, posten, ok: !steil && !fels && !wrack && !posten }; }
     // Nächste ebene Stelle rund um n: Kreise nach außen, die erste passende gewinnt
     suchen(n, r) {
         const x = new THREE.Vector3(1, 0, 0); if (Math.abs(n.x) > 0.8) x.set(0, 0, 1); x.addScaledVector(n, -x.dot(n)).normalize(); const z = new THREE.Vector3().crossVectors(x, n), st = Math.max(7, r * 0.6);
-        for (let d = st; d <= Math.max(LANDE.suchen, r * 9); d += st) { const m = Math.max(8, Math.min(28, Math.round(d * 6.28 / (st * 1.3)))); for (let i = 0; i < m; i++) { const a = i / m * Math.PI * 2 + d, q = n.clone().multiplyScalar(R).addScaledVector(x, Math.cos(a) * d).addScaledVector(z, Math.sin(a) * d).normalize(); if (messen(q, r * 1.1).weit < this.grenze(r) * 0.85 && !this.G.steine.imWeg(q, r) && !this.G.asteroiden.boden.imWeg(q, r) && !this.G.absturz.imWeg(q, r)) return q; } } return null;
+        for (let d = st; d <= Math.max(LANDE.suchen, r * 9); d += st) { const m = Math.max(8, Math.min(28, Math.round(d * 6.28 / (st * 1.3)))); for (let i = 0; i < m; i++) { const a = i / m * Math.PI * 2 + d, q = n.clone().multiplyScalar(R).addScaledVector(x, Math.cos(a) * d).addScaledVector(z, Math.sin(a) * d).normalize(); if (messen(q, r * 1.1).weit < this.grenze(r) * 0.85 && !this.G.steine.imWeg(q, r) && !this.G.asteroiden.boden.imWeg(q, r) && !this.G.absturz.imWeg(q, r) && !this.G.posten.imWeg(q, r)) return q; } } return null;
     }
     // Punkt auf dem Boden über der Richtung n, auf der echten Kugel (js/rahmen.js kennt solche Punkte am Merkmal echt)
     punkt(n, hoch = 0) { const r = R + bodenHoehe(n.x, n.y, n.z) + hoch, M = PLANET.mitte, p = new THREE.Vector3(n.x * r + M.x, n.y * r + M.y, n.z * r + M.z); p.echt = true; return p; }
@@ -38,11 +38,11 @@ export class Landung {
     // Marke zur nächsten ebenen Stelle (js/ui.js)
     get marke() { return this.an && !this.hier.ok && this.eben ? this.punkt(this.eben, 3) : null; }
     // Satz für den Hinweis in der Mitte
-    get text() { const h = this.hier; if (h.ok) return null; const weg = this.eben ? ` Eben ist es ${Math.max(5, Math.round(this.eben.distanceTo(h.n) * R / 5) * 5)} m weiter, folge dem Pfeil` : ' Flieg ein Stück weiter'; return (h.wrack ? 'Das Wrack liegt im Weg.' : h.fels ? 'Ein Brocken liegt im Weg.' : 'Zu steil zum Landen.') + weg; }
+    get text() { const h = this.hier; if (h.ok) return null; const weg = this.eben ? ` Eben ist es ${Math.max(5, Math.round(this.eben.distanceTo(h.n) * R / 5) * 5)} m weiter, folge dem Pfeil` : ' Flieg ein Stück weiter'; return (h.wrack ? 'Das Wrack liegt im Weg.' : h.posten ? 'Hier steht der Außenposten.' : h.fels ? 'Ein Brocken liegt im Weg.' : 'Zu steil zum Landen.') + weg; }
     // E gedrückt. true = hier unten war das gemeint, auch wenn es nicht geht
     taste() {
         const G = this.G; if (!this.bereit) return false; if (G.player.vel.length() > LANDE.tempo) { G.ui.flash('Zu schnell zum Landen'); G.sound.deny(); return true; }
-        this.messen(); if (!this.hier.ok) { G.ui.flash(this.hier.wrack ? 'Hier liegt das Wrack' : this.hier.fels ? 'Hier liegt ein großer Brocken' : 'Hier ist es zu steil'); G.sound.deny(); return true; } G.boden.landen(this.hier); return true;
+        this.messen(); if (!this.hier.ok) { G.ui.flash(this.hier.wrack ? 'Hier liegt das Wrack' : this.hier.posten ? 'Hier steht der Außenposten' : this.hier.fels ? 'Hier liegt ein großer Brocken' : 'Hier ist es zu steil'); G.sound.deny(); return true; } G.boden.landen(this.hier); return true;
     }
     messen() { const F = this.G.flight; this.hier = this.pruefen(this.richtung(this.G.player.pos), this.radius(F.def)); }
     update(dt) {

@@ -5,6 +5,7 @@
 import { PLANET, weich } from './planet.js';
 import { lage, hoehe } from './absturz.js';
 import { hoehe as ebene } from './ebene.js';
+import { hoehe as posten } from './posten.js';
 
 export const HOEHEN_N = 1024, HOCH = 0.025;                               // Kantenlänge der Höhenkarte; größter Ausschlag in Kachelbreiten
 // [Kachelgröße in m, Drehung, Stärke]: die ersten vier wie im Bild des Planeten, die fünfte nur aus der Nähe
@@ -36,7 +37,7 @@ export function messen(n, r) {
 export function bodenHoehe(x, y, z) {
     const h = bodenNatur(x, y, z); if (!P || P.k <= 0) return h; const l = Math.hypot(x, y, z) || 1, d = Math.hypot(x / l - P.x, y / l - P.y, z / l - P.z) * PLANET.r; return d >= P.r2 ? h : h + (P.h - h) * P.k * (1 - weich(P.r1, P.r2, d));
 }
-// Der gewachsene Boden, ohne den Landeplatz unter dem Schiff. Ohne Höhenkarte ist der Planet glatt. An der Absturzstelle (js/daten/absturz.js) gehören Landeplatz und Schleifspur fest dazu, in der Helium-Ebene (js/daten/ebene.js) der tiefe Staub
+// Der gewachsene Boden, ohne den Landeplatz unter dem Schiff. Ohne Höhenkarte ist der Planet glatt. An der Absturzstelle (js/daten/absturz.js) gehören Landeplatz und Schleifspur fest dazu, in der Helium-Ebene (js/daten/ebene.js) der tiefe Staub, am Außenposten (js/daten/posten.js) der ebene Platz
 export function bodenNatur(x, y, z) {
     if (!H) return 0; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; let a = Math.abs(x) ** 6, b = Math.abs(y) ** 6, c = Math.abs(z) ** 6; const s = a + b + c, R = PLANET.r; a /= s; b /= s; c /= s; let h = 0;
     for (const q of L) {
@@ -46,5 +47,5 @@ export function bodenNatur(x, y, z) {
         if (c > 1e-5) v += c * probe(q.c * X - q.s * Y + q.d * 2.3, q.s * X + q.c * Y + q.d * 2.3);
         h += v * q.m;
     }
-    const s0 = lage(x, y, z); return s0 ? hoehe(h, s0[0], s0[1]) : ebene(h, x, y, z);
+    const s0 = lage(x, y, z); return s0 ? hoehe(h, s0[0], s0[1]) : posten(ebene(h, x, y, z), x, y, z);
 }

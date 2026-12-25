@@ -60,11 +60,12 @@ export class Bodenort extends Ort {
     weg() { super.weg(); document.body.classList.remove('amboden'); this.G.sound.level(this.G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0); }
     schweben() {}
     deckLandung() { return false; }
+    klick(was) { this.G.posten.klick(was); }                                              // Dialoge am Außenposten
     kannLanden() { return false; }
     markenPunkt() { return this.M.clone().setY(this.M.y + 4); }
     collide() { return false; }
     // Ziele zum Laufen: ohne begehbaren Innenraum steigt man direkt ein
-    orte() { const s = this.schiffe[0], F = this.G.absturz.ziele(this.M).filter(f => Math.abs(f.hoch - this.pos.y) < 2); F.push(...this.G.rover.orte()); return s && !BORD[s.id] ? [...F, { x: 0, z: 0, r: Math.max(s.breite, s.laenge / 2) + 3, y: 2.2, label: `In ${this.G.shipDef(s.id).name} einsteigen und abheben`, act: () => this.starten() }] : F; }
+    orte() { const s = this.schiffe[0], F = [...this.G.absturz.ziele(this.M), ...this.G.posten.ziele(this.M)].filter(f => Math.abs(f.hoch - this.pos.y) < 2); F.push(...this.G.rover.orte()); return s && !BORD[s.id] ? [...F, { x: 0, z: 0, r: Math.max(s.breite, s.laenge / 2) + 3, y: 2.2, label: `In ${this.G.shipDef(s.id).name} einsteigen und abheben`, act: () => this.starten() }] : F; }
     // ---------- Boden ----------
     // Höhe des Geländes in den Metern dieses Orts (0 = Landeplatz)
     genau(x, z) {
@@ -75,7 +76,7 @@ export class Bodenort extends Ort {
     boden(x, z) {
         if (this.an) { const b = this.G.bord.hoeheAussen(x, z); if (b != null && b <= this.pos.y + STUFE) return b; } let g = this.gelaende(x, z);
         for (const s of this.brocken(x, z)) if (Math.hypot(s.x - x, s.z - z) < s.r * 0.75 && this.pos.y > s.oben - 0.35) g = Math.max(g, s.oben);
-        const t = this.an ? this.G.absturz.tritt(this.welt(x, z)) : null; const e = this.an ? this.G.asteroiden.boden.tritt(this.welt(x, z)) : null; return Math.max(g, t != null && this.pos.y + t > g + 0.2 ? this.pos.y + t : g, e != null && this.pos.y + e > g + 0.05 ? this.pos.y + e : g);                    // auf Trümmern und Containern der Absturzstelle, auf Erzfelsen
+        const t = this.an ? this.G.absturz.tritt(this.welt(x, z)) : null, w = this.an ? this.G.posten.tritt(this.welt(x, z)) : null; const e = this.an ? this.G.asteroiden.boden.tritt(this.welt(x, z)) : null; return Math.max(g, t != null && this.pos.y + t > g + 0.2 ? this.pos.y + t : g, e != null && this.pos.y + e > g + 0.05 ? this.pos.y + e : g, w != null && this.pos.y + w > g + 0.05 ? this.pos.y + w : g);                    // auf Trümmern und Containern der Absturzstelle, auf Erzfelsen und auf den Böden des Außenpostens
     }
     // Stelle in der Welt, Höhe = Astros Füße
     welt(x, z) { return _w.set(x + this.M.x, this.pos.y + this.M.y, z + this.M.z);
@@ -84,7 +85,7 @@ export class Bodenort extends Ort {
     brocken(x, z) {
         const h = this.harte; if (h && h.n === this.G.steine.nah.length && Math.hypot(h.x - x, h.z - z) < 6) return h.L; const [a, b, c] = this.achse, T = this.G.steine, L = []; for (const s of T.nah) { const k = s.p.dot(b) + PLANET.mitte.y - this.M.y; L.push({ x: s.p.dot(a), z: s.p.dot(c), r: s.r * 0.95, oben: k + s.r * T.hoch[s.form] * 0.9 }); } this.harte = { x, z, n: T.nah.length, L }; return L;
     }
-    imWeg(x, z) { if (this.G.rover.imWeg(x, z)) return true; for (const s of this.brocken(x, z)) if (Math.hypot(s.x - x, s.z - z) < s.r * 0.8 + RADIUS * 0.7 && this.pos.y < s.oben - 0.35) return true; return this.G.absturz.zu(this.welt(x, z), RADIUS) || this.G.asteroiden.boden.zu(this.welt(x, z), RADIUS); }
+    imWeg(x, z) { if (this.G.rover.imWeg(x, z)) return true; for (const s of this.brocken(x, z)) if (Math.hypot(s.x - x, s.z - z) < s.r * 0.8 + RADIUS * 0.7 && this.pos.y < s.oben - 0.35) return true; return this.G.absturz.zu(this.welt(x, z), RADIUS) || this.G.posten.zu(this.welt(x, z), RADIUS) || this.G.asteroiden.boden.zu(this.welt(x, z), RADIUS); }
     // Am Schiff wandern volle Kisten von selbst in den Laderaum
     get beladen() { return this.steht && this.G.state.shipAt === 'boden' && (this.G.bord.an || (this.an && this.weit < this.radius)); }
     frei(x, z) {
@@ -112,6 +113,7 @@ export class Bodenort extends Ort {
         if (amBoden) { const x = this.pos.x, z = this.pos.z, l = this.letzt; if (!l) this.letzt = [x, z]; else if (Math.hypot(x - l[0], z - l[1]) > 0.72) { const gier = Math.atan2(-(x - l[0]), -(z - l[1])), s = this.fuss = -(this.fuss || 1), h = this.hang(); this.letzt = [x, z]; if (!this.G.bord.hoeheAussen(x, z)) this.spuren.setzen(x + Math.cos(gier) * 0.12 * s, this.gelaende(x, z), z - Math.sin(gier) * 0.12 * s, gier, _n.set(h.x, 1, h.z).normalize()); } }
         // am Schiff lädt der Anzug, zu weit weg meldet sich Kowalski
         const weit = Math.hypot(this.pos.x, this.pos.z); this.weit = weit; if (weit < this.radius + 2) { G.laden(5 * dt, true); st.o2 = Math.min(1, (st.o2 ?? 1) + 0.03 * dt); } else if (G.asteroiden.anBoje(G.player.pos)) { G.laden(15 * dt); st.o2 = Math.min(1, (st.o2 ?? 1) + 0.05 * dt); }                                    // Messboje in der Helium-Ebene
+        if (G.posten.drin(this.welt(this.pos.x, this.pos.z))) { G.laden(12 * dt); st.o2 = Math.min(1, (st.o2 ?? 1) + 0.05 * dt); }                                            // im Außenposten gibt es Luft und Strom
         this.warnT -= dt; const vomRover = G.rover.abstand(this.pos.x, this.pos.z); if (vomRover < 4.5) { G.laden(4 * dt, true); st.o2 = Math.min(1, (st.o2 ?? 1) + 0.02 * dt); }                    // am Rover gibt es Strom und Luft
         if (weit > LANDE.zuFuss - 40 && vomRover > ROVER.zuFuss - 40 && this.warnT <= 0) { this.warnT = 12; G.ui.flash(G.rover.aus && weit > LANDE.zuFuss ? 'Weiter weg vom Rover geht es nicht zu Fuß' : 'Weiter weg vom Schiff geht es nicht zu Fuß'); }
         this.arbeiten(dt);

@@ -12,8 +12,8 @@ export class Auslieferung {
     raum(id) { const D = this.G.shipDef(id); return D ? Math.round(D.cargo * (1 + SCHIFF_AUSBAU.find(x => x.id === 'lader').faktor * ausbauStufe(this.G.state, id, 'lader'))) : 0; }
     get groesster() { return Math.floor(Math.max(0, ...(this.G.state.ships || []).map(id => this.raum(id))) / KISTE.teile); }      // Kisten im größten eigenen Schiff
     // Station, auf der Astro gerade ist: Kennung wie in ZIELE oder null
-    get ort() { const G = this.G; return G.ort ? G.werft.fahrt ? null : G.ort.kennung : G.inside && !(G.bord.an && G.bord.imAll) ? 'depot' : null; }
-    get schiffHier() { const st = this.G.state, o = this.ort; return !!o && !!this.G.shipDef(st.shipSel) && st.shipAt === (o === 'depot' ? 'hangar' : o); }
+    get ort() { const G = this.G; return G.ort ? G.werft.fahrt ? null : G.ort === G.boden && G.posten.hier ? 'posten' : G.ort.kennung : G.inside && !(G.bord.an && G.bord.imAll) ? 'depot' : null; }
+    get schiffHier() { const st = this.G.state, o = this.ort; return !!o && !!this.G.shipDef(st.shipSel) && st.shipAt === (o === 'depot' ? 'hangar' : o === 'posten' ? 'boden' : o); }
     get frei() { const st = this.G.state; return this.schiffHier ? Math.floor((this.raum(st.shipSel) - this.G.flight.belegt) / KISTE.teile) : -1; }
     auffuellen() { return angebote(this.G.state, this.groesster); }
     annehmen(id) {
@@ -28,7 +28,7 @@ export class Auslieferung {
             if (was === 'zuvoll') { if (a.voll !== ort) { a.voll = ort; G.ui.flash(`Kein Platz für ${titel(a)}: Es fehlen ${n} Kisten im Laderaum`); G.sound.full(); } continue; } neu = true; delete a.voll;
             if (was === 'geladen') { G.ui.flash(`Fracht an Bord: ${titel(a)}`, true); G.ui.ereignis(`Fracht geladen // ${schritt(a).text}`, 'ok'); G.sound.noise(0.3, 500, 0.12); }
             else if (was === 'teil') { G.ui.flash(`${kistenText(n)} Kisten ${ERZ[a.ware].name}-Barren geliefert`, true); G.ui.ereignis(`Lieferung: ${schritt(a).text}`, 'ok'); G.sound.noise(0.3, 500, 0.12); }
-            else { G.ui.flash(`Geliefert: ${titel(a)} + ${fmt(a.lohn)} ★`, true); G.sound.cash(); if (st.stat.lieferungen === 1) setTimeout(() => G.ui.radio('Pünktlich und nichts verbeult! Das spricht sich herum. An meiner Tafel hängen immer neue Aufträge.', WER), 1800); }
+            else { G.ui.flash(`Geliefert: ${titel(a)} + ${fmt(a.lohn)} ★`, true); G.sound.cash(); if (a.ziel === 'posten') G.posten.geliefert(a); else if (st.stat.lieferungen === 1) setTimeout(() => G.ui.radio('Pünktlich und nichts verbeult! Das spricht sich herum. An meiner Tafel hängen immer neue Aufträge.', WER), 1800); }
         }
         if (neu) { G.flight.drawDash && G.flight.def && G.flight.drawDash(true); G.save(); } return out;
     }
@@ -40,6 +40,6 @@ export class Auslieferung {
     get ziele() { return new Set(laufende(this.G.state).map(a => schritt(a).ort)); }
     update(dt) {
         const G = this.G, st = G.state; if (!dt || !G.playing) return; for (const a of zeitLaeuft(st, dt)) { G.ui.flash(`Lieferzeit abgelaufen: ${titel(a)}`); G.ui.ereignis(a.trost ? `Für das Gelieferte gibt es noch ${fmt(a.trost)} ★` : a.geladen ? 'Die Fracht holt sich der Kunde zurück' : 'An der Auftragstafel hängen neue Aufträge', 'port'); G.sound.deny(); }
-        this.t -= dt; if (this.t > 0) return; this.t = 0.5; this.pruefen(); if (this.ort === 'handel' && this.auffuellen()) this.neu = (this.neu || 0) + 1;
+        this.t -= dt; if (this.t > 0) return; this.t = 0.5; this.pruefen(); if (this.ort === 'handel' && this.auffuellen()) this.neu = (this.neu || 0) + 1; if (this.ort === 'posten') G.posten.auffuellen();
     }
 }

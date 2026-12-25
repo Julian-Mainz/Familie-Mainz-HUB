@@ -305,7 +305,7 @@ export class Flight {
         P.pos.addScaledVector(P.vel, dt);
         // Kollisionskapsel des Schiffs gegen die Station: Prüfpunkte entlang der Längsachse, höchstens einen Radius auseinander
         const K = d.kollision, hl = Math.max(0, K.laenge / 2 - K.radius), nk = Math.max(1, Math.ceil(2 * hl / K.radius));
-        for (let i = 0; i <= nk; i++) { const q = P.pos.clone().addScaledVector(this.fwd, hl - 2 * hl * i / nk), q0 = q.clone(); G.station.collide(q, P.vel, K.radius); if (G.asteroiden) G.asteroiden.anstossen(q, P.vel, K.radius * 0.8); G.absturz.anstossen(q, P.vel, K.radius * 0.8); P.pos.add(q.sub(q0)); }
+        for (let i = 0; i <= nk; i++) { const q = P.pos.clone().addScaledVector(this.fwd, hl - 2 * hl * i / nk), q0 = q.clone(); G.station.collide(q, P.vel, K.radius); if (G.asteroiden) G.asteroiden.anstossen(q, P.vel, K.radius * 0.8); G.absturz.anstossen(q, P.vel, K.radius * 0.8); G.posten.anstossen(q, P.vel, K.radius * 0.8); P.pos.add(q.sub(q0)); }
         // Gelände (T15-1): Bug, Mitte und Heck bleiben über dem Boden, am Hang gleitet das Schiff entlang
         const PL = this.planet, platz = this.H / 2 + 1; let tiefer = -1e9; if (PL.grund(P.pos) < 400) for (const v of [1, 0.5, 0, -0.5, -1]) tiefer = Math.max(tiefer, platz - PL.grund(_t.copy(P.pos).addScaledVector(this.fwd, v * K.laenge / 2)));
         const gr = PL.grenze(P.pos, P.vel, platz, tiefer); if (gr === 'hoch') G.tools.hinweis('hoehe-hoch', 'Höher trägt dich das Schiff nicht', 9000);
