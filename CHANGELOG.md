@@ -2,6 +2,20 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 25.12.2026 (7)
+
+### Astro räumt auf 1.88: Der Geländerover „Steinbock G6“ (Teil 15, Schritt T15-5)
+- Rover von Eisenhart Industrie für 450.000 ★, Verkauf bei Amboss in der Raffinerie, Ausstellungsstück in der Halle. Er passt in Schiffe ab 8.000 Teilen Laderaum und 20 m Länge (B1, MF-40, S8, W56, M5, R40), nicht in K1 und L3. Das Orbi zeigt es auf der Schiffsseite.
+- Aus- und Einladen per Traktorstrahl gegenüber der Rampe. Beim Abheben, Abschleppen und Schiffswechsel geht der Rover nie verloren.
+- Fahren: sechs Räder tasten das Gelände einzeln ab, Federung, Haftung, Handbremse, Rückwärtsgang. 15 m/s, mit Umschalt 23 m/s. Felsen, Steine und Schiff halten ihn auf. Bis 3 km ums Schiff, zu Fuß bis 400 m um den Rover.
+- Fahrersitz mit Händen am Lenkrad und Anzeige im Armaturenbrett (Tempo, Weg zum Schiff, Kisten), dazu eine Außenansicht. Reifenspuren, Staub, Scheinwerfer im Schatten.
+- Zwölf Erzkisten auf der Ladefläche. Kisten wandern vom Anzug auf den Rover und am Schiff in den Laderaum. Akku und Sauerstoff laden im und am Rover.
+- Preise nachgerechnet: Bohren am Boden bringt mit Rover rund 2 % mehr je Stunde, auf der Helium-Ebene rund 1,29 Mio ★. Der Vorteil ist die Reichweite, nicht das schnelle Geld.
+- Behoben: Nach dem Laden eines Spielstands auf dem Planeten kannte das Spiel den Laderaum des Schiffs nicht, volle Kisten blieben am Anzug.
+- Spielstand bleibt Version 10 (neue Felder rover und boden.rover). Neuer Test trover, neue Prüfungen in twirtschaft.
+- Geänderte Dateien: Astro/js/ (rover, roverlicht neu; bodenort, bohrer, erzkiste, gelaende, main, orbi-seiten, raffinerie, steine, ui, wirtschaft), Astro/js/daten/rover.js (neu), Astro/js/kern/asset.js, Astro/modelle/rover.glb (neu), Astro/werkstatt/ (rover.py neu; README), Astro/tests/ (trover neu; twirtschaft, README), Astro/hud.css, Astro/index.html, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 25.12.2026 (6)
 
 ### Astro räumt auf 1.86: Erz im Boden und die Helium-Ebene (Teil 15, Schritt T15-4)
