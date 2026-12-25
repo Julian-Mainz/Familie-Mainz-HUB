@@ -5,6 +5,7 @@
 // daneben der Schriftzug; in der Achse der Antrieb, darüber vier Ausleger mit Solarflügeln, oben auf dem Dach Kräne, Container und Antenne.
 // Eigene Koordinaten = Stationskoordinaten von innen, nur verschoben (Mitte des Hubs im Ursprung): +X zeigt zum Schrottfeld (Strebe D), +Z nach Norden (Strebe A).
 import * as THREE from '../three.module.min.js';
+import { flaeche } from './kern/oberflaeche.js';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { pbr, tex } from './gfx.js';
@@ -147,7 +148,7 @@ export class Station {
             bernstein: new THREE.MeshStandardMaterial({ color: 0x1a1005, emissive: 0xf59e0b, emissiveIntensity: 2.6 }), padRing: new THREE.MeshStandardMaterial({ color: 0x021416, emissive: 0x2dd4bf, emissiveIntensity: 2.2 }),
             schlund: new THREE.MeshStandardMaterial({ color: 0x050302, emissive: 0xff7a1a, emissiveIntensity: 0.08, roughness: 0.9 }),
         };
-        { const glatt = (color, roughness, metalness) => new THREE.MeshStandardMaterial({ color, roughness, metalness, envMapIntensity: 0.7 }); M.hautHell = glatt(0x949ba3, 0.72, 0.15); M.hautMittel = glatt(0x6b747e, 0.66, 0.25); M.rumpfZ = glatt(0x272d34, 0.5, 0.5); M.spant = glatt(0x3a424c, 0.4, 0.6); M.signal = glatt(0xd9691e, 0.45, 0.15); M.rumpf = glatt(0x9097a0, 0.72, 0.15); M.rumpfD = glatt(0x5f6872, 0.72, 0.2); }   // T5-1/T5-2: glatte Außenhaut statt Fliesentextur; seit 1.65.1 matter, sonst blendet der Sonnenglanz auf Pad-Rand und Wänden
+        { const glatt = (color, roughness, metalness) => flaeche(metalness > 0.4 ? 'haut_depotmetall' : 'haut_depot', { color, roughness, metalness, env: 0.7, vertexColors: false }); M.hautHell = glatt(0x949ba3, 0.72, 0.15); M.hautMittel = glatt(0x6b747e, 0.66, 0.25); M.rumpfZ = glatt(0x272d34, 0.5, 0.5); M.spant = glatt(0x3a424c, 0.4, 0.6); M.signal = glatt(0xd9691e, 0.45, 0.15); M.rumpf = glatt(0x9097a0, 0.72, 0.15); M.rumpfD = glatt(0x5f6872, 0.72, 0.2); }   // T5-1/T5-2: glatte Außenhaut statt Fliesentextur; seit 1.65.1 matter, sonst blendet der Sonnenglanz auf Pad-Rand und Wänden
          M.zylInnen = new THREE.MeshBasicMaterial({ color: 0x0b0d10 });   // Innenseite des Zylinders dunkel: durch Spalten zwischen den Räumen sieht man nur Schwarz wie früher
         // T4-5: die beiden folgenden Materialien standen bis 1.40 versehentlich im Kommentar oben (Teile in rumpfD waren dadurch weiß und unbeleuchtet)
         M.fensterZ = new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0xffd9a0, emissiveIntensity: 0.95, roughness: 0.3, metalness: 0.4 });

@@ -175,7 +175,7 @@ export function schiffBild(I, id, lack = lackVon(I.G.state, id)) {
     if (alt && alt.key === key && (alt.quelle !== 'code' || jetzt - alt.zeit < 3000)) return alt;
     if (!I.inside && !I.G.ort && !alt) return null;
     const m = buildShip(id, lack || undefined), quelle = m.userData.quelle; if (alt && alt.key === key && quelle === alt.quelle) { alt.zeit = jetzt; return alt; }
-    const B = 1140, H = 450, S = new THREE.Scene(); S.environment = I.scene.environment; S.add(m, new THREE.HemisphereLight(0xdfeaff, 0x2a3034, 1.6)); const l = new THREE.DirectionalLight(0xffffff, 3.2); l.position.set(-3, 5, 4); S.add(l); const l2 = new THREE.DirectionalLight(0x2ee6c5, 1.4); l2.position.set(4, 1, -4); S.add(l2);
+    const B = 1140, H = 450, S = new THREE.Scene(); S.environment = I.grundEnv || I.scene.environment; S.add(m, new THREE.HemisphereLight(0xdfeaff, 0x2a3034, 1.6)); const l = new THREE.DirectionalLight(0xffffff, 3.2); l.position.set(-3, 5, 4); S.add(l); const l2 = new THREE.DirectionalLight(0x2ee6c5, 1.4); l2.position.set(4, 1, -4); S.add(l2);
     const bb = new THREE.Box3().setFromObject(m), mitte = bb.getCenter(new THREE.Vector3()), cam = new THREE.PerspectiveCamera(22, B / H, 0.5, 900), richtung = new THREE.Vector3(-0.92, 0.42, 0.72).normalize();
     // so nah, dass alle Ecken der Hüllbox ins Bild passen (oben bleibt Platz für den Namen)
     { const q = new THREE.Vector3(), o = new THREE.Object3D(); o.position.copy(richtung); o.lookAt(0, 0, 0); cam.position.copy(richtung); cam.lookAt(0, 0, 0); const inv = cam.quaternion.clone().invert(), ty = Math.tan(cam.fov * Math.PI / 360), tx = ty * cam.aspect; let w = 1;

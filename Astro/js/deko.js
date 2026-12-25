@@ -433,6 +433,6 @@ export class Life {
         // Schleuse: Warnleuchten drehen, solange sie arbeitet
         const busy = I.airlock && I.airlock.state !== 'idle';
         this.beacons.forEach((b, i) => { b.fl.rotation.y += dt * 9; b.fl.material.opacity = busy ? 0.9 : 0; b.dome.material.emissiveIntensity = busy ? 3 : 0.3; });
-        this.alLight.intensity = busy ? 4 + Math.sin(t * 9) * 3 : 0;
+        this.alLight.intensity = busy ? 12 + Math.sin(t * 9) * 9 : 0;
     }
 }

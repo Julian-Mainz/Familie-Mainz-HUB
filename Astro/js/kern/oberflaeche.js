@@ -12,6 +12,8 @@ const LACK_AUSSEN = { m: ['platte', 1.1, 1.7, 0.9], k: ['lack', 0.4, 0.5, 0.5] }
 const GUSS = { m: ['gebrauch', 0.28, 1.1, 0.8], k: ['guss', 0.16, 0.5, 0.5] }, STOFF = { m: ['gebrauch', 0.5, 0.5, 0.2], k: ['stoff', 0.8, 1, 0.1] };
 // Werkstoff je Materialname (Anfang des Namens genügt): außen und innen. Farbe, Rauheit, Metall und Klarlack stehen in js/ships.js (GLATT) oder in der Modelldatei
 const WERKSTOFF = [
+    ['haut_depotmetall', { m: ['gebrauch', 0.3, 0.7, 0.8], k: ['guss', 0.16, 0.5, 0.5] }], ['haut_depot', { m: ['platte', 0.9, 1.1, 0.7], k: ['lack', 0.35, 0.5, 0.5] }],
+    ['depot_platte', { m: ['gebrauch', 0.22, 0.16, 0.8], o: ['boden', 0.5, 0.8, 1], k: ['lack', 0.22, 0.45, 0.6] }], ['depot_metall', { m: ['gebrauch', 0.18, 0.18, 0.6], k: ['buerste', 0.3, 0.45, 0.8] }],
     ['haut_dunkel', GUSS], ['haut_solar', { m: ['zelle', 0.6, 1, 0.6] }], ['haut_braun', LACK_INNEN], ['haut_', LACK_AUSSEN, LACK_INNEN], ['container_', LACK_AUSSEN, LACK_INNEN], ['innen', GUSS], ['metall_', null, { m: ['buerste', 0.5, 0.8, 0.8], k: ['lack', 0.2, 0.3, 0.4] }],
     ['boden_deck', { m: ['platte', 0.8, 0.7, 0.4], o: ['deck', 0.75, 1, 0.8], k: ['lack', 0.3, 0.4, 0.3] }], ['boden_', { m: ['boden', 0.6, 0.9, 0.9], k: ['lack', 0.2, 0.3, 0.3] }],
     ['stoff_holz', { m: ['gebrauch', 0.5, 0.6, 0.6], k: ['buerste', 0.8, 1.1, 0.3] }], ['stoff_gruen', null], ['stoff_moos', null], ['stoff_', STOFF], ['polster', { m: ['gebrauch', 0.5, 0.6, 0.5], k: ['leder', 0.9, 0.9, 0.5] }],
@@ -27,12 +29,12 @@ const KOPF = `
 varying vec3 vFp; varying vec3 vFn; uniform sampler2D tFm, tFo, tFk; uniform vec4 uFm, uFo, uFk; uniform float uMass; uniform float uEigen;
 vec3 fD = vec3(0.); float fZ = 0., fR = 0.;
 void fSchicht(sampler2D t, vec4 s, vec2 uv, vec2 gx, vec2 gy, vec3 ax, vec3 ay, float w) { vec3 q = textureGrad(t, uv * s.x, gx * s.x, gy * s.x).rgb; vec2 h = (q.rg * 2. - 1.) * s.y * w; fD += ax * h.x + ay * h.y; float z = (q.b - .5) * w; fZ += z * s.z; fR -= z * s.w; }
-void fEbene(vec2 uv, vec2 gx, vec2 gy, vec3 ax, vec3 ay, float w, bool oben, float fern) { if (w < .03) return; if (oben) fSchicht(tFo, uFo, uv, gx, gy, ax, ay, w); else fSchicht(tFm, uFm, uv, gx, gy, ax, ay, w);
+void fEbene(vec2 uv, vec2 gx, vec2 gy, vec3 ax, vec3 ay, float w, bool oben, float fern) { if (w < .06) return; if (oben) fSchicht(tFo, uFo, uv, gx, gy, ax, ay, w); else fSchicht(tFm, uFm, uv, gx, gy, ax, ay, w);
 #ifdef FL_NAH
-    if (fern < 1.) fSchicht(tFk, uFk, uv, gx, gy, ax, ay, w * (1. - fern));
+    if (fern < .85) fSchicht(tFk, uFk, uv, gx, gy, ax, ay, w * (1. - fern));
 #endif
 }
-void fRechnen() { vec3 p = vFp * uMass, n = normalize(vFn), w = pow(abs(n), vec3(6.)); w /= w.x + w.y + w.z; w = max(w - .08, 0.); w /= w.x + w.y + w.z; vec3 gx = dFdx(p), gy = dFdy(p); float fern = smoothstep(.08, .3, max(length(gx), length(gy)) * uFk.x);
+void fRechnen() { vec3 p = vFp * uMass, n = normalize(vFn), w = pow(abs(n), vec3(6.)); w /= w.x + w.y + w.z; w = max(w - .16, 0.); w /= w.x + w.y + w.z; vec3 gx = dFdx(p), gy = dFdy(p); float fern = smoothstep(.08, .3, max(length(gx), length(gy)) * uFk.x);
     fEbene(p.zy, gx.zy, gy.zy, vec3(0., 0., 1.), vec3(0., 1., 0.), w.x, false, fern); fEbene(p.xz, gx.xz, gy.xz, vec3(1., 0., 0.), vec3(0., 0., 1.), w.y, n.y > 0., fern); fEbene(p.xy, gx.xy, gy.xy, vec3(1., 0., 0.), vec3(0., 1., 0.), w.z, false, fern); }
 `;
 const LAMPEN = n => `
@@ -70,7 +72,7 @@ export const FlaecheEinfach = mitStruktur(THREE.MeshStandardMaterial), FlaecheLa
 
 // Material anlegen. o: color, roughness, metalness, env, klarlack; innen = Innenraum (Gebrauchsspuren statt Hüllplatten); mass = Meter je Einheit des Modells
 export function flaeche(name, { color, roughness, metalness, env = 0.9, klarlack = 0, innen = false, mass = 1, vertexColors = true }) {
-    const an = klarlack && KLARLACK.an, m = new (an ? FlaecheLack : FlaecheEinfach)({ name, color, roughness, metalness, envMapIntensity: env, vertexColors }); if (an) { m.clearcoat = klarlack; m.clearcoatRoughness = 0.3; }
+    const an = klarlack && KLARLACK.an, m = new (an ? FlaecheLack : FlaecheEinfach)({ name, color: color ?? 0xffffff, roughness, metalness, envMapIntensity: env, vertexColors }); if (an) { m.clearcoat = klarlack; m.clearcoatRoughness = 0.3; }
     m.struktur = werkstoff(name, innen); m.mass = mass; for (const q of Object.values(m.struktur || {})) tex(`s-${q[0]}.jpg`, false);         // Bilder gleich laden, nicht erst beim ersten Bild mit diesem Material
     return m;
 }

@@ -33,7 +33,7 @@ export class Bord {
     }
     bauen(id, D, m) {
         const G = this.G; spielMaterialien(m, id, true); const lampen = lampenAus(m), wahl = lampen.length ? new LampenWahl(lampen, G.settings.quality === 'low' ? 3 : 8) : null; if (haendlerVon(id) === 'eisenhart') eisenMaterialien(m, { kachel: 1, licht: wahl && wahl.licht });
-        const env = G.interior.scene.environment, g = new THREE.Group(), stat = new THREE.Group(); g.name = 'bord-' + id; g.add(stat); stat.add(m);
+        const env = G.interior.grundEnv, g = new THREE.Group(), stat = new THREE.Group(); g.name = 'bord-' + id; g.add(stat); stat.add(m);
         m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = false; const mt = o.material; if (mt.envMapIntensity !== undefined && !mt.name.startsWith('leucht')) { mt.envMapIntensity = 0.6; if (env) mt.envMap = env; if (mt.clearcoat) mt.clearcoat = 0.2; }
             if (GLUT[mt.name]) mt.emissiveIntensity = GLUT[mt.name]; if (mt.name === 'leucht_tuerkis') mt.emissive.setHex(0x14c8b4); });
         const R = { g, tueren: [], stufen: [] };
