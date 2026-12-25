@@ -349,6 +349,7 @@ G.showShips = k => {
 
 // Goldbolzen eines Sektors in Reichweite, nächste zuerst (Bordscanner der Libelle)
 function goldNah(s, p, r) { const L = []; for (let i = 0; i < s.n; i++) { if (s.kind[i] !== 4 || !s.alive[i]) continue; const d = (s.pos[i * 3] - p.x) ** 2 + (s.pos[i * 3 + 1] - p.y) ** 2 + (s.pos[i * 3 + 2] - p.z) ** 2; if (d < r * r) L.push([d, i]); } return L.sort((a, b) => a[0] - b[0]).map(q => q[1]); }
+G.scannen = () => scan();
 // Scanner: Goldbolzen markieren, Sternsplitter „warm/kalt“, Asteroiden durchleuchten (T13-3)
 function scan() {
     const st = G.state, bordScan = G.flying && G.flight.def && G.flight.def.scan || 0, range = Math.max(bordScan, UP.scan.vals[st.up.scan]), erzWeit = Math.max(range, G.flying && G.flight.def && G.flight.def.erzscan || 0); if (!erzWeit) { G.ui.flash('Noch kein Scanner – gibt es in der Werkstatt'); G.sound.deny(); return; }
@@ -357,7 +358,7 @@ function scan() {
     G.world.sectors.forEach(s => { if (!s.built || !s.grid) return; if (s.abstand(cp) > s.def.r * 1.4 + range) return; const near = bordScan ? goldNah(s, cp, range) : s.sphere(cp, Math.min(range, 60), 4000).filter(i => s.kind[i] === 4); near.slice(0, bordScan ? 40 : 20).forEach(i => marks.push({ p: new THREE.Vector3().fromArray(s.pos, i * 3), t: 8, sec: s, i })); });
     G.world.sectors.forEach(s => { if (s.built) s.sterne.forEach(stern => { if (st.found.includes(stern.id)) return; const d = cp.distanceTo(stern.p); if (d < range) { const fuzz = d * 0.18; const p = stern.p.clone().add(new THREE.Vector3((Math.random() - .5) * fuzz, (Math.random() - .5) * fuzz, (Math.random() - .5) * fuzz)); marks.push({ p, t: 10, star: true }); G.ui.flash(d < 30 ? 'Sternsplitter-Signal: ganz nah!' : 'Sternsplitter-Signal empfangen', true); } }); });
     const erz = G.asteroiden.scan(cp, erzWeit); if (erz) { st.stat.scans = (st.stat.scans || 0) + erz.neu.length; G.scanT = 4; const x = erz.da[0]; G.ui.flash(`${x.a.name}: ${G.asteroiden.inhaltText(x)}${erz.da.length > 1 ? ` · ${erz.da.length - 1} weitere in Reichweite` : ''}`, true); check(); }
-    if (!marks.length && !erz) G.ui.flash(G.asteroiden.zone() >= 0 ? `Kein Asteroid in Reichweite – der Scanner kommt ${erzWeit} m weit` : 'Scanner: nichts Besonderes in der Nähe');
+    if (!marks.length && !erz) G.ui.flash(G.asteroiden.amBoden ? `Kein Erzfels in Reichweite – der Scanner kommt ${erzWeit} m weit` : G.asteroiden.zone() >= 0 ? `Kein Asteroid in Reichweite – der Scanner kommt ${erzWeit} m weit` : 'Scanner: nichts Besonderes in der Nähe');
     G.scanMarks = marks;
 }
 

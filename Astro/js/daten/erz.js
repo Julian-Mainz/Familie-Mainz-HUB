@@ -9,11 +9,11 @@ export const ROH_ANTEIL = 0.45;                                             // D
 // Die fünf Erze. barren = Preis einer Kiste Barren (ab T13-4 aus der Raffinerie), stueck = so viel bringt ein losgebohrter Brocken.
 // look: Metall, Belag, [Metallglanz, Rauheit, Leuchten]; farbe = Anzeige und Scanner
 export const ERZE = [
-    { id: 'eisen', name: 'Eisen', barren: 4000, stueck: 14, farbe: 0xe0784a, wo: 'überall außer im Fernfeld', look: { metall: 0x77706f, belag: 0x6a3a24, werte: [0.75, 0.36, 0] } },
+    { id: 'eisen', name: 'Eisen', barren: 4000, stueck: 14, farbe: 0xe0784a, wo: 'fast überall, nur nicht im Fernfeld', look: { metall: 0x77706f, belag: 0x6a3a24, werte: [0.75, 0.36, 0] } },
     { id: 'kupfer', name: 'Kupfer', barren: 7000, stueck: 12, farbe: 0xffa04d, wo: 'überall', look: { metall: 0xd97a45, belag: 0x2d8f7c, werte: [0.95, 0.30, 0] } },
     { id: 'titan', name: 'Titan', barren: 15000, stueck: 10, farbe: 0x9d8cff, wo: 'Hochofen-Feld, Hafen-Feld und Fernfeld', look: { metall: 0x59627c, belag: 0x232633, werte: [0.85, 0.22, 0] } },
     { id: 'platin', name: 'Platin', barren: 40000, stueck: 7, farbe: 0xf2f5fa, wo: 'Hafen-Feld und Fernfeld, selten im Hochofen-Feld', look: { metall: 0xe4e6ea, belag: 0x77797c, werte: [1.0, 0.20, 0] } },
-    { id: 'helium', name: 'Helium-3', barren: 90000, stueck: 5, farbe: 0x7fdcff, wo: 'nur im Fernfeld', look: { metall: 0x8fd0ee, belag: 0xe6f6ff, werte: [0.0, 0.10, 0.5] } },
+    { id: 'helium', name: 'Helium-3', barren: 90000, stueck: 5, farbe: 0x7fdcff, wo: 'im Fernfeld und in der Helium-Ebene', look: { metall: 0x8fd0ee, belag: 0xe6f6ff, werte: [0.0, 0.10, 0.5] } },
 ];
 export const ERZ = Object.fromEntries(ERZE.map((e, i) => [e.id, Object.assign(e, { i })]));
 export const rohpreis = id => Math.round(ERZ[id].barren * ROH_ANTEIL / 10) * 10;             // ★ je volle Kiste, fester Preis (der Recycler-Ausbau zählt nur für Schrott)
@@ -27,6 +27,7 @@ export const teileVon = o => stueckIn(o) * KISTE.teile / KISTE.stueck;          
 export const kistenText = n => (n / KISTE.stueck).toLocaleString('de-DE', { minimumFractionDigits: n % KISTE.stueck ? 1 : 0, maximumFractionDigits: n % 10 ? 2 : 1 });
 
 // ---------- Die vier Felder (T14-4) ----------
+// Das Erz im Boden des Planeten steht in js/daten/bodenerz.js.
 // Alle Felder sind gleich gebaut: ein Ausschnitt eines Rings um einen gedachten Punkt (kern), an der Boje vorn steht die Sonne im Rücken.
 // nah/fern = Abstand vom kern, winkel = halbe Breite (Bogenmaß), teile = Grenzen der drei Reihen hintereinander. Die Mitte jedes Felds sitzt auf seinem Ort (js/daten/orte.js)
 export const ERZFELD = { richtung: 3.30, nah: 1900, fern: 2900, winkel: 0.36, hoehe: 130, y: 40, boje: 1790, nachwachsen: 3600, ruhe: 300, teile: [1900, 2230, 2560, 2900] };

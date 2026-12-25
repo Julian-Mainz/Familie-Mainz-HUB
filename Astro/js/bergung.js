@@ -37,7 +37,7 @@ export class Bergung {
     zielen(o, dir) {
         const wr = this.G.wrecks, hit = wr.pick(o, dir, BERGUNG.such), d = w => Math.max(0, w.c.distanceTo(o) - w.r); if (hit && !hit.w.type.riesig) return { w: hit.w, art: 'laser', d: d(hit.w), punkt: hit.point };
         let best = hit ? hit.w : null, bq = Infinity; if (!best) for (const w of wr.list) { if (!w.type.riesig || w.dead) continue; const oc = w.c.clone().sub(o), t = oc.dot(dir); if (t < 0 || t > BERGUNG.such + w.r) continue; const quer = Math.sqrt(Math.max(0, oc.lengthSq() - t * t)) - w.r; if (quer < t * BERGUNG.kegel && quer / t < bq) { bq = quer / t; best = w; } }
-        if (!best) { const A = this.G.asteroiden, h = A && A.nah.length ? A.strahl(o, dir, BERGUNG.such, 1.5) : null; if (!h) return null; const zuGross = h.x.r > BERGUNG.steinGroesse, b = zuGross ? null : A.naechster(h.x, o, q => q.auf.dot(o.clone().sub(q.mitte)) > 0.5);
+        if (!best) { const A = this.G.asteroiden, h = A && !A.amBoden && A.nah.length ? A.strahl(o, dir, BERGUNG.such, 1.5) : null; if (!h) return null; const zuGross = h.x.r > BERGUNG.steinGroesse, b = zuGross ? null : A.naechster(h.x, o, q => q.auf.dot(o.clone().sub(q.mitte)) > 0.5);
             return { w: { type: { name: 'Asteroid ' + h.x.a.name } }, x: h.x, b, zuGross, art: 'bohrer', d: b ? Math.max(0, b.mitte.distanceTo(o) - b.r) : h.d, punkt: h.p }; }
         return best ? { w: best, art: 'harpune', d: d(best), punkt: hit ? hit.point : best.c.clone().addScaledVector(o.clone().sub(best.c).normalize(), best.r) } : null;
     }

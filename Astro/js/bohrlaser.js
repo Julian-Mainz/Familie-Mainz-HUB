@@ -34,7 +34,7 @@ export class Bohrlaser {
     adernVon(x) { const A = this.G.asteroiden, M = new Map(); for (const b of A.rest(x)) { let a = M.get(b.k); if (!a) M.set(b.k, a = { x, k: b.k, erz: b.erz, L: [], m: V(), auf: V() }); a.L.push(b); a.m.add(b.mitte); a.auf.add(b.auf); } for (const a of M.values()) { a.m.divideScalar(a.L.length); a.auf.normalize(); } return [...M.values()]; }
     sichtbar(a, o) { return a.auf.dot(_v.copy(o).sub(a.m).normalize()) > 0.12; }
     zielen(o, dir) {
-        const A = this.G.asteroiden, S = this.S; if (!A || !A.da || !A.nah.length) return null;
+        const A = this.G.asteroiden, S = this.S; if (!A || !A.da || A.amBoden || !A.nah.length) return null;
         // angefangene Ader festhalten, solange sie ungefähr vor dem Bug liegt
         if (this.ader && this.an) { const a = this.adernVon(this.ader.x).find(a => a.k === this.ader.k); if (a) { const v = a.m.clone().sub(o), d = v.length(); if (v.dot(dir) / d > 0.88 && d < S.weite * 1.1 && this.sichtbar(a, o)) return { ...a, d }; } }
         const h = A.strahl(o, dir, 380, 1); if (!h) return null; let best = null, bd = Math.max(7, h.x.r * 0.45); for (const a of this.adernVon(h.x)) { if (!this.sichtbar(a, o)) continue; const d = a.m.distanceTo(h.p); if (d < bd) { bd = d; best = a; } }
@@ -44,7 +44,7 @@ export class Bohrlaser {
     update(dt, an, saugen) {
         const G = this.G, F = G.flight, S = this.S, W = G.bord.modell(F.model); this.saugt = saugen; if (!W) return; if (W !== this.W) this.anbauen(W); W.updateWorldMatrix(true, false);
         const auge = F.seat.clone().applyMatrix4(F.holder.matrixWorld), Z = this.ziel = this.zielen(auge, F.fwd), nah = !!Z && Z.k >= 0 && Z.d <= S.weite; if (Z && nah) this.hinweis('laserStart', 'Rechte Maustaste: Bohrlaser. Mit dem Mausrad die Leistung in den grünen Bereich drehen', 900000);
-        const voll = this.voll; if (an && Z && Z.k < 0) this.hinweis('laserLeer', `${Z.x.a.name}: hier ist nur Fels, ziel auf die Erzbrocken`); else if (an && Z && !nah) this.hinweis('laserNah', `Bohrlaser: noch ${Math.ceil(Z.d - S.weite)} m näher heran`); else if (an && nah && voll) this.hinweis('laserVoll', `Laderaum voll. ${G.probe ? 'Beim Probeflug passt eine Kiste hinein' : 'Ab zur Raffinerie damit'}`);
+        const voll = this.voll; if (an && !Z && G.asteroiden.amBoden) this.hinweis('laserBoden', 'So dicht am Boden verschluckt der Staub den Bohrlaser. Lande und nimm den Bohrer, Taste 9', 8000); if (an && Z && Z.k < 0) this.hinweis('laserLeer', `${Z.x.a.name}: hier ist nur Fels, ziel auf die Erzbrocken`); else if (an && Z && !nah) this.hinweis('laserNah', `Bohrlaser: noch ${Math.ceil(Z.d - S.weite)} m näher heran`); else if (an && nah && voll) this.hinweis('laserVoll', `Laderaum voll. ${G.probe ? 'Beim Probeflug passt eine Kiste hinein' : 'Ab zur Raffinerie damit'}`);
         this.torRest = nah || an || saugen ? TOR.warten : this.torRest - dt; this.torStellen(dt, this.torRest > 0); this.an = an && !(nah && voll) && (!S.tore || this.tor > TOR.frei); const trifft = this.an && nah;
         if (Z && Z.k >= 0 && (!this.ader || this.ader.x !== Z.x || this.ader.k !== Z.k)) { if (trifft || !this.ader || this.ader.hitze < 0.08) this.ader = Object.assign(neueAder(Z.erz, Z.L.length), { x: Z.x, k: Z.k }); }
         const a = this.ader; if (a) { const meine = Z && Z.x === a.x && Z.k === a.k, r = schritt(a, trifft && meine ? this.leistung : 0, meine ? Z.d : S.weite, S, dt); if (trifft && meine) { this.arbeiten(dt, a, Z); if (r) this.brechen(a, Z, r); } else if (a.hitze < 0.02 && !meine) this.ader = null; }

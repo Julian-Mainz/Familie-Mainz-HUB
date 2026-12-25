@@ -1,6 +1,7 @@
 // Astro räumt auf – Teil 14 (T14-2): der Orbi, Astros Computer am Handgelenk. F1 klappt ihn auf, überall: im Anzug, in der Station, im Schiff. Das Spiel läuft dabei weiter.
 // Der Mauszeiger ist gezeichnet (die Maus bleibt gefangen), Klicks gehen an das Element darunter: data-o="tab:… | ziel:… | wahl:… | zeig:… | karte:…".
 // Seiten: js/orbi-seiten.js, Karte: js/sternkarte.js und js/daten/karte.js, Arm: js/orbi-arm.js. Das Ziel der Route steht im Spielstand (st.ziel).
+import { GEGENDEN, erzText } from './daten/bodenerz.js';
 import * as THREE from '../three.module.min.js';
 import { tex } from './gfx.js';
 import { SEITEN, zielKnopf, schiffWo } from './orbi-seiten.js';
@@ -23,8 +24,9 @@ const TEXT = {
     depot: 'Deine Station: Recycler, Hangar, Werkstatt und alle Händler.', werft: 'Biber baut und verkauft Schiffe nach Tieren. Er kauft Barren aus Eisen, Kupfer und Titan.',
     raffinerie: 'Hier wird aus Erz ein Barren. Amboss von Eisenhart Industrie verkauft Schiffe zum Arbeiten.', handel: 'Groschen kauft Platin, Helium-3, rohes Erz und Schrott. An seiner Tafel hängen Lieferaufträge.',
     schrott: 'Drei Zonen voller Schrott und Wracks. Es füllt sich von selbst wieder auf.', felddepot: 'Eisen und Kupfer. Das nächste Feld, gut für den Anfang.', erz: 'Eisen, Kupfer und Titan, dazu wenig Platin. Zum Hochofen ist es nicht weit.',
-    feldhafen: 'Viel Titan, dazu Kupfer, Eisen und Platin.', fernfeld: 'Platin, Titan und als einziges Feld Helium-3. Überall harte Strahlung, das Sprungtor reicht nicht hierher. Am besten vorher am Hochofen volltanken.',
+    feldhafen: 'Viel Titan, dazu Kupfer, Eisen und Platin.', fernfeld: 'Platin, Titan und als einziges Asteroidenfeld Helium-3. Überall harte Strahlung, das Sprungtor reicht nicht hierher. Am besten vorher am Hochofen volltanken.',
     absturz: 'Ein alter Frachter liegt zerbrochen in einem Krater. Neben dem Wrack ist es eben genug zum Landen. Nimm Kescher, Schneidlaser und Sprengladungen mit.',
+    ebene: 'Unter hellem Staub steckt hier Helium-3, dazu Titan und etwas Platin. Landen geht fast überall. Die Messboje in der Mitte lädt Akku und Sauerstoff.',
 };
 
 export class Orbi {
@@ -41,7 +43,7 @@ export class Orbi {
     kurs() { const G = this.G, d = G.flying || (G.bord.an && G.bord.imAll) ? _v.set(0, 0, -1).applyQuaternion(G.flight.holder.quaternion) : G.camera.getWorldDirection(_v); return richtungInsEchte(G.inside && !G.ort && !G.bord.an ? d.applyQuaternion(INNEN_DREHUNG) : d, HIER.id, d); }
     orte() {
         const G = this.G, st = G.state, L = [{ id: 'depot', art: 'station', name: 'Depot-01', farbe: '#2ee6c5', wo: NULL }, ...G.orte.map(o => ({ id: o.kennung, art: 'station', name: o.name, farbe: o.farbe, wo: o.M })),
-            { id: 'schrott', art: 'feld', name: 'Schrottfeld', farbe: '#ffc42e', wo: G.world.sectors[1].center }, ...G.asteroiden.felder.map(({ F, B }) => ({ id: F.id, art: 'feld', name: F.name, farbe: '#ffa52e', wo: B })), { id: 'absturz', art: 'stelle', name: 'Absturzstelle', farbe: '#ff7a59', wo: G.absturz.ort }];
+            { id: 'schrott', art: 'feld', name: 'Schrottfeld', farbe: '#ffc42e', wo: G.world.sectors[1].center }, ...G.asteroiden.felder.map(({ F, B }) => ({ id: F.id, art: 'feld', name: F.name, farbe: '#ffa52e', wo: B })), { id: 'absturz', art: 'stelle', name: 'Absturzstelle', farbe: '#ff7a59', wo: G.absturz.ort }, { id: 'ebene', art: 'stelle', name: 'Helium-Ebene', farbe: '#7fdcff', wo: G.asteroiden.boden.ort }];
         if (st.shipAt === 'space' && !G.flying && !(G.bord.an && G.bord.imAll) && G.shipDef(st.shipSel) && G.flight.id) L.push({ id: 'schiff', art: 'schiff', name: G.shipDef(st.shipSel).name, farbe: '#67e8f9', wo: G.flight.holder.position });
         if (st.shipAt === 'boden' && G.boden.steht && G.shipDef(st.shipSel)) L.push({ id: 'schiff', art: 'schiff', name: G.shipDef(st.shipSel).name, farbe: '#fde68a', wo: G.boden.M });
         for (const o of L) { o.p = o.wo.echt ? o.wo.clone() : G.rahmen.ortEcht(o.wo); const { lat, lon } = ortZu(o.p); o.fuss = punktAuf({ x: Math.cos(lat) * Math.sin(lon), y: Math.cos(lat) * Math.cos(lon), z: -Math.sin(lat) }, 0); } return L;
@@ -121,7 +123,7 @@ export class Orbi {
     vorstellen(dt) { const st = this.G.state; if (st.orbiHinweis || this.offen || (this.warten = (this.warten || 0) + dt) < 30) return; st.orbiHinweis = 1; this.G.ui.radio('Neu an deinem Handgelenk: der Orbi. Drück F1, dann siehst du die Sternkarte, deine Aufträge, die Preise und die Öfen.'); }
     lage() {
         const G = this.G; if (!this.steine) { const E = p => G.rahmen.ortEcht(p); this.steine = (G.asteroiden.alle || []).map(x => ({ p: E(x.c), r: x.R })); this.zonen = G.world.sectors.map(s => ({ p: E(s.center), r: s.def.r, farbe: '#ffc42e' })); for (const F of ERZ_FELDER) this.zonen.push({ p: E(new THREE.Vector3(...ORTE[F.id].p)), r: (ERZFELD.fern - ERZFELD.nah) * 0.72, farbe: '#ffa52e' }); }
-        return { ich: { p: this.ich(), kurs: this.kurs() }, orte: this.orte(), wahl: this.wahl, ziel: this.zielId, unter: this.unterOrt && this.unterOrt.id, steine: this.steine, zonen: this.zonen };
+        return { ich: { p: this.ich(), kurs: this.kurs() }, orte: this.orte(), wahl: this.wahl, ziel: this.zielId, unter: this.unterOrt && this.unterOrt.id, steine: this.steine, zonen: this.zonen, gegenden: this.gegenden || (this.gegenden = GEGENDEN.map(g => { const l = Math.hypot(...g.p); return { p: punktAuf({ x: g.p[0] / l, y: g.p[1] / l, z: g.p[2] / l }, 0), name: g.name, erze: erzText(g) }; })) };
     }
     // Arm in die Szene hängen, mit der gerade gezeichnet wird (js/main.js, kurz vor dem Zeichnen)
     zeichnen(szene, cam) { let e = null; if (szene && this.offen && this.k > 0.5) { const r = this.tafel.getBoundingClientRect(), X = x => x / innerWidth * 2 - 1, y = 1 - (r.bottom - 6) / innerHeight * 2; e = [[X(r.left + 14), y], [X(r.right - 14), y]]; } this.arm.update(this.k, this.t, szene, cam, e); }

@@ -83,12 +83,13 @@ export class Erzladung {
         return k ? o.set(0, .55, 0).applyQuaternion(k.g.quaternion).add(k.g.position) : o.copy(G.player.pos);
     }
     update(dt) {
-        const G = this.G, fuss = !G.inside && !G.flying && G.playing, n = this.amAnzug; this.ueberladung(); if (n && (G.flying || (G.bord && G.bord.an && G.bord.imAll)) && dt) this.umladen();
+        const G = this.G, fuss = (!G.inside || G.amBoden) && !G.flying && G.playing, n = this.amAnzug; this.ueberladung(); if (n && (G.flying || (G.bord && G.bord.an && G.bord.imAll) || G.boden.beladen) && dt) this.umladen();
         const bohr = G.tools && G.tools.cur === 'bohr', zeigen = this.da && fuss && (n > 0 || bohr); this.gruppe.visible = zeigen; if (!zeigen) { this.gier = null; return; }
         const P = G.player, t = performance.now() / 1000, voll = Math.ceil(n / KISTE.stueck), zahl = Math.max(1, Math.min(ANZUG_KISTEN, voll + (n % KISTE.stueck === 0 && n < ANZUG_KISTEN * KISTE.stueck && bohr ? 1 : 0)));
-        if (this.gier == null) this.gier = P.yaw; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); this.gier += wrap(P.yaw - this.gier) * (1 - Math.exp(-dt * 4)); this.nick = (this.nick || 0) + (P.pitch - (this.nick || 0)) * (1 - Math.exp(-dt * 4)); _q.setFromEuler(_e.set(this.nick * .9, this.gier, 0, 'YXZ'));   // auch beim Blick nach unten oder oben bleiben sie links neben Astro
+        if (this.gier == null) this.gier = P.yaw; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); this.gier += wrap(P.yaw - this.gier) * (1 - Math.exp(-dt * 4)); this.nick = (this.nick || 0) + ((G.amBoden ? 0 : P.pitch) - (this.nick || 0)) * (1 - Math.exp(-dt * 4)); _q.setFromEuler(_e.set(this.nick * .9, this.gier, 0, 'YXZ'));   // auch beim Blick nach unten oder oben bleiben sie links neben Astro
         this.zug = (this.zug || V()).lerp(P.vel, 1 - Math.exp(-dt * 3)); const ruck = this.zug.clone().sub(P.vel).multiplyScalar(.10).clampLength(0, 1.1);          // beim Beschleunigen bleiben die Kisten kurz zurück
-        this.kisten.forEach((k, i) => { k.g.visible = i < zahl; if (!k.g.visible) return; const [x, y, z] = PLATZ[i]; k.g.position.set(x, y + Math.sin(t * 1.1 + i * 2) * .035, -z).applyQuaternion(_q).add(P.pos).add(ruck); k.g.quaternion.copy(_q); k.g.rotateY(.22 + i * .35); k.g.rotateZ(Math.sin(t * .8 + i) * .03); });
+        this.kisten.forEach((k, i) => { k.g.visible = i < zahl; if (!k.g.visible) return; const [x, y, z] = PLATZ[i]; k.g.position.set(x, y + Math.sin(t * 1.1 + i * 2) * .035, -z).applyQuaternion(_q).add(P.pos).add(ruck); if (G.amBoden) k.g.position.y = G.boden.M.y + Math.max(G.boden.pos.y, G.boden.gelaende(k.g.position.x - G.boden.M.x, k.g.position.z - G.boden.M.z)) + .3 + Math.sin(t * 1.1 + i * 2) * .035;   // unten schweben sie knapp über dem Staub
+            k.g.quaternion.copy(_q); k.g.rotateY(.22 + i * .35); k.g.rotateZ(Math.sin(t * .8 + i) * .03); });
         const stand = ERZE.map(e => this.an[e.id] + '/' + G.state.barren.an[e.id]).join(); if (stand !== this.stand) { this.stand = stand; this.fuellen(); }
     }
     // Brocken in die Kisten legen, das wertvollste Erz oben
@@ -101,7 +102,7 @@ export class Erzladung {
 const ERZ_FUNK = {
     eisen: 'Kowalski hier: Eisenerz! Bring die Kisten her, der Recycler zahlt dir den Rohpreis.',
     kupfer: 'Kowalski hier: Kupfer. Das bringt schon mehr als Eisen. Roh zahlen wir allerdings nicht mal die Hälfte vom Barrenpreis.',
-    titan: 'Kowalski hier: Titan, sieh an. Das gibt es nicht in jedem Feld. Als Barren bringt es richtig Geld.',
+    titan: 'Kowalski hier: Titan, sieh an. Das gibt es nicht überall. Als Barren bringt es richtig Geld.',
     platin: 'Kowalski hier: Platin! Davon gibt es da draußen nicht viel, also gut aufpassen.',
-    helium: 'Kowalski hier: Helium-3! Das Zeug ist ein Vermögen wert. Aber behalt dein Dosimeter im Blick, Astro.',
+    helium: 'Kowalski hier: Helium-3! Das Zeug ist ein Vermögen wert. Im Fernfeld musst du nur dein Dosimeter im Blick behalten, Astro.',
 };
