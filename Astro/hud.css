@@ -100,10 +100,10 @@ body.zielt #cross { width: 18px; height: 18px; margin: -9px; border: 1.5px solid
 .mk.edge i { width: 0; height: 0; background: none; box-shadow: none; border: 7px solid transparent; border-top: 0; border-bottom: 12px solid currentColor; transform: rotate(var(--r)); } .mk.gold i { width: 8px; height: 8px; } .mk.eng span, .mk.eng small { display: none; }
 
 /* ---------- je nach Lage ---------- */
-body.inside:not(.amboden) #hotbar, body.inside:not(.amboden) .hud-br, body.inside:not(.amboden) #markers, body.inside:not(.amboden) .hud-tc, body.inside #scanfx, body.inside #shipbar { display: none !important; }      /* amboden: zu Fuß auf dem Planeten braucht Astro Kompass, Radar und Marken */
+body.inside:not(.amboden) #hotbar, body.inside:not(.amboden) .hud-br, body.inside:not(.amboden) #markers, body.inside:not(.amboden) .hud-tc, body.inside #scanfx, body.inside:not(.rover) #shipbar { display: none !important; }      /* amboden: zu Fuß auf dem Planeten braucht Astro Kompass, Radar und Marken */
 body.inside .bag.leerlauf, body.inside:not(.amboden) .akku.leerlauf, body.inside .anzug:not(:has(> :not([hidden]):not(.leerlauf))) { display: none; }          /* in der Station: nur was nicht voll ist oder etwas enthält */
 body.inside #hud { --feld: rgba(7, 17, 19, .8); }
-body.flying #hotbar { display: none !important; }
+body.flying #hotbar, body.rover #hotbar, body.rover #cross { display: none !important; }
 body.cockpit .anzug, body.cockpit:not(.mitradar) .radar-box, body.cockpit .tempo, body.cockpit .hud-tc { display: none; }                                      /* zeigen die Bildschirme im Cockpit schon selbst */
 body.terminal .hud-tl, body.terminal .hud-tr, body.terminal .hud-bl { opacity: 0; transition: opacity .25s; }
 @media (prefers-reduced-motion: reduce) { #hud *, #hud::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; } #shipbar { animation: none !important; } }

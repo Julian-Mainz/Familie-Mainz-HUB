@@ -83,7 +83,7 @@ export class Erzladung {
         return k ? o.set(0, .55, 0).applyQuaternion(k.g.quaternion).add(k.g.position) : o.copy(G.player.pos);
     }
     update(dt) {
-        const G = this.G, fuss = (!G.inside || G.amBoden) && !G.flying && G.playing, n = this.amAnzug; this.ueberladung(); if (n && (G.flying || (G.bord && G.bord.an && G.bord.imAll) || G.boden.beladen) && dt) this.umladen();
+        const G = this.G, fuss = (!G.inside || (G.amBoden && !G.rover.faehrt)) && !G.flying && G.playing, n = this.amAnzug; this.ueberladung(); if (n && (G.flying || (G.bord && G.bord.an && G.bord.imAll) || G.boden.beladen) && dt) this.umladen();
         const bohr = G.tools && G.tools.cur === 'bohr', zeigen = this.da && fuss && (n > 0 || bohr); this.gruppe.visible = zeigen; if (!zeigen) { this.gier = null; return; }
         const P = G.player, t = performance.now() / 1000, voll = Math.ceil(n / KISTE.stueck), zahl = Math.max(1, Math.min(ANZUG_KISTEN, voll + (n % KISTE.stueck === 0 && n < ANZUG_KISTEN * KISTE.stueck && bohr ? 1 : 0)));
         if (this.gier == null) this.gier = P.yaw; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); this.gier += wrap(P.yaw - this.gier) * (1 - Math.exp(-dt * 4)); this.nick = (this.nick || 0) + ((G.amBoden ? 0 : P.pitch) - (this.nick || 0)) * (1 - Math.exp(-dt * 4)); _q.setFromEuler(_e.set(this.nick * .9, this.gier, 0, 'YXZ'));   // auch beim Blick nach unten oder oben bleiben sie links neben Astro

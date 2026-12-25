@@ -1,3 +1,13 @@
+**Der Geländerover „Steinbock G6“ (1.88)**
+
+- **Dein erstes Fahrzeug für den Planeten.** Den Steinbock kaufst du für **450.000 ★** bei Amboss in Nyra's Hochofen. Er steht dort in der Halle, du kannst ihn dir vorher ansehen
+- **Ausladen:** Lande, steig aus und geh auf die Seite gegenüber der Rampe. Der Traktorstrahl setzt den Rover neben dein Schiff
+- **Fahren mit WASD,** schnell mit **Umschalt**, Handbremse auf der **Leertaste**. Mit **V** wechselst du zwischen Fahrersitz und Außenansicht, mit **E** steigst du aus
+- **Viel weiter weg:** Mit dem Rover kommst du bis zu **3 km** vom Schiff weg, zu Fuß sind es 1,5 km. Im Rover und daneben laden Sauerstoff und Akku wieder auf
+- **Zwölf Erzkisten** passen auf die Ladefläche. Volle Kisten wandern von selbst vom Anzug auf den Rover und am Schiff in den Laderaum
+- **Beim Abheben kommt er von selbst mit.** In die kleinen Schiffe K1 und L3 passt er nicht
+- **Fehler behoben:** Hast du auf dem Planeten gespeichert und neu geladen, kamen volle Kisten nicht mehr in den Laderaum
+
 **Depot-01 in neuem Licht (1.87)**
 
 - **Das Licht auf Depot-01 wirkt viel echter.** Lampen und Leuchtstreifen strahlen jetzt weich auf Wände, Böden und Decken, in jedem Raum

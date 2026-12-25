@@ -23,7 +23,7 @@ export class Bohrer {
         if (!dt) return;
         if (G.mouse.l) {
             if (G.akkuLeer()) G.tools.hinweis('leer', 'Anzug-Akku leer – nur der Kescher geht noch. Taste N: Notruf', 4000);
-            else if (G.erzladung.anzugPlatz <= 0) G.tools.hinweis('kisten', G.amBoden ? 'Alle drei Erzkisten sind voll. Am Schiff wandern sie von selbst in den Laderaum' : 'Alle drei Erzkisten sind voll – ab zum Recycler an den Abgabeports oder ins Schiff', 5000);
+            else if (G.erzladung.anzugPlatz <= 0) G.tools.hinweis('kisten', G.amBoden ? G.rover.aus ? 'Alle drei Erzkisten sind voll. Am Rover oder am Schiff werden sie von selbst umgeladen' : 'Alle drei Erzkisten sind voll. Am Schiff wandern sie von selbst in den Laderaum' : 'Alle drei Erzkisten sind voll – ab zum Recycler an den Abgabeports oder ins Schiff', 5000);
             else {
                 const range = UP.bohr.range[lv], h = A.strahl(G.camera.position, G.player.dir, range + 25, BOHR.dick);
                 if (h && h.b && h.d <= range) {
