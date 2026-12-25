@@ -36,12 +36,13 @@ export class Orbi {
     }
     // ---------- Orte, Wege, Ziel ----------
     // Karte und Entfernungen rechnen mit den echten Lagen auf der Kugel (G.rahmen), Marken in der Welt mit dem Platz des Orts (o.wo)
-    ich() { const G = this.G, R = G.rahmen; return G.flying || (G.bord.an && G.bord.imAll) ? R.echt(G.flight.holder.position) : G.ort ? R.ortEcht(G.ort.M) : G.inside ? NULL : R.echt(G.player.pos); }
+    ich() { const G = this.G, R = G.rahmen; return G.flying || (G.bord.an && G.bord.imAll) ? R.echt(G.flight.holder.position) : G.amBoden ? R.echt(G.player.pos) : G.ort ? R.ortEcht(G.ort.M) : G.inside ? NULL : R.echt(G.player.pos); }
     kurs() { const G = this.G, d = G.flying || (G.bord.an && G.bord.imAll) ? _v.set(0, 0, -1).applyQuaternion(G.flight.holder.quaternion) : G.camera.getWorldDirection(_v); return richtungInsEchte(G.inside && !G.ort && !G.bord.an ? d.applyQuaternion(INNEN_DREHUNG) : d, HIER.id, d); }
     orte() {
         const G = this.G, st = G.state, L = [{ id: 'depot', art: 'station', name: 'Depot-01', farbe: '#2ee6c5', wo: NULL }, ...G.orte.map(o => ({ id: o.kennung, art: 'station', name: o.name, farbe: o.farbe, wo: o.M })),
             { id: 'schrott', art: 'feld', name: 'Schrottfeld', farbe: '#ffc42e', wo: G.world.sectors[1].center }, ...G.asteroiden.felder.map(({ F, B }) => ({ id: F.id, art: 'feld', name: F.name, farbe: '#ffa52e', wo: B }))];
         if (st.shipAt === 'space' && !G.flying && !(G.bord.an && G.bord.imAll) && G.shipDef(st.shipSel) && G.flight.id) L.push({ id: 'schiff', art: 'schiff', name: G.shipDef(st.shipSel).name, farbe: '#67e8f9', wo: G.flight.holder.position });
+        if (st.shipAt === 'boden' && G.boden.steht && G.shipDef(st.shipSel)) L.push({ id: 'schiff', art: 'schiff', name: G.shipDef(st.shipSel).name, farbe: '#fde68a', wo: G.boden.M });
         for (const o of L) { o.p = G.rahmen.ortEcht(o.wo); const { lat, lon } = ortZu(o.p); o.fuss = punktAuf({ x: Math.cos(lat) * Math.sin(lon), y: Math.cos(lat) * Math.cos(lon), z: -Math.sin(lat) }, 0); } return L;
     }
     ort(id) { return this.orte().find(o => o.id === id) || null; }

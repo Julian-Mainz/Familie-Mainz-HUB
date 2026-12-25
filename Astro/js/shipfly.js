@@ -20,7 +20,7 @@ import { wegText } from './daten/karte.js';
 import { teileVon, stueckIn, ERZ_FELDER } from './daten/erz.js';
 
 export const shipDef = id => schiffDef(id);
-const V = () => new THREE.Vector3(), _s = V(), _t = V();
+const V = () => new THREE.Vector3(), _s = V(), _t = V(), GERADE = new THREE.Quaternion();
 // Hier hört der Reiseflug von selbst auf: Lage und Halbmesser (m)
 const STOPP = [[ORTE.depot.p, 150], [ORTE.werft.p, 110], [ORTE.raffinerie.p, 110], [ORTE.handel.p, 110], ...ERZ_FELDER.map(F => [F.boje, 60])].map(([p, r]) => [new THREE.Vector3(...p), r]);
 const FONT = (w, s) => `${w} ${s}px "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif`;
@@ -260,8 +260,8 @@ export class Flight {
     canLand() { const G = this.G; if (!G.flying || this.landung || !G.station.padPunkt) return null; for (const o of G.orte) if ((!G.probe || o.probe) && o.kannLanden()) return o.pad; if (G.probe) return null; let best = null, bd = 45 + this.radius;
         for (const pad of ['A1', 'A2', 'B2', 'C1', 'C2', 'D1', 'D2']) { if (!G.interior.padPasst(pad, G.state.shipSel)) continue; const d = this.holder.position.distanceTo(G.station.padPunkt(pad, 10)); if (d < bd) { bd = d; best = pad; } }
         return best; }
-    // Landehilfe: das Schiff gleitet selbst auf das Pad (über dem Pad erst senkrecht hinab), danach fertig()
-    landehilfe(ziel, yaw, fertig) { const up = new THREE.Vector3(0, 1, 0); this.landung = { von: this.holder.position.clone(), ueber: ziel.clone().addScaledVector(up, 14), ziel: ziel.clone(), yaw0: this.yaw, yaw, pitch0: this.pitch, t: 0, fertig }; this.reiseEnde(); this.G.player.vel.set(0, 0, 0); }
+    // Landehilfe: das Schiff gleitet selbst auf das Pad (über dem Pad erst senkrecht hinab, hoch = so weit darüber), danach fertig()
+    landehilfe(ziel, yaw, fertig, hoch = 14) { const up = new THREE.Vector3(0, 1, 0); this.landung = { von: this.holder.position.clone(), ueber: ziel.clone().addScaledVector(up, hoch), ziel: ziel.clone(), yaw0: this.yaw, yaw, pitch0: this.pitch, t: 0, fertig }; this.reiseEnde(); this.G.player.vel.set(0, 0, 0); }
     canEnter() { const st = this.G.state; return !this.G.flying && st.shipAt === 'space' && this.id && this.holder.visible && this.G.player.pos.distanceTo(this.holder.position) < this.radius + 7; }
     sell(auto) {
         const G = this.G, st = G.state, cg = st.cargo || (st.cargo = { n: 0, value: 0 }), erz = !G.probe && !G.erzladung.behalten && stueckIn(st.erz.schiff); if (!cg.n && !erz) return 0; if (G.laeuft && !G.laeuft('recycler')) { G.ui.flash('Recycler ohne Strom – Ladung bleibt an Bord'); return 0; }
@@ -273,8 +273,9 @@ export class Flight {
     update(dt, mouse) {
         const G = this.G, st = G.state, P = G.player, k = P.keys, d = this.def; if (!d) return;
         if (this.landung) { const L = this.landung, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); L.t += dt; const a = Math.min(1, L.t / 2.6), b = Math.max(0, Math.min(1, (L.t - 2.6) / 1.8)), e = x => x * x * (3 - 2 * x);
-            const p = a < 1 ? L.von.clone().lerp(L.ueber, e(a)) : L.ueber.clone().lerp(L.ziel, e(b)); this.yaw = L.yaw0 + wrap(L.yaw - L.yaw0) * e(a); this.pitch = L.pitch0 * (1 - e(a)); this.roll *= 0.9;
+            const p = a < 1 ? L.von.clone().lerp(L.ueber, e(a)) : L.ueber.clone().lerp(L.ziel, e(b)); if (L.oben) { this.planet.oben.copy(L.oben).slerp(GERADE, e(a)); this.planet.fertig(); } this.yaw = L.yaw0 + wrap(L.yaw - L.yaw0) * e(a); this.pitch = L.pitch0 * (1 - e(a)); this.roll *= 0.9;
             P.pos.copy(p); P.vel.set(0, 0, 0); this.holder.position.copy(p); this.richten(); P.yaw = this.yaw; P.pitch = this.pitch;
+            if (L.boden) this.kamera(dt, Math.min(1, L.t / 1.5));
             if (b >= 1) { const f = L.fertig; this.landung = null; f && f(); } return; }
         // Lenken: Schiff folgt der Mausrichtung mit begrenzter Drehrate
         const agi = d.agi || (d.id === 'mf40' ? 0.9 : d.id === 'b1' ? 1.5 : 2.3), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -308,7 +309,7 @@ export class Flight {
         // Gelände (T15-1): Bug, Mitte und Heck bleiben über dem Boden, am Hang gleitet das Schiff entlang
         const PL = this.planet, platz = this.H / 2 + 1; let tiefer = -1e9; if (PL.grund(P.pos) < 400) for (const v of [1, 0.5, 0, -0.5, -1]) tiefer = Math.max(tiefer, platz - PL.grund(_t.copy(P.pos).addScaledVector(this.fwd, v * K.laenge / 2)));
         const gr = PL.grenze(P.pos, P.vel, platz, tiefer); if (gr === 'hoch') G.tools.hinweis('hoehe-hoch', 'Höher trägt dich das Schiff nicht', 9000);
-        if (gr === 'tief') { P.vel.multiplyScalar(Math.exp(-dt * 1.2)); this.reiseEnde('Reiseflug beendet'); if (PL.aufprall > 6 && this.t0Boden !== true) { G.sound.noise(0.25, 180, Math.min(0.5, PL.aufprall / 80)); G.tools.hinweis('hoehe-tief', 'Bodenberührung! Aufsetzen und aussteigen geht hier noch nicht', 9000); } }
+        if (gr === 'tief') { P.vel.multiplyScalar(Math.exp(-dt * 1.2)); this.reiseEnde('Reiseflug beendet'); if (PL.aufprall > 6 && this.t0Boden !== true) { G.sound.noise(0.25, 180, Math.min(0.5, PL.aufprall / 80)); G.tools.hinweis('hoehe-tief', 'Bodenberührung! Zum Landen flieg langsam und drück E, wenn der Ring grün ist', 9000); } }
         this.t0Boden = gr === 'tief';
         // Warnton, wenn es in weniger als 2,5 Sekunden kracht
         this.warnT = (this.warnT || 0) - dt; if (this.warnT <= 0 && gr !== 'tief') { this.warnT = 0.4; const h = PL.grund(P.pos) - platz, sinkt = -P.vel.dot(PL.steil(P.pos, _t)); if (h < 400 && sinkt > 12 && h / sinkt < 2.5) G.sound.tone(880, 0.09, 'square', 0.05, 1, 0.05); }
@@ -319,15 +320,7 @@ export class Flight {
         strahlSetzen(this.strahlen, this.thrust);
         G.sound.level(G.sound.jet || { g: { gain: { setTargetAtTime() {} } } }, 0.04 + this.thrust * 0.12, 0.2);
         // Kamera
-        const cam = G.camera; this.holder.updateMatrixWorld(true);
-        if (this.view === 'cockpit') { cam.position.copy(this.seat).applyMatrix4(this.holder.matrixWorld); cam.quaternion.copy(this.holder.quaternion); this.holder.visible = d.id === 'mf40' || !!d.sichtbar;
-            if (d.id === 'mf40') cam.quaternion.multiply(this.tmpQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.3)); }   // MF-40: Blick von der erhöhten Brücke leicht nach unten aufs Frachtdeck   // MF-40: das Frachtdeck vor der Brücke bleibt sichtbar, beim Skorpion (sichtbar) Schere und Bohrer
-        else {
-            const want = P.pos.clone().addScaledVector(this.fwd, -(this.L * 0.75 + 5)).addScaledVector(this.up, this.H * 0.8 + 1.8);
-            if (!this.camInit) { cam.position.copy(want); this.camInit = true; } else cam.position.lerp(want, 1 - Math.exp(-dt * 7));
-            cam.up.copy(this.up); cam.lookAt(P.pos.clone().addScaledVector(this.fwd, 25)); cam.up.set(0, 1, 0); this.holder.visible = true;
-        }
-        cam.getWorldDirection(P.dir);
+        this.kamera(dt, G.landung.k * (1 - weich(20, 45, P.vel.length()))); const cam = G.camera;
         // Saugdüse
         const noz = this.nozzle.clone().applyMatrix4(this.holder.matrixWorld), cg = st.cargo || (st.cargo = { n: 0, value: 0 }), sec = G.world.sectorAt(P.pos);
         const sucking = mouse.l; this.cone.visible = sucking;
@@ -361,6 +354,18 @@ export class Flight {
         const iq = cam.quaternion.clone().invert(); if (this.ck) { this.ck.sun.position.copy(this.planet.sonne).applyQuaternion(iq).multiplyScalar(5); const T = this.ck.teile;
             if (T.duese) T.duese.material.emissiveIntensity = sucking ? 3 + Math.sin(performance.now() / 70) : 1.2; if (T.horn) T.horn.rotation.z = -this.roll * 0.8; }
         this.cc.aspect = cam.aspect; this.cc.fov = cam.fov; this.cc.updateProjectionMatrix();
+    }
+    // tief = 0 bis 1: über dem Boden schaut die Außenkamera von weiter oben, damit man den Landering unter dem Schiff sieht (js/landung.js)
+    kamera(dt, tief = 0) {
+        const G = this.G, P = G.player, d = this.def, cam = G.camera; this.holder.updateMatrixWorld(true); this.fwd.set(0, 0, -1).applyQuaternion(this.holder.quaternion); this.up.set(0, 1, 0).applyQuaternion(this.holder.quaternion);
+        if (this.view === 'cockpit') { cam.position.copy(this.seat).applyMatrix4(this.holder.matrixWorld); cam.quaternion.copy(this.holder.quaternion); this.holder.visible = d.id === 'mf40' || !!d.sichtbar;
+            if (d.id === 'mf40') cam.quaternion.multiply(this.tmpQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.3)); }   // MF-40: Blick von der erhöhten Brücke leicht nach unten aufs Frachtdeck   // MF-40: das Frachtdeck vor der Brücke bleibt sichtbar, beim Skorpion (sichtbar) Schere und Bohrer
+        else {
+            const want = P.pos.clone().addScaledVector(this.fwd, -(this.L * 0.75 + 5)).addScaledVector(this.up, this.H * 0.8 + 1.8 + tief * (4 + this.L * 0.22));
+            if (!this.camInit) { cam.position.copy(want); this.camInit = true; } else cam.position.lerp(want, 1 - Math.exp(-dt * 7));
+            cam.up.copy(this.up); cam.lookAt(P.pos.clone().addScaledVector(this.fwd, 25 - tief * 17).addScaledVector(this.up, -tief * (3 + this.H * 0.5))); cam.up.set(0, 1, 0); this.holder.visible = true;
+        }
+        cam.getWorldDirection(P.dir);
     }
     schleppGebuehr() { return schleppPreis(this.id); }
     // Abschleppen durch Hank: Gebühr (so weit die Sternmünzen reichen), Schiff landet im Hangar und wird dort betankt

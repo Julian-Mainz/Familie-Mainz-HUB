@@ -48,7 +48,7 @@ function oefen(O) {
 }
 export function schiffWo(O) {
     const G = O.G, st = G.state; if (G.flying || (G.bord.an && G.bord.imAll)) return 'Du bist an Bord'; if (st.shipAt === 'hangar') return `Steht in Depot-01${st.shipPad ? ` auf Pad ${st.shipPad}` : ''}`;
-    const o = G.orte.find(x => x.kennung === st.shipAt); if (o) return `Steht bei: ${o.name}`; return `Wartet im All, ${wegText(O.wegZu('schiff'))} von dir`;
+    const o = G.orte.find(x => x.kennung === st.shipAt); if (o) return `Steht bei: ${o.name}`; if (st.shipAt === 'boden') return `Steht auf dem Planeten, ${G.boden.figur}`; return `Wartet im All, ${wegText(O.wegZu('schiff'))} von dir`;
 }
 function schiff(O) {
     const G = O.G, st = G.state, F = G.flight, d = G.shipDef(st.shipSel); if (!d) return '<div class="o-mitte"><h3>Noch kein Schiff</h3><p class="o-leer">Luxx im Hangar von Depot-01 verkauft dir dein erstes. Der Kehrfix K1 ist der günstigste.</p></div>';

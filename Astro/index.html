@@ -6,8 +6,8 @@
 <title>Astro räumt auf</title>
 <meta name="theme-color" content="#05090b">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=b1830000">
-<link rel="stylesheet" href="hud.css?v=b1830000">
+<link rel="stylesheet" href="style.css?v=b1840000">
+<link rel="stylesheet" href="hud.css?v=b1840000">
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="Spielfeld"></canvas>
@@ -126,7 +126,7 @@
       <div><kbd>Rechte Maustaste</kbd><span>Netzgranate werfen</span></div>
       <div><kbd>1</kbd>–<kbd>6</kbd><kbd>Mausrad</kbd><span>Werkzeug wechseln</span></div>
       <div><kbd>F1</kbd><span>Orbi am Handgelenk: Sternkarte, Aufträge, Preise, Öfen, Schiff</span></div>
-      <div><kbd>E</kbd><span>Luftschleuse, Händler, Sprungtor</span></div>
+      <div><kbd>E</kbd><span>Luftschleuse, Händler, Sprungtor · im Schiff: landen</span></div>
       <div><kbd>F</kbd><span>in der Station: angeschauten Knopf drücken</span></div>
       <div><kbd>F</kbd> halten<span>Mauszeiger: Knöpfe und Schilder anklicken</span></div>
       <div><kbd>1</kbd>–<kbd>5</kbd><span>im Aufzug: Deck wählen</span></div>
@@ -139,6 +139,7 @@
       <div><kbd>Esc</kbd><span>Pause</span></div>
     </div>
     <p class="note"><b>Drohnen bei Hank:</b> Sammler D-01 holen Kleinschrott, Greifer D-02 bringen Wracksegmente und Netzpakete heim, Scouts D-03 markieren Goldbolzen für deinen Kescher und spüren Sternsplitter auf. <b>Sauerstoff</b> reicht draußen 20 Minuten und füllt sich an Schleuse, Ports, in der Station und im Schiff. Das Radar unten rechts zeigt Station, die drei Zonen des Schrottfelds, Drohnen, Wracks und Fundstücke.</p>
+    <p class="note"><b>Auf dem Planeten landen:</b> Flieg tiefer als 60 m und langsam. Ist der Ring unter dem Schiff grün, drückst du <kbd>E</kbd>. Ist er rot, folgst du dem Pfeil zur nächsten ebenen Stelle. Unten läufst du mit <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, die Leertaste springt, gehalten trägt dich der Jetpack. Am Schiff laden Akku und Sauerstoff.</p>
     <p class="note"><b>Selberbauen:</b> In der Werkstatt auf dem Betriebsdeck setzt du am Bau-Terminal ein eigenes Schiff aus festen Bauteilen zusammen – Cockpit, Triebwerke, Saugdüsen, Laderaum, Tanks und mehr. Linksklick setzt, Rechtsklick entfernt, rechts ziehen dreht die Ansicht, T dreht ein Teil. Bezahlt wird beim Bauen, danach stellt Hank es ins Hangar.</p>
     <p class="note"><b>Was kostet was?</b> Alles läuft in Sternmünzen. Strom für den Anzug-Akku kostet 0,15 ★ je Energie (bis 25 % lädt Kowalski gratis), Tanken im Hangar je nach Schiff 2.500 bis 25.000 ★ für eine volle Füllung. Notruf: 3 % deines Guthabens (25 bis 8.000 ★). Abschleppen: 1 % vom Schiffspreis. Der Rucksack-Teleporter behält 10 % ein.</p>
     <p class="note"><b>Welches Werkzeug wofür?</b> Kescher: Goldbolzen und Sternsplitter, fast ohne Strom. Saugi: Kleinkram am schnellsten, aber keine Solarpanels. Traktorstrahl: weit weg, Solarpanels, Netzpakete und Wracksegmente. Netzgranate: bündelt eine Wolke zu einem Paket. Schneidlaser: zerlegt Wracks in Segmente. Sprengladung: knackt gepanzerte Wracks. Jetpack und Werkzeuge brauchen Strom aus dem Anzug-Akku – geladen wird an der Schleuse, an den Abgabeports und in der Station.</p>
@@ -177,6 +178,6 @@
 <div id="clicktip" hidden>Klicken zum Weiterspielen</div>
 <div id="err" hidden></div>
 
-<script type="module" src="js/main.js?v=b1830000"></script>
+<script type="module" src="js/main.js?v=b1840000"></script>
 </body>
 </html>
