@@ -36,14 +36,15 @@ export class Werft extends Ort {
             aufgesetzt: 'Auf der Nordstern-Werft aufgesetzt – Schwerkraft an', anflug: 'Landehilfe: Anflug auf die Nordstern-Werft', gelandet: 'Gelandet auf dem Besucherpad',
             probe: 'Drei Minuten, dann reden wir über den Preis!', probeEnde: 'Fliegt sich wie von selbst, oder?' } });
         this.fahrt = null; this.koerper = KOERPER.slice(); this.muster = {}; this.umlackierungen = []; this.group.updateMatrixWorld(true);
-        this.lampenBauen(); this.laden(); this.torvorhaenge(); this.belegschaft = new Werftleben(this); DOCKS.forEach(d => this.tafelBauen(d));
+        this.lampenBauen(); this.torvorhaenge(); this.belegschaft = new Werftleben(this); DOCKS.forEach(d => this.tafelBauen(d));
         for (const d of DOCKS) if (d.schiff) this.schiffe[d.arm] = this.schiffStellen(d.arm, d.schiff);
     }
     // ---------- Modelle ----------
     laden() {
-        ladeModell('werft').then(m => { if (!m) return; spielMaterialien(m, 'l3'); const lod = this.lod = new THREE.LOD(); [0, 260, 620].forEach((d, i) => { const o = m.getObjectByName('AUSSEN_LOD' + i); if (o) { o.removeFromParent(); lod.addLevel(o, d); } });
+        const aussen = ladeModell('werft').then(m => { if (!m) return; spielMaterialien(m, 'l3'); const lod = this.lod = new THREE.LOD(); [0, 260, 620].forEach((d, i) => { const o = m.getObjectByName('AUSSEN_LOD' + i); if (o) { o.removeFromParent(); lod.addLevel(o, d); } });
             this.einrichten(lod, { eigen: 0.17, licht: this.deckLicht }); this.group.add(lod); });
         this.halle = ladeModell('werft-halle').then(m => { if (!m) return; spielMaterialien(m, 'l3'); const teile = {}; for (const o of [...m.children]) teile[o.name] = o; const h = teile.HALLE; this.einrichten(h, { eigen: 0.45, licht: this.hallenLicht }); h.traverse(o => { o.castShadow = false; }); this.halleModell = h; this.nahTeile.add(h); this.biberBauen(teile); });
+        return Promise.all([aussen, this.halle, this.belegschaft.laden()]);
     }
     // Lampen der Werft: Sie beleuchten nur die Werft selbst (js/kern/oberflaeche.js) und geben Glanzlichter auf Boden und Wänden. In der Halle ein Leuchterring,
     // draußen Masten an den Docks und Leuchten über den Toren. Draußen zählen immer die nächsten LAMPEN Stück, die letzte blendet weich aus.
@@ -59,7 +60,7 @@ export class Werft extends Ort {
     }
     // Spiegelungen in der Halle: einmal ein Rundumbild aus der Hallenmitte (Leuchter, Kuppel, Tore), sonst spiegelt der Boden nur das schwarze All
     spiegeln() {
-        if (this.spiegel || !this.biber || !this.lod) return; this.spiegel = this.rundumbild(V(0, 4.6, 0), [this.holo, this.biber]); for (const o of [this.halleModell, this.biber]) o.traverse(q => { if (q.isMesh && q.material.isFlaeche) { q.material.envMap = this.spiegel; q.material.envMapIntensity = 0.85; q.material.needsUpdate = true; } });
+        if (this.spiegel || !this.da || !this.biber || !this.lod) return; this.spiegel = this.rundumbild(V(0, 4.6, 0), [this.holo, this.biber]); for (const o of [this.halleModell, this.biber]) o.traverse(q => { if (q.isMesh && q.material.isFlaeche) { q.material.envMap = this.spiegel; q.material.envMapIntensity = 0.85; q.material.needsUpdate = true; } });
     }
     biberBauen(T) {
         const b = this.biber = new THREE.Group(), k = this.biberTeile = { kopf: T.BIBER_KOPF, schwanz: T.BIBER_SCHWANZ, l: T.BIBER_ARM_L, r: T.BIBER_ARM_R }; b.add(T.BIBER_KOERPER, ...Object.values(k)); k.kopf.position.set(0, 1.07, 0); k.schwanz.position.set(0, 0.42, -0.34); k.l.position.set(0.4, 0.93, 0); k.r.position.set(-0.4, 0.93, 0);
@@ -142,7 +143,7 @@ export class Werft extends Ort {
     }
     fahrtStart(hin) {
         const G = this.G, f = document.getElementById('fade'); f.classList.add('on'); G.sound.door();
-        this.fahrt = { hin, t: -0.6, blende: false }; setTimeout(() => { if (!this.fahrt) return; if (!this.schiffchen) { this.schiffchen = pendelschiff(G); G.scene.add(this.schiffchen); } this.schiffchen.visible = true; this.an = true; G.inside = true; G.interior.inside = false; G.interior.draussen = null; this.pos.set(0, -200, 0); document.body.classList.add('inside'); G.gfx.setInside(null); this.fahrt.los = true; f.classList.remove('on'); }, 450);
+        G.lader.voraus(hin ? 'werft' : 'depot'); this.fahrt = { hin, t: -0.6, blende: false }; setTimeout(() => { if (!this.fahrt) return; if (!this.schiffchen) { this.schiffchen = pendelschiff(G); G.scene.add(this.schiffchen); } this.schiffchen.visible = true; this.an = true; G.inside = true; G.interior.inside = false; G.interior.draussen = null; this.pos.set(0, -200, 0); document.body.classList.add('inside'); G.gfx.setInside(null); this.fahrt.los = true; f.classList.remove('on'); }, 450);
     }
     fahrtUpdate(dt) {
         const F = this.fahrt, G = this.G, cam = G.camera, s = this.schiffchen; if (!F.los) return; F.t += dt; const halb = FAHRT / 2, erste = F.t < halb, k = Math.max(0, erste ? F.t / halb : (F.t - halb) / halb), abDepot = F.hin === erste;
@@ -179,7 +180,7 @@ export class Werft extends Ort {
     }
     // ---------- Jedes Bild, auch aus der Ferne ----------
     leben(dt) {
-        const G = this.G; this.t += dt; const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.hinweisFunk(dt); if (!nah) return; this.lampen.waehle(this.G.camera.position); if (d < 170) this.spiegeln();
+        const G = this.G; this.t += dt; const d = G.camera.position.distanceTo(M), sicht = this.da && (!G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar()); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.hinweisFunk(dt); if (!nah) return; this.lampen.waehle(this.G.camera.position); if (d < 170) this.spiegeln();
         for (const q of this.umlackierungen) q.weiter = q.u.update(dt, this.an ? Math.max(0, 1 - q.s.g.getWorldPosition(_p).distanceTo(G.camera.position) / 70) : 0); if (this.umlackierungen.length) this.umlackierungen = this.umlackierungen.filter(q => q.weiter);
         this.vorhangT.offset.y = this.t * 0.11; this.vorhangT.offset.x = Math.sin(this.t * 0.7) * 0.05; this.belegschaft.update(dt, this.an && !this.fahrt && !G.bord.an ? this.pos : null, V().copy(G.camera.position).sub(M));
         const b = this.biber; if (!b) return; this.holoLaden(); this.holo.rotation.y = this.t * 0.35; this.holoMat.opacity = 0.17 + 0.03 * Math.sin(this.t * 3) + (Math.random() < 0.02 ? 0.1 : 0);

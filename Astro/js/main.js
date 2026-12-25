@@ -46,6 +46,7 @@ import { Erzladung } from './erzkiste.js';
 import { stueckIn, ERZ_FELDER, FELD_NR } from './daten/erz.js';
 import { Orbi } from './orbi.js';
 import { Rahmen } from './rahmen.js';
+import { Ortlader } from './ortlader.js';
 import { HIER } from './daten/planet.js';
 import { ORTE, ortBei, wegZwischen } from './daten/orte.js';
 
@@ -122,7 +123,7 @@ function newGame(state) {
     if (state.player) { G.player.pos.fromArray(state.player.p); if (G.station.freistellen(G.player.pos)) state.player.p = G.player.pos.toArray(); G.player.yaw = state.player.yaw; G.player.pitch = state.player.pitch; }
     else { G.player.pos.copy(SPAWN); const to = new THREE.Vector3(SECTORS[0].cx, SECTORS[0].cy, SECTORS[0].cz).sub(SPAWN); G.player.yaw = Math.atan2(-to.x, -to.z); G.player.pitch = -0.05; }
     G.player.update(0, state); setzeEigenesSchiff(state.bau); G.gfx.gebiet && G.gfx.gebiet(MOND);   // Eigenbau vor dem Hangar anmelden
-    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.bergung = new Bergung(G); G.bohrlaser = new Bohrlaser(G); G.walbord = new Walbord(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.bord = new Bord(G); G.werft = new Werft(G); G.raff = new Raffinerie(G); G.markt = new Handelsstation(G); G.station.orte = G.orte = [G.werft, G.raff, G.markt]; G.gfx.verbinden(G.interior.scene, INNEN_MATRIX, { sichtbar: cam => G.station.raeumeSichtbar(cam, G.interior), wechsel: an => { if (!an) G.station.fensterDurch(false); else if (G.inside) G.station.fensterDurch(true, rid => G.interior.raumNah(rid, 40)); } });   /* Teil 3: innen und außen eine Welt */ G.gfx.lichtWahl = (cam, dt) => G.interior.lichterWaehlen(cam, dt);   /* T3-8: Lampen auf die sichtbaren Lichter */ G.frachter = new Frachter(G); if (G.padleben) G.padleben.group.removeFromParent(); G.padleben = new PadLeben(G); G.wartung = new Wartung(G); G.harpune = G.harpune || new Harpune(G); G.sturm = G.sturm || new Sonnensturm(G); G.bohrer = G.bohrer || new Bohrer(G); G.schuerf = G.schuerf || new Schuerfdrohnen(G); G.asteroiden = new Asteroiden(G); G.erzladung = new Erzladung(G); G.liefer = new Auslieferung(G); G.schrott = new Schrott(G); if (G.schaufunde) G.schaufunde.weg(); G.schaufunde = new Schaufunde(G);
+    G.tools = new Tools(G); G.funde = new Funde(G); G.funde.laden(state.funde); G.drones = new Drones(G); G.ui = new UI(G); G.wrecks = new Wrecks(G); G.shipDef = shipDef; G.flight = new Flight(G); G.bergung = new Bergung(G); G.bohrlaser = new Bohrlaser(G); G.walbord = new Walbord(G); G.werkstatt = G.werkstatt || new Werkstatt(G); G.interior = new Interior(G); G.bord = new Bord(G); G.werft = new Werft(G); G.raff = new Raffinerie(G); G.markt = new Handelsstation(G); G.station.orte = G.orte = [G.werft, G.raff, G.markt]; G.lader = new Ortlader(G); G.gfx.verbinden(G.interior.scene, INNEN_MATRIX, { sichtbar: cam => G.station.raeumeSichtbar(cam, G.interior), wechsel: an => { if (!an) G.station.fensterDurch(false); else if (G.inside) G.station.fensterDurch(true, rid => G.interior.raumNah(rid, 40)); } });   /* Teil 3: innen und außen eine Welt */ G.gfx.lichtWahl = (cam, dt) => G.interior.lichterWaehlen(cam, dt);   /* T3-8: Lampen auf die sichtbaren Lichter */ G.frachter = new Frachter(G); if (G.padleben) G.padleben.group.removeFromParent(); G.padleben = new PadLeben(G); G.wartung = new Wartung(G); G.harpune = G.harpune || new Harpune(G); G.sturm = G.sturm || new Sonnensturm(G); G.bohrer = G.bohrer || new Bohrer(G); G.schuerf = G.schuerf || new Schuerfdrohnen(G); G.asteroiden = new Asteroiden(G); G.erzladung = new Erzladung(G); G.liefer = new Auslieferung(G); G.schrott = new Schrott(G); if (G.schaufunde) G.schaufunde.weg(); G.schaufunde = new Schaufunde(G);
     if (state.shipAt === 'hangar' && state.shipPad === undefined) state.shipPad = 'C2';   // Teil 3: alte Stände – das Schiff steht auf Pad C2
     if (state.shipSel && state.shipAt === 'hangar' && state.shipPad && !G.interior.padPasst(state.shipPad, state.shipSel)) state.shipPad = G.interior.freiesPad(state.shipSel);
     if (state.shipSel && state.shipAt === 'hangar') G.interior.setHangarShip(state.shipPad ? state.shipSel : null); else if (state.shipAt === 'space') { if (state.shipPos) { const p = new THREE.Vector3().fromArray(state.shipPos); if (G.station.freistellen(p)) state.shipPos.splice(0, 3, ...p.toArray()); } G.flight.parkFromSave(); }
@@ -448,6 +449,7 @@ function frame(now) {
     if (!G.state) return;
     tick(dt);
     if (G.bauOffen) { G.werkstatt.render(dt); return; }   // Werkstatt: eigene Ansicht statt der Station
+    if (G.lader.wartet) return;                            // T14-5: Der Ort kommt gerade erst auf die Grafikkarte, so lange liegt „ortladen“ über dem Bild
     G.gfx.nahGrenze(!G.playing || G.flying || G.bord.an ? 1 : G.inside ? 0.1 : 0.2);
     G.gfx.update(dt, U_TIME.value); if (G.playing) G.tools.render(G.renderer, G.camera.aspect, G.camera.fov);
     const cock = G.flying && G.flight.view === 'cockpit', bord = G.bord.an, vm = bord ? 'bord' : cock ? 'cockpit' : 'tools';
@@ -537,7 +539,7 @@ function tick(dt) {
     if (run) betriebTick(dt);
     if (G.playing) G.orbi.update(dt, run);
     G.frachter.update(run ? dt : 0); G.wartung.update(run ? dt : 0); G.bergung.wachen(); G.bohrlaser.leben(run ? dt : 0); G.walbord.update(run ? dt : 0); G.harpune.update(run ? dt : 0); G.sturm.update(run ? dt : 0); G.bohrer.update(run ? dt : 0); G.schuerf.update(run ? dt : 0); G.schrott.update(run ? dt : 0); G.schaufunde.update(run ? dt : 0); G.asteroiden.update(run ? dt : 0); G.erzladung.update(run ? dt : 0);
-    G.station.kabine.update(dt, G.inside && G.interior.aufzug.aussicht ? G.interior.aufzug.fahrtY : null); G.station.update(dt, st); G.padleben.update(run ? dt : 0); G.orte.forEach(o => o.leben(run ? dt : 0)); G.liefer.update(run ? dt : 0); G.world.update(G.inside ? G.player.pos : G.camera.position, dt);
+    G.station.kabine.update(dt, G.inside && G.interior.aufzug.aussicht ? G.interior.aufzug.fahrtY : null); G.station.update(dt, st); G.padleben.update(run ? dt : 0); G.lader.update(dt); G.orte.forEach(o => o.leben(run ? dt : 0)); G.liefer.update(run ? dt : 0); G.world.update(G.inside ? G.player.pos : G.camera.position, dt);
 }
 G.step = (sec, h = 1 / 30) => { for (let t = 0; t < sec; t += h) tick(h); };
 
@@ -550,6 +552,7 @@ async function boot() {
     const st = saved || Save.fresh();
     newGame(st);
     $('b-play').disabled = true; $('b-play').textContent = 'Lädt …';
+    for (const p of G.lader.plaetze) if (p.ort && ((st.inside && st.inside[p.id]) || G.rahmen.weit(G.player.pos, p.M) < 9000)) await G.lader.holen(p.id, true);      // T14-5: Wer dort gespeichert hat, wacht in der fertigen Station auf
     await texReady;
     G.interior.bakeEnv(G.renderer);
     try { G.renderer.compile(G.gfx.far, G.gfx.farCam); G.renderer.compile(G.scene, G.camera); G.renderer.compile(G.interior.scene, G.camera); } catch (e) { /* egal */ }

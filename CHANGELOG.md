@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 25.12.2026 (2)
+
+### Astro räumt auf 1.82: Stationen beim Anflug laden (Teil 14, Schritt T14-5)
+- Werft, Hochofen und Silberhafen laden ihre Modelle erst, wenn man näher als 9,5 km ist (js/ortlader.js). Shader und Texturen werden vorher in kleinen Häppchen vorbereitet, die Station erscheint erst fertig.
+- Ab 11,5 km Entfernung gibt das Spiel Netze und Texturen eines Orts auf der Grafikkarte wieder frei, auch die von Depot-01. Beim nächsten Anflug kommen sie zurück.
+- Ist man schneller da als die Station (Sprungtor, Taste H, Fähre), deckt ein kurzes Ladebild das ab. Wer in einer Station gespeichert hat, wacht in der fertigen Station auf.
+- Dieselbe Bilddatei mit anderer Kachelgröße liegt nur noch einmal auf der Grafikkarte (js/gfx.js), vorher bis zu sechsmal.
+- Gemessen (Texturen und Netze auf der Grafikkarte): am Depot 243 statt 296 MB, an der Werft 142 statt 356, am Hochofen 284 statt 743, am Silberhafen 145 statt 793, nach der Rundreise wieder am Depot 257 statt 793 MB. Download beim Start 84 statt 135 MB.
+- Spielstand bleibt Version 10. Neuer Test tladen.
+- Geänderte Dateien: Astro/js/ (ortlader neu; gfx, handelsstation, main, ort, raffinerie, rahmen, werft, werftleben), Astro/tests/ (tladen neu; kopf, README), Astro/index.html, Astro/style.css, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 25.12.2026 (1)
 
 ### Astro räumt auf 1.81: Vier Asteroidenfelder (Teil 14, Schritt T14-4)

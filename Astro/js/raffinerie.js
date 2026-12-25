@@ -43,7 +43,7 @@ export class Raffinerie extends Ort {
             probe: 'Drei Minuten. Dann will ich es wiederhaben oder dein Geld.', probeEnde: 'Der steckt was weg, was?' } });
         this.dreh = new THREE.Group(); this.dreh.rotation.y = GIER; this.group.add(this.dreh); this.innen = new THREE.Group(); this.innen.rotation.y = GIER; this.nahTeile.add(this.innen); this.group.updateMatrixWorld(true); this.rede = 0; this.gier = Math.PI / 2; this.schlag = 3; this.glut = [];
         for (const a of AUSSTELLUNG) this.schiffe[a.platz] = this.schiffStellen(a.platz, a.schiff);
-        this.lampenBauen(); this.fertig = this.laden(); this.vorhang(); this.tafelnBauen(); Object.keys(AUFSTELLER).forEach(n => this.standBauen(n));
+        this.lampenBauen(); this.vorhang(); this.tafelnBauen(); Object.keys(AUFSTELLER).forEach(n => this.standBauen(n));
     }
     welt(x, y, z) { const [a, b] = aus(x, z); return V(a, y, b).add(M); }
     // ---------- Modelle und Licht ----------
@@ -89,7 +89,7 @@ export class Raffinerie extends Ort {
         const teil = (m, w, h, t, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), m); o.position.set(x, y, z); g.add(o); }; teil(stahl, b * 0.8, 0.1, 0.9, 0, 0.05, -0.1); for (const s of [-1, 1]) teil(stahl, 0.12, y - h / 2, 0.12, s * b * 0.3, (y - h / 2) / 2, -0.12);
         teil(stahl, b + 0.16, h + 0.16, 0.12, 0, y, -0.075); for (const s of [-1, 1]) teil(ocker, 0.06, h + 0.2, 0.16, s * (b / 2 + 0.07), y, -0.05); teil(ocker, b + 0.2, 0.06, 0.16, 0, y + h / 2 + 0.07, -0.05); g.position.set(x, 0, z); g.rotation.y = d; this.innen.add(g);
     }
-    spiegeln() { if (this.spiegel || !this.amboss || !this.lod) return; const [x, z] = aus(54, 6); this.spiegel = this.rundumbild(V(x, 5, z), [this.amboss, this.muster]); for (const o of [...this.raeume, this.amboss, this.muster].filter(Boolean)) o.traverse(q => { if (q.isMesh) for (const m of [].concat(q.material)) if (m.isMeshStandardMaterial && !m.name.startsWith('leucht')) { m.envMap = this.spiegel; m.needsUpdate = true; } }); }
+    spiegeln() { if (this.spiegel || !this.da || !this.amboss || !this.lod) return; const [x, z] = aus(54, 6); this.spiegel = this.rundumbild(V(x, 5, z), [this.amboss, this.muster]); for (const o of [...this.raeume, this.amboss, this.muster].filter(Boolean)) o.traverse(q => { if (q.isMesh) for (const m of [].concat(q.material)) if (m.isMeshStandardMaterial && !m.name.startsWith('leucht')) { m.envMap = this.spiegel; m.needsUpdate = true; } }); }
     // ---------- Tafeln ----------
     tafelnBauen() {
         const G = this.G, st = G.state, m5 = G.shipDef('m5'), r40 = G.shipDef('r40'), meins = id => !this.fremd(id), kistenZahl = s => `${s.cargo / KISTE.teile} Stück`, preis = s => meins(s.id) ? 'GEHÖRT DIR' : `${fmt(s.price)} ★`;
@@ -180,7 +180,7 @@ export class Raffinerie extends Ort {
     update(dt) { super.update(dt); if (this.an && this.drin && !this.G.bord.an) this.G.laden(12 * dt); }                    // in den Räumen lädt der Anzug
     // auch aus der Ferne
     leben(dt) {
-        const G = this.G; this.t += dt; this.ferne(this.lod, 1100); const d = G.camera.position.distanceTo(M), sicht = !G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar(); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.oefenMelden(); this.hinweisFunk(dt);
+        const G = this.G; this.t += dt; this.ferne(this.lod, 1100); const d = G.camera.position.distanceTo(M), sicht = this.da && (!G.inside || this.an || G.bord.imAll || !G.padleben || G.padleben.sichtbar()); this.group.visible = sicht; const nah = this.nahTeile.visible = sicht && d < NAH; this.eigenesZeigen(); if (this.probe) this.probeTick(dt); this.oefenMelden(); this.hinweisFunk(dt);
         if (!sicht) return; if (d < 900) { this.lampen.waehle(G.camera.position); this.lampen.licht.w.value.forEach((w, i) => { this.deckLicht.w.value[this.fest + i] = w; }); } if (d < 170) this.spiegeln();
         const an = G.state.schmelze.oefen.some(o => o && !ofenStand(o).fertig), soll = an ? 3.3 : 2.1; this.heiss = (this.heiss ?? soll) + (soll - (this.heiss ?? soll)) * Math.min(1, dt * 0.8); this.glut.forEach((m, i) => { m.emissiveIntensity = this.heiss * (1 + 0.09 * Math.sin(this.t * 2.3 + i) + 0.05 * Math.sin(this.t * 7.1 + i * 2)); });
         const hell = this.heiss / 3.3 * (1 + 0.05 * Math.sin(this.t * 3.7)); for (const [v, voll] of this.glutFarbe) v.copy(voll).multiplyScalar(hell);

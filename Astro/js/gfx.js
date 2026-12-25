@@ -15,10 +15,14 @@ export const EARTH_R = 6000, EARTH_C = new THREE.Vector3(0, -8700, 0);
 export const MANAGER = new THREE.LoadingManager();
 const loader = new THREE.TextureLoader(MANAGER), _s = new THREE.Vector3();
 const BASE = new URL('../tex/', import.meta.url).href;
-const cache = {};
+const cache = {}, QUELLEN = {}, WARTEN = new Map();
+// Sind alle Bilder dieser Teile da?
+export function texturenGeladen(...wurzeln) { const L = new Set(); for (const w of wurzeln) if (w) w.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) { const t = m[k], f = t && t.isTexture && WARTEN.get(t.source); if (f) L.add(f); } }); return Promise.all(L); }
 export function tex(name, srgb = true, repeat = 1, versatz = 0) {
     const key = name + srgb + repeat + '@' + versatz; if (cache[key]) return cache[key];
-    const t = loader.load(BASE + name); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); t.offset.set(versatz, versatz); t.anisotropy = 8;
+    // T14-5: dieselbe Datei mit anderer Kachelgröße teilt sich das Bild und liegt nur einmal auf der Grafikkarte
+    let t, q = QUELLEN[name]; if (!q) { q = QUELLEN[name] = { mit: [] }; q.fertig = new Promise(ok => { t = loader.load(BASE + name, () => { q.da = true; for (const m of q.mit) m.version++; ok(); }, undefined, ok); }); q.source = t.source; WARTEN.set(t.source, q.fertig); } else { t = new THREE.Texture(); t.source = q.source; if (q.da) t.version = 1; else q.mit.push(t); }
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); t.offset.set(versatz, versatz); t.anisotropy = 8;
     return (cache[key] = t);
 }
 // PBR-Material aus einer Textur-Familie (name.jpg, name-n.jpg, name-orm.jpg)

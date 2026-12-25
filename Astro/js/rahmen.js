@@ -9,7 +9,7 @@ const SICHT = 14500;                                                      // wei
 const _e = {}, _q = new THREE.Quaternion(), _d = new THREE.Vector3();
 
 export class Rahmen {
-    constructor(G) { this.G = G; this.dinge = Object.fromEntries(ORT_IDS.map(id => [id, []])); this.versetzt = []; this.setze('depot'); }
+    constructor(G) { this.G = G; this.dinge = Object.fromEntries(ORT_IDS.map(id => [id, []])); this.versetzt = []; this.sichtbar = {}; this.setze('depot'); }
     get id() { return HIER.id; }
     // Ein Ding, das zu einem Ort gehört und auch aus der Nachbarwelt zu sehen sein soll. fern = false: aus einer anderen Welt gar nicht zeichnen
     dazu(id, holen, fern = true) { this.dinge[id].push({ holen: typeof holen === 'function' ? holen : () => holen, fern }); }
@@ -40,8 +40,8 @@ export class Rahmen {
     zeigen(cam) {
         const F = this.G.flight; if (F && F.holder.visible && !this.G.flying && !this.G.bord.imAll && ortBei(F.holder.position) !== HIER.id) { F.holder.visible = false; this.versetzt.push({ o: F.holder }); }   // das eigene Schiff wartet woanders
         for (const id of ORT_IDS) {
-            if (id === HIER.id) continue; const L = this.dinge[id]; if (!L.length) continue;
-            const [x, y, z] = ORTE[id].p; ausEchtem(insEchte({ x, y, z }, id, _e), HIER.id, _d); const da = _d.distanceTo(cam) < SICHT && !verdeckt(cam, _d, PLANET.r - 200), q = da ? _q.fromArray(wechselDrehung(id, HIER.id)) : null;
+            this.sichtbar[id] = id === HIER.id; if (id === HIER.id) continue; const L = this.dinge[id]; if (!L.length) continue;
+            const [x, y, z] = ORTE[id].p; ausEchtem(insEchte({ x, y, z }, id, _e), HIER.id, _d); const nah = _d.distanceTo(cam) < SICHT, da = nah && !verdeckt(cam, _d, PLANET.r - 200) && !(this.G.lader && this.G.lader.fehlt(id)); this.sichtbar[id] = nah && !verdeckt(cam, _d, PLANET.r - 40); const q = da ? _q.fromArray(wechselDrehung(id, HIER.id)) : null;
             for (const t of L) for (const o of [].concat(t.holen() || [])) {
                 if (!o || !o.visible) continue; const a = { o, p: null, q: null }; this.versetzt.push(a); if (!da || !t.fern) { o.visible = false; continue; }
                 a.p = o.position.clone(); a.q = o.quaternion.clone(); ausEchtem(insEchte(o.position, id, _e), HIER.id, o.position); o.quaternion.premultiply(q); if (!o.matrixAutoUpdate) o.updateMatrix();
