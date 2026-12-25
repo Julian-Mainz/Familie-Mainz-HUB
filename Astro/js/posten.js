@@ -82,7 +82,8 @@ export class Posten {
     // Eine Lieferung hierher ist angekommen (js/auslieferung.js)
     geliefert(a) {
         const G = this.G, st = this.st, vor = this.stufe; st.n++; G.state.stat.posten = st.n; const s = this.stufe; this.wachsen(); if (this.da && this.weit < 200) { const p = this.stapel[Math.min(st.n, this.stapel.length) - 1].getWorldPosition(V()); G.staub.wehen(p, 14, 0.5, 1.6, 0.6, 0.25); }
-        const offen = WACHSTUM[s]; setTimeout(() => G.ui.radio(s > vor ? `${titel(a)}, genau das hat gefehlt! Schau unter die Kuppel: Dort wächst jetzt ${WAECHST[s]}.` : offen ? `Danke, Astro! Noch ${offen - st.n} ${offen - st.n === 1 ? 'Lieferung' : 'Lieferungen'}, dann pflanze ich etwas Neues.` : 'Danke, Astro! Gerda winkt dir zu. Also, ich winke, sie hat ja keine Arme.', WER), 1600);
+        if (s > vor) this.neues = `${titel(a)}, genau das hat gefehlt! Schau unter die Kuppel: Dort wächst jetzt ${WAECHST[s]}.`; clearTimeout(this.dankT);                    // kommen mehrere Lieferungen zugleich an, dankt sie nur einmal
+        this.dankT = setTimeout(() => { const n = this.st.n, offen = WACHSTUM[this.stufe], neu = this.neues; this.neues = null; G.ui.radio(neu || (offen ? `Danke, Astro! Noch ${offen - n} ${offen - n === 1 ? 'Lieferung' : 'Lieferungen'}, dann pflanze ich etwas Neues.` : 'Danke, Astro! Gerda winkt dir zu. Also, ich winke, sie hat ja keine Arme.'), WER); }, 1600);
     }
     // ---------- Aufträge und Flora ----------
     auffuellen() { return postenAngebote(this.G.state, this.st, this.G.liefer.groesster); }
@@ -96,7 +97,7 @@ export class Posten {
     reden() {
         const G = this.G, n = this.st.n, s = this.stufe, Z = G.state.stat, neu = !Z.flora; Z.flora = (Z.flora || 0) + 1; this.rede = 2.8; G.sound.voice(1.35, 6); const offen = WACHSTUM[s];
         G.dialog(`<div class="ship-dlg schmelz-dlg"><small style="color:var(--mut)">Flora · Außenposten ${POSTEN.ruf}</small><h2 style="margin:0">Unter Glas</h2><p style="margin:0">„${neu ? 'Ich bin Flora, Gärtnerin. Der Posten heißt Windstille, weil es hier keine Luft gibt und also auch keinen Wind. Ich will zeigen, dass auf diesem grauen Klotz etwas wachsen kann. Dafür brauche ich Erde, Rohre und Saatgut, und jemanden, der Kisten fliegt.' : pick(SPRUECHE)}“</p>
-            <div class="ship-up"><b style="font-family:var(--head)">Das Gewächshaus</b>${zeile(`<b>${s ? WAECHST.slice(0, s + 1).join(', ') : 'Setzlinge'}</b><small>${n} ${n === 1 ? 'Lieferung' : 'Lieferungen'} bisher${offen ? ` · nach ${offen - n === 1 ? 'einer weiteren' : `${offen - n} weiteren`} wächst hier: ${WAECHST[s + 1]}` : ' · die Kuppel ist voll'}</small>`, '')}</div>
+            <div class="ship-up"><b style="font-family:var(--head)">Das Gewächshaus</b>${zeile(`<b>${s ? WAECHST.slice(0, s + 1).join(', ') : 'Setzlinge'}</b><small>${n} ${n === 1 ? 'Lieferung' : 'Lieferungen'} bisher${offen ? ` · nach ${!n ? 'der ersten' : offen - n === 1 ? 'einer weiteren' : `${offen - n} weiteren`} wächst hier: ${WAECHST[s + 1]}` : ' · die Kuppel ist voll'}</small>`, '')}</div>
             <div class="ship-tabs"><button type="button" class="btn pri" data-ort="auftraege">Aufträge ansehen</button></div><button type="button" class="btn pri" data-act="ok">Bis bald, Flora</button></div>`);
     }
     klick(was) { const [a, x] = was.split(':'), G = this.G; if (a === 'auftraege') this.auftraege(); else if (a === 'an') { G.liefer.annehmen(+x); this.auftraege(); } else if (a === 'ab') { G.liefer.abbrechen(+x); this.auftraege(); } }
@@ -109,8 +110,8 @@ export class Posten {
     zu(p, r) {
         if (!this.gitter || this.weit > 120) return false; const l = this.hin(p); if (Math.hypot(l.x - FLORA[0], l.z - FLORA[2]) < 0.45 + r * 0.6 && l.y < 2) return true; return l.y > -2 && l.y < 14 && this.gitter.zu(l.x, l.z, l.y + 0.55, l.y + 1.7, r * 0.8);
     }
-    // Trittfläche über dem Boden → Höhe über den Füßen oder null
-    tritt(p) { if (!this.gitter || this.weit > 120) return null; const l = this.hin(p), t = l.y > -2 && l.y < 14 ? this.gitter.tritt(l.x, l.z, l.y + 0.5) : null; return t != null && t > 0.1 ? t - l.y : null; }
+    // Trittfläche über dem Boden → Höhe über den Füßen oder null. Der Fußboden (40 cm) zählt auch von ganz unten: Nach dem Laden eines Spielstands steht Astro dort, bis das Modell da ist
+    tritt(p) { if (!this.gitter || this.weit > 120) return null; const l = this.hin(p), t = l.y > -2 && l.y < 14 ? this.gitter.tritt(l.x, l.z, l.y + 0.58) : null; return t != null && t > 0.1 ? t - l.y : null; }
     // Ist die Stelle p drinnen? Dort gibt es Luft und Strom
     drin(p) { if (!this.da || this.weit > 60) return false; const l = this.hin(p), [a, b, c, d] = INNEN.halle, [x, z, r] = INNEN.kuppel; return l.y > 0.1 && l.y < 6 && (l.x > a && l.x < c && l.z > b && l.z < d || Math.hypot(l.x - x, l.z - z) < r || Math.abs(l.x) < 1.35 && l.z > d - 0.5 && l.z < -12.8 || l.x > c - 0.2 && l.x < x && Math.abs(l.z - z) < 1.1); }
     // ---------- Fliegen ----------

@@ -27,7 +27,7 @@ const TEXT = {
     schrott: 'Drei Zonen voller Schrott und Wracks. Es füllt sich von selbst wieder auf.', felddepot: 'Eisen und Kupfer. Das nächste Feld, gut für den Anfang.', erz: 'Eisen, Kupfer und Titan, dazu wenig Platin. Zum Hochofen ist es nicht weit.',
     feldhafen: 'Viel Titan, dazu Kupfer, Eisen und Platin.', fernfeld: 'Platin, Titan und als einziges Asteroidenfeld Helium-3. Überall harte Strahlung, das Sprungtor reicht nicht hierher. Am besten vorher am Hochofen volltanken.',
     absturz: 'Ein alter Frachter liegt zerbrochen in einem Krater. Neben dem Wrack ist es eben genug zum Landen. Nimm Kescher, Schneidlaser und Sprengladungen mit.',
-    posten: 'Hier wohnt Flora, die Gärtnerin. Vor der kleinen Station ist ein Landeplatz. An ihrer Tafel hängen Lieferaufträge, und mit jeder Kiste wächst ihr Gewächshaus.',
+    posten: 'Hier wohnt Flora, die Gärtnerin. Vor der kleinen Station ist ein Landeplatz. An ihrer Tafel hängen Lieferaufträge, und mit den Lieferungen wächst ihr Gewächshaus.',
     ebene: 'Unter hellem Staub steckt hier Helium-3, dazu Titan und etwas Platin. Landen geht fast überall. Die Messboje in der Mitte lädt Akku und Sauerstoff.',
 };
 

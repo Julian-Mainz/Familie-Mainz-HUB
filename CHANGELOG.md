@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 25.12.2026 (9)
+
+### Astro räumt auf 1.89: Der Außenposten „Windstille“ (Teil 15, Schritt T15-6)
+- Kleine Station auf einer Hochebene des Planeten mit Landeplatz, Wohnhalle, Gewächshaus unter einer Glaskuppel, Schlafkuppel, Funkmast, Solartafeln und Tanks. Sie lädt erst beim Anflug und ist zu Fuß begehbar. Drinnen laden Akku und Sauerstoff.
+- Gärtnerin Flora mit eigener Auftragstafel (bis zu drei Angebote, alle zehn Minuten ein neues). Fracht zum und vom Außenposten, dazu Bestellungen für Barren. Fracht vom oder zum Planeten bringt 35 % mehr, weil das Landen länger dauert.
+- Das Gewächshaus wächst in fünf Stufen mit den Lieferungen (1, 3, 6, 10). Neuer Erfolg „Grüner Daumen“.
+- Der Außenposten steht im Orbi, im Radar und als Marke im Bild. Kowalski erzählt einmal davon. Auf dem Gebäude kann man nicht landen, Schiffe und Rover stoßen an.
+- Leistung: Wracks am Depot werden nur noch in der Welt des Depots gezeichnet. Gemessen auf dem Planeten: 234 statt 633 Zeichenaufrufe.
+- Spielstand bleibt Version 10 (neues Feld posten). Neuer Test tposten.
+- Geänderte Dateien: Astro/js/ (posten neu; auslieferung, bodenort, data, gelaende, handelsstation, landung, main, orbi, orbi-seiten, rahmen, rover, shipfly, steine, ui), Astro/js/daten/ (posten neu; boden, bodenerz, lieferung, orte), Astro/js/kern/asset.js, Astro/modelle/posten.glb (neu), Astro/werkstatt/ (posten.py neu; README), Astro/tests/ (tposten neu; torbi, README), Astro/index.html, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 25.12.2026 (8)
 
 ### Astro räumt auf 1.88: Der Geländerover „Steinbock G6“ (Teil 15, Schritt T15-5)

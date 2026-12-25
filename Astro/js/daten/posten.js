@@ -7,11 +7,11 @@ export const POSTEN = {
     n: [-0.412739495101921, 0.8845850953733747, -0.21715275320909228], a: [-0.8769445200949343, -0.4503585919274699, -0.16776604946344661], c: [0.24619995503345743, -0.12118724239945428, -0.9616128297922919],
     h: 58.5, r1: 60, r2: 98,                                              // Höhe des Platzes; bis r1 eben, ab r2 wieder gewachsener Boden (m)
     platz: { x: 0, z: 29, r: 30 },                                        // Landeplatz
-    nah: 150,                                                             // steht das Schiff näher an der Mitte, liefert Astro hier ab und Drohnen bringen die Kisten hinein
+    nah: 150,                                                             // steht das Schiff näher an der Mitte, liefert Astro hier ab
 };
 // Feste Körper für Schiffe: [x, z, Radius, Höhe]
 export const KOERPER = [[-4, -20, 5.2, 5.4], [4, -20, 5.2, 5.4], [0, -13.6, 2.4, 3.6], [17, -20.5, 7.6, 8.4], [-14.5, -21, 5, 5.2], [-25, -12, 1.6, 15], [-12, -38, 5, 5], [0, -38, 5, 5], [12, -38, 5, 5], [27.5, -14, 3.2, 6.2], [-15, -8, 3, 2.6]];
-export const FLORA = [2.3, 0.4, -21.4], TAFEL = [-3.1, 1.95, -23.62], INNEN = { y: 0.4, halle: [-6.4, -24, 6.4, -16], kuppel: [17, -20.5, 6.6] };       // Flora steht hier; Mitte der Auftragstafel; begehbare Räume
+export const FLORA = [2.3, 0.4, -21.4], TAFEL = [-2.56, 1.95, -23.62], INNEN = { y: 0.4, halle: [-6.4, -24, 6.4, -16], kuppel: [17, -20.5, 6.6] };       // Flora steht hier; Mitte der Auftragstafel; begehbare Räume
 // Mit jeder Lieferung wächst das Gewächshaus: so viele Lieferungen braucht die nächste Stufe
 export const WACHSTUM = [1, 3, 6, 10];
 export const stufe = n => WACHSTUM.filter(w => (n || 0) >= w).length;

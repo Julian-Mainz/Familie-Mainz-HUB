@@ -225,7 +225,7 @@ def innen(b):
         if s > 0: [b.kasten(HO, (.5, 2.6, .5), (HX - .02, Y0 + 1.3, KZ + e * 1.33), fase=.03) for e in (-1, 1)]; b.kasten(HO, (.5, .3, 3.16), (HX - .02, Y0 + 2.58, KZ), fase=.03)          # Rahmen um den Gang zur Kuppel
         fenster(b, (s * (HX - .1), 2.3, ZM + (2.7 if s > 0 else 2)), -s * PI / 2, .34 if s > 0 else .42, True); 
         if s < 0: fenster(b, (-HX + .1, 2.3, ZM - 2), PI / 2, .42, True); b.rahmen((-HX + .12, Y0, -21), PI / 2); b.kasten(MI, (1.3, 2.2, .06), (0, 1.1, 0), fase=.03); b.zylinder(GR, .55, .55, .06, (0, 1.15, .05), (0, 0, 0), 32, fase=.02); b.ring(MB, .2, .02, (0, 1.15, .13), (0, 0, 0), 24, 8); [b.stab(MB, (math.sin(q) * -.2, 1.15 - math.cos(q) * .2, .13), (math.sin(q) * .2, 1.15 + math.cos(q) * .2, .13), .014, 6) for q in (.4, .4 + PI / 2)]; b.zylinder(MB, .05, .05, .08, (0, 1.15, .1), (0, 0, 0), 16, fase=.01); b.rahmen()
-    for x in (-4.6, -2.4, 2.4, 4.6): b.kasten(HO, (1.0, 1.0, .06), (x, Y0 + 1.25, ZM + RB - .16), fase=.02); fenster(b, (x, Y0 + 1.25, ZM + RB - .18), PI, .38, True)
+    for x in (-4.6, -2.4, 2.4, 4.6): b.kasten(HO, (1.24, 1.24, .12), (x, Y0 + 1.25, ZM + RB - .13), fase=.02); fenster(b, (x, Y0 + 1.25, ZM + RB - .18), PI, .38, True)
     # Dielen, Teppich
     for k in range(17):
         z = ZM - RB + .28 + k * .46
@@ -245,7 +245,7 @@ def innen(b):
     b.rahmen((-5.0, Y0, -23.75), 0); I.kueche(b, 2.0, .62, 1.42, False); b.rahmen()
     b.rahmen((-5.9, Y0, -17.9), PI / 2); I.bank_tisch(b, 1.7, False); b.rahmen(); b.zylinder(HO, .55, .55, .05, (-4.55, Y0 + .74, -17.9), LIEGE, 32, fase=.012); b.stab(DU, (-4.55, Y0, -17.9), (-4.55, Y0 + .72, -17.9), .05, 12); b.zylinder(DU, .28, .24, .04, (-4.55, Y0 + .02, -17.9), LIEGE, 20); b.drehkoerper(CR, [(.01, .77), (.05, .77), (.055, .86), (.045, .86), (.04, .78), (.01, .78)], (-4.8, Y0, -17.75), LIEGE, 18); topf(b, (-4.4, Y0 + .77, -18.1), .08, 1)
     b.zylinder(HO, .22, .2, .06, (-3.6, Y0 + .48, -17.6), LIEGE, 24, fase=.015); [b.stab(HO, (-3.6 + math.sin(k * 2.1) * .1, Y0 + .46, -17.6 + math.cos(k * 2.1) * .1), (-3.6 + math.sin(k * 2.1) * .2, Y0, -17.6 + math.cos(k * 2.1) * .2), .02, 8) for k in range(3)]
-    x, z = -3.1, -23.72; b.kasten(DU, (2.0, 1.45, .06), (x, 1.95, z), fase=.02); b.kasten(HO, (2.14, .1, .1), (x, 2.7, z + .02), fase=.02); b.kasten(HO, (2.14, .1, .1), (x, 1.2, z + .02), fase=.02); [b.kasten(HO, (.1, 1.6, .1), (x + s * 1.02, 1.95, z + .02), fase=.02) for s in (-1, 1)]; b.kasten(RA, (1.4, .03, .05), (x, 2.8, z + .14), fase=0); b.lampe((x, 2.75, z + .4), I.WARM, .5, 2.5)
+    x, z = -2.56, -23.72; b.kasten(DU, (2.0, 1.45, .06), (x, 1.95, z), fase=.02); b.kasten(HO, (2.14, .1, .1), (x, 2.7, z + .02), fase=.02); b.kasten(HO, (2.14, .1, .1), (x, 1.2, z + .02), fase=.02); [b.kasten(HO, (.1, 1.6, .1), (x + s * 1.02, 1.95, z + .02), fase=.02) for s in (-1, 1)]; b.kasten(RA, (1.4, .03, .05), (x, 2.8, z + .14), fase=0); b.lampe((x, 2.75, z + .4), I.WARM, .5, 2.5)
     b.rahmen((2.3, Y0, -23.55), 0); b.kasten(HO, (3.4, .07, .8), (0, .9, .4), fase=.015); [b.kasten(HO, (.1, .88, .1), (sx * 1.6, .44, .1 + sz * .6), fase=.012) for sx in (-1, 1) for sz in (0, 1)]; b.kasten(HO, (3.2, .05, .66), (0, .28, .4), fase=.012); [topf(b, (-1.45 + k * .36, .94, .28 + (k % 2) * .2), .09 + .02 * (k % 3), k % 4 != 3) for k in range(9)]; [topf(b, (-1.3 + k * .5, .31, .4), .13, 0) for k in range(4)]; [sack(b, r, (.9 + k * .4, .42, .4), PI / 2, (.5, .24, .34)) for k in range(2)]
     b.drehkoerper(GR, [(.01, 0), (.13, 0), (.13, .24), (.1, .28), (.01, .28)], (1.42, .935, .5), LIEGE, 22); b.stab(GR, (1.32, 1.0, .5), (1.05, 1.24, .5), .02, 8); b.kasten(RA, (2.6, .03, .05), (0, 1.9, .3), fase=0); b.kasten(DU, (2.7, .05, .1), (0, 1.93, .3), fase=.01); [b.stab(DU, (s * 1.2, 1.95, .3), (s * 1.2, 2.5, .3), .012, 6) for s in (-1, 1)]; [b.lampe((q, 1.8, .4), I.WARM, .5, 2.6) for q in (-.9, .9)]; b.rahmen()
     b.rahmen((4.3, Y0, -16.3), PI); [b.kasten(HO, (2.6, .05, .34), (0, y, .2), fase=.01) for y in (.3, .75)]; [b.kasten(HO, (.06, .95, .34), (s * 1.3, .47, .2), fase=.01) for s in (-1, 0, 1)]; [b.kasten(r.choice([GR, 'haut_rot', CR, MI, 'stoff_petrol']), (.05, .26, .2), (-1.15 + k * .062, .46, .2), (0, 0, r.uniform(-.06, .06)), fase=.004) for k in range(17)]; [topf(b, (.35 + k * .34, .775, .2), .1, 1) for k in range(3)]; [b.drehkoerper(('terrakotta_hell', CR, GR)[k % 3], [(.01, 0), (.07, 0), (.09, .1), (.05, .18), (.06, .2), (.01, .2)], (-1.05 + k * .24, .775, .2), LIEGE, 16) for k in range(5)]; b.rahmen()
@@ -258,7 +258,7 @@ def innen(b):
     # Gang innen
     x0, x1 = HX - .1, KX - KR + .8; m, l = (x0 + x1) / 2, x1 - x0; b.kasten('boden_holz', (l + .3, .05, 2.24), (m, Y0 - .025, KZ), fase=.008)
     for s in (-1, 1): b.kasten(CR, (l, 2.05, .04), (m, Y0 + 1.03, KZ + s * 1.08), fase=.01); b.kasten(HO, (l, .1, .06), (m, Y0 + .95, KZ + s * 1.06), fase=.01); b.kasten(CR, (l, .04, .56), (m, Y0 + 2.24, KZ + s * .9), (s * .8, 0, 0), fase=.01)
-    b.kasten(CR, (l, .04, 1.44), (m, Y0 + 2.42, KZ), fase=.01); I.deckenlicht(b, m, Y0 + 2.4, KZ, 1.8, .22, I.WARM, 1.1, 4)
+    b.kasten(CR, (l, .04, 1.44), (m, Y0 + 2.42, KZ), fase=.01); I.deckenlicht(b, m, Y0 + 2.4, KZ, 1.8, .22, I.WARM, 3, 6)
     for x in (x0 + .06, x1 - .04):
         for s in (-1, 1): b.kasten(GR, (.14, 2.3, .12), (x, Y0 + 1.15, KZ + s * 1.06), fase=.02)
         b.kasten(GR, (.14, .14, 2.1), (x, Y0 + 2.38, KZ), fase=.02)
