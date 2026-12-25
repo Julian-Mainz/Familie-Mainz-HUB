@@ -2,6 +2,18 @@
 
 Alle Änderungen am J.Mainz Dashboard, die neuesten oben.
 
+## 25.12.2026 (3)
+
+### Astro räumt auf 1.83: Echte Berge und Tiefflug (Teil 15, Schritt T15-1)
+- Der Planet hat echtes Gelände (rund −79 bis +96 m). Die Höhen kommen aus derselben Rechnung wie das bisherige Bild des Planeten (modelle/planet-hoehe.bin, 2 MB), Krater liegen deshalb von oben und unten gleich.
+- js/gelaende.js zeichnet ineinander liegende Gitter rund um die Kamera, in der Nähe 1 m fein, bis hinter den Horizont. Die Grafikkarte rechnet die Höhen selbst. js/daten/boden.js rechnet dasselbe für das Spiel.
+- Schiffe und Anzug kommen bis an den Boden. Die feste Grenze von 220 m entfällt. Bug, Mitte und Heck bleiben über dem Gelände, am Hang gleitet das Schiff entlang, vorher gibt es einen Warnton.
+- Die Anzeige nennt die Höhe über dem Gelände, unter 400 m auch am Depot und im Anzug.
+- Der Reiseflug hält weiter Abstand. Steil nach unten endet er von selbst bei 220 m.
+- Spielstand bleibt Version 10. Neuer Test tboden.
+- Geänderte Dateien: Astro/js/ (gelaende neu; main, planet, shipfly, ui), Astro/js/daten/ (boden neu; planet), Astro/modelle/planet-hoehe.bin (neu), Astro/tex/erzeugen_planet.py, Astro/tests/ (tboden neu; tplanet, README), Astro/index.html, Astro/neu.md, Astro/exe/package.json
+- Firestore-Regeln: keine Änderung
+
 ## 25.12.2026 (2)
 
 ### Astro räumt auf 1.82: Stationen beim Anflug laden (Teil 14, Schritt T14-5)

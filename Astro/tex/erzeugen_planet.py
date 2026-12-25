@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Astro räumt auf – Boden des großen Planeten (Teil 14, T14-1). Nahtlos kachelbar, selbst erzeugt.
+#   ../modelle/planet-hoehe.bin   dieselben Höhen als Zahlen (T15-1): 1024 × 1024 Int16, 32767 = HOCH Kachelbreiten, erste Zeile oben. js/daten/boden.js macht daraus das Gelände.
 #   planet-boden.jpg   Rot/Grün = Neigung, Blau = Helligkeit (Auswurf, frische Krater, Staub). js/planet.js legt die Kachel in vier Größen aus drei Richtungen über die Kugel.
 # Aufruf: python3 erzeugen_planet.py   (braucht numpy, scipy, Pillow)
 import sys, os
@@ -33,3 +34,5 @@ dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * N / 2; dy = (np.roll(h, -1, 0) - n
 hell -= hell.mean(); print('Neigung', dx.std(), np.abs(dx).max(), 'Helligkeit', hell.std())
 a = np.stack([np.clip(dx, -1, 1) * .5 + .5, np.clip(dy, -1, 1) * .5 + .5, np.clip(hell * .8 + .5, 0, 1)], -1)
 Image.fromarray((a * 255).round().astype(np.uint8)).save(f'{OUT}/planet-boden.jpg', quality=88, subsampling=0); print('planet-boden', os.path.getsize(f'{OUT}/planet-boden.jpg') // 1024, 'KB', len(groessen), 'Krater')
+HOCH = .025; h -= h.mean(); assert np.abs(h).max() < HOCH      # muss zu HOCH in js/daten/boden.js passen
+(h / HOCH * 32767).round().astype('<i2').tofile(f'{OUT}/../modelle/planet-hoehe.bin')

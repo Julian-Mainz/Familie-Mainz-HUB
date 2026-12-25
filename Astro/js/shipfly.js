@@ -20,7 +20,7 @@ import { wegText } from './daten/karte.js';
 import { teileVon, stueckIn, ERZ_FELDER } from './daten/erz.js';
 
 export const shipDef = id => schiffDef(id);
-const V = () => new THREE.Vector3(), _s = V();
+const V = () => new THREE.Vector3(), _s = V(), _t = V();
 // Hier hört der Reiseflug von selbst auf: Lage und Halbmesser (m)
 const STOPP = [[ORTE.depot.p, 150], [ORTE.werft.p, 110], [ORTE.raffinerie.p, 110], [ORTE.handel.p, 110], ...ERZ_FELDER.map(F => [F.boje, 60])].map(([p, r]) => [new THREE.Vector3(...p), r]);
 const FONT = (w, s) => `${w} ${s}px "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif`;
@@ -231,7 +231,8 @@ export class Flight {
         const n = this.planet.senkrecht(p, V()), h = this.fwd.clone().addScaledVector(n, -this.fwd.dot(n)); if (h.lengthSq() < 0.01) return this.fwd.clone(); h.normalize();
         const weg = p.clone().sub(HIER.ort), raus0 = weg.addScaledVector(n, -weg.dot(n)).lengthSq() < 1, raus = raus0 ? 1 : 0.5 + 0.5 * h.dot(weg.normalize()), rund = h.multiplyScalar(Math.cos(this.pitch)).addScaledVector(n, Math.sin(this.pitch)); rund.lerp(this.fwd, 1 - raus).normalize();
         // Der gerade Weg zu einer Station am Horizont führt tief über den Boden, dort bremst der Reiseflug. Er bleibt deshalb von selbst darüber
-        const v = rund.dot(n), tief = PLANET.tief + 320; return v < 0 ? rund.addScaledVector(n, -v * weich(tief + 100, tief, hoeheUeber(p))).normalize() : rund;
+        const v = rund.dot(n), tief = PLANET.tief + 320; if (this.pitch < -0.4) return rund;     // wer steil nach unten zieht, will hinunter
+        return v < 0 ? rund.addScaledVector(n, -v * weich(tief + 100, tief, hoeheUeber(p))).normalize() : rund;
     }
     // Aussteigen geht nur in der flachen Welt rund um eine Station oder ein Feld, sonst käme man zu Fuß nicht mehr weg
     darfRaus(melden = true) { const ok = ortsAbstand(this.G.player.pos) < PLANET.raus; if (!ok && melden) { this.G.ui.flash('So weit draußen bleibst du besser an Bord'); this.G.sound.deny(); } return ok; }
@@ -288,7 +289,7 @@ export class Flight {
         const RF = this.reise, f = RF ? 1 : (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0), r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), u = (k.has('Space') ? 1 : 0) - (k.has('ControlLeft') || k.has('ControlRight') || k.has('KeyC') ? 1 : 0);
         this.boost = (k.has('ShiftLeft') || k.has('ShiftRight')) && f > 0 && !RF;
         // Reiseflug: je freier der Weg, desto schneller; kurz vor einer Station hört er von selbst auf
-        let frei = 1; if (RF || this.reiseF > 1.001) { const d = this.freiraum(P.pos); const s = this.stationWeit(P.pos); if (s > REISE.start) this.reiseWeg = true; if (RF && this.reiseWeg && s < REISE.ziel) this.reiseEnde('Angekommen. Reiseflug beendet'); frei = Math.min(weich(REISE.nah, REISE.frei, d), weich(PLANET.tief, PLANET.tief + 300, hoeheUeber(P.pos))); }
+        let frei = 1; if (RF || this.reiseF > 1.001) { const d = this.freiraum(P.pos); const s = this.stationWeit(P.pos); if (s > REISE.start) this.reiseWeg = true; if (RF && this.reiseWeg && s < REISE.ziel) this.reiseEnde('Angekommen. Reiseflug beendet'); frei = Math.min(weich(REISE.nah, REISE.frei, d), weich(PLANET.tief, PLANET.tief + 300, hoeheUeber(P.pos))); if (RF && hoeheUeber(P.pos) < PLANET.tief) this.reiseEnde('Tiefflug: Reiseflug beendet'); }
         const ziel = this.reise ? 1 + (REISE.faktor - 1) * frei : 1; this.reiseF += (ziel - this.reiseF) * (1 - Math.exp(-dt * (ziel > this.reiseF ? 0.7 : 2.5)));
         const wish = V().addScaledVector(this.reise ? this.reiseRichtung(P.pos) : this.fwd, this.reise || !RF ? f : 0).addScaledVector(this.right, r * 0.6).addScaledVector(this.up, u * 0.6); if (wish.lengthSq() > 1) wish.normalize();
         this.thrust += ((wish.lengthSq() > 0.01 ? (this.boost || this.reise ? 1 : 0.6) : 0.08) - this.thrust) * Math.min(1, dt * 4);
@@ -304,7 +305,13 @@ export class Flight {
         // Kollisionskapsel des Schiffs gegen die Station: Prüfpunkte entlang der Längsachse, höchstens einen Radius auseinander
         const K = d.kollision, hl = Math.max(0, K.laenge / 2 - K.radius), nk = Math.max(1, Math.ceil(2 * hl / K.radius));
         for (let i = 0; i <= nk; i++) { const q = P.pos.clone().addScaledVector(this.fwd, hl - 2 * hl * i / nk), q0 = q.clone(); G.station.collide(q, P.vel, K.radius); if (G.asteroiden) G.asteroiden.anstossen(q, P.vel, K.radius * 0.8); P.pos.add(q.sub(q0)); }
-        const gr = this.planet.grenze(P.pos, P.vel); if (gr) G.tools.hinweis('hoehe-' + gr, gr === 'tief' ? 'Tiefer geht es nicht. Landen auf dem Planeten kommt später' : 'Höher trägt dich das Schiff nicht', 9000);
+        // Gelände (T15-1): Bug, Mitte und Heck bleiben über dem Boden, am Hang gleitet das Schiff entlang
+        const PL = this.planet, platz = this.H / 2 + 1; let tiefer = -1e9; if (PL.grund(P.pos) < 400) for (const v of [1, 0.5, 0, -0.5, -1]) tiefer = Math.max(tiefer, platz - PL.grund(_t.copy(P.pos).addScaledVector(this.fwd, v * K.laenge / 2)));
+        const gr = PL.grenze(P.pos, P.vel, platz, tiefer); if (gr === 'hoch') G.tools.hinweis('hoehe-hoch', 'Höher trägt dich das Schiff nicht', 9000);
+        if (gr === 'tief') { P.vel.multiplyScalar(Math.exp(-dt * 1.2)); this.reiseEnde('Reiseflug beendet'); if (PL.aufprall > 6 && this.t0Boden !== true) { G.sound.noise(0.25, 180, Math.min(0.5, PL.aufprall / 80)); G.tools.hinweis('hoehe-tief', 'Bodenberührung! Aufsetzen und aussteigen geht hier noch nicht', 9000); } }
+        this.t0Boden = gr === 'tief';
+        // Warnton, wenn es in weniger als 2,5 Sekunden kracht
+        this.warnT = (this.warnT || 0) - dt; if (this.warnT <= 0 && gr !== 'tief') { this.warnT = 0.4; const h = PL.grund(P.pos) - platz, sinkt = -P.vel.dot(PL.steil(P.pos, _t)); if (h < 400 && sinkt > 12 && h / sinkt < 2.5) G.sound.tone(880, 0.09, 'square', 0.05, 1, 0.05); }
         const aus = this.planet.folge(P.pos, P.vel); if (aus) { this.yaw += aus; P.yaw += aus; }
         this.holder.position.copy(P.pos); if (G.rahmen.flug(P.pos)) this.holder.position.copy(P.pos); this.richten();
         this.fwd.set(0, 0, -1).applyQuaternion(this.holder.quaternion); this.up.set(0, 1, 0).applyQuaternion(this.holder.quaternion);

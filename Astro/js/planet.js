@@ -5,9 +5,11 @@
 import * as THREE from '../three.module.min.js';
 import { PLANET, HIER, weich, rundung, hoeheUeber, strecke, verdeckt, ortsAbstand } from './daten/planet.js';
 import { ORTE } from './daten/orte.js';
+import { bodenHoehe } from './daten/boden.js';
+import { Gelaende } from './gelaende.js';
 
 const MITTE = new THREE.Vector3(PLANET.mitte.x, PLANET.mitte.y, PLANET.mitte.z), HOCH = new THREE.Vector3(0, 1, 0);
-const _n = new THREE.Vector3(), _a = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Quaternion();
+const _n = new THREE.Vector3(), _a = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _g = new THREE.Vector3(), _q3 = new THREE.Vector3(), _h = new THREE.Vector3(), _s = new THREE.Vector3(), _x = new THREE.Vector3(), _z = new THREE.Vector3();
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // ---------- Spiegelungen: Das Umgebungsbild gilt für das Depot. Unterwegs dreht es sich mit dem Himmel mit (three.js r160 kann das nicht von Haus aus) ----------
@@ -52,6 +54,13 @@ ${BODEN}void main(){
   #include <colorspace_fragment>
 }` }));
         this.boden.position.copy(MITTE); this.scene.add(this.boden);
+        this.gelaende = new Gelaende(this, tex, guete); this.scene.add(this.gelaende.gruppe); this.scene.onBeforeRender = (r, s, cam) => this.gelaende.richten(cam);   // T15-1: echte Berge und Krater, die glatte Kugel ist nur noch Ersatz
+    }
+    // Höhe über dem Gelände an dieser Stelle (m); steil = Richtung, in die der Boden dort zeigt
+    grund(p) { _g.copy(p).sub(MITTE).applyQuaternion(this.welt); return _g.length() - PLANET.r - bodenHoehe(_g.x, _g.y, _g.z); }
+    steil(p, o = new THREE.Vector3()) {
+        const n = this.senkrecht(p, _s), x = _x.set(1, 0, 0); if (Math.abs(n.x) > 0.8) x.set(0, 0, 1); x.addScaledVector(n, -x.dot(n)).normalize(); const z = _z.crossVectors(x, n), h = a => this.grund(_h.copy(p).add(a)), w = 3;
+        const dx = (h(_a.copy(x).multiplyScalar(-w)) - h(_a.copy(x).multiplyScalar(w))) / (2 * w), dz = (h(_a.copy(z).multiplyScalar(-w)) - h(_a.copy(z).multiplyScalar(w))) / (2 * w); return o.copy(n).addScaledVector(x, -dx).addScaledVector(z, -dz).normalize();
     }
     // In die Welt eines Orts wechseln: Mittelpunkt und Landschaft stimmen danach dort. „oben“ dreht js/rahmen.js mit
     wechsel(id) {
@@ -80,10 +89,12 @@ ${BODEN}void main(){
         this.fertig(); return aus;
     }
     fertig() { this.oben.normalize(); this.zurueck.copy(this.oben).invert(); this.sonne.copy(this.himmelSonne).applyQuaternion(this.oben); this.sonneEcht.copy(this.sonne).applyQuaternion(this.welt); this.erdlicht.set(0, -1, 0.15).applyQuaternion(this.oben).normalize(); }
-    // Schiff nicht in den Boden und nicht ins Leere: gibt 'tief', 'hoch' oder null zurück
-    grenze(p, vel) {
-        const h = hoeheUeber(p), ziel = Math.max(PLANET.tief, Math.min(PLANET.hoch, h)); if (ziel === h) return null; const n = this.senkrecht(p, _n), vn = vel.dot(n);
-        p.addScaledVector(n, ziel - h); if (vn * (ziel - h) < 0) vel.addScaledVector(n, -vn); return ziel > h ? 'tief' : 'hoch';
+    // Nicht in den Boden und nicht ins Leere. frei = so viel Platz bleibt zum Boden, tiefer = so weit liegt p gerade schon darunter (Schiffe prüfen Bug und Heck, js/shipfly.js).
+    // Gibt 'tief', 'hoch' oder null zurück. Am Boden bleibt nur das Tempo, das am Hang entlangführt; aufprall = so schnell ging es hinein (m/s)
+    grenze(p, vel, frei = PLANET.anzug, tiefer = frei - this.grund(p)) {
+        this.aufprall = 0; const n = this.senkrecht(p, _n);
+        if (tiefer > 0) { p.addScaledVector(n, tiefer); const N = this.steil(p, _q3), vn = vel.dot(N); if (vn < 0) { this.aufprall = -vn; vel.addScaledVector(N, -vn); } return 'tief'; }
+        const h = hoeheUeber(p); if (h <= PLANET.hoch) return null; const vn = vel.dot(n); p.addScaledVector(n, PLANET.hoch - h); if (vn > 0) vel.addScaledVector(n, -vn); return 'hoch';
     }
     // Wohin eine Marke zeigt: ein sichtbares Ziel dort, wo es steht; ein Ziel hinter dem Horizont in Flugrichtung um die Kugel herum
     wegweiser(von, ziel, o = new THREE.Vector3()) {

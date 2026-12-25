@@ -553,9 +553,9 @@ async function boot() {
     newGame(st);
     $('b-play').disabled = true; $('b-play').textContent = 'Lädt …';
     for (const p of G.lader.plaetze) if (p.ort && ((st.inside && st.inside[p.id]) || G.rahmen.weit(G.player.pos, p.M) < 9000)) await G.lader.holen(p.id, true);      // T14-5: Wer dort gespeichert hat, wacht in der fertigen Station auf
-    await texReady;
+    await Promise.all([texReady, G.gfx.planet.gelaende.laden()]);
     G.interior.bakeEnv(G.renderer);
-    try { G.renderer.compile(G.gfx.far, G.gfx.farCam); G.renderer.compile(G.scene, G.camera); G.renderer.compile(G.interior.scene, G.camera); } catch (e) { /* egal */ }
+    try { G.renderer.compile(G.gfx.far, G.gfx.farCam); G.gfx.planet.gelaende.richten(G.camera); G.renderer.compile(G.gfx.planet.scene, G.camera); G.renderer.compile(G.scene, G.camera); G.renderer.compile(G.interior.scene, G.camera); } catch (e) { /* egal */ }
     requestAnimationFrame(frame);
     $('b-play').disabled = false; $('b-play').textContent = saved ? 'Weiterspielen' : 'Spielen'; $('b-new').hidden = !saved;
     if (saved) $('save-info').textContent = `Spielstand: ${fmt(saved.total)} Teile · ${fmt(saved.credits)} ★`;
