@@ -1,3 +1,12 @@
+**Echte Berge und Tiefflug (1.83)**
+
+- **Der Planet hat jetzt echtes Gelände.** Die Krater und Berge, die du von oben siehst, sind wirklich da, bis zu 170 m Unterschied zwischen Tal und Gipfel
+- **Du kannst bis ganz nach unten fliegen.** Früher war 220 m über dem Boden Schluss. Jetzt gleitest du knapp über Hänge und durch Krater
+- **Am Boden** stößt dein Schiff an und rutscht am Hang entlang. Kurz vorher piept es zur Warnung
+- **Die Anzeige unten rechts** nennt jetzt die Höhe über dem Boden unter dir, auch im Anzug
+- **Reiseflug:** Er hält von selbst Abstand zum Boden. Ziehst du die Nase steil nach unten, geht es hinunter, und er schaltet sich kurz vor dem Boden ab
+- Landen, aussteigen und herumlaufen kommt im nächsten Schritt
+
 **Weniger Arbeit für deine Grafikkarte (1.82)**
 
 - **Stationen werden erst beim Anflug geladen.** Nordstern-Werft, Nyra's Hochofen und Silberhafen kommen unterwegs dazu, sobald du näher als 9,5 km bist

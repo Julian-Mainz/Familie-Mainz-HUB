@@ -41,7 +41,7 @@ const K=await p.evaluate(()=>{flieg('k1',[0,30,5000],Math.PI);const r={max:0,dre
 check(K.dreh>.1&&K.max<.3&&K.d<700&&Math.abs(K.rest)<1e-6,'Dreieck um den Planeten: der Himmel dreht sich mit und kommt ohne Ruck zurück '+JSON.stringify(K));
 // Grenzen nach unten und oben
 const N=await p.evaluate(()=>{const r={};flieg('k1',[5000,200,0],0,-1.2);P.pitch=-1.2;P.keys.add('KeyW');lauf(25);r.tief=D.hoeheUeber(P.pos);P.pitch=1.5;P.keys.add('ShiftLeft');lauf(90);r.hoch=D.hoeheUeber(P.pos);P.keys.clear();F.fuel=0;F.reiseTaste();r.leer=F.reise;F.fuel=1;F.reiseTaste();r.an=F.reise;P.keys.add('KeyS');lauf(.1);r.s=F.reise;P.keys.clear();return r;});
-check(Math.abs(N.tief-220)<1&&Math.abs(N.hoch-7200)<1&&!N.leer&&N.an&&!N.s,'Grenzen: 220 m über dem Boden und 7.200 m; ohne Treibstoff kein Reiseflug, S beendet ihn '+JSON.stringify(N));
+check(N.tief>-85&&N.tief<115&&Math.abs(N.hoch-7200)<1&&!N.leer&&N.an&&!N.s,'Grenzen: unten das Gelände, oben 7.200 m; ohne Treibstoff kein Reiseflug, S beendet ihn '+JSON.stringify(N));
 // Zu Fuß bleibt alles beim Alten, Sprung nach Hause stellt den Himmel zurück
 const X=await p.evaluate(()=>{const r={};flieg('k1',[60,30,1000],0);lauf(.1);taste('KeyE');r.raus=!ASTRO.flying;P.pos.set(-6000,0,0);lauf(.1);r.rand=Math.round(E().length());r.q=O.oben.angleTo(new T.Quaternion());flieg('k1',[20000,-9000,0]);lauf(.2);r.q2=O.oben.angleTo(new T.Quaternion());ASTRO.state.up.gate=1;flieg('k1',[60,30,1000],0);lauf(.1);taste('KeyE');taste('KeyH');lauf(.2);r.q3=O.oben.angleTo(new T.Quaternion());r.heim=E().length();return r;});
 check(X.raus&&X.rand===2500&&X.q<1e-6&&X.q2>.3&&X.q3<1e-6&&X.heim<300,'Zu Fuß ist bei 2.500 m Schluss; nach dem Sprung steht der Himmel wieder wie am Depot '+JSON.stringify(X));

@@ -11,7 +11,7 @@ import { preisTabelle } from './handelstafeln.js';
 import { ERZE, ERZ, ERZ_FELDER, KISTE, ANZUG_KISTEN, stueckIn, wertVon, kistenText } from './daten/erz.js';
 import { annehmen, fortschritt, auftragTitel, drohnenReicht, drohnenEinsatz, drohnenFrei, drohnenVerdienst, drohnenEinteilen, vonHand, sauberBuch, buchSumme, heute, DROHNEN } from './daten/schrott.js';
 import { STERNE } from './world.js';
-import { PLANET, HIER, hoeheUeber, ortsAbstand } from './daten/planet.js';
+import { PLANET, HIER, ortsAbstand } from './daten/planet.js';
 import { wegZwischen } from './daten/orte.js';
 import { wegText } from './daten/karte.js';
 import { WERTE, VERBRAUCHER, BEWOHNER, LIEFERUNG, BASIS, BESTELLUNG, FRACHT, bilanz, reichweite, laeuft, kaufe, schalte, rueckgewinnung, bewohnerDa, bestelle, lagerSumme, korbSumme, korbPreis, K, MODULE, stufe, baueModul, bewohnerAktiv, garten, solarKw, reaktorKw, SCHAEDEN, RAFF, RAFF_PRODUKTE, DROHNE_REP , stationsStrahlung, SCHILD_SCHUTZ, sturmPhase } from './daten/betrieb.js';
@@ -137,7 +137,7 @@ export class UI {
             $('h-pct').textContent = Math.floor(pct) + ' % voll'; $('h-progbar').style.width = pct + '%'; $('h-total').textContent = `${fmt(st.total)} Teile gesammelt`; }
         const sec = G.world.sectorAt(G.camera.position), tag = $('h-sector');
         if (sec) { tag.hidden = false; tag.innerHTML = `Schrottfeld · ${esc(sec.def.name)} <em>${Math.floor(sec.voll * 100)} % voll</em>`; } else { const z = G.inside ? -1 : G.asteroiden.zone(G.camera.position); tag.hidden = z < 0; if (z >= 0) { const s = G.asteroiden.strahlung(G.camera.position) > 0; tag.innerHTML = `Asteroiden · ${ERZ_FELDER[z].name}${s ? ' <em>Strahlung</em>' : ''}`; } }
-        const sp = $('h-speed'); const F = G.flight, weg = G.flying && (F.reise || ortsAbstand(G.player.pos) > PLANET.flach); sp.innerHTML = `${weg ? `<i>${F.reise ? 'Reiseflug · ' : ''}Höhe ${fmt(Math.round(hoeheUeber(G.player.pos) / 10) * 10)} m</i>` : ''}<b>${Math.round(G.player.vel.length())}</b> m/s`; sp.classList.toggle('boost', G.player.boosting || (G.flying && F.reise));
+        const sp = $('h-speed'); const F = G.flight, hg = G.inside ? 1e9 : G.gfx.planet.grund(G.player.pos), weg = !G.inside && (hg < 400 || (G.flying && (F.reise || ortsAbstand(G.player.pos) > PLANET.flach))); sp.innerHTML = `${weg ? `<i>${F.reise ? 'Reiseflug · ' : ''}Höhe ${fmt(hg < 100 ? Math.max(0, Math.round(hg)) : Math.round(hg / 10) * 10)} m</i>` : ''}<b>${Math.round(G.player.vel.length())}</b> m/s`; sp.classList.toggle('boost', G.player.boosting || (G.flying && F.reise));
         const dr = $('h-drones'); if (st.up.drones) { const t = G.drones.target(); dr.hidden = false; dr.innerHTML = `Sammler <b>${st.up.drones}</b>${st.up.dgreif ? ` · Greifer <b>${st.up.dgreif}</b>` : ''}${st.up.dscout ? ` · Scout <b>${st.up.dscout}</b>` : ''} · ${t ? drohnenEinsatz(st).map((n, i) => n ? `${SECTORS[i].name} ${n}` : '').filter(Boolean).join(', ') : 'warten'}`; } else dr.hidden = true;
         // Hinweis in der Mitte
         const pr = $('prompt');

@@ -4,7 +4,7 @@
 export const PLANET = {
     name: 'Planet', r: 24000, hoehe: 650, mitte: { x: 0, y: -24650, z: 0 },   // Halbmesser, Höhe der Stationen über dem Boden, Mittelpunkt vom Depot aus (m)
     flach: 1500, rund: 2500,                                                // bis hier ist die Welt flach, ab hier zählt nur noch die Kugel (Abstand vom nächsten Ort, m)
-    tief: 220, hoch: 7200, ausdrehen: 6000,                                                 // tiefer und höher kommt kein Schiff (m über dem Boden); näher als „ausdrehen“ an einem Ort dreht sich der Himmel in seine Grundstellung zurück
+    tief: 220, hoch: 7200, anzug: 1.9, ausdrehen: 6000,                                                 // unter „tief“ endet der Reiseflug, höher als „hoch“ kommt kein Schiff (m über der glatten Kugel); so nah kommt Astro im Anzug an den Boden (m); näher als „ausdrehen“ an einem Ort dreht sich der Himmel in seine Grundstellung zurück
     raus: 1700, zuFuss: 2500,                                               // so weit von einem Ort darf man noch aus dem Schiff steigen, so weit kommt man im Anzug (m)
 };
 export const REISE = { faktor: 3, nah: 400, frei: 1200, ziel: 350, start: 700 };   // Reiseflug: Tempo mal 3; unter 400 m bis zum nächsten Hindernis normales Tempo, ab 1.200 m voll; endet 350 m vor einer Station, sobald man einmal 700 m weg war
